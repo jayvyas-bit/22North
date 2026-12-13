@@ -4,7 +4,7 @@ import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, I
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
 import { supabase } from '../lib/supabase'
-import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, toast, go, back, num } from './ui'
+import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, Save, HeaderBtn, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
 export const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -147,7 +147,7 @@ export function AddItemPage({ path }: { path: string }) {
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
-      <Button onClick={save}>Save item</Button>
+      <Save onClick={save}>Save item</Save>
     </Shell>
   )
 }
@@ -161,7 +161,7 @@ export function EditItemPage({ path, id }: { path: string; id: string }) {
       <TextField label="Name" value={name} onChange={setName} error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
       <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
-      <Button onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Button>
+      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
     </Shell>
   )
 }
@@ -268,7 +268,7 @@ function PurchaseForm() {
       <Chips label="Paid by (optional)" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
     </>
   )
 }
@@ -292,7 +292,7 @@ export function AdjustPage({ path }: { path: string }) {
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={s.items.find(i => i.id === item)?.unit} />
       <TextField label="Why" value={note} onChange={setNote} placeholder="Broken in transit" />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
     </Shell>
   )
 }
@@ -314,7 +314,7 @@ export function MovePage({ path }: { path: string }) {
       <SelectField label="To" value={to} onChange={setTo} options={placeOpts(s)} />
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={s.items.find(i => i.id === item)?.unit} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Move</Button>
+      <Save onClick={save}>Move</Save>
     </Shell>
   )
 }
@@ -323,9 +323,9 @@ export function MovePage({ path }: { path: string }) {
 export function PlacesPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Places" path={path} sub>
+    <Shell title="Places" path={path} sub action={s.places.length ? <HeaderBtn onClick={() => go('/places/add')}>Add</HeaderBtn> : undefined}>
       {s.places.length === 0 ? <Empty icon={<MapPin size={28} />} title="No places yet" text="Add the main place first, then any partner who keeps stock."><Button onClick={() => go('/places/add')}>Add place</Button></Empty>
-        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} right={p.isHub ? 'Main' : ''} />)}</List><Button onClick={() => go('/places/add')}>Add place</Button></>}
+        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} right={p.isHub ? 'Main' : ''} />)}</List></>}
     </Shell>
   )
 }
@@ -342,7 +342,7 @@ export function AddPlacePage({ path }: { path: string }) {
       <Chips label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       {s.places.length > 0 && <Chips label="Main place that ships online orders" value={hub} onChange={setHub} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />}
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save place</Button>
+      <Save onClick={save}>Save place</Save>
     </Shell>
   )
 }
@@ -351,12 +351,11 @@ export function AddPlacePage({ path }: { path: string }) {
 export function PartnersPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Partners" path={path} sub>
+    <Shell title="Partners" path={path} sub action={s.partners.length ? <HeaderBtn onClick={() => go('/partners/add')}>Add</HeaderBtn> : undefined}>
       <Stat label="Total paid by partners" value={inr(putIn(s))} />
       {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so the costs each one pays are tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
         : <><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} sub={p.email} right={inr(putIn(s, p.id))} onClick={() => go('/partners/' + p.id)} />)}</List>
-          {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={s.inviteNames[e] || e} sub={s.inviteNames[e] ? e : undefined} />)}</List></Section>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add')}>Add a cost</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
+          {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={s.inviteNames[e] || e} sub={s.inviteNames[e] ? e : undefined} />)}</List></Section>}</>}
     </Shell>
   )
 }
@@ -367,9 +366,9 @@ export function AddPartnerPage({ path }: { path: string }) {
       {remote
         ? <><TextField label="Name" value={name} onChange={setName} placeholder="As you want it shown, for example Gaurang" />
           <TextField label="Their email" type="email" value={email} onChange={setEmail} error={err} hint="This allows the email. Then create their login in Supabase (Authentication, Users, Add user) and send them the password." />
-          <Button onClick={() => name.trim() ? run(() => addPartner(name, email), 'Partner allowed', () => back('/partners'), setErr) : setErr('Enter a name.')}>Allow this email</Button></>
+          <Save onClick={() => name.trim() ? run(() => addPartner(name, email), 'Partner allowed', () => back('/partners'), setErr) : setErr('Enter a name.')}>Allow this email</Save></>
         : <><TextField label="Name" value={name} onChange={setName} error={err} />
-          <Button onClick={() => name.trim() ? run(() => addPartner(name), 'Partner added', () => back('/partners'), setErr) : setErr('Enter a name.')}>Save</Button></>}
+          <Save onClick={() => name.trim() ? run(() => addPartner(name), 'Partner added', () => back('/partners'), setErr) : setErr('Enter a name.')}>Save</Save></>}
     </Shell>
   )
 }
@@ -415,7 +414,7 @@ export function AddMoneyPage({ path }: { path: string }) {
       <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
     </Shell>
   )
 }
@@ -493,15 +492,13 @@ export function MakePage({ path }: { path: string }) {
   const s = useStore()
   const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
   return (
-    <Shell title="Make" path={path}>
+    <Shell title="Make" path={path} action={s.recipes.length ? <HeaderBtn onClick={() => go('/make/batch')}>Batch</HeaderBtn> : undefined}>
       {s.recipes.length === 0
         ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="Save a recipe once, then log each batch. The app takes the materials out of stock and works out the cost of each one."><Button onClick={() => go('/make/recipe')}>Create a recipe</Button></Empty>
         : <>
           <div className="grid grid-cols-2 gap-3"><Stat label="Batches" value={String(s.batches.length)} /><Stat label="Made in total" value={fmtQty(s.batches.reduce((a, b) => a + b.made, 0))} /></div>
-          <Button onClick={() => go('/make/batch')}>Log a batch</Button>
-          <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}</List></Section>
+          <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}<RowLink title="New recipe" icon={<Plus size={16} />} onClick={() => go('/make/recipe')} /></List></Section>
           <Section title="Batches"><List>{s.batches.length ? <Fold n={4} items={s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />)} /> : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
-          <Button kind="ghost" onClick={() => go('/make/recipe')}>New recipe</Button>
         </>}
     </Shell>
   )
@@ -555,7 +552,7 @@ export function AddRecipePage({ path }: { path: string }) {
         <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', amt: '', unit: '' }])}>Add material</Button>
       </Section>
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save recipe</Button>
+      <Save onClick={save}>Save recipe</Save>
     </Shell>
   )
 }
@@ -582,7 +579,7 @@ export function LogBatchPage({ path }: { path: string }) {
       {plan?.short && <Banner tone="warn">Not enough materials at this place. Purchase or move stock first.</Banner>}
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save} disabled={!!plan?.short}>Log batch</Button>
+      <Save onClick={save} disabled={!!plan?.short}>Log batch</Save>
     </Shell>
   )
 }
@@ -606,7 +603,7 @@ export function BusinessPage({ path }: { path: string }) {
       <TextField label="Address" note value={address} onChange={setAddress} />
       <TextField label="Invoice prefix" value={prefix} onChange={setPrefix} hint="Numbers look like INV/26-27/0001." />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
     </Shell>
   )
 }
@@ -614,9 +611,9 @@ export function BusinessPage({ path }: { path: string }) {
 export function ProductsPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Products and prices" path={path} sub>
+    <Shell title="Products and prices" path={path} sub action={s.products.length ? <HeaderBtn onClick={() => go('/sell/product')}>Add</HeaderBtn> : undefined}>
       {s.products.length === 0 ? <Empty icon={<Receipt size={28} />} title="No products yet" text="A product is a finished item with a selling price and GST rate."><Button onClick={() => go('/sell/product')}>Add product</Button></Empty>
-        : <><List>{s.products.map(p => <RowLink key={p.id} title={p.name} sub={`GST ${p.gst}%${p.hsn ? ' · HSN ' + p.hsn : ''}`} right={inr(p.price)} />)}</List><Button onClick={() => go('/sell/product')}>Add product</Button></>}
+        : <><List>{s.products.map(p => <RowLink key={p.id} title={p.name} sub={`GST ${p.gst}%${p.hsn ? ' · HSN ' + p.hsn : ''}`} right={inr(p.price)} />)}</List></>}
       <p className="text-sm text-muted">Prices are before GST.</p>
     </Shell>
   )
@@ -641,7 +638,7 @@ export function AddProductPage({ path }: { path: string }) {
       <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
       <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save product</Button>
+      <Save onClick={save}>Save product</Save>
     </Shell>
   )
 }
@@ -709,7 +706,7 @@ export function NewInvoicePage({ path }: { path: string }) {
         <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><span>Total</span><span>{inr(t.total)}</span></div>
       </div>
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Create invoice</Button>
+      <Save onClick={save}>Create invoice</Save>
     </Shell>
   )
 }
@@ -736,7 +733,7 @@ export function InvoicePage({ path, id }: { path: string; id: string }) {
         {inv.cod && !inv.cancelled && <p className="text-muted">Cash on delivery</p>}
         {refundedOn(s, inv.id) > 0 && <div className="flex justify-between text-muted"><span>Refunded for returns</span><span>{inr(refundedOn(s, inv.id))}</span></div>}
         {!inv.cancelled && <div className="space-y-2 print:hidden">
-          {balanceOf(s, inv) > 0 && <Button onClick={() => go('/owed/pay/' + inv.id)}>Record payment</Button>}
+          {balanceOf(s, inv) > 0 && <Save onClick={() => go('/owed/pay/' + inv.id)}>Record payment</Save>}
           <Button kind="ghost" onClick={() => go('/sell/return?i=' + inv.id)}>Customer returned goods</Button>
           <CancelInvoiceBox id={inv.id} />
         </div>}
@@ -760,7 +757,7 @@ export function OfflineSalePage({ path }: { path: string }) {
       <SelectField label="Product" value={pid} onChange={v => { setPid(v); setPrice(String(s.products.find(p => p.id === v)?.price ?? '')) }} options={s.products.map(p => ({ value: p.id, label: p.name }))} />
       <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={qty} onChange={setQty} /><NumberField label="Price each" prefix="₹" value={price} onChange={setPrice} /></div>
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Record sale</Button>
+      <Save onClick={save}>Record sale</Save>
     </Shell>
   )
 }
@@ -773,13 +770,12 @@ export function CostsPage({ path }: { path: string }) {
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   const due = repeatsDue(s); const [err, setErr] = useState('')
   return (
-    <Shell title="Expenses" path={path} sub>
+    <Shell title="Expenses" path={path} sub action={s.expenses.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
       {due.length > 0 && <Banner tone="warn">{due.length} repeating {due.length === 1 ? 'expense is' : 'expenses are'} due ({[...new Set(due.map(d => d.template.category))].join(', ')}).<div className="mt-2 max-w-48"><Button kind="ghost" onClick={() => run(() => addRepeats(), 'Added', () => setErr(''), setErr)}>Add them now</Button></div></Banner>}
       {err && <Banner tone="bad">{err}</Banner>}
       {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending. Materials you buy are added under Add a cost too."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="This month" value={inr(month)} />
-          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} />)}</List>
-          <Button onClick={() => go('/costs/add')}>Add a cost</Button></>}
+          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} />)}</List></>}
     </Shell>
   )
 }
@@ -804,7 +800,7 @@ function ExpenseForm() {
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
     </>
   )
 }
@@ -845,7 +841,7 @@ export function PayPage({ path, id }: { path: string; id: string }) {
       <Chips label="How" value={method} onChange={setMethod} options={[{ value: 'upi', label: 'UPI' }, { value: 'cash', label: 'Cash' }, { value: 'bank', label: 'Bank transfer' }, { value: 'cod', label: 'COD from courier' }, { value: 'cheque', label: 'Cheque' }]} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={() => run(() => recordPayment({ invoiceId: id, amount: num(amt), date, method }), 'Payment recorded', () => back('/owed'), setErr)}>Save payment</Button>
+      <Save onClick={() => run(() => recordPayment({ invoiceId: id, amount: num(amt), date, method }), 'Payment recorded', () => back('/owed'), setErr)}>Save payment</Save>
     </Shell>
   )
 }

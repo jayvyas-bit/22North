@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Check, AlertTriangle, Info } from 'lucide-react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Check, AlertTriangle, Info } from 'lucide-react'
 
 /* ---------- hash router ---------- */
 export const useRoute = () => {
@@ -19,8 +20,11 @@ const tabs = [
   { to: '/sell', label: 'Sell', icon: Receipt, match: (p: string) => p.startsWith('/sell') },
   { to: '/more', label: 'More', icon: Menu, match: (p: string) => !['/', '/stock', '/make', '/sell'].some(x => p === x || (x !== '/' && p.startsWith(x))) && !p.startsWith('/item') },
 ]
+const CtaCtx = createContext<{ slot: HTMLElement | null; setHas: (v: boolean) => void }>({ slot: null, setHas: () => {} })
 export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null); const [has, setHas] = useState(false)
   return (
+    <CtaCtx.Provider value={{ slot, setHas }}>
     <div className="min-h-dvh bg-canvas text-ink md:flex">
       <aside className="print:hidden hidden w-56 shrink-0 flex-col gap-1 border-r border-line p-4 md:flex">
         <div className="mb-4 flex items-center gap-2 px-2"><div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand"><Flame size={18} /></div><span className="font-semibold">Brand ops</span></div>
@@ -36,13 +40,15 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
         </header>
         <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
-      <nav className="print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden">
+      <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-line bg-canvas/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
+      {!has && <nav className={`print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden`}>
         {tabs.map(t => {
           const on = t.match(path)
           return <button key={t.to} onClick={() => go(t.to)} aria-current={on ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
         })}
-      </nav>
+      </nav>}
     </div>
+    </CtaCtx.Provider>
   )
 }
 
@@ -171,3 +177,14 @@ export function Fold({ items, n = 4, label = 'Show all' }: { items: ReactNode[];
   const [all, setAll] = useState(false)
   return <>{all ? items : items.slice(0, n)}{items.length > n && <button type="button" onClick={() => setAll(!all)} className="min-h-11 w-full text-center text-sm font-medium text-brand">{all ? 'Show less' : `${label} (${items.length})`}</button>}</>
 }
+
+/** The one main action of a form: pinned to the bottom of the screen, in the same place on every form. */
+export function Save({ children, onClick, disabled, kind = 'primary' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; kind?: 'primary' | 'danger' }) {
+  const { slot, setHas } = useContext(CtaCtx)
+  useEffect(() => { setHas(true); return () => setHas(false) }, [setHas])
+  return slot ? createPortal(<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button>, slot) : null
+}
+/** Header action for list screens: the add button sits at the top, so it never drifts down as the list grows. */
+export const HeaderBtn = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />{children}</button>
+)

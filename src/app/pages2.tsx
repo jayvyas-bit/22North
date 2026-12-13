@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
 import { useAccount } from '../auth'
 import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
-import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, go, back, num } from './ui'
+import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './pages'
 
 /* ---------- Returns ---------- */
@@ -31,7 +31,7 @@ export function ReturnPage({ path }: { path: string }) {
         <TextField label="Reason (optional)" value={why} onChange={setWhy} />
         <TextField label="Date" type="date" value={date} onChange={setDate} />
         {err && <Banner tone="bad">{err}</Banner>}
-        <Button onClick={save}>Save return</Button>
+        <Save onClick={save}>Save return</Save>
       </>}
     </Shell>
   )
@@ -74,7 +74,7 @@ export function GiftPage({ path }: { path: string }) {
       <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save}>Save</Button>
+      <Save onClick={save}>Save</Save>
       {s.gifts.length > 0 && <Section title="Recent"><Stat label="Cost this month" value={inr(month)} /><List>{s.gifts.slice().reverse().slice(0, 20).map(g => <RowLink key={g.id} title={`${g.kind}: ${name(g.itemId)} × ${fmtQty(g.qty)}`} sub={`${g.recipient ? g.recipient + ' · ' : ''}${fmtDate(g.date)}`} right={g.unitCost != null ? inr(g.qty * g.unitCost) : ''} />)}</List></Section>}
     </Shell>
   )
@@ -100,7 +100,7 @@ export function PayBillPage({ path, id }: { path: string; id: string }) {
       <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
       <TextField label="Date paid" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Button>
+      <Save onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Save>
     </Shell>
   )
 }
@@ -116,7 +116,7 @@ export function ChannelsPage({ path }: { path: string }) {
         <TextField label="Name" value={name} onChange={setName} placeholder="Amazon" />
         <NumberField label="Fee they keep" suffix="%" value={fee} onChange={setFee} hint="Total of commission, fixed fee and shipping, as a share of the sale." />
         {err && <Banner tone="bad">{err}</Banner>}
-        <Button onClick={() => { if (!name.trim()) return setErr('Enter the channel name.'); run(() => addChannel({ name: name.trim(), feePct: fee === '' ? 0 : num(fee) }), 'Channel added', () => { setName(''); setFee(''); setErr('') }, setErr) }}>Add channel</Button>
+        <Save onClick={() => { if (!name.trim()) return setErr('Enter the channel name.'); run(() => addChannel({ name: name.trim(), feePct: fee === '' ? 0 : num(fee) }), 'Channel added', () => { setName(''); setFee(''); setErr('') }, setErr) }}>Add channel</Save>
       </Section>
     </Shell>
   )
@@ -145,7 +145,7 @@ export function SplitPage({ path }: { path: string }) {
       {s.partners.map(p => <NumberField key={p.id} label={p.name} suffix="%" value={v[p.id] ?? ''} onChange={x => setV(o => ({ ...o, [p.id]: x }))} />)}
       <div className={`flex justify-between text-sm ${Math.abs(total - 100) < 0.01 ? 'text-ok' : 'text-bad'}`}><span><Percent size={14} className="mr-1 inline" />Total</span><span>{Number(total.toFixed(2))}%</span></div>
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={() => run(() => saveSplit(Object.fromEntries(s.partners.map(p => [p.id, num(v[p.id] ?? '') || 0]))), 'Split saved', () => back('/report'), setErr)}>Save split</Button>
+      <Save onClick={() => run(() => saveSplit(Object.fromEntries(s.partners.map(p => [p.id, num(v[p.id] ?? '') || 0]))), 'Split saved', () => back('/report'), setErr)}>Save split</Save>
       <Button kind="ghost" onClick={() => { const e = Object.fromEntries(s.partners.map(p => [p.id, String(Math.round(10000 / Math.max(n, 1)) / 100)])); setV(e) }}>Make it equal</Button>
     </Shell>
   )
