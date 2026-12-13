@@ -756,13 +756,30 @@ export function PayPage({ path, id }: { path: string; id: string }) {
 
 /* ---------- Profit and loss ---------- */
 export function ReportPage({ path }: { path: string }) {
-  const s = useStore(); const months = monthsWithData(s); const [ym, setYm] = useState(months[0])
-  const r = monthReport(s, ym)
+  const s = useStore(); const months = monthsWithData(s); const years = [...new Set(months.map(m => m.slice(0, 4)))]
+  const [mode, setMode] = useState<'month' | 'year'>('month'); const [ym, setYm] = useState(months[0]); const [yr, setYr] = useState(years[0])
+  const period = mode === 'month' ? ym : yr
+  const r = monthReport(s, period)
   const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
-  const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v)}</span></div>
+  const periodLabel = mode === 'month' ? label(ym) : yr
+  const byCat = Object.entries(s.expenses.filter(e => e.date.startsWith(period)).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + e.amount; return a }, {})).sort((x, y) => y[1] - x[1])
+  const yearMonths = mode === 'year' ? Array.from({ length: 12 }, (_, i) => yr + '-' + String(i + 1).padStart(2, '0')).map(m => ({ m, r: monthReport(s, m) })).filter(x => x.r.sales || x.r.costs || x.r.cogs || x.r.gifts) : []
+  const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v + 0)}</span></div>
+  const csv = () => {
+    const rows: (string | number)[][] = [['Report', periodLabel], [], ['Line', 'Amount (INR)'], ['Sales (before GST)', r.sales], ['Returned by customers', -r.returned], ['Cost of what was sold', -r.cogs], ['Gross profit', r.gross], ['Channel fees', -r.fees], ['Gifts, samples and damaged stock', -r.gifts], ['Expenses', -r.costs], ['Profit', r.net], [], ['Expenses by category', 'Amount (INR)'], ...byCat.map(([c, v]) => [c, v])]
+    if (yearMonths.length) rows.push([], ['Month', 'Sales', 'Expenses', 'Profit'], ...yearMonths.map(x => [label(x.m), x.r.sales, x.r.costs, x.r.net]))
+    const text = rows.map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n')
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = `profit-and-loss-${period}.csv`; a.click(); URL.revokeObjectURL(a.href)
+  }
   return (
     <Shell title="Profit and loss" path={path} sub>
-      <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
+      <div className="print:hidden space-y-4">
+        <Chips label="Report for" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'A year' }]} />
+        {mode === 'month'
+          ? <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
+          : <SelectField label="Year" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: y }))} />}
+      </div>
+      <h2 className="hidden text-lg font-semibold print:block">{s.business?.name || 'Profit and loss'} · Profit and loss · {periodLabel}</h2>
       <div>
         <Row k="Sales (before GST)" v={r.sales} />
         {r.returned > 0 && <Row k="Returned by customers" v={-r.returned} />}
@@ -771,11 +788,16 @@ export function ReportPage({ path }: { path: string }) {
         {r.fees > 0 && <Row k="Channel fees" v={-r.fees} />}
         {r.gifts > 0 && <Row k="Gifts, samples and damaged stock" v={-r.gifts} />}
         <Row k="Expenses" v={-r.costs} />
-        <Row k="Profit for the month" v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
+        <Row k={mode === 'month' ? 'Profit for the month' : 'Profit for the year'} v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
       </div>
       {r.unknown > 0 && <Banner tone="warn">{r.unknown} sold items have no recorded cost, so profit looks higher than it is. Record the price when you receive stock.</Banner>}
+      {byCat.length > 0 && <Section title="Where the expenses went"><List>{byCat.map(([c, v]) => <RowLink key={c} title={c} right={inr(v)} />)}</List></Section>}
+      {yearMonths.length > 0 && <Section title="Month by month"><List>{yearMonths.map(x => <RowLink key={x.m} title={label(x.m)} sub={`Sales ${inr(x.r.sales)} · Expenses ${inr(x.r.costs)}`} right={<span className={x.r.net < 0 ? 'text-bad' : 'text-ok'}>{inr(x.r.net)}</span>} />)}</List></Section>}
       {s.partners.length > 0 && r.net > 0 && <Section title="Each partner's share"><List>{shares(s, r.net).map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={`${Number(x.pct.toFixed(2))}%`} right={inr(x.amount)} />)}</List></Section>}
-      {s.partners.length > 1 && <RowLink title="Change the profit split" onClick={() => go('/report/split')} />}
+      <div className="print:hidden space-y-3">
+        <div className="grid grid-cols-2 gap-2"><Button kind="ghost" onClick={() => window.print()}>Print or save PDF</Button><Button kind="ghost" onClick={csv}>Download CSV</Button></div>
+        {s.partners.length > 1 && <RowLink title="Change the profit split" onClick={() => go('/report/split')} />}
+      </div>
       <p className="text-sm text-muted">GST collected is not income, so it is left out. Bills not yet paid are counted as costs in the month they belong to.</p>
     </Shell>
   )

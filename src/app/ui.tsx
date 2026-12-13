@@ -22,21 +22,21 @@ const tabs = [
 export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas text-ink md:flex">
-      <aside className="hidden w-56 shrink-0 flex-col gap-1 border-r border-line p-4 md:flex">
+      <aside className="print:hidden hidden w-56 shrink-0 flex-col gap-1 border-r border-line p-4 md:flex">
         <div className="mb-4 flex items-center gap-2 px-2"><div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand"><Flame size={18} /></div><span className="font-semibold">Brand ops</span></div>
         {tabs.map(t => (
           <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
         ))}
       </aside>
       <div className="mx-auto w-full max-w-xl flex-1 pb-32 md:pb-10">
-        <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-4 backdrop-blur-md">
+        <header className="print:hidden sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-4 backdrop-blur-md">
           {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}
         </header>
         <main className="space-y-6 px-4 pt-2">{children}</main>
       </div>
-      <nav className="fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden">
+      <nav className="print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden">
         {tabs.map(t => {
           const on = t.match(path)
           return <button key={t.to} onClick={() => go(t.to)} aria-current={on ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
