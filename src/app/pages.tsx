@@ -14,7 +14,7 @@ export function HomePage({ path }: { path: string }) {
   const low = active.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder)
   const spent = s.movements.filter(m => m.kind === 'receipt').reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0)
   const steps = [
-    { done: s.partners.length > 0, label: 'Add your partners', to: '/partners/add' },
+    ...(remote ? [] : [{ done: s.partners.length > 0, label: 'Add your partners', to: '/partners/add' }]),
     { done: s.places.length > 0, label: 'Add where stock is kept', to: '/places/add' },
     { done: active.length > 0, label: 'Add your first material or product', to: '/stock/add' },
     { done: s.movements.some(m => m.kind === 'receipt'), label: 'Record stock you have bought', to: '/stock/receive' },
@@ -23,7 +23,7 @@ export function HomePage({ path }: { path: string }) {
   return (
     <Shell title="Home" path={path}>
       {left.length > 0 && (
-        <Section title={`Set up (${steps.length - left.length} of ${steps.length} done)`}>
+        <Section title={`First steps (${steps.length - left.length} of ${steps.length} done)`}>
           <List>{steps.map(x => <RowLink key={x.label} title={x.label} onClick={() => go(x.to)} icon={x.done ? <Check size={16} /> : <Circle size={16} />} />)}</List>
         </Section>
       )}
