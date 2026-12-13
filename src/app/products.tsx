@@ -44,7 +44,6 @@ export function ProductsPage({ path }: { path: string }) {
               </span></button>
           })}</div>
           {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>}
-          <p className="text-sm text-muted">Prices are before GST. Margin is the price less the cost of the materials.</p>
         </>}
     </Shell>
   )
