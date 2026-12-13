@@ -204,7 +204,7 @@ const MenuRow = ({ icon, t }: { icon: ReactNode; t: string }) => <button classNa
 export const MoreMenu = () => (
   <F tab="more" title="More">
     <List>
-      <MenuRow icon={<Settings2 size={18} />} t="Prices, GST and fees" /><MenuRow icon={<Package size={18} />} t="Products and fields" /><MenuRow icon={<Users size={18} />} t="Partners and capital" /><MenuRow icon={<Package size={18} />} t="Places and who holds stock" /><MenuRow icon={<Users size={18} />} t="Channels and deals" /><MenuRow icon={<Settings2 size={18} />} t="Price lists" /><MenuRow icon={<Clock size={18} />} t="GST credit" /><MenuRow icon={<ShieldCheck size={18} />} t="Costing method" /><MenuRow icon={<Gift size={18} />} t="Samples and gifts" /><MenuRow icon={<Users size={18} />} t="Suppliers and customers" />
+      <MenuRow icon={<Settings2 size={18} />} t="Prices, GST and fees" /><MenuRow icon={<Package size={18} />} t="Products and fields" /><MenuRow icon={<Receipt size={18} />} t="Running costs" /><MenuRow icon={<Clock size={18} />} t="Money owed" /><MenuRow icon={<Package size={18} />} t="Returns and COD" /><MenuRow icon={<Users size={18} />} t="Partners and capital" /><MenuRow icon={<Package size={18} />} t="Places and who holds stock" /><MenuRow icon={<Users size={18} />} t="Channels and deals" /><MenuRow icon={<Settings2 size={18} />} t="Price lists" /><MenuRow icon={<Clock size={18} />} t="GST credit" /><MenuRow icon={<ShieldCheck size={18} />} t="Costing method" /><MenuRow icon={<Gift size={18} />} t="Samples and gifts" /><MenuRow icon={<Users size={18} />} t="Suppliers and customers" />
       <MenuRow icon={<ScrollText size={18} />} t="Activity log" /><MenuRow icon={<DatabaseBackup size={18} />} t="Backup and security" />
     </List>
   </F>

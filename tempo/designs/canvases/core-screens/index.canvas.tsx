@@ -1,6 +1,9 @@
 import { ChannelsList, ChannelEditor, AddFeeRule, PriceLists, DealTerms, PurchaseEntry, SupplierPrices } from "../../../../src/flows4";
 import { PartnersCapital, AddContribution, PartnerLedger, ProfitSplit } from "../../../../src/flows5";
 import { Places, AddPlace, MoveStock, InTransit, StockByPlace, OfflineSale, SalesByState } from "../../../../src/flows6";
+import { ExpensesEmpty, ExpensesList, AddExpense, RepeatingCosts, CostPerProduct } from "../../../../src/flows7";
+import { OwedEmpty, OwedOverview, BillsWeOwe, RecordPayment, PartPaid } from "../../../../src/flows8";
+import { ReturnsEmpty, ReturnsList, RecordReturn, CodTracker, CourierPayout } from "../../../../src/flows9";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import Home2 from "./Home";
 import Stock2 from "./Stock";
@@ -126,6 +129,21 @@ export default function CoreScreensCanvas() {
       <Storyboard id="InTransit" component={InTransit} layout={{ x: 1320, y: 13760 }} />
       <Storyboard id="StockByPlace" component={StockByPlace} layout={{ x: 1760, y: 13760 }} />
       <Storyboard id="OfflineSale" component={OfflineSale} layout={{ x: 2200, y: 13760 }} />
+      <Storyboard id="ExpensesEmpty" component={ExpensesEmpty} layout={{ x: 0, y: 14620 }} />
+      <Storyboard id="ExpensesList" component={ExpensesList} layout={{ x: 440, y: 14620 }} />
+      <Storyboard id="AddExpense" component={AddExpense} layout={{ x: 880, y: 14620 }} />
+      <Storyboard id="RepeatingCosts" component={RepeatingCosts} layout={{ x: 1320, y: 14620 }} />
+      <Storyboard id="CostPerProduct" component={CostPerProduct} layout={{ x: 1760, y: 14620 }} />
+      <Storyboard id="OwedEmpty" component={OwedEmpty} layout={{ x: 0, y: 15480 }} />
+      <Storyboard id="OwedOverview" component={OwedOverview} layout={{ x: 440, y: 15480 }} />
+      <Storyboard id="BillsWeOwe" component={BillsWeOwe} layout={{ x: 880, y: 15480 }} />
+      <Storyboard id="RecordPayment" component={RecordPayment} layout={{ x: 1320, y: 15480 }} />
+      <Storyboard id="PartPaid" component={PartPaid} layout={{ x: 1760, y: 15480 }} />
+      <Storyboard id="ReturnsEmpty" component={ReturnsEmpty} layout={{ x: 0, y: 16340 }} />
+      <Storyboard id="ReturnsList" component={ReturnsList} layout={{ x: 440, y: 16340 }} />
+      <Storyboard id="RecordReturn" component={RecordReturn} layout={{ x: 880, y: 16340 }} />
+      <Storyboard id="CodTracker" component={CodTracker} layout={{ x: 1320, y: 16340 }} />
+      <Storyboard id="CourierPayout" component={CourierPayout} layout={{ x: 1760, y: 16340 }} />
       <Storyboard id="SalesByState" component={SalesByState} layout={{ x: 2640, y: 13760 }} />
     </Canvas>
   );

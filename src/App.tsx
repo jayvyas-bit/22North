@@ -7,6 +7,9 @@ import * as flows3 from './flows3'
 import * as flows4 from './flows4'
 import * as flows5 from './flows5'
 import * as flows6 from './flows6'
+import * as flows7 from './flows7'
+import * as flows8 from './flows8'
+import * as flows9 from './flows9'
 
 const base: Record<string, () => ReactNode> = {
   Home: () => <Shell active="home" title="Home"><HomeBody /></Shell>,
@@ -15,7 +18,7 @@ const base: Record<string, () => ReactNode> = {
   Sell: () => <Shell active="sell" title="Sell"><SellBody /></Shell>,
 }
 const registry: Record<string, () => ReactNode> = { ...base }
-for (const m of [flows, flows2, flows3, flows4, flows5, flows6] as Record<string, unknown>[]) {
+for (const m of [flows, flows2, flows3, flows4, flows5, flows6, flows7, flows8, flows9] as Record<string, unknown>[]) {
   for (const [k, v] of Object.entries(m)) if (/^[A-Z]/.test(k) && typeof v === 'function' && !['Btn', 'Field', 'Banner', 'Row', 'Empty', 'F', 'MenuRow'].includes(k)) registry[k] = v as () => ReactNode
 }
 
@@ -36,6 +39,21 @@ const go: Record<string, Record<string, string>> = {
   PurchaseEntry: { 'Save receipt': 'ReceiveDone', 'Compare suppliers': 'SupplierPrices' },
   SupplierPrices: { Save: 'PurchaseEntry' },
   FirstRun: { '2. Partners and what each put in': 'PartnersCapital', 'Partners and what each put in': 'PartnersCapital' },
+  ExpensesEmpty: { 'Add a cost': 'AddExpense' },
+  ExpensesList: { 'Add a cost': 'AddExpense', 'Edit categories': 'RepeatingCosts', 'Share costs across products': 'CostPerProduct' },
+  AddExpense: { 'Save cost': 'ExpensesList' },
+  RepeatingCosts: { 'Save repeating cost': 'ExpensesList' },
+  CostPerProduct: { Save: 'ExpensesList' },
+  OwedEmpty: { 'Record a payment': 'RecordPayment' },
+  OwedOverview: { 'Record a payment': 'RecordPayment', 'Bills we owe': 'BillsWeOwe', 'Customers and stores': 'PartPaid' },
+  BillsWeOwe: { 'Pay a bill': 'RecordPayment', 'Owed to us': 'OwedOverview' },
+  RecordPayment: { 'Save payment': 'OwedOverview' },
+  PartPaid: { 'Record a payment': 'RecordPayment', 'Write off the balance': 'OwedOverview' },
+  ReturnsEmpty: { 'Record a return': 'RecordReturn' },
+  ReturnsList: { 'Record a return': 'RecordReturn', 'Cash on delivery': 'CodTracker' },
+  RecordReturn: { 'Save return': 'ReturnsList' },
+  CodTracker: { 'Record a courier payout': 'CourierPayout' },
+  CourierPayout: { 'Save payout': 'CodTracker' },
   OfflineSale: { 'Sales by state': 'SalesByState' },
   Places: { 'Add a place': 'AddPlace', 'Move stock between places': 'MoveStock' },
   AddPlace: { 'Save place': 'Places' },
@@ -59,7 +77,7 @@ const go: Record<string, Record<string, string>> = {
   InvoiceIssued: { 'Create credit note': 'CreditNote', 'Mark as paid': 'Sell' },
   EwayBanner: { 'Continue without': 'InvoicePreview' },
   CreditNote: { 'Issue credit note': 'Sell' },
-  MoreMenu: { 'Places and who holds stock': 'Places', 'Partners and capital': 'PartnersCapital', 'Channels and deals': 'ChannelsList', 'Price lists': 'PriceLists', 'Prices, GST and fees': 'SettingsGst', 'Products and fields': 'CustomFieldsSetup', 'GST credit': 'ItcClock', 'Costing method': 'CostMethod', 'Samples and gifts': 'GiveawayList', 'Suppliers and customers': 'SuppliersEmpty', 'Activity log': 'ActivityLog', 'Backup and security': 'BackupStatus' },
+  MoreMenu: { 'Returns and COD': 'ReturnsEmpty', 'Money owed': 'OwedEmpty', 'Running costs': 'ExpensesEmpty', 'Places and who holds stock': 'Places', 'Partners and capital': 'PartnersCapital', 'Channels and deals': 'ChannelsList', 'Price lists': 'PriceLists', 'Prices, GST and fees': 'SettingsGst', 'Products and fields': 'CustomFieldsSetup', 'GST credit': 'ItcClock', 'Costing method': 'CostMethod', 'Samples and gifts': 'GiveawayList', 'Suppliers and customers': 'SuppliersEmpty', 'Activity log': 'ActivityLog', 'Backup and security': 'BackupStatus' },
   SettingsGst: { 'Add rate': 'MoreMenu' },
   CostMethod: { 'Use weighted average': 'MoreMenu' },
   SuppliersEmpty: { 'Add supplier': 'SupplierDetail' },
