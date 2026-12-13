@@ -32,7 +32,7 @@ export function HomePage({ path }: { path: string }) {
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
-      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas shadow-card transition-transform active:scale-[.99]">
+      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas transition-transform active:scale-[.99]">
         <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
         <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
@@ -42,7 +42,7 @@ export function HomePage({ path }: { path: string }) {
       </button>
       <div className="grid grid-cols-3 gap-3">
         {[{ t: 'New invoice', i: Receipt, to: '/sell/invoice' }, { t: 'Shop sale', i: Plus, to: '/sell/offline' }, { t: 'Add a cost', i: Wallet, to: '/costs/add' }].map(a => (
-          <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl bg-card p-4 text-center text-[13px] font-medium shadow-card transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
+          <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card p-4 text-center text-[13px] font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3">

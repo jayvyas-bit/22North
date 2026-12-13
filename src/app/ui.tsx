@@ -30,13 +30,13 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
       </aside>
       <div className="mx-auto w-full max-w-xl flex-1 pb-32 md:pb-10">
         <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-4 backdrop-blur-md">
-          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full bg-card shadow-card"><ArrowLeft size={20} /></button>
+          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}
         </header>
         <main className="space-y-6 px-4 pt-2">{children}</main>
       </div>
-      <nav className="fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 shadow-[0_12px_32px_-8px_rgb(60_40_20/.28)] ring-1 ring-line backdrop-blur-md md:hidden">
+      <nav className="fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden">
         {tabs.map(t => {
           const on = t.match(path)
           return <button key={t.to} onClick={() => go(t.to)} aria-current={on ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
@@ -48,7 +48,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
 
 /* ---------- building blocks ---------- */
 export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
-  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-14 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-4 text-on-brand shadow-[0_10px_24px_-10px] shadow-brand' : kind === 'danger' ? 'rounded-full border border-bad py-3.5 text-bad' : 'rounded-full bg-card py-3.5 text-ink shadow-card'}`}>{children}</button>
+  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-14 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-4 text-on-brand' : kind === 'danger' ? 'rounded-full border border-bad py-3.5 text-bad' : 'rounded-full border border-line bg-card py-3.5 text-ink'}`}>{children}</button>
 )
 export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
   <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
@@ -58,7 +58,7 @@ export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
 export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
   <section className="space-y-3">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
 )
-export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line overflow-hidden rounded-3xl bg-card px-4 shadow-card">{children}</div>
+export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card px-4">{children}</div>
 export const RowLink = ({ title, sub, meta, right, onClick, icon }: { title: string; sub?: string; meta?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
   <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left">
     {icon && <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">{icon}</span>}
@@ -74,12 +74,12 @@ export const Empty = ({ icon, title, text, children }: { icon: ReactNode; title:
 )
 export const Stat = ({ label, value, tone, onClick }: { label: string; value: string; tone?: string; onClick?: () => void }) => {
   const body = <><div className="text-[13px] text-muted">{label}</div><div className={`mt-1 text-2xl font-semibold tracking-tight ${tone ?? ''}`}>{value}</div></>
-  const cls = 'min-h-11 rounded-3xl bg-card p-4 text-left shadow-card'
+  const cls = 'min-h-11 rounded-3xl border border-line bg-card p-4 text-left'
   return onClick ? <button type="button" onClick={onClick} className={cls + ' transition-transform active:scale-[.98]'}>{body}</button> : <div className={cls}>{body}</div>
 }
 
 /* ---------- form fields (controlled) ---------- */
-const box = 'w-full rounded-2xl border border-transparent bg-card px-4 py-3.5 text-base text-ink shadow-card placeholder:text-muted'
+const box = 'w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base text-ink placeholder:text-muted'
 type Common = { label: string; hint?: string; error?: string }
 const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
   <label className="block"><span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
@@ -140,7 +140,7 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
           </div>
         : pills
         ? <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm font-medium shadow-card ${value === o.value ? 'bg-brand text-on-brand' : 'bg-card text-ink'}`}>{o.label}</button>)}
+            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full border px-4 text-sm font-medium ${value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card text-ink'}`}>{o.label}</button>)}
           </div>
         : <div role="radiogroup" aria-label={label} className="overflow-hidden rounded-2xl border border-line bg-card">
             {options.map((o, i) => {
