@@ -72,7 +72,25 @@ const friendly = (m: string) => /negative|enough/i.test(m) ? 'There is not that 
 export async function refresh() {
   if (!supabase) return
   try {
-    const q = (t: string) => supabase!.from(t).select('*')
+    // The database returns at most 1000 rows per request, so read every table in pages.
+    const q = (t: string) => {
+      const calls: [string, unknown[]][] = []
+      const run = async () => {
+        const out: Row[] = []
+        for (let from = 0; ; from += 1000) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          let b: any = supabase!.from(t).select('*')
+          for (const [k, a] of calls) b = b[k](...a)
+          const { data, error } = await b.order('id').range(from, from + 999)
+          if (error) return { data: null, error }
+          out.push(...(data as Row[])); if ((data as Row[]).length < 1000) break
+        }
+        return { data: out, error: null }
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const w: any = new Proxy({}, { get: (_, k) => k === 'then' ? (ok: any, no: any) => run().then(ok, no) : (...a: unknown[]) => { calls.push([String(k), a]); return w } })
+      return w
+    }
     const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz, ch, rt, gv, sp] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1), q('channel'), q('sale_return'), q('giveaway'), supabase!.from('setting').select('*').eq('key', 'split').order('created_at', { ascending: false }).limit(1)])
     const unit = new Map<string, string>()
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })

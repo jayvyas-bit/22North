@@ -197,8 +197,9 @@ export const num = (s: string) => (s === '' || isNaN(+s) ? NaN : +s)
 
 /** Shows the first few rows of a long list with a toggle for the rest. */
 export function Fold({ items, n = 4, label = 'Show all' }: { items: ReactNode[]; n?: number; label?: string }) {
-  const [all, setAll] = useState(false)
-  return <>{all ? items : items.slice(0, n)}{items.length > n && <button type="button" onClick={() => setAll(!all)} className="min-h-11 w-full text-center text-sm font-medium text-brand">{all ? 'Show less' : `${label} (${items.length})`}</button>}</>
+  const [shown, setShown] = useState(n)
+  const more = items.length - shown
+  return <>{items.slice(0, shown)}{more > 0 && <button type="button" onClick={() => setShown(shown + Math.max(25, n))} className="min-h-11 w-full text-center text-sm font-medium text-brand">{shown === n && items.length <= 25 + n ? `${label} (${items.length})` : `Show ${Math.min(more, 25)} more of ${more}`}</button>}{shown > n && more <= 0 && <button type="button" onClick={() => setShown(n)} className="min-h-11 w-full text-center text-sm font-medium text-brand">Show less</button>}</>
 }
 
 /** The one main action of a form: pinned to the bottom of the screen, in the same place on every form. */

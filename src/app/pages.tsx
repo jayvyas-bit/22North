@@ -626,7 +626,7 @@ export function AddProductPage({ path }: { path: string }) {
 }
 
 export function SellPage({ path }: { path: string }) {
-  const s = useStore()
+  const s = useStore(); const [q, setQ] = useState('')
   const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
   const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
@@ -638,7 +638,8 @@ export function SellPage({ path }: { path: string }) {
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
       </div>
       <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
-      <Section title="Invoices"><List>{s.invoices.length ? <Fold n={5} items={s.invoices.slice().reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
+      {s.invoices.length > 8 && <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" /><input aria-label="Search invoices" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by number or customer" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>}
+      <Section title="Invoices"><List>{s.invoices.length ? <Fold key={q} n={5} items={s.invoices.filter(i => !q.trim() || (i.number + ' ' + cust(i.customerId)).toLowerCase().includes(q.trim().toLowerCase())).reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
       {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List><Fold n={3} items={s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)} /></List></Section>}
     </Shell>
   )
