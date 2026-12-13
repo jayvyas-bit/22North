@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -234,9 +234,28 @@ export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
   )
 }
 
+/* GST paid on a bill: rate, whether it can be claimed back, and the supplier's details. */
+function useGstFields() {
+  const [rate, setRate] = useState('0'); const [claim, setClaim] = useState('yes'); const [gstin, setGstin] = useState(''); const [billNo, setBillNo] = useState('')
+  const value: GstIn | undefined = +rate > 0 ? { rate: +rate, eligible: claim === 'yes', gstin: gstin.trim() || undefined, billNo: billNo.trim() || undefined } : undefined
+  const node = (
+    <>
+      <Chips label="GST on the bill" value={rate} onChange={setRate} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
+      {+rate > 0 && <>
+        <Chips label="Claim the GST back?" value={claim} onChange={setClaim} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} />
+        <p className="-mt-2 text-sm text-muted">{claim === 'yes' ? 'You can claim it only with a tax invoice that shows the supplier GSTIN. It is then not counted as a cost.' : 'Not claimable, so the GST is counted as part of the cost.'}</p>
+        <TextField label="Supplier GSTIN (optional)" value={gstin} onChange={v => setGstin(v.toUpperCase())} />
+        <TextField label="Bill number (optional)" value={billNo} onChange={setBillNo} />
+      </>}
+    </>
+  )
+  return { rate: +rate, value, node }
+}
+
 function PurchaseForm() {
   const s = useStore(); const acct = useAccount(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  const gst = useGstFields()
   if (!s.items.some(i => !i.archived) || !s.places.length) {
     const noItem = !s.items.some(i => !i.archived)
     return <Banner tone="warn">Add {noItem && !s.places.length ? 'an item and a place' : noItem ? 'an item' : 'a place'} first, then you come back here.
@@ -248,14 +267,15 @@ function PurchaseForm() {
     if (!item || !place) return setErr('Choose the item and where it goes.')
     if (!(num(qty) > 0)) return setErr('Enter how much you received.')
     if (!(num(cost) >= 0)) return setErr('Enter the price for one ' + (unit || 'unit') + '.')
-    run(() => receiveStock({ itemId: item, placeId: place, qty: num(qty), unitCost: num(cost), supplierName: sup, paidBy: by || undefined, date }), 'Purchase saved', () => back('/stock'), setErr)
+    run(() => receiveStock({ itemId: item, placeId: place, qty: num(qty), unitCost: num(cost), supplierName: sup, paidBy: by || undefined, date, gst: gst.value }), 'Purchase saved', () => back('/stock'), setErr)
   }
   return (
     <>
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
       <button type="button" onClick={() => go('/stock/add?from=cost')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">New item? Add it first</button>
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
-      <NumberField label={`Price for one ${unit || 'unit'}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? `Bill total ${inr(total)}` : undefined} />
+      <NumberField label={`Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (gst.rate > 0 ? `Bill total ${inr(total * (1 + gst.rate / 100))}, GST ${inr(total * gst.rate / 100)}` : `Bill total ${inr(total)}`) : undefined} />
+      {gst.node}
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
       <TextField label="Supplier (optional)" value={sup} onChange={setSup} />
       <Chips label="Paid by (optional)" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
@@ -675,7 +695,7 @@ export function MoneyPage({ path }: { path: string }) {
 
 export function CostsPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7)
-  const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + e.amount, 0)
+  const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + expenseCost(s, e), 0)
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   const due = repeatsDue(s); const [err, setErr] = useState('')
   return (
@@ -691,16 +711,18 @@ export function CostsPage({ path }: { path: string }) {
 function ExpenseForm() {
   const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO()); const [rep, setRep] = useState('no')
+  const gst = useGstFields()
   const save = () => {
     if (!cat.trim()) return setErr('Choose or type a category.')
     if (!(num(amt) > 0)) return setErr('Enter the amount.')
-    run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: unpaid === 'yes' ? undefined : by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined, dueOn: unpaid === 'yes' ? due : undefined, repeat: rep === 'yes' }), 'Cost added', () => back('/costs'), setErr)
+    run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: unpaid === 'yes' ? undefined : by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined, dueOn: unpaid === 'yes' ? due : undefined, repeat: rep === 'yes' }, gst.value), 'Cost added', () => back('/costs'), setErr)
   }
   return (
     <>
       <Chips label="Category" value={CATS.includes(cat) ? cat : ''} onChange={setCat} options={CATS.map(c => ({ value: c, label: c }))} />
       <TextField label="Or type your own" value={CATS.includes(cat) ? '' : cat} onChange={setCat} />
-      <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
+      <NumberField label={gst.rate > 0 ? 'Bill total (with GST)' : 'Amount'} prefix="₹" value={amt} onChange={setAmt} hint={gst.rate > 0 && num(amt) > 0 ? `GST ${inr(splitGst(num(amt), gst.rate).tax)} included, ${inr(splitGst(num(amt), gst.rate).taxable)} before GST` : undefined} />
+      {gst.node}
       <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
       <Chips label="Paid?" value={unpaid} onChange={setUnpaid} options={[{ value: 'no', label: 'Already paid' }, { value: 'yes', label: 'Not paid yet' }]} />
       {unpaid === 'yes' ? <TextField label="Pay by" type="date" value={due} onChange={setDue} hint="It shows under Bills to pay until you pay it." />
@@ -763,7 +785,7 @@ export function ReportPage({ path }: { path: string }) {
   const r = mode === 'month' ? monthReport(s, period) : fyReport(s, +yr)
   const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
   const periodLabel = mode === 'month' ? label(ym) : fyLabel(+yr)
-  const byCat = Object.entries(s.expenses.filter(e => mode === 'month' ? e.date.startsWith(period) : fyOf(e.date.slice(0, 7)) === +yr).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + e.amount; return a }, {})).sort((x, y) => y[1] - x[1])
+  const byCat = Object.entries(s.expenses.filter(e => mode === 'month' ? e.date.startsWith(period) : fyOf(e.date.slice(0, 7)) === +yr).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + expenseCost(s, e); return a }, {})).sort((x, y) => y[1] - x[1])
   const yearMonths = mode === 'year' ? fyMonths(+yr).map(m => ({ m, r: monthReport(s, m) })).filter(x => x.r.sales || x.r.costs || x.r.cogs || x.r.gifts) : []
   const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2.5 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v + 0)}</span></div>
   const csv = () => {
@@ -806,6 +828,7 @@ export function ReportPage({ path }: { path: string }) {
       {s.partners.length > 0 && r.net > 0 && <Section title="Each partner's share"><List>{shares(s, r.net).map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={`${Number(x.pct.toFixed(2))}%`} right={inr(x.amount)} />)}</List></Section>}
       <div className="print:hidden space-y-3">
         <div className="grid grid-cols-2 gap-2"><Button kind="ghost" onClick={() => window.print()}>Print or save PDF</Button><Button kind="ghost" onClick={csv}>Download CSV</Button></div>
+        <RowLink title="GST for the month" sub="Collected, credit and what is left to pay" onClick={() => go('/report/gst')} />
         {s.partners.length > 1 && <RowLink title="Change the profit split" onClick={() => go('/report/split')} />}
       </div>
       <p className="text-sm text-muted">GST collected is not income, so it is left out. Bills not yet paid are counted as costs in the month they belong to.</p>

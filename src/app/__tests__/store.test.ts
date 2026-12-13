@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, type State, type Movement, type Invoice } from '../store'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, type State, type Movement, type Invoice } from '../store'
 
-const base: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const base: State = { inputTax: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
 
 describe('formatting', () => {
@@ -114,5 +114,24 @@ describe('dates and units', () => {
     expect(nice(0.5, 'L')).toBe('500 ml')
     expect(nice(2, 'kg')).toBe('2 kg')
     expect(nice(0.5, 'pcs')).toBe('0.5 pcs')
+  })
+})
+
+describe('GST on purchases', () => {
+  it('splits a bill total that includes GST', () => {
+    expect(splitGst(1180, 18)).toEqual({ taxable: 1000, tax: 180 })
+    expect(splitGst(500, 0)).toEqual({ taxable: 500, tax: 0 })
+  })
+  it('claimable GST is not a cost, blocked GST is', () => {
+    const e = { id: 'e', category: 'Courier', amount: 118, date: '2026-05-02' }
+    const tx = (eligible: boolean) => ({ ...base, inputTax: [{ id: 't', source: 'expense' as const, refId: 'e', date: '2026-05-02', label: 'Courier', rate: 18, taxable: 100, tax: 18, eligible }] })
+    expect(expenseCost(tx(true), e)).toBe(100)
+    expect(expenseCost(tx(false), e)).toBe(118)
+  })
+  it('monthly position: collected less credit, carry forward when negative', () => {
+    const inv = { id: 'i', date: '2026-05-02', cancelled: false, cgst: 0, sgst: 0, igst: 50, lines: [] }
+    const st = { ...base, invoices: [inv], inputTax: [{ id: 't', source: 'stock' as const, refId: 'm', date: '2026-05-03', label: 'Wax', rate: 18, taxable: 1000, tax: 180, eligible: true }] } as unknown as State
+    const p = gstPosition(st, '2026-05')
+    expect(p.collected).toBe(50); expect(p.credit).toBe(180); expect(p.net).toBe(-130); expect(p.noGstin.length).toBe(1)
   })
 })

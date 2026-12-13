@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent, Trash2 } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData } from './store'
 import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
@@ -175,6 +175,30 @@ export function EditCustomerPage({ path, id }: { path: string; id: string }) {
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={() => run(() => editCustomer(c.id, { name, state, gstin: gstin.trim().toUpperCase() || undefined }), 'Saved', () => back('/sell/customers'), setErr)}>Save changes</Save>
       <button onClick={() => ask({ title: 'Remove this customer?', text: 'They are hidden from the lists. Their past invoices are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveCustomer(c.id), 'Customer removed', () => back('/sell/customers'), setErr) })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove customer</button>
+    </Shell>
+  )
+}
+
+/* ---------- GST for a month: collected, credit, what is left to pay ---------- */
+export function GstPage({ path }: { path: string }) {
+  const s = useStore(); const months = monthsWithData(s); const [ym, setYm] = useState(months[0])
+  const p = gstPosition(s, ym); const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  return (
+    <Shell title="GST for the month" path={path} sub>
+      {months.length > 1 && <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />}
+      <div className="rounded-[2rem] bg-ink p-6 text-canvas">
+        <div className="text-sm opacity-70">{p.net > 0 ? `To pay, ${label(ym)}` : p.net < 0 ? `Credit to carry forward, ${label(ym)}` : label(ym)}</div>
+        <div className="mt-1 text-4xl font-semibold tracking-tight">{inr(Math.abs(p.net))}</div>
+      </div>
+      <div className="rounded-3xl border border-line bg-card px-4 py-1">
+        <div className="flex justify-between py-2.5 text-sm text-muted"><span>GST collected on invoices</span><span>{inr(p.collected)}</span></div>
+        <div className="flex justify-between py-2.5 text-sm text-muted"><span>GST credit from purchases</span><span>-{inr(p.credit)}</span></div>
+        <div className="flex justify-between border-t border-line py-2.5 text-sm font-semibold"><span>{p.net < 0 ? 'Credit left' : 'To pay'}</span><span>{inr(Math.abs(p.net))}</span></div>
+      </div>
+      {p.noGstin.length > 0 && <Banner tone="warn">{p.noGstin.length} {p.noGstin.length === 1 ? 'bill has' : 'bills have'} no supplier GSTIN, so {inr(p.noGstinTax)} of credit may be refused. Ask the supplier for a tax invoice.</Banner>}
+      {p.blocked > 0 && <p className="text-sm text-muted">{inr(p.blocked)} of GST was marked as not claimable and is counted as a cost.</p>}
+      <Section title="Bills with GST"><List>{p.rows.length ? p.rows.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => <RowLink key={x.id} title={x.label} sub={`${fmtDate(x.date)} · ${x.rate}%${x.gstin ? ' · ' + x.gstin : ' · no GSTIN'}${x.billNo ? ' · ' + x.billNo : ''}`} right={<span className={x.eligible ? '' : 'text-muted line-through'}>{inr(x.tax)}</span>} />) : <p className="py-4 text-sm text-muted">No bills with GST this month. When you add stock or a cost, choose its GST rate.</p>}</List></Section>
+      <p className="text-sm text-muted">This is a guide to talk through with your CA. Shop (cash) sales are not included until their GST is recorded, and your CA decides what is finally claimable.</p>
     </Shell>
   )
 }

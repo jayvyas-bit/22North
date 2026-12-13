@@ -21,6 +21,7 @@ export type Expense = { id: string; category: string; amount: number; date: stri
 export type Recipe = { id: string; name: string; outputItemId: string; lines: { itemId: string; qty: number }[] }
 export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
 
+export type InputTax = { id: string; source: 'stock' | 'expense'; refId: string; date: string; label: string; rate: number; taxable: number; tax: number; eligible: boolean; gstin?: string; billNo?: string }
 export type Business = { name: string; gstin: string; state: string; address: string; prefix: string }
 export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'concrete', label: 'Concrete décor' }, { id: 'other', label: 'Other' }]
 /* Usual GST rate and HSN per type, as per the rates in force from 22 Sep 2025. A starting point, always editable. */
@@ -44,6 +45,7 @@ export type Gift = { id: string; kind: string; recipient?: string; itemId: strin
 export type Payment = { id: string; invoiceId: string; amount: number; date: string; method?: string; by?: string; ts?: string }
 
 export type State = {
+  inputTax: InputTax[]
   channels: Channel[]; returns: Return[]; gifts: Gift[]; split: Record<string, number>
   payments: Payment[]
   business?: Business; products: Product[]; customers: Customer[]; invoices: Invoice[]; offlineSales: OfflineSale[]
@@ -52,7 +54,7 @@ export type State = {
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { inputTax: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -103,11 +105,14 @@ export async function refresh() {
     }
     const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz, ch, rt, gv, sp] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1), q('channel'), q('sale_return'), q('giveaway'), supabase!.from('setting').select('*').eq('key', 'split').order('created_at', { ascending: false }).limit(1)])
     const unit = new Map<string, string>()
+    const itxr = await q('input_tax').order('on_date'); // older databases may not have this table yet
+    const itx: InputTax[] = itxr.error ? [] : (itxr.data as Row[]).map(r => ({ id: r.id, source: r.source, refId: r.ref_id, date: r.on_date, label: r.label ?? '', rate: +r.gst_percent, taxable: +r.taxable, tax: +r.tax, eligible: !!r.eligible, gstin: r.supplier_gstin ?? undefined, billNo: r.bill_no ?? undefined }))
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })
     const lines = must<Row[]>(rl)
     const ilines = must<Row[]>(il); const bzr = must<Row[]>(bz)[0]
     state = {
       split: must<Row[]>(sp)[0]?.value ?? {},
+      inputTax: itx,
       channels: must<Row[]>(ch).filter(r => r.active).map(r => ({ id: r.id, name: r.name, feePct: +(r.fee_percent ?? 0) })),
       returns: must<Row[]>(rt).map(r => ({ id: r.id, invoiceId: r.invoice_id, productId: r.product_id, qty: +r.qty, restock: !!r.restock, refund: +(r.refund ?? 0), shipping: +(r.shipping_cost ?? 0), reason: r.reason ?? undefined, date: r.on_date })),
       gifts: must<Row[]>(gv).map(r => ({ id: r.id, kind: r.kind, recipient: r.recipient ?? undefined, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, approvedBy: r.approved_by ?? undefined, note: r.note ?? undefined, date: r.on_date })),
@@ -244,16 +249,46 @@ const unitOf = (itemId: string) => state.items.find(i => i.id === itemId)?.unit 
 const moveRow = (m: Movement): Row => ({ operation_id: m.id, id: m.id, item_id: m.itemId, place_id: m.placeId, qty: m.qty, unit: unitOf(m.itemId), unit_cost: m.unitCost ?? null, kind: m.kind, note: m.note ?? null, at: m.at })
 const ledgerRow = (l: Ledger): Row => ({ id: l.id, partner: l.partnerId, kind: l.kind, amount: l.amount, counts_as: l.countsAs, note: l.note ?? null, on_date: l.date, ref_type: l.ref ? 'record' : null, ref_id: l.ref ?? null })
 
-export async function receiveStock(a: { itemId: string; placeId: string; qty: number; unitCost: number; supplierName?: string; paidBy?: string; date: string; note?: string }) {
+/* ---------- GST paid on purchases (input tax credit) ---------- */
+export type GstIn = { rate: number; eligible: boolean; gstin?: string; billNo?: string }
+export const GST_RATES = [0, 5, 18, 40]
+/** A bill total that includes GST, split into the price before GST and the GST. */
+export const splitGst = (total: number, rate: number) => { const taxable = r2(total / (1 + rate / 100)); return { taxable, tax: r2(total - taxable) } }
+const gstinOk = (g?: string) => !g || /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g.trim().toUpperCase())
+export const checkGstin = (g?: string) => { if (!gstinOk(g)) throw new Error('That GSTIN does not look right. It has 15 letters and numbers, or leave it empty.') }
+const taxRow = (x: InputTax): Row => ({ id: x.id, source: x.source, ref_id: x.refId, on_date: x.date, label: x.label, gst_percent: x.rate, taxable: x.taxable, tax: x.tax, eligible: x.eligible, supplier_gstin: x.gstin ?? null, bill_no: x.billNo ?? null })
+/** The part of an expense that is a real cost: the GST you can claim back is not a cost. */
+export const expenseCost = (st: State, e: Expense) => r2(e.amount - st.inputTax.filter(x => x.source === 'expense' && x.refId === e.id && x.eligible).reduce((a, x) => a + x.tax, 0))
+/** Output GST collected, input credit, and what is left to pay (or carry forward) for a month. */
+export function gstPosition(st: State, ym: string) {
+  const inv = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
+  const out = inv.reduce((a, i) => ({ cgst: a.cgst + i.cgst, sgst: a.sgst + i.sgst, igst: a.igst + i.igst }), { cgst: 0, sgst: 0, igst: 0 })
+  const back = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return a + (l ? r.qty * l.price * l.gst / 100 : 0) }, 0))
+  const collected = r2(out.cgst + out.sgst + out.igst - back)
+  const rows = st.inputTax.filter(x => x.date.startsWith(ym))
+  const credit = r2(rows.filter(x => x.eligible).reduce((a, x) => a + x.tax, 0))
+  const blocked = r2(rows.filter(x => !x.eligible).reduce((a, x) => a + x.tax, 0))
+  const noGstin = rows.filter(x => x.eligible && x.tax > 0 && !x.gstin)
+  return { collected, credit, blocked, net: r2(collected - credit), rows, noGstin, noGstinTax: r2(noGstin.reduce((a, x) => a + x.tax, 0)) }
+}
+
+/* unitCost is the price before GST. If the GST cannot be claimed it becomes part of the cost. */
+export async function receiveStock(a: { itemId: string; placeId: string; qty: number; unitCost: number; supplierName?: string; paidBy?: string; date: string; note?: string; gst?: GstIn }) {
+  if (a.gst) checkGstin(a.gst.gstin)
+  const g = a.gst && a.gst.rate > 0 ? a.gst : undefined; const taxAmt = g ? r2(a.qty * a.unitCost * g.rate / 100) : 0
+  const paidTotal = r2(a.qty * a.unitCost + taxAmt); const costPer = g && !g.eligible ? a.unitCost * (1 + g.rate / 100) : a.unitCost
   let suppliers = state.suppliers; let supplierId: string | undefined; const ops: Op[] = []
   const sn = a.supplierName?.trim()
   if (sn) { const found = suppliers.find(x => x.name.toLowerCase() === sn.toLowerCase()); if (found) supplierId = found.id; else { supplierId = id(); suppliers = [...suppliers, { id: supplierId, name: sn }]; ops.push(ins('supplier', { id: supplierId, name: sn })) } }
   const mid = id()
   const movement: Movement = { id: mid, itemId: a.itemId, placeId: a.placeId, qty: a.qty, unitCost: a.unitCost, kind: 'receipt', note: a.note, supplierId, at: a.date }
+  movement.unitCost = costPer
   ops.push(ins('stock_movement', moveRow(movement)))
+  let inputTax = state.inputTax
+  if (g) { const x: InputTax = { id: id(), source: 'stock', refId: mid, date: a.date, label: state.items.find(i => i.id === a.itemId)?.name ?? 'Stock', rate: g.rate, taxable: r2(a.qty * a.unitCost), tax: taxAmt, eligible: g.eligible, gstin: g.gstin?.trim().toUpperCase() || undefined, billNo: g.billNo?.trim() || undefined }; inputTax = [...inputTax, x]; ops.push(ins('input_tax', taxRow(x))) }
   let ledger = state.ledger
-  if (a.paidBy) { const l: Ledger = { id: id(), partnerId: a.paidBy, kind: 'bill_paid', amount: +(a.qty * a.unitCost).toFixed(2), countsAs: 'capital', note: 'Stock bought', date: a.date, ref: mid }; ledger = [...ledger, l]; if (l.amount > 0) ops.push(ins('partner_ledger', ledgerRow(l))) }
-  await commit({ ...state, suppliers, movements: [...state.movements, movement], ledger }, ops)
+  if (a.paidBy) { const l: Ledger = { id: id(), partnerId: a.paidBy, kind: 'bill_paid', amount: paidTotal, countsAs: 'capital', note: 'Stock bought', date: a.date, ref: mid }; ledger = [...ledger, l]; if (l.amount > 0) ops.push(ins('partner_ledger', ledgerRow(l))) }
+  await commit({ ...state, suppliers, movements: [...state.movements, movement], ledger, inputTax }, ops)
 }
 export async function adjustStock(a: { itemId: string; placeId: string; qty: number; note: string; date: string }) {
   if (a.qty < 0 && stockOf(state, a.itemId, a.placeId) + a.qty < 0) throw new Error('There is not that much in this place.')
@@ -284,11 +319,14 @@ type NewExpense = Omit<Expense, 'id'>
 const expenseRow = (eid: string, e: NewExpense): Row => ({ id: eid, category: e.category, amount: e.amount, on_date: e.date, paid_by: e.paidBy ?? null, vendor: e.vendor ?? null, note: e.note ?? null,
   ...(e.dueOn ? { due_on: e.dueOn } : {}), ...(e.paidOn ? { paid_on: e.paidOn } : {}), ...(e.repeat ? { repeat_every: 'monthly' } : {}), ...(e.repeatOf ? { repeat_of: e.repeatOf } : {}) })
 export const isBill = (e: Expense) => !!e.dueOn && !e.paidOn
-export async function addExpense(e: NewExpense) {
+export async function addExpense(e: NewExpense, gst?: GstIn) {
+  if (gst) checkGstin(gst.gstin)
   const eid = id(); const ops: Op[] = [ins('expense', expenseRow(eid, e))]
+  let inputTax = state.inputTax
+  if (gst && gst.rate > 0) { const sp = splitGst(e.amount, gst.rate); const x: InputTax = { id: id(), source: 'expense', refId: eid, date: e.date, label: e.category, rate: gst.rate, taxable: sp.taxable, tax: sp.tax, eligible: gst.eligible, gstin: gst.gstin?.trim().toUpperCase() || undefined, billNo: gst.billNo?.trim() || undefined }; inputTax = [...inputTax, x]; ops.push(ins('input_tax', taxRow(x))) }
   let ledger = state.ledger
   if (e.paidBy && e.amount > 0 && !(e.dueOn && !e.paidOn)) { const l: Ledger = { id: id(), partnerId: e.paidBy, kind: 'bill_paid', amount: e.amount, countsAs: 'capital', note: e.category, date: e.date, ref: eid }; ledger = [...ledger, l]; ops.push(ins('partner_ledger', ledgerRow(l))) }
-  await commit({ ...state, expenses: [...state.expenses, { ...e, id: eid }], ledger }, ops)
+  await commit({ ...state, expenses: [...state.expenses, { ...e, id: eid }], ledger, inputTax }, ops)
 }
 /* A bill that was recorded as unpaid is now paid, by business money or by a partner. */
 export async function payBill(eid: string, a: { paidBy?: string; date: string }) {
@@ -511,7 +549,7 @@ export function monthReport(st: State, ym: string) {
   const moved = st.movements.filter(m => (m.kind === 'dispatch' || m.kind === 'offline_sale' || m.kind === 'return') && m.at.startsWith(ym))
   const cogs = r2(moved.reduce((a, m) => a - m.qty * (m.unitCost ?? 0), 0))
   const unknown = moved.filter(m => m.unitCost == null && m.kind !== 'return').length
-  const costs = r2(st.expenses.filter(e => e.date.startsWith(ym)).reduce((a, e) => a + e.amount, 0))
+  const costs = r2(st.expenses.filter(e => e.date.startsWith(ym)).reduce((a, e) => a + expenseCost(st, e), 0))
   const gifts = r2(st.gifts.filter(g => g.date.startsWith(ym)).reduce((a, g) => a + g.qty * (g.unitCost ?? 0), 0))
   const fees = r2(live.reduce((a, i) => a + i.taxable * (st.channels.find(c => c.id === i.channelId)?.feePct ?? 0) / 100, 0))
   const feeBack = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => { const i = st.invoices.find(x => x.id === r.invoiceId); return a + returnTaxable(st, r) * (st.channels.find(c => c.id === i?.channelId)?.feePct ?? 0) / 100 }, 0))
