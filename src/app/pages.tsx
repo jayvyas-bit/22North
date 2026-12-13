@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight } from 'lucide-react'
+import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
 import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
@@ -157,20 +157,56 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const item = s.items.find(i => i.id === id)
   if (!item) return <Shell title="Item" path={path} sub><Empty icon={<Boxes size={28} />} title="Item not found" text="It may have been removed." /></Shell>
   const places = s.places.map(p => ({ p, n: stockOf(s, id, p.id) })).filter(x => x.n !== 0)
-  const hist = s.movements.filter(m => m.itemId === id).slice().reverse()
+  const asc = s.movements.filter(m => m.itemId === id)
+  const hist = asc.slice().reverse()
   const cost = avgCost(s, id)
+  const have = stockOf(s, id)
+  const low = item.reorder != null && have <= item.reorder
+  const value = cost != null ? Math.max(0, have) * cost : null
+  const total = places.reduce((a, x) => a + Math.max(0, x.n), 0) || 1
+  let run = 0; const pts = asc.map(m => (run += m.qty))
+  const series = pts.length ? [0, ...pts] : []
+  const mx = Math.max(1, ...series), W = 300, H = 56
+  const xy = series.map((v, i) => `${(i / Math.max(1, series.length - 1)) * W},${H - 4 - (Math.max(0, v) / mx) * (H - 12)}`).join(' ')
+  const pct = item.reorder != null && item.reorder > 0 ? Math.min(100, (have / (item.reorder * 2)) * 100) : null
   return (
-    <Shell title={item.name} path={path} sub>
-      <div className="grid grid-cols-2 gap-4"><Stat label="On hand" value={`${fmtQty(stockOf(s, id))} ${item.unit}`} /><Stat label="Average cost" value={cost != null ? `${inr(cost)}/${item.unit}` : 'Not known'} /></div>
-      <div className="grid grid-cols-3 gap-2">
-        <Button kind="ghost" onClick={() => go('/costs/add?for=stock&item=' + id)}>Buy more</Button>
-        <Button kind="ghost" onClick={() => go('/stock/move?item=' + id)}>Move</Button>
-        <Button kind="ghost" onClick={() => go('/stock/adjust?item=' + id)}>Adjust</Button>
+    <Shell title={item.name} path={path} sub action={<button onClick={() => go('/item/' + id + '/edit')} aria-label="Edit item" className="grid size-11 place-items-center rounded-full border border-line bg-card text-ink"><Pencil size={18} /></button>}>
+      <div className="rounded-3xl bg-ink p-5 text-canvas">
+        <div className="flex items-center justify-between"><span className="text-sm opacity-70">{typeLabel(item.type)} · on hand</span>
+          {low ? <span className="rounded-full bg-warn px-2.5 py-1 text-xs font-medium text-white">Running low</span> : <span className="rounded-full border border-white/20 px-2.5 py-1 text-xs opacity-80">In stock</span>}</div>
+        <p className="mt-1 text-5xl font-semibold tracking-tight">{fmtQty(have)}<span className="ml-2 text-xl font-medium opacity-60">{item.unit}</span></p>
+        {pct != null && <div className="mt-4"><div className="h-2 overflow-hidden rounded-full bg-white/15"><div className={`h-full rounded-full ${low ? 'bg-warn' : 'bg-brand'}`} style={{ width: `${Math.max(3, pct)}%` }} /></div>
+          <p className="mt-1.5 text-xs opacity-60">Reorder at {fmtQty(item.reorder!)} {item.unit}</p></div>}
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/15 pt-4">
+          <div><p className="text-sm opacity-60">Average cost</p><p className="text-lg font-semibold">{cost != null ? `${inr(cost)}/${item.unit}` : 'Not known'}</p></div>
+          <div><p className="text-sm opacity-60">Stock value</p><p className="text-lg font-semibold">{value != null ? inr(value) : 'Not known'}</p></div>
+        </div>
       </div>
-      <Section title="Where it is"><List>{places.length ? places.map(x => <RowLink key={x.p.id} title={x.p.name} sub={x.p.state} right={`${fmtQty(x.n)} ${item.unit}`} />) : <p className="py-4 text-sm text-muted">None in stock.</p>}</List></Section>
-      <Section title="History"><List>{hist.length ? hist.map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={m.qty < 0 ? 'text-bad' : 'text-ok'}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List></Section>
-      <Button kind="ghost" onClick={() => go('/item/' + id + '/edit')}>Edit item</Button>
-      <Button kind="danger" onClick={() => { if (confirm('Archive this item? Its history is kept.')) archiveItem(id).then(() => { toast('Archived'); go('/stock') }).catch(e => toast((e as Error).message)) }}>Archive item</Button>
+      <div className="grid grid-cols-3 gap-3">
+        {[{ l: 'Buy', i: <PackagePlus size={20} />, to: '/costs/add?for=stock&item=' + id }, { l: 'Move', i: <ArrowLeftRight size={20} />, to: '/stock/move?item=' + id }, { l: 'Adjust', i: <SlidersHorizontal size={20} />, to: '/stock/adjust?item=' + id }].map(a =>
+          <button key={a.l} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card py-4 text-sm font-medium"><span className="grid size-10 place-items-center rounded-2xl bg-brand-soft text-brand">{a.i}</span>{a.l}</button>)}
+      </div>
+      {series.length > 1 && (
+        <div className="rounded-3xl border border-line bg-card p-4">
+          <p className="mb-2 text-sm font-medium">Stock over time</p>
+          <svg viewBox={`0 0 ${W} ${H}`} className="h-14 w-full" preserveAspectRatio="none" role="img" aria-label="Stock level over time">
+            <polyline points={`0,${H} ${xy} ${W},${H}`} className="fill-brand/10 stroke-none" />
+            <polyline points={xy} fill="none" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="stroke-brand" />
+          </svg>
+        </div>
+      )}
+      <Section title="Where it is">
+        {places.length ? <div className="space-y-4 rounded-3xl border border-line bg-card p-4">{places.map(x => (
+          <div key={x.p.id}><div className="flex items-baseline justify-between"><span className="font-medium">{x.p.name}</span><span className="text-sm">{fmtQty(x.n)} {item.unit}</span></div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(4, (Math.max(0, x.n) / total) * 100)}%` }} /></div>
+            <p className="mt-1 text-xs text-muted">{x.p.state}</p></div>))}</div>
+          : <p className="rounded-3xl border border-line bg-card p-4 text-sm text-muted">None in stock.</p>}
+      </Section>
+      <Section title="History">
+        <List>{hist.length ? hist.slice(0, 20).map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={`font-medium ${m.qty < 0 ? 'text-bad' : 'text-ok'}`}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List>
+        {hist.length > 20 && <p className="mt-2 text-center text-xs text-muted">Showing the latest 20 of {hist.length}</p>}
+      </Section>
+      <button onClick={() => { if (confirm('Archive this item? Its history is kept.')) archiveItem(id).then(() => { toast('Archived'); go('/stock') }).catch(e => toast((e as Error).message)) }} className="min-h-11 w-full text-center text-sm font-medium text-bad">Archive item</button>
     </Shell>
   )
 }
