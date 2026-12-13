@@ -400,6 +400,7 @@ export function AddRecipePage({ path }: { path: string }) {
   const opts = items.map(i => ({ value: i.id, label: i.name }))
   return (
     <Shell title="New recipe" path={path} sub>
+      <Banner>Recipes are for things you make at home, like candles and décor. Incense is bought ready-made, so skip this: use Stock purchase to buy it and Add product to sell it.</Banner>
       <TextField label="Recipe name" value={name} onChange={setName} placeholder="Standard candle 150 g" />
       <SelectField label="Makes one of" value={out} onChange={setOut} options={items.filter(i => i.type === 'finished_good').map(i => ({ value: i.id, label: i.name }))} hint="Add the finished product as an item first if it is not listed." />
       <details className="rounded-xl border border-line bg-card p-4"><summary className="min-h-6 cursor-pointer text-sm font-medium">Candle calculator (optional)</summary>
