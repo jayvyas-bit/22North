@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
 import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, canMake, productCost, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
 import { ask, Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
@@ -105,6 +105,9 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
   const [extras, setExtras] = useState<X[]>(p?.extras?.map(x => ({ label: x.label, amount: String(x.amount) })) ?? [])
   const [err, setErr] = useState('')
+  const [nm, setNm] = useState<{ name: string; unit: string } | null>(null)
+  const snap = JSON.stringify([name, price, kind, lines, extras]); const first = useRef(snap); const dirty = snap !== first.current
+  useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => { e.preventDefault() }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f) }, [dirty])
   if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
   const fresh = !p
   const setL = (i: number, c: Partial<L>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...c } : l))
@@ -135,7 +138,8 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
   }
   return (
-    <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub>
+    <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub onBack={() => dirty ? ask({ title: 'Leave without saving?', text: 'Your changes to this product will be lost.', ok: 'Leave', danger: true }).then(y => { if (y) back('/products') }) : back('/products')}
+      action={p ? <button aria-label="Remove product" onClick={() => ask({ title: 'Remove this product?', text: 'It is hidden from the lists and invoices. Past invoices and stock history are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveProduct(p.id), 'Product removed', () => back('/products'), setErr) })} className="grid size-10 place-items-center rounded-full border border-line bg-card text-bad"><Trash2 size={17} /></button> : undefined}>
       <TextField label="Product name" value={name} onChange={setName} placeholder="Rose candle 200g" />
       <Chips label="Type" value={kind} onChange={k => { setKind(k); if (!p) { setGst(KIND_TAX[k].gst); setHsn(KIND_TAX[k].hsn) } }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
@@ -153,18 +157,28 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
         {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId); const sizes = m ? SIZES[m.unit] : undefined; const cur = l.u ?? m?.unit
           return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
             <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><SelectField hideLabel label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v, u: undefined })} placeholder="Choose material" options={mats.map(x => ({ value: x.id, label: x.name }))} /></div>
-              <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button></div>
+              <button aria-label="Remove material" onClick={() => (l.itemId || l.qty ? ask({ title: 'Remove this material?', text: (m?.name ?? 'This line') + ' will be taken out of the recipe. Nothing is saved until you tap Save.', ok: 'Remove', danger: true }) : Promise.resolve(true)).then(y => { if (y) setLines(ls => ls.filter((_, j) => j !== i)) })} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button></div>
             <div className="flex items-end gap-2"><div className="flex-1"><NumberField hideLabel label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m && !sizes ? m.unit : undefined} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(qtyBase(l) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
               {sizes && <button type="button" aria-label={`Unit: ${cur}. Tap to switch to ${sizes.find(u => u !== cur)}`} onClick={() => setL(i, { u: sizes.find(u => u !== cur) })} className="mb-[1.6rem] min-h-12 w-16 shrink-0 rounded-2xl border border-line bg-card text-base font-medium">{cur}<span className="ml-1 text-xs text-muted">⇄</span></button>}</div>
           </div> })}
-        {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
+        <div className="grid grid-cols-2 gap-2">
+          {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
+          <Button kind="ghost" onClick={() => setNm({ name: '', unit: 'kg' })}><span className="inline-flex items-center gap-2"><Plus size={16} />New material</span></Button>
+        </div>
+        {nm && <div className="space-y-3 rounded-2xl border border-line bg-card p-3">
+          <TextField label="New material name" value={nm.name} onChange={v => setNm({ ...nm, name: v })} placeholder="Beeswax" />
+          <Chips label="Bought by" value={nm.unit} onChange={v => setNm({ ...nm, unit: v })} options={['kg', 'L', 'pcs'].map(u => ({ value: u, label: u }))} />
+          <div className="grid grid-cols-2 gap-2"><Button kind="ghost" onClick={() => setNm(null)}>Cancel</Button>
+            <Button onClick={() => { const n = nm.name.trim(); if (!n) return setErr('Enter the material name.'); setErr(''); run(async () => { const iid = await addItem({ name: n, type: 'raw_material', unit: nm.unit }); setLines(ls => [...ls, { itemId: iid, qty: '' }]); setNm(null) }, 'Material added', () => {}, setErr) }}>Add</Button></div>
+          <p className="text-sm text-muted">Record its purchase in Stock to get its cost.</p>
+        </div>}
         <p className="text-sm text-muted">What one piece uses. Tap the unit to switch between g and kg, or ml and L.</p>
       </Section>
       <Section title="Other costs per piece">
         {extras.map((x, i) => <div key={i} className="flex items-center gap-2">
           <div className="flex-1"><TextField hideLabel label="Cost name" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="Name of cost" /></div>
           <div className="w-28"><NumberField hideLabel label="Cost per piece" prefix="₹" value={x.amount} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, amount: v } : e))} /></div>
-          <button aria-label="Remove cost" onClick={() => setExtras(es => es.filter((_, j) => j !== i))} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button>
+          <button aria-label="Remove cost" onClick={() => (x.amount ? ask({ title: 'Remove this cost?', text: (x.label || 'This cost') + ' will be taken out. Nothing is saved until you tap Save.', ok: 'Remove', danger: true }) : Promise.resolve(true)).then(y => { if (y) setExtras(es => es.filter((_, j) => j !== i)) })} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button>
         </div>)}
         <Chips label="Add a cost" value="" onChange={v => setExtras(es => [...es, { label: v === 'Other' ? '' : v, amount: '' }])} options={[...EXTRA_LABELS.filter(l => !extras.some(x => x.label === l)), 'Other'].map(l => ({ value: l, label: l }))} />
         <p className="text-sm text-muted">Added to the making cost of each piece.</p>
@@ -184,7 +198,6 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">Cost {inr(makeCost)}{unknown ? '+' : ''}</span><span className={`font-semibold ${profit < 0 ? 'text-bad' : 'text-ok'}`}>Profit {inr(profit)} · {Math.round(margin)}%</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
-      {p && <button onClick={() => ask({ title: 'Remove this product?', text: 'It is hidden from the lists and invoices. Past invoices and stock history are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveProduct(p.id), 'Product removed', () => back('/products'), setErr) })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove product</button>}
     </Shell>
   )
 }

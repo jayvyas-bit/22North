@@ -22,7 +22,7 @@ const tabs = [
   { to: '/more', label: 'More', icon: Menu, match: (p: string) => p === '/more' || p.startsWith('/more/') || p.startsWith('/places') || p === '/sell/channels' },
 ]
 const CtaCtx = createContext<{ slot: HTMLElement | null; setHas: (v: boolean) => void }>({ slot: null, setHas: () => {} })
-export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {
+export function Shell({ title, path, sub = false, children, action, onBack }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode; onBack?: () => void }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null); const [has, setHas] = useState(false)
   return (
     <CtaCtx.Provider value={{ slot, setHas }}>
@@ -35,7 +35,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
       </aside>
       <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
         <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex h-16 items-center gap-2 border-b border-line bg-card px-4">
-          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
+          {sub ? <button aria-label="Back" onClick={() => onBack ? onBack() : back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}<NotificationBell />
         </header>
