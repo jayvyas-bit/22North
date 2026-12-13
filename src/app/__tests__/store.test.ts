@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { orderShort, inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
+import { payees, vendorCosts, orderShort, inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { orders: [], inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -185,5 +185,9 @@ describe('reports and smart alert', () => {
     const o = { id: 'o', customerId: 'c', lines: [{ productId: p.id, qty: have + 4, price: 1 }], done: false }
     expect(orderShort(st, o)).toEqual([{ name: p.name, short: 4 }])
     expect(orderShort(st, { ...o, lines: [{ productId: p.id, qty: have, price: 1 }] })).toEqual([])
+  })
+  it('vendors on costs join suppliers by name', () => {
+    const s2 = { ...st, suppliers: [{ id: 's1', name: 'Wax Co' }], expenses: [{ id: 'e1', category: 'Freight', amount: 100, date: '2026-05-02', vendor: ' wax  co ' }, { id: 'e2', category: 'Rent', amount: 50, date: '2026-05-03', vendor: 'Landlord Ravi' }] } as unknown as State
+    expect(payees(s2).map(p => p.name)).toEqual(['Wax Co', 'Landlord Ravi']); expect(vendorCosts(s2, 'Wax Co').length).toBe(1)
   })
 })

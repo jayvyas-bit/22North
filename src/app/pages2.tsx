@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent, Trash2, Download, Truck, Pencil } from 'lucide-react'
 import { useAccount } from '../auth'
-import { addOrder, deleteOrder, orderShort, useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
+import { payees, vendorCosts, addOrder, deleteOrder, orderShort, useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
 import { ask, HeaderBtn, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
@@ -253,27 +253,32 @@ export function CustomerPage({ path, id }: { path: string; id: string }) {
 
 export function SuppliersPage({ path }: { path: string }) {
   const s = useStore()
-  const rows = s.suppliers.map(sp => { const buys = s.movements.filter(m => m.supplierId === sp.id && m.kind === 'receipt'); return { sp, n: buys.length, spent: buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0), last: buys.map(m => m.at).sort().pop() } }).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))
+  const rows = payees(s).map(sp => { const buys = s.movements.filter(m => m.supplierId === sp.id && m.kind === 'receipt'); const costs = vendorCosts(s, sp.name); const dates = [...buys.map(m => m.at), ...costs.map(e => e.date)]; return { sp, n: buys.length + costs.length, spent: buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0) + costs.reduce((a, e) => a + e.amount, 0), last: dates.sort().pop() } }).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))
   return (
     <Shell title="Suppliers" path={path} sub>
-      {rows.length === 0 ? <Empty icon={<Truck size={28} />} title="No suppliers yet" text="Suppliers appear when you add a supplier name while buying stock."><Button onClick={() => go('/costs/add?for=stock')}>Buy stock</Button></Empty>
-        : <List>{rows.map(r => <RowLink key={r.sp.id} onClick={() => go('/more/suppliers/' + r.sp.id)} title={r.sp.name} sub={`${r.n} ${r.n === 1 ? 'purchase' : 'purchases'}${r.last ? ' · last ' + fmtDate(r.last) : ''}`} right={inr(r.spent)} />)}</List>}
+      {rows.length === 0 ? <Empty icon={<Truck size={28} />} title="No suppliers yet" text="Suppliers appear when you add a supplier or vendor name while buying stock or adding a cost."><Button onClick={() => go('/costs/add?for=stock')}>Buy stock</Button></Empty>
+        : <List>{rows.map(r => <RowLink key={r.sp.id} onClick={() => go('/more/suppliers/' + r.sp.id)} title={r.sp.name} sub={`${r.n} ${r.n === 1 ? 'payment' : 'payments'}${r.last ? ' · last ' + fmtDate(r.last) : ''}`} right={inr(r.spent)} />)}</List>}
     </Shell>
   )
 }
 export function SupplierPage({ path, id }: { path: string; id: string }) {
-  const s = useStore(); const sp = s.suppliers.find(x => x.id === id)
+  const s = useStore(); const sp = payees(s).find(x => x.id === id)
   if (!sp) return <Shell title="Supplier" path={path} sub><Empty icon={<Truck size={28} />} title="Supplier not found" text="" /></Shell>
   const buys = s.movements.filter(m => m.supplierId === id && m.kind === 'receipt').sort((a, b) => b.at.localeCompare(a.at))
+  const costs = vendorCosts(s, sp.name)
   const name = (iid: string) => s.items.find(i => i.id === iid)
   const unit = (iid: string) => name(iid)?.unit ?? ''
   const byItem = [...new Set(buys.map(b => b.itemId))].map(iid => { const rows = buys.filter(b => b.itemId === iid && b.unitCost != null); const last = rows[0]?.unitCost; const prev = rows[1]?.unitCost; const best = rows.length ? Math.min(...rows.map(r => r.unitCost!)) : undefined; return { iid, last, prev, best, n: rows.length } })
-  const spent = buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0); const gst = s.inputTax.filter(x => x.source === 'stock' && buys.some(b => b.id === x.refId))
+  const stockSpent = buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0); const costSpent = costs.reduce((a, e) => a + e.amount, 0)
+  const gst = s.inputTax.filter(x => (x.source === 'stock' && buys.some(b => b.id === x.refId)) || (x.source === 'expense' && costs.some(e => e.id === x.refId)))
+  const owed = costs.filter(isBill).reduce((a, e) => a + e.amount, 0)
   return (
     <Shell title={sp.name} path={path} sub>
-      <div className="grid grid-cols-2 gap-3"><Stat label="Bought so far" value={inr(spent)} /><Stat label="GST paid to them" value={inr(gst.reduce((a, x) => a + x.tax, 0))} /></div>
-      <Section title="Price per unit"><List>{byItem.map(x => <RowLink key={x.iid} title={name(x.iid)?.name ?? 'Item'} sub={x.best != null ? `Best price ${inr(x.best)}` : ''} right={<span className="text-right"><span className="block">{x.last != null ? inr(x.last) + ' / ' + unit(x.iid) : '-'}</span>{x.last != null && x.prev != null && x.last !== x.prev && <span className={`block text-xs ${x.last > x.prev ? 'text-bad' : 'text-ok'}`}>{x.last > x.prev ? 'up' : 'down'} from {inr(x.prev)}</span>}</span>} />)}</List></Section>
-      <Section title="Purchases"><List>{buys.map(b => <RowLink key={b.id} title={`${fmtQty(b.qty)} ${unit(b.itemId)} ${name(b.itemId)?.name ?? ''}`} sub={fmtDate(b.at)} right={inr(b.qty * (b.unitCost ?? 0))} />)}</List></Section>
+      <div className="grid grid-cols-2 gap-3"><Stat label="Paid so far" value={inr(stockSpent + costSpent - owed)} /><Stat label="GST paid to them" value={inr(gst.reduce((a, x) => a + x.tax, 0))} /></div>
+      {owed > 0 && <Banner tone="warn">You owe {inr(owed)} to {sp.name}. <button className="underline" onClick={() => go('/bills')}>See bills</button></Banner>}
+      {byItem.length > 0 && <Section title="Price per unit"><List>{byItem.map(x => <RowLink key={x.iid} title={name(x.iid)?.name ?? 'Item'} sub={x.best != null ? `Best price ${inr(x.best)}` : ''} right={<span className="text-right"><span className="block">{x.last != null ? inr(x.last) + ' / ' + unit(x.iid) : '-'}</span>{x.last != null && x.prev != null && x.last !== x.prev && <span className={`block text-xs ${x.last > x.prev ? 'text-bad' : 'text-ok'}`}>{x.last > x.prev ? 'Up' : 'Down'} from {inr(x.prev)}</span>}</span>} />)}</List></Section>}
+      {buys.length > 0 && <Section title="Stock bought"><List>{buys.map(b => <RowLink key={b.id} title={`${fmtQty(b.qty)} ${unit(b.itemId)} ${name(b.itemId)?.name ?? ''}`} sub={fmtDate(b.at)} right={inr(b.qty * (b.unitCost ?? 0))} />)}</List></Section>}
+      {costs.length > 0 && <Section title="Costs"><List>{costs.map(e => <RowLink key={e.id} title={e.category} sub={`${fmtDate(e.date)}${isBill(e) ? ' · unpaid' : ''}`} right={inr(e.amount)} />)}</List></Section>}
     </Shell>
   )
 }

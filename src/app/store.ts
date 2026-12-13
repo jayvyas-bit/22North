@@ -577,6 +577,16 @@ export async function deleteOrder(oid: string) {
 export function orderShort(st: State, o: Order) {
   return o.lines.map(l => { const p = st.products.find(x => x.id === l.productId); if (!p) return null; const have = st.movements.filter(m => m.itemId === p.itemId).reduce((a, m) => a + m.qty, 0); return have < l.qty ? { name: p.name, short: l.qty - have } : null }).filter((x): x is { name: string; short: number } => !!x)
 }
+/* Costs paid to a vendor, matched to a supplier by name (case and spaces ignored). */
+const vkey = (n?: string) => (n ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+export const vendorCosts = (st: State, name: string) => st.expenses.filter(e => vkey(e.vendor) && vkey(e.vendor) === vkey(name)).sort((a, b) => b.date.localeCompare(a.date))
+/* Everyone you pay: stock suppliers plus names used only on costs. */
+export function payees(st: State) {
+  const out: { id: string; name: string; stock: boolean }[] = st.suppliers.map(s => ({ id: s.id, name: s.name, stock: true }))
+  const seen = new Set(out.map(o => vkey(o.name)))
+  st.expenses.forEach(e => { const k = vkey(e.vendor); if (k && !seen.has(k)) { seen.add(k); out.push({ id: 'v:' + encodeURIComponent(e.vendor!.trim()), name: e.vendor!.trim(), stock: false }) } })
+  return out
+}
 export async function addChannel(a: { name: string; feePct: number }) {
   const cid = id()
   await commit({ ...state, channels: [...state.channels, { id: cid, name: a.name, feePct: a.feePct }] }, [ins('channel', { id: cid, name: a.name, fee_percent: a.feePct })])
