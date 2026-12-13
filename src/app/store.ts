@@ -510,8 +510,9 @@ export function monthReport(st: State, ym: string) {
   const costs = r2(st.expenses.filter(e => e.date.startsWith(ym)).reduce((a, e) => a + e.amount, 0))
   const gifts = r2(st.gifts.filter(g => g.date.startsWith(ym)).reduce((a, g) => a + g.qty * (g.unitCost ?? 0), 0))
   const fees = r2(live.reduce((a, i) => a + i.taxable * (st.channels.find(c => c.id === i.channelId)?.feePct ?? 0) / 100, 0))
+  const feeBack = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => { const i = st.invoices.find(x => x.id === r.invoiceId); return a + returnTaxable(st, r) * (st.channels.find(c => c.id === i?.channelId)?.feePct ?? 0) / 100 }, 0))
   const gross = r2(sales - returned - cogs)
-  return { sales, returned, cogs, gross, gifts, fees, costs, net: r2(gross - gifts - fees - costs), unknown }
+  return { sales, returned, cogs, gross, gifts, fees: r2(fees - feeBack), costs, net: r2(gross - gifts - (fees - feeBack) - costs), unknown }
 }
 export const monthsWithData = (st: State) => {
   const set = new Set<string>([today().slice(0, 7)])
@@ -533,4 +534,28 @@ export async function renamePartner(pid: string, name: string) {
   const n = name.trim(); if (!n) throw new Error('Enter a name.')
   if (remote) { const { error } = await supabase!.rpc('set_member_name', { member_id: pid, new_name: n }); if (error) throw new Error(friendly(error.message)) }
   set({ ...state, partners: state.partners.map(p => p.id === pid ? { ...p, name: n } : p) })
+}
+
+/* Financial year (April to March) helpers. fy is the starting year, e.g. 2025 means FY 2025-26. */
+export const fyOf = (ym: string) => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m >= 4 ? y : y - 1 }
+export const fyLabel = (fy: number) => `FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`
+export const fyMonths = (fy: number) => Array.from({ length: 12 }, (_, i) => { const m = ((i + 3) % 12) + 1; return `${m >= 4 ? fy : fy + 1}-${String(m).padStart(2, '0')}` })
+export function fyReport(st: State, fy: number) {
+  const rs = fyMonths(fy).map(m => monthReport(st, m)); const sum = (k: 'sales' | 'returned' | 'cogs' | 'gross' | 'gifts' | 'fees' | 'costs' | 'net' | 'unknown') => r2(rs.reduce((a, r) => a + r[k], 0))
+  return { sales: sum('sales'), returned: sum('returned'), cogs: sum('cogs'), gross: sum('gross'), gifts: sum('gifts'), fees: sum('fees'), costs: sum('costs'), net: sum('net'), unknown: sum('unknown') }
+}
+/* Amount in words, Indian style, for invoices. */
+export function rupeesInWords(n: number) {
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+  const two = (x: number) => x < 20 ? ones[x] : tens[Math.floor(x / 10)] + (x % 10 ? ' ' + ones[x % 10] : '')
+  const three = (x: number) => (x >= 100 ? ones[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : '')
+  const words = (x: number) => {
+    const parts: string[] = []; const cr = Math.floor(x / 1e7), la = Math.floor(x / 1e5) % 100, th = Math.floor(x / 1e3) % 100, rest = x % 1000
+    if (cr) parts.push(words(cr) + ' Crore'); if (la) parts.push(two(la) + ' Lakh'); if (th) parts.push(two(th) + ' Thousand'); if (rest) parts.push(three(rest))
+    return parts.join(' ')
+  }
+  const total = Math.round(Math.abs(n) * 100); const r = Math.floor(total / 100), p = total % 100
+  if (!total) return 'Zero Rupees Only'
+  return (r ? words(r) + ' Rupees' : '') + (r && p ? ' and ' : '') + (p ? two(p) + ' Paise' : '') + ' Only'
 }

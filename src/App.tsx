@@ -1,11 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
 import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, ReceivePage, MovePage, PlacesPage, EditPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
 import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, EditCustomerPage, SplitPage } from './app/pages2'
 import { ProductsPage, ProductPage, ProductFormPage } from './app/products'
-import Prototype from './Prototype'
+const Prototype = lazy(() => import('./Prototype'))
 
 export default function App() {
   const path = useRoute().split('?')[0]
@@ -15,7 +15,7 @@ export default function App() {
   if (remote && st.error) return <div role="alert" className="grid min-h-dvh place-items-center bg-canvas p-6 text-center"><div className="max-w-sm space-y-3"><p className="font-medium text-bad">Could not load your data</p><p className="text-sm text-muted">{st.error}</p><p className="text-sm text-muted">If this says a table does not exist, run the SQL file in Supabase first.</p><button onClick={() => refresh()} className="min-h-11 rounded-xl border border-line px-4">Try again</button></div></div>
   const seg = path.split('/').filter(Boolean)
   let page
-  if (path === '/demo') page = <div><button onClick={() => go('/')} className="m-3 rounded-xl border border-line px-4 py-2 text-sm">Back to the app</button><Prototype /></div>
+  if (path === '/demo') page = <div><button onClick={() => go('/')} className="m-3 rounded-xl border border-line px-4 py-2 text-sm">Back to the app</button><Suspense fallback={<div className="p-6 text-sm text-muted">Loading</div>}><Prototype /></Suspense></div>
   else if (path === '/') page = <HomePage path={path} />
   else if (path === '/stock') page = <StockPage path={path} />
   else if (path === '/stock/add') page = <AddItemPage path={path} />

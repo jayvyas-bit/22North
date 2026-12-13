@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -658,7 +658,7 @@ export function InvoicePage({ path, id }: { path: string; id: string }) {
             <div className="min-w-0"><div className="truncate text-lg font-semibold">{b?.name ?? 'Your business'}</div>{b?.gstin && <div className="text-xs text-muted">GSTIN {b.gstin}</div>}{b?.address && <div className="whitespace-pre-line text-xs text-muted">{b.address}</div>}</div>
             <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${inv.cancelled ? 'bg-bad-soft text-bad' : bal <= 0 ? 'bg-ok-soft text-ok' : paid > 0 ? 'bg-warn-soft text-warn' : 'bg-brand-soft text-brand'}`}>{inv.cancelled ? 'Cancelled' : bal <= 0 ? 'Paid' : paid > 0 ? 'Part paid' : 'Due'}</span>
           </div>
-          <div className="mt-3 flex justify-between gap-3 border-t border-line pt-3"><div className="min-w-0"><div className="text-xs text-muted">Billed to</div><div className="font-medium">{c?.name}</div><div className="text-xs text-muted">{c?.state}{c?.gstin ? ' · ' + c.gstin : ''}</div></div><div className="shrink-0 text-right"><div className="text-xs text-muted">Date</div><div className="font-medium">{fmtDate(inv.date)}</div></div></div>
+          <div className="mt-3 flex justify-between gap-3 border-t border-line pt-3"><div className="min-w-0"><div className="text-xs text-muted">Billed to</div><div className="font-medium">{c?.name}</div><div className="text-xs text-muted">{c?.state}{c?.gstin ? ' · ' + c.gstin : ''}</div><div className="text-xs text-muted">Place of supply: {inv.supplyState}</div></div><div className="shrink-0 text-right"><div className="text-xs text-muted">Date</div><div className="font-medium">{fmtDate(inv.date)}</div></div></div>
         </div>
         {trace(s, inv.by, inv.ts) && <p className="px-1 text-xs text-muted print:hidden">{trace(s, inv.by, inv.ts)?.replace('Added', 'Created')}</p>}
         <List>{inv.lines.map((l, i) => <RowLink key={i} title={l.desc} sub={`${fmtQty(l.qty)} × ${inr(l.price)} · GST ${l.gst}%${l.hsn ? ' · HSN ' + l.hsn : ''}`} right={inr(l.qty * l.price)} />)}</List>
@@ -669,6 +669,7 @@ export function InvoicePage({ path, id }: { path: string; id: string }) {
           <div className="flex justify-between text-muted"><span>Received</span><span>{inr(paid)}</span></div>
           <div className={`flex justify-between rounded-2xl px-3 py-2 font-semibold ${bal > 0 && !inv.cancelled ? 'bg-brand-soft text-brand' : 'bg-canvas text-ink'}`}><span>Balance</span><span>{inr(bal)}</span></div>
         </div>
+        <p className="px-1 text-xs text-muted">Amount in words: {rupeesInWords(inv.total)}</p>
         {inv.cancelled && <Banner tone="warn">Cancelled: {inv.cancelReason}</Banner>}
         {inv.cod && !inv.cancelled && <p className="text-muted">Cash on delivery</p>}
         {refundedOn(s, inv.id) > 0 && <div className="flex justify-between text-muted"><span>Refunded for returns</span><span>{inr(refundedOn(s, inv.id))}</span></div>}
@@ -812,14 +813,14 @@ export function PayPage({ path, id }: { path: string; id: string }) {
 
 /* ---------- Profit and loss ---------- */
 export function ReportPage({ path }: { path: string }) {
-  const s = useStore(); const months = monthsWithData(s); const years = [...new Set(months.map(m => m.slice(0, 4)))]
+  const s = useStore(); const months = monthsWithData(s); const years = [...new Set(months.map(m => String(fyOf(m))))]
   const [mode, setMode] = useState<'month' | 'year'>('month'); const [ym, setYm] = useState(months[0]); const [yr, setYr] = useState(years[0])
   const period = mode === 'month' ? ym : yr
-  const r = monthReport(s, period)
+  const r = mode === 'month' ? monthReport(s, period) : fyReport(s, +yr)
   const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
-  const periodLabel = mode === 'month' ? label(ym) : yr
-  const byCat = Object.entries(s.expenses.filter(e => e.date.startsWith(period)).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + e.amount; return a }, {})).sort((x, y) => y[1] - x[1])
-  const yearMonths = mode === 'year' ? Array.from({ length: 12 }, (_, i) => yr + '-' + String(i + 1).padStart(2, '0')).map(m => ({ m, r: monthReport(s, m) })).filter(x => x.r.sales || x.r.costs || x.r.cogs || x.r.gifts) : []
+  const periodLabel = mode === 'month' ? label(ym) : fyLabel(+yr)
+  const byCat = Object.entries(s.expenses.filter(e => mode === 'month' ? e.date.startsWith(period) : fyOf(e.date.slice(0, 7)) === +yr).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + e.amount; return a }, {})).sort((x, y) => y[1] - x[1])
+  const yearMonths = mode === 'year' ? fyMonths(+yr).map(m => ({ m, r: monthReport(s, m) })).filter(x => x.r.sales || x.r.costs || x.r.cogs || x.r.gifts) : []
   const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2.5 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v + 0)}</span></div>
   const csv = () => {
     const rows: (string | number)[][] = [['Report', periodLabel], [], ['Line', 'Amount (INR)'], ['Sales (before GST)', r.sales], ['Returned by customers', -r.returned], ['Cost of what was sold', -r.cogs], ['Gross profit', r.gross], ['Channel fees', -r.fees], ['Gifts, samples and damaged stock', -r.gifts], ['Expenses', -r.costs], ['Profit', r.net], [], ['Expenses by category', 'Amount (INR)'], ...byCat.map(([c, v]) => [c, v])]
@@ -830,10 +831,10 @@ export function ReportPage({ path }: { path: string }) {
   return (
     <Shell title="Profit and loss" path={path} sub>
       <div className="print:hidden space-y-4">
-        <Chips label="Report for" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'A year' }]} />
+        <Chips label="Report for" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'Financial year' }]} />
         {mode === 'month'
           ? <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
-          : <SelectField label="Year" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: y }))} />}
+          : <SelectField label="Financial year (Apr to Mar)" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: fyLabel(+y) }))} />}
       </div>
       <h2 className="hidden text-lg font-semibold print:block">{s.business?.name || 'Profit and loss'} · Profit and loss · {periodLabel}</h2>
       <div className="rounded-[2rem] bg-ink p-6 text-canvas">
@@ -849,7 +850,7 @@ export function ReportPage({ path }: { path: string }) {
         {r.fees > 0 && <Row k="Channel fees" v={-r.fees} />}
         {r.gifts > 0 && <Row k="Gifts, samples and damaged stock" v={-r.gifts} />}
         <Row k="Expenses" v={-r.costs} />
-        <Row k={mode === 'month' ? 'Profit for the month' : 'Profit for the year'} v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
+        <Row k={mode === 'month' ? 'Profit for the month' : 'Profit for the financial year'} v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
       </div>
       {r.unknown > 0 && <Banner tone="warn">{r.unknown} sold items have no recorded cost, so profit looks higher than it is. Record the price when you receive stock.</Banner>}
       {byCat.length > 0 && <Section title="Where the expenses went"><div className="space-y-3 rounded-3xl border border-line bg-card p-4">{byCat.map(([c, v]) => (

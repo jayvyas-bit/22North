@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, type State, type Movement, type Invoice } from '../store'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -81,5 +81,22 @@ describe('receivables', () => {
   it('never negative', () => {
     const s = { ...base, payments: [{ id: 'x', invoiceId: 'i', amount: 1500, date: '2026-01-02' }] } as unknown as State
     expect(balanceOf(s, inv)).toBe(0)
+  })
+})
+
+describe('words and financial year', () => {
+  it('amount in words', () => {
+    expect(rupeesInWords(1050)).toBe('One Thousand Fifty Rupees Only')
+    expect(rupeesInWords(123456.5)).toBe('One Lakh Twenty Three Thousand Four Hundred Fifty Six Rupees and Fifty Paise Only')
+    expect(rupeesInWords(0)).toBe('Zero Rupees Only')
+  })
+  it('FY runs April to March', () => {
+    expect(fyOf('2026-03')).toBe(2025); expect(fyOf('2026-04')).toBe(2026)
+    expect(fyMonths(2025)[0]).toBe('2025-04'); expect(fyMonths(2025)[11]).toBe('2026-03')
+  })
+  it('channel fee is returned with a return', () => {
+    const inv = { id: 'i', date: '2026-05-02', cancelled: false, taxable: 1000, channelId: 'c', lines: [{ productId: 'p', qty: 10, price: 100, gst: 5, desc: 'x' }] }
+    const st = { ...base, channels: [{ id: 'c', name: 'Web', feePct: 10 }], invoices: [inv], returns: [{ id: 'r', invoiceId: 'i', productId: 'p', qty: 5, date: '2026-05-10' }] } as unknown as State
+    expect(monthReport(st, '2026-05').fees).toBe(50)
   })
 })
