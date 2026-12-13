@@ -2,7 +2,7 @@ import { useEffect, lazy, Suspense } from 'react'
 import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
-import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, ReceivePage, MovePage, PlacesPage, EditPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
+import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, MovePage, PlacesPage, EditPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, LogBatchPage, SellPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
 import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, EditCustomerPage, SplitPage } from './app/pages2'
 import { ProductsPage, ProductPage, ProductFormPage } from './app/products'
 const Prototype = lazy(() => import('./Prototype'))
@@ -19,7 +19,6 @@ export default function App() {
   else if (path === '/') page = <HomePage path={path} />
   else if (path === '/stock') page = <StockPage path={path} />
   else if (path === '/stock/add') page = <AddItemPage path={path} />
-  else if (path === '/stock/receive') page = <ReceivePage path={path} />
   else if (path === '/stock/adjust') page = <GiftPage path={path} />
   else if (path === '/stock/move') page = <MovePage path={path} />
   else if (seg[0] === 'item' && seg[1] && seg[2] === 'edit') page = <EditItemPage path={path} id={seg[1]} />
@@ -32,7 +31,6 @@ export default function App() {
   else if (path === '/partners/money') page = <AddMoneyPage path={path} />
   else if (seg[0] === 'partners' && seg[1]) page = <PartnerPage path={path} id={seg[1]} />
   else if (path === '/make') page = <MakePage path={path} />
-  else if (path === '/make/recipe') page = <AddRecipePage path={path} />
   else if (path === '/make/batch') page = <LogBatchPage path={path} />
   else if (path === '/sell') page = <SellPage path={path} />
   else if (path === '/products') page = <ProductsPage path={path} />

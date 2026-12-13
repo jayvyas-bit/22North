@@ -58,7 +58,7 @@ export function CancelInvoiceBox({ id }: { id: string }) {
 /* ---------- Adjust stock: gifts, samples, damage, own use, recounts ---------- */
 const REASONS = ['Gift', 'Sample', 'Damaged', 'Own use', 'Recount']
 export function GiftPage({ path }: { path: string }) {
-  const s = useStore(); const [kind, setKind] = useState('Gift'); const [who, setWho] = useState(''); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(''); const [qty, setQty] = useState(''); const [dir, setDir] = useState('-'); const [by, setBy] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const [kind, setKind] = useState('Gift'); const [who, setWho] = useState(''); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [qty, setQty] = useState(''); const [dir, setDir] = useState('-'); const [by, setBy] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   if (!s.items.length || !s.places.length) return <NeedSetup path={path} title="Adjust stock" />
   const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
   const recount = kind === 'Recount'
@@ -80,7 +80,7 @@ export function GiftPage({ path }: { path: string }) {
       {recount && <Chips label="Change" value={dir} onChange={setDir} options={[{ value: '-', label: 'Remove' }, { value: '+', label: 'Add' }]} />}
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       {!recount && <TextField label="Given to (optional)" value={who} onChange={setWho} placeholder="Name or shop" />}
-      {!recount && <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />}
+      {!recount && s.partners.length > 0 && <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />}
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save</Save>
@@ -94,7 +94,7 @@ export function BillsPage({ path }: { path: string }) {
   const s = useStore(); const bills = s.expenses.filter(isBill).sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''))
   return (
     <Shell title="Bills to pay" path={path} sub>
-      {bills.length === 0 ? <Empty icon={<Check size={28} />} title="No bills waiting" text="When you add a cost and tick that it is not paid yet, it waits here until you pay it."><Button onClick={() => go('/costs/add')}>Add an expense</Button></Empty>
+      {bills.length === 0 ? <Empty icon={<Check size={28} />} title="No bills waiting" text="When you add a cost and tick that it is not paid yet, it waits here until you pay it."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="Total to pay" value={inr(bills.reduce((a, b) => a + b.amount, 0))} tone="text-warn" />
           <List>{bills.map(b => { const late = (b.dueOn ?? '') < todayISO(); return <RowLink key={b.id} title={b.category + (b.vendor ? ' · ' + b.vendor : '')} sub={`Due ${fmtDate(b.dueOn!)}${late ? ' · late' : ''}`} right={<span className={late ? 'font-medium text-bad' : 'font-medium'}>{inr(b.amount)}</span>} onClick={() => go('/bills/pay/' + b.id)} /> })}</List></>}
     </Shell>

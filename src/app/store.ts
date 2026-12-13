@@ -141,7 +141,8 @@ async function commit(next: State, ops: Op[] = []) {
 const ins = (table: string, row: Row | Row[]): Op => () => supabase!.from(table).insert(row)
 
 const id = () => crypto.randomUUID()
-const today = () => new Date().toISOString().slice(0, 10)
+/* Local date, not UTC: before 5:30 am in India the UTC date is still yesterday. */
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 /* ---------- reads ---------- */
 export const stockOf = (s: State, itemId: string, placeId?: string) =>
@@ -156,6 +157,8 @@ export const avgCost = (s: State, itemId: string) => {
 }
 export const inr = (n: number) => { const r = Math.round(n * 100) / 100; const neg = r < 0; return (neg ? '-' : '') + '₹' + Math.abs(r).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 }) }
 export const fmtQty = (n: number) => Number(n.toFixed(3)).toLocaleString('en-IN')
+/* Small amounts read better in the small unit: 0.15 kg is 150 g. */
+export const nice = (n: number, unit: string) => n < 1 && n > 0 && (unit === 'kg' || unit === 'L') ? `${fmtQty(n * 1000)} ${unit === 'kg' ? 'g' : 'ml'}` : `${fmtQty(n)} ${unit}`
 
 /* ---------- writes (all async; they throw a readable message on failure) ---------- */
 export async function addPartner(name: string, email?: string) {

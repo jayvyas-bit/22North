@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -134,7 +134,7 @@ export function AddItemPage({ path }: { path: string }) {
   return (
     <Shell title="Add item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
-      <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
+      <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.filter(t => t.id !== 'finished_good').map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
       <Save onClick={save}>Save item</Save>
@@ -189,7 +189,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
         {[{ l: 'Buy', i: <PackagePlus size={20} />, to: '/costs/add?for=stock&item=' + id }, ...(s.places.length > 1 ? [{ l: 'Move', i: <ArrowLeftRight size={20} />, to: '/stock/move?item=' + id }] : []), { l: 'Adjust', i: <SlidersHorizontal size={20} />, to: '/stock/adjust?item=' + id }].map(a =>
           <button key={a.l} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card py-4 text-sm font-medium"><span className="grid size-10 place-items-center rounded-2xl bg-brand-soft text-brand">{a.i}</span>{a.l}</button>)}
       </div>
-      {series.length > 1 && (
+      {series.length > 2 && (
         <div className="rounded-3xl border border-line bg-card p-4">
           <p className="mb-2 text-sm font-medium">Stock over time</p>
           <svg viewBox={`0 0 ${W} ${H}`} className="h-14 w-full" preserveAspectRatio="none" role="img" aria-label="Stock level over time">
@@ -200,7 +200,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
       )}
       {(() => { const used = s.recipes.filter(r => r.lines.some(l => l.itemId === id)); if (!used.length) return null
         return <Section title="Used in"><List>{used.map(r => { const l = r.lines.find(x => x.itemId === id)!; const pr = s.products.find(x => x.itemId === r.outputItemId)
-          return <RowLink key={r.id} title={pr?.name ?? r.name} sub={`${fmtQty(l.qty)} ${item.unit} each`} right={`${fmtQty(Math.floor(have / l.qty + 1e-9))} possible`} onClick={pr ? () => go('/products/' + pr.id) : undefined} /> })}</List></Section> })()}
+          return <RowLink key={r.id} title={pr?.name ?? r.name} sub={`${nice(l.qty, item.unit)} each`} right={`${fmtQty(Math.floor(have / l.qty + 1e-9))} possible`} onClick={pr ? () => go('/products/' + pr.id) : undefined} /> })}</List></Section> })()}
       <Section title="Where it is">
         {places.length ? <div className="space-y-4 rounded-3xl border border-line bg-card p-4">{places.map(x => (
           <div key={x.p.id}><div className="flex items-baseline justify-between"><span className="font-medium">{x.p.name}</span><span className="text-sm">{fmtQty(x.n)} {item.unit}</span></div>
@@ -266,7 +266,6 @@ function PurchaseForm() {
   )
 }
 
-export const ReceivePage = (p: { path: string }) => <AddCostPage {...p} />
 
 export function MovePage({ path }: { path: string }) {
   const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? ''); const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [qty, setQty] = useState(''); const [err, setErr] = useState('')
@@ -387,7 +386,7 @@ export function AddMoneyPage({ path }: { path: string }) {
   }
   return (
     <Shell title="Pay back a partner" path={path} sub>
-      <Banner>Use this when the business returns money to a partner for costs they paid. New costs go in Add expense.</Banner>
+      <Banner>Use this when the business returns money to a partner for costs they paid. New costs go in Add a cost.</Banner>
       <Chips label="Paid back to" value={who} onChange={setWho} options={s.partners.map(p => ({ value: p.id, label: p.name }))} />
       <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
@@ -431,8 +430,6 @@ export function MorePage({ path }: { path: string }) {
 }
 
 /* ---------- Make ---------- */
-const smaller: Record<string, string> = { kg: 'g', L: 'ml', g: 'kg', ml: 'L' }
-const factor = (base: string, unit: string) => unit === base ? 1 : (base === 'kg' && unit === 'g') || (base === 'L' && unit === 'ml') ? 0.001 : (base === 'g' && unit === 'kg') || (base === 'ml' && unit === 'L') ? 1000 : 1
 
 export function MakePage({ path }: { path: string }) {
   const s = useStore()
@@ -447,59 +444,6 @@ export function MakePage({ path }: { path: string }) {
           <Section title="Recipes"><List>{s.recipes.map(r => { const pr = s.products.find(x => x.itemId === r.outputItemId); return <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} onClick={pr ? () => go('/products/' + pr.id) : undefined} /> })}</List></Section>
           <Section title="Batches"><List>{s.batches.length ? <Fold n={4} items={s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />)} /> : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
         </>}
-    </Shell>
-  )
-}
-
-type Line = { itemId: string; amt: string; unit: string }
-export function AddRecipePage({ path }: { path: string }) {
-  const s = useStore(); const items = s.items.filter(i => !i.archived)
-  const [name, setName] = useState(''); const [out, setOut] = useState(''); const [lines, setLines] = useState<Line[]>([{ itemId: '', amt: '', unit: '' }]); const [err, setErr] = useState('')
-  // optional helper for candles
-  const [w, setW] = useState('150'); const [fp, setFp] = useState('10'); const [fi, setFi] = useState(''); const [w1, setW1] = useState(''); const [p1, setP1] = useState('70'); const [w2, setW2] = useState('')
-  const unitOf = (id: string) => items.find(i => i.id === id)?.unit ?? ''
-  const fill = () => {
-    const total = num(w), fr = num(fp); if (!(total > 0) || !fi || !w1) return setErr('Enter the candle weight, the fragrance and at least one wax.')
-    const wax = total * (1 - fr / 100); const share = w2 ? num(p1) / 100 : 1
-    const mk = (id: string, grams: number): Line => ({ itemId: id, amt: String(+(grams * factor('g', unitOf(id)) ).toFixed(4)), unit: unitOf(id) })
-    setLines([mk(w1, wax * share), ...(w2 ? [mk(w2, wax * (1 - share))] : []), mk(fi, total * fr / 100)]); setErr('')
-  }
-  const set = (i: number, v: Partial<Line>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
-  const save = () => {
-    if (!name.trim() || !out) return setErr('Give the recipe a name and choose what it makes.')
-    const ok = lines.filter(l => l.itemId && num(l.amt) > 0)
-    if (!ok.length) return setErr('Add at least one material with an amount.')
-    run(() => addRecipe({ name: name.trim(), outputItemId: out, lines: ok.map(l => ({ itemId: l.itemId, qty: num(l.amt) * factor(unitOf(l.itemId), l.unit || unitOf(l.itemId)) })) }), 'Recipe saved', () => back('/make'), setErr)
-  }
-  if (items.length < 2) return <Shell title="New recipe" path={path} sub><Empty icon={<Boxes size={28} />} title="Add your items first" text="A recipe needs the materials and the finished product as items."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty></Shell>
-  const opts = items.map(i => ({ value: i.id, label: i.name }))
-  return (
-    <Shell title="New recipe" path={path} sub>
-      <Banner>Recipes are for things you make at home, like candles and décor. Incense is bought ready-made, so skip this: use Add a cost to record buying it and Add product to sell it.</Banner>
-      <TextField label="Recipe name" value={name} onChange={setName} placeholder="Standard candle 150 g" />
-      <SelectField label="Makes one of" value={out} onChange={setOut} options={items.filter(i => i.type === 'finished_good').map(i => ({ value: i.id, label: i.name }))} hint="Add the finished product as an item first if it is not listed." />
-      <details className="rounded-xl border border-line bg-card p-4"><summary className="min-h-6 cursor-pointer text-sm font-medium">Candle calculator (optional)</summary>
-        <div className="mt-3 space-y-3">
-          <div className="grid grid-cols-2 gap-3"><NumberField label="Candle weight" value={w} onChange={setW} suffix="g" /><NumberField label="Fragrance" value={fp} onChange={setFp} suffix="%" /></div>
-          <SelectField label="Fragrance oil" value={fi} onChange={setFi} options={opts} />
-          <SelectField label="Wax" value={w1} onChange={setW1} options={opts} />
-          <SelectField label="Second wax (optional)" value={w2} onChange={setW2} options={[{ value: '', label: 'None' }, ...opts]} />
-          {w2 && <NumberField label="First wax share" value={p1} onChange={setP1} suffix="%" hint="The rest is the second wax." />}
-          <Button kind="ghost" onClick={fill}>Fill the materials</Button>
-        </div></details>
-      <Section title="Materials for one finished item">
-        {lines.map((l, i) => { const b = unitOf(l.itemId); const us = b ? [b, smaller[b]].filter(Boolean) : []
-          return <div key={i} className="space-y-2 rounded-xl border border-line p-3">
-            <SelectField label="Material" value={l.itemId} onChange={v => set(i, { itemId: v, unit: unitOf(v) })} options={opts} />
-            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.amt} onChange={v => set(i, { amt: v })} /></div>
-              {us.length > 1 && <div className="flex gap-1">{us.map(u => <button key={u} type="button" onClick={() => set(i, { unit: u })} className={`min-h-12 rounded-xl px-3 text-sm ${(l.unit || b) === u ? 'bg-ink text-canvas' : 'border border-line text-muted'}`}>{u}</button>)}</div>}
-              {us.length === 1 && <span className="pb-3 text-sm text-muted">{b}</span>}
-              {lines.length > 1 && <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button>}</div>
-          </div> })}
-        <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', amt: '', unit: '' }])}>Add material</Button>
-      </Section>
-      {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save}>Save recipe</Save>
     </Shell>
   )
 }
@@ -608,7 +552,7 @@ export function NewInvoicePage({ path }: { path: string }) {
     try {
       if (!cid) return setErr('Choose a customer.')
       let id = cid
-      if (newCust) { if (!nm.trim() || !st) return setErr('Customer name and state are needed.'); id = await addCustomer({ name: nm.trim(), state: st, gstin: gstin.trim() || undefined }) }
+      if (newCust) { if (!nm.trim() || !st) return setErr('Customer name and state are needed.'); id = await addCustomer({ name: nm.trim(), state: st, gstin: gstin.trim() || undefined }); setCid(id) }
       const ok = lines.filter(l => l.productId && num(l.qty) > 0 && num(l.price) >= 0)
       if (!ok.length) return setErr('Add at least one product with a quantity.')
       const inv = await createInvoice({ customerId: id, placeId: place, date: todayISO(), channelId: chan || undefined, cod: cod === 'yes', lines: ok.map(l => ({ productId: l.productId, qty: num(l.qty), price: num(l.price) })) })
@@ -719,7 +663,7 @@ export function MoneyPage({ path }: { path: string }) {
         <Stat label="Spent this month" value={inr(rep.costs)} onClick={() => go('/costs')} />
         <Stat label="Profit this month" value={inr(rep.net)} tone={rep.net < 0 ? 'text-bad' : 'text-ok'} onClick={() => go('/report')} />
       </div>
-      <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap Cost to add one.</p>}</List></Section>
+      <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap + to add one.</p>}</List></Section>
       <MoneyInsights />
       <Section title="Reports and partners"><List>
         <RowLink title="Profit and loss report" sub="By month or year, print or CSV" onClick={() => go('/report')} icon={<Wallet size={16} />} />
@@ -738,7 +682,7 @@ export function CostsPage({ path }: { path: string }) {
     <Shell title="Expenses" path={path} sub action={s.expenses.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
       {due.length > 0 && <Banner tone="warn">{due.length} repeating {due.length === 1 ? 'expense is' : 'expenses are'} due ({[...new Set(due.map(d => d.template.category))].join(', ')}).<div className="mt-2 max-w-48"><Button kind="ghost" onClick={() => run(() => addRepeats(), 'Added', () => setErr(''), setErr)}>Add them now</Button></div></Banner>}
       {err && <Banner tone="bad">{err}</Banner>}
-      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending. Materials you buy are added under Add a cost too."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="This month" value={inr(month)} />
           <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} />)}</List></>}
     </Shell>
@@ -833,14 +777,13 @@ export function ReportPage({ path }: { path: string }) {
       <div className="print:hidden space-y-4">
         <Chips label="Report for" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'Financial year' }]} />
         {mode === 'month'
-          ? <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
+          ? months.length < 2 ? null : <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
           : <SelectField label="Financial year (Apr to Mar)" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: fyLabel(+y) }))} />}
       </div>
       <h2 className="hidden text-lg font-semibold print:block">{s.business?.name || 'Profit and loss'} · Profit and loss · {periodLabel}</h2>
       <div className="rounded-[2rem] bg-ink p-6 text-canvas">
         <div className="text-sm opacity-70">Profit, {periodLabel}</div>
         <div className={`mt-1 text-4xl font-semibold tracking-tight ${r.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(r.net)}</div>
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm"><div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(r.sales - r.returned)}</div></div><div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(r.costs)}</div></div></div>
       </div>
       <div className="rounded-3xl border border-line bg-card px-4 py-1">
         <Row k="Sales (before GST)" v={r.sales} />

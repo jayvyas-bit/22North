@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, type State, type Movement, type Invoice } from '../store'
+import { describe, it, expect, vi } from 'vitest'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -98,5 +98,21 @@ describe('words and financial year', () => {
     const inv = { id: 'i', date: '2026-05-02', cancelled: false, taxable: 1000, channelId: 'c', lines: [{ productId: 'p', qty: 10, price: 100, gst: 5, desc: 'x' }] }
     const st = { ...base, channels: [{ id: 'c', name: 'Web', feePct: 10 }], invoices: [inv], returns: [{ id: 'r', invoiceId: 'i', productId: 'p', qty: 5, date: '2026-05-10' }] } as unknown as State
     expect(monthReport(st, '2026-05').fees).toBe(50)
+  })
+})
+
+describe('dates and units', () => {
+  it('todayISO uses the local date, not UTC', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 14, 0, 31)) // 00:31 local
+    expect(todayISO()).toBe('2026-12-14')
+    vi.setSystemTime(new Date(2027, 3, 1, 0, 5)) // 1 April, new financial year
+    expect(todayISO()).toBe('2027-04-01')
+    vi.useRealTimers()
+  })
+  it('nice shows small kg and L in g and ml', () => {
+    expect(nice(0.15, 'kg')).toBe('150 g')
+    expect(nice(0.5, 'L')).toBe('500 ml')
+    expect(nice(2, 'kg')).toBe('2 kg')
+    expect(nice(0.5, 'pcs')).toBe('0.5 pcs')
   })
 })
