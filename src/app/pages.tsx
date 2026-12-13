@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
-import { supabase } from '../lib/supabase'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, Save, HeaderBtn, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -426,24 +425,9 @@ export const SoonPage = ({ path, title, text }: { path: string; title: string; t
 
 /* ---------- More ---------- */
 function AccountBox() {
-  const acct = useAccount(); const s = useStore()
-  const mine = s.partners.find(x => x.id === acct?.id)
-  const [name, setName] = useState(mine && mine.name !== acct?.email ? mine.name : '')
-  const [err, setErr] = useState('')
+  const acct = useAccount()
   if (!acct) return null
-  const save = async () => {
-    setErr('')
-    const { error } = await supabase!.from('member').update({ name: name.trim() }).eq('id', acct.id)
-    if (error) setErr(error.message); else { await refresh(); toast('Name saved') }
-  }
-  return (
-    <Section title="You">
-      <TextField label="Your name" value={name} onChange={setName} hint={`Signed in as ${acct.email}`} />
-      {err && <Banner tone="bad">{err}</Banner>}
-      <Button onClick={save} disabled={!name.trim()}>Save name</Button>
-      <Button kind="ghost" onClick={acct.signOut}>Sign out</Button>
-    </Section>
-  )
+  return <button onClick={acct.signOut} className="flex min-h-12 w-full items-center justify-between rounded-2xl border border-line bg-card px-4 text-sm"><span className="truncate text-muted">{acct.email}</span><span className="font-medium text-bad">Sign out</span></button>
 }
 
 export function MorePage({ path }: { path: string }) {
