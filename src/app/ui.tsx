@@ -1,0 +1,125 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, AlertTriangle, Info } from 'lucide-react'
+
+/* ---------- hash router ---------- */
+export const useRoute = () => {
+  const read = () => (location.hash.replace(/^#/, '') || '/')
+  const [path, setPath] = useState(read)
+  useEffect(() => { const f = () => { setPath(read()); window.scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  return path
+}
+export const go = (path: string) => { location.hash = path }
+export const back = (fallback = '/') => { if (history.length > 1) history.back(); else go(fallback) }
+
+/* ---------- shell ---------- */
+const tabs = [
+  { to: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
+  { to: '/stock', label: 'Stock', icon: Boxes, match: (p: string) => p.startsWith('/stock') || p.startsWith('/item') },
+  { to: '/make', label: 'Make', icon: Hammer, match: (p: string) => p.startsWith('/make') },
+  { to: '/sell', label: 'Sell', icon: Receipt, match: (p: string) => p.startsWith('/sell') },
+  { to: '/more', label: 'More', icon: Menu, match: (p: string) => !['/', '/stock', '/make', '/sell'].some(x => p === x || (x !== '/' && p.startsWith(x))) && !p.startsWith('/item') },
+]
+export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="min-h-dvh bg-canvas text-ink md:flex">
+      <aside className="hidden w-56 shrink-0 flex-col gap-1 border-r border-line p-4 md:flex">
+        <div className="mb-4 flex items-center gap-2 px-2"><div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand"><Flame size={18} /></div><span className="font-semibold">Brand ops</span></div>
+        {tabs.map(t => (
+          <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
+        ))}
+      </aside>
+      <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
+        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-canvas px-4 py-3">
+          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full"><ArrowLeft size={20} /></button>
+            : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
+          <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>{action}
+        </header>
+        <main className="space-y-5 px-4 pt-5">{children}</main>
+      </div>
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+        {tabs.map(t => (
+          <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs ${t.match(path) ? 'font-medium text-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+/* ---------- building blocks ---------- */
+export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
+  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-12 font-medium disabled:opacity-40 ${kind === 'primary' ? 'rounded-2xl bg-brand py-3.5 text-on-brand' : kind === 'danger' ? 'rounded-xl border border-bad py-3 text-bad' : 'rounded-xl border border-line bg-card py-3 text-ink'}`}>{children}</button>
+)
+export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
+  <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
+    <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
+  </div>
+)
+export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
+  <section className="space-y-2">{title && <h2 className="text-sm font-medium text-muted">{title}</h2>}{children}</section>
+)
+export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line border-y border-line">{children}</div>
+export const RowLink = ({ title, sub, right, onClick, icon }: { title: string; sub?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
+  <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left">
+    {icon && <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>}
+    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{sub && <span className="block truncate text-sm text-muted">{sub}</span>}</span>
+    {right && <span className="text-sm">{right}</span>}{onClick && <ChevronRight size={16} className="shrink-0 text-muted" />}
+  </button>
+)
+export const Empty = ({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) => (
+  <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+    <div className="grid size-16 place-items-center rounded-full bg-brand-soft text-brand">{icon}</div>
+    <div className="text-lg font-semibold">{title}</div><p className="max-w-xs text-sm text-muted">{text}</p>{children && <div className="w-full max-w-xs pt-2">{children}</div>}
+  </div>
+)
+export const Stat = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+  <div><div className="text-sm text-muted">{label}</div><div className={`text-2xl font-semibold ${tone ?? ''}`}>{value}</div></div>
+)
+
+/* ---------- form fields (controlled) ---------- */
+const box = 'w-full rounded-xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'
+type Common = { label: string; hint?: string; error?: string }
+const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
+  <label className="block"><span className="mb-1 block text-sm text-muted">{label}</span>{children}
+    {error ? <span role="alert" className="mt-1 block text-sm text-bad">{error}</span> : hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}</label>
+)
+export const TextField = (p: Common & { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'date'; note?: boolean }) => (
+  <Wrap {...p}>{p.note
+    ? <textarea rows={3} className={box} value={p.value} placeholder={p.placeholder} onChange={e => p.onChange(e.target.value)} />
+    : <input className={box} type={p.type ?? 'text'} value={p.value} placeholder={p.placeholder} onChange={e => p.onChange(e.target.value)} />}</Wrap>
+)
+export const NumberField = (p: Common & { value: string; onChange: (v: string) => void; prefix?: string; suffix?: string; placeholder?: string }) => (
+  <Wrap {...p}>
+    <div className="relative">
+      {p.prefix && <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted">{p.prefix}</span>}
+      <input className={`${box} ${p.prefix ? 'pl-9' : ''} ${p.suffix ? 'pr-14' : ''}`} inputMode="decimal" value={p.value} placeholder={p.placeholder ?? '0'} onChange={e => p.onChange(e.target.value.replace(/[^0-9.]/g, ''))} />
+      {p.suffix && <span className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-muted">{p.suffix}</span>}
+    </div>
+  </Wrap>
+)
+export const SelectField = (p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string }) => (
+  <Wrap {...p}>
+    <div className="relative">
+      <select className={`${box} appearance-none pr-10`} value={p.value} onChange={e => p.onChange(e.target.value)}>
+        <option value="" disabled>{p.placeholder ?? 'Choose'}</option>
+        {p.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
+    </div>
+  </Wrap>
+)
+export const Chips = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+  <div><div className="mb-2 text-sm text-muted">{label}</div>
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm ${value === o.value ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}
+    </div></div>
+)
+
+/* ---------- toast ---------- */
+let toastSet: ((m: string) => void) | null = null
+export const toast = (m: string) => toastSet?.(m)
+export function Toaster() {
+  const [m, setM] = useState('')
+  useEffect(() => { toastSet = (t: string) => { setM(t); setTimeout(() => setM(''), 2200) }; return () => { toastSet = null } }, [])
+  return m ? <div role="status" className="toast-in fixed bottom-24 left-1/2 z-20 rounded-full bg-ink px-4 py-2 text-sm text-canvas md:bottom-8">{m}</div> : null
+}
+export const num = (s: string) => (s === '' || isNaN(+s) ? NaN : +s)
