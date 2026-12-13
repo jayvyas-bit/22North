@@ -22,12 +22,13 @@ export type Recipe = { id: string; name: string; outputItemId: string; lines: { 
 export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
 
 export type Business = { name: string; gstin: string; state: string; address: string; prefix: string }
-export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'other', label: 'Other' }]
+export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'concrete', label: 'Concrete décor' }, { id: 'other', label: 'Other' }]
 /* Usual GST rate and HSN per type, as per the rates in force from 22 Sep 2025. A starting point, always editable. */
 export const KIND_TAX: Record<string, { gst: string; hsn: string; note: string }> = {
   candle: { gst: '5', hsn: '3406', note: 'Candles are usually 5% (HSN 3406).' },
   incense: { gst: '5', hsn: '33074100', note: 'Agarbatti and dhoop are usually 5% (HSN 33074100). Other fragrance sticks and room sprays can be 18%.' },
-  decor: { gst: '5', hsn: '', note: 'Handicraft décor such as glass, ceramic, wood and metal artware is usually 5%. Plastic and other items can be 18%.' },
+  decor: { gst: '5', hsn: '', note: 'Handicraft décor such as glass, ceramic, wood and metal artware may be 5%, but the rate depends on the material. Confirm with your CA. Concrete décor has its own type.' },
+  concrete: { gst: '18', hsn: '6810', note: 'Articles of cement or concrete, including decorative pieces, are 18% (HSN 6810). Confirm with your CA.' },
   other: { gst: '18', hsn: '', note: '' },
 }
 export type Product = { id: string; name: string; itemId: string; price: number; gst: number; hsn?: string; kind?: string; extras?: ExtraCost[] }
