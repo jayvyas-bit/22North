@@ -603,12 +603,14 @@ export function ProductsPage({ path }: { path: string }) {
 export function AddProductPage({ path }: { path: string }) {
   const s = useStore(); const fin = s.items.filter(i => !i.archived && i.type === 'finished_good')
   const [item, setItem] = useState(''); const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [gst, setGst] = useState('18'); const [hsn, setHsn] = useState(''); const [err, setErr] = useState('')
+  const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(p => p.isHub)?.id ?? s.places[0]?.id ?? '')
   const save = () => {
     const fresh = item === '' || item === '__new'
     if (fresh && !name.trim()) return setErr('Enter the product name.')
     if (!(num(price) >= 0) || price === '') return setErr('Enter the selling price.')
     run(async () => {
-      const itemId = fresh ? await addItem({ name: name.trim(), type: 'finished_good', unit: 'pcs' }) : item
+      const itemId = fresh ? await addItem({ name: name.trim(), type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) }) : item
+      if (fresh && num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
       await addProduct({ name: name.trim() || s.items.find(i => i.id === item)!.name, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined })
     }, 'Product added', () => back('/sell/products'), setErr)
   }
@@ -619,6 +621,11 @@ export function AddProductPage({ path }: { path: string }) {
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
       <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
       <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
+      {(item === '' || item === '__new') && <>
+        <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
+        <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
+        {num(open) > 0 && s.places.length > 1 && <SelectField label="Kept at" value={where} onChange={setWhere} options={placeOpts(s)} />}
+      </>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save product</Save>
     </Shell>
