@@ -99,7 +99,9 @@ export function StockPage({ path }: { path: string }) {
   const live = s.items.filter(i => !i.archived)
   const rows = useMemo(() => live.filter(i => (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
   const low = live.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder).length
-  const add = <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-11 place-items-center rounded-full bg-brand text-on-brand"><Plus size={20} /></button>
+  const add = <div className="flex items-center gap-2">
+    <button onClick={() => go('/costs/add?for=stock')} className="flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><PackagePlus size={18} />Buy</button>
+    <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-11 place-items-center rounded-full border border-line bg-card text-ink"><Plus size={20} /></button></div>
   return (
     <Shell title="Stock" path={path} action={live.length ? add : undefined}>
       {live.length === 0
@@ -115,7 +117,6 @@ export function StockPage({ path }: { path: string }) {
                 <span><span className="line-clamp-2 text-sm font-medium">{i.name}</span><span className="mt-0.5 block text-xs text-muted">{typeLabel(i.type)}</span>{isLow && <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-warn"><span aria-hidden className="size-1.5 rounded-full bg-warn" />Running low</span>}</span>
                 <span><span className="text-2xl font-semibold tracking-tight">{fmtQty(n)}</span> <span className="text-sm text-muted">{i.unit}</span></span>
               </button> })}</div>}
-          <Button kind="ghost" onClick={() => go('/costs/add?for=stock')}>Add a cost</Button>
         </>}
     </Shell>
   )
