@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { NotificationBell } from './alerts'
-import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Check, AlertTriangle, Info } from 'lucide-react'
+import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Pencil, Check, AlertTriangle, Info } from 'lucide-react'
 
 /* ---------- hash router ---------- */
 export const useRoute = () => {
@@ -209,6 +209,7 @@ export function Save({ children, onClick, disabled, kind = 'primary' }: { childr
   return slot ? createPortal(<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button>, slot) : null
 }
 /** Header action for list screens: the add button sits at the top, so it never drifts down as the list grows. */
-export const HeaderBtn = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />{children}</button>
+/* Icon-only round action for the header; the label is for screen readers. */
+export const HeaderBtn = ({ children, onClick }: { children: string; onClick: () => void }) => (
+  <button type="button" aria-label={children === 'Edit' ? 'Edit' : 'Add ' + (children === 'Add' ? '' : children.toLowerCase())} onClick={onClick} className="grid size-10 place-items-center rounded-full bg-brand text-on-brand">{children === 'Edit' ? <Pencil size={17} /> : <Plus size={19} />}</button>
 )

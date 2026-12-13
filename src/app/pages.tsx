@@ -102,7 +102,7 @@ export function StockPage({ path }: { path: string }) {
   const rows = useMemo(() => live.filter(i => (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
   const low = live.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder).length
   return (
-    <Shell title="Stock" path={path} action={<button aria-label="Add material" onClick={() => go('/stock/add')} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Material</button>}>
+    <Shell title="Stock" path={path} action={<HeaderBtn onClick={() => go('/stock/add')}>Material</HeaderBtn>}>
       <AreaSwitch on="materials" />
       <div className="grid grid-cols-4 gap-2">{[{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock' }, { t: 'Move', i: ArrowLeftRight, to: '/stock/move' }, { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust' }, { t: 'Gift', i: Receipt, to: '/stock/gift' }].map(a => (
         <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-card px-1 py-2.5 text-xs font-medium"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><a.i size={17} /></span>{a.t}</button>))}</div>
@@ -590,7 +590,7 @@ export function SellPage({ path }: { path: string }) {
   const filtered = q.trim() !== '' || stat !== 'all' || per !== 'all'
   const sel = 'h-10 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm'
   return (
-    <Shell title="Sell" path={path} action={<button onClick={() => go('/sell/invoice')} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Invoice</button>}>
+    <Shell title="Sell" path={path} action={<HeaderBtn onClick={() => go('/sell/invoice')}>Invoice</HeaderBtn>}>
       <SellSwitch on="sales" />
       {s.invoices.length > 4 && <div className="space-y-2">
         <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" /><input aria-label="Search invoices" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by number or customer" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>

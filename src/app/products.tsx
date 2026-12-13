@@ -20,7 +20,7 @@ export function ProductsPage({ path }: { path: string }) {
   const s = useStore(); const [q, setQ] = useState('')
   const rows = useMemo(() => s.products.filter(p => p.name.toLowerCase().includes(q.toLowerCase())), [s.products, q])
   return (
-    <Shell title="Stock" path={path} action={<button aria-label="Add product" onClick={() => go('/products/add')} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Product</button>}>
+    <Shell title="Stock" path={path} action={<HeaderBtn onClick={() => go('/products/add')}>Product</HeaderBtn>}>
       <AreaSwitch on="products" />
       {s.products.length === 0
         ? <Empty icon={<Boxes size={28} />} title="No products yet" text="Add what you sell, with its price, GST and the materials it needs.">
