@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent, Trash2, Download, Truck, Pencil } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
-import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
+import { addOrder, deleteOrder, orderShort, useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
+import { ask, HeaderBtn, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
 
@@ -274,6 +274,46 @@ export function SupplierPage({ path, id }: { path: string; id: string }) {
       <div className="grid grid-cols-2 gap-3"><Stat label="Bought so far" value={inr(spent)} /><Stat label="GST paid to them" value={inr(gst.reduce((a, x) => a + x.tax, 0))} /></div>
       <Section title="Price per unit"><List>{byItem.map(x => <RowLink key={x.iid} title={name(x.iid)?.name ?? 'Item'} sub={x.best != null ? `Best price ${inr(x.best)}` : ''} right={<span className="text-right"><span className="block">{x.last != null ? inr(x.last) + ' / ' + unit(x.iid) : '-'}</span>{x.last != null && x.prev != null && x.last !== x.prev && <span className={`block text-xs ${x.last > x.prev ? 'text-bad' : 'text-ok'}`}>{x.last > x.prev ? 'up' : 'down'} from {inr(x.prev)}</span>}</span>} />)}</List></Section>
       <Section title="Purchases"><List>{buys.map(b => <RowLink key={b.id} title={`${fmtQty(b.qty)} ${unit(b.itemId)} ${name(b.itemId)?.name ?? ''}`} sub={fmtDate(b.at)} right={inr(b.qty * (b.unitCost ?? 0))} />)}</List></Section>
+    </Shell>
+  )
+}
+
+/* ---------- Orders ---------- */
+export function OrdersPage({ path }: { path: string }) {
+  const s = useStore(); const open = s.orders.filter(o => !o.done); const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
+  const total = (o: (typeof open)[number]) => o.lines.reduce((a, l) => a + l.qty * l.price, 0)
+  return (
+    <Shell title="Sell" path={path} action={<HeaderBtn onClick={() => go('/sell/order')}>Order</HeaderBtn>}>
+      <SellSwitch on="orders" />
+      {open.length === 0 ? <Empty icon={<Truck size={28} />} title="No open orders" text="Note what a customer wants before you invoice. You will be warned if stock is short or the date is near."><Button onClick={() => go('/sell/order')}>New order</Button></Empty>
+        : <Section title={`${open.length} open`}><div className="space-y-3">{open.slice().sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).map(o => { const short = orderShort(s, o); return (
+          <div key={o.id} className="space-y-2 rounded-xl border border-line p-3">
+            <div className="flex justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{cust(o.customerId)}</p><p className="text-sm text-muted">{o.due ? 'Due ' + fmtDate(o.due) : 'No date'}{o.note ? ' · ' + o.note : ''}</p></div><p className="font-semibold">{inr(total(o))}</p></div>
+            <p className="text-sm text-muted">{o.lines.map(l => `${s.products.find(p => p.id === l.productId)?.name ?? ''} × ${fmtQty(l.qty)}`).join(', ')}</p>
+            {short.length > 0 && <p className="text-sm text-warn">Short: {short.map(x => `${x.name} (${fmtQty(x.short)} more)`).join(', ')}</p>}
+            <div className="flex gap-2"><Button onClick={() => go('/sell/invoice?order=' + o.id)}>Make invoice</Button><Button kind="ghost" onClick={() => ask({ title: 'Remove this order?', text: 'No invoice is made and stock is not touched.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => deleteOrder(o.id), 'Order removed', () => {}, () => {}) })}>Remove</Button></div>
+          </div>) })}</div></Section>}
+    </Shell>
+  )
+}
+export function NewOrderPage({ path }: { path: string }) {
+  const s = useStore(); const [cid, setCid] = useState(''); const [due, setDue] = useState(''); const [note, setNote] = useState(''); const [lines, setLines] = useState([{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
+  const setLine = (i: number, v: Partial<(typeof lines)[0]>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
+  if (!s.customers.length || !s.products.length) return <Shell title="New order" path={path} sub><Empty icon={<Truck size={28} />} title="One step first" text={!s.customers.length ? 'Orders are for existing customers. Make an invoice once to add one.' : 'Add a product first.'} /></Shell>
+  return (
+    <Shell title="New order" path={path} sub>
+      <SelectField label="Customer" value={cid} onChange={setCid} options={s.customers.map(c => ({ value: c.id, label: c.name }))} />
+      <TextField label="Needed by (optional)" type="date" value={due} onChange={setDue} />
+      <TextField label="Note (optional)" value={note} onChange={setNote} />
+      <Section title="Items">{lines.map((l, i) => (
+        <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+          <SelectField label="Product" value={l.productId} onChange={v => setLine(i, { productId: v, price: String(s.products.find(p => p.id === v)?.price ?? '') })} options={s.products.map(p => ({ value: p.id, label: p.name }))} />
+          <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={l.qty} onChange={v => setLine(i, { qty: v })} /><NumberField label="Price each" prefix="₹" value={l.price} onChange={v => setLine(i, { price: v })} /></div>
+          {lines.length > 1 && <button onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 text-sm text-muted">Remove</button>}
+        </div>))}
+        <Button kind="ghost" onClick={() => setLines(ls => [...ls, { productId: '', qty: '', price: '' }])}>Add another item</Button></Section>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Save onClick={() => run(() => addOrder({ customerId: cid, due: due || undefined, note: note.trim() || undefined, lines: lines.filter(l => l.productId && num(l.qty) > 0).map(l => ({ productId: l.productId, qty: num(l.qty), price: num(l.price) })) }), 'Order saved', () => go('/sell/orders'), setErr)}>Save order</Save>
     </Shell>
   )
 }

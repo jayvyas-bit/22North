@@ -22,6 +22,7 @@ export type Recipe = { id: string; name: string; outputItemId: string; lines: { 
 export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
 
 export type InputTax = { id: string; source: 'stock' | 'expense'; refId: string; date: string; label: string; rate: number; taxable: number; tax: number; eligible: boolean; gstin?: string; billNo?: string }
+export type Order = { id: string; customerId: string; due?: string; note?: string; lines: { productId: string; qty: number; price: number }[]; done: boolean }
 export type Business = { name: string; gstin: string; state: string; address: string; prefix: string }
 export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'concrete', label: 'Concrete décor' }, { id: 'other', label: 'Other' }]
 /* Usual GST rate and HSN per type, as per the rates in force from 22 Sep 2025. A starting point, always editable. */
@@ -45,7 +46,7 @@ export type Gift = { id: string; kind: string; recipient?: string; itemId: strin
 export type Payment = { id: string; invoiceId: string; amount: number; date: string; method?: string; by?: string; ts?: string }
 
 export type State = {
-  inputTax: InputTax[]; archivedProducts: Product[]
+  inputTax: InputTax[]; archivedProducts: Product[]; orders: Order[]
   channels: Channel[]; returns: Return[]; gifts: Gift[]; split: Record<string, number>
   payments: Payment[]
   business?: Business; products: Product[]; customers: Customer[]; invoices: Invoice[]; offlineSales: OfflineSale[]
@@ -54,7 +55,7 @@ export type State = {
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { orders: [], inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -108,12 +109,14 @@ export async function refresh() {
     const unit = new Map<string, string>()
     const itxr = await q('input_tax').order('on_date'); // older databases may not have this table yet
     const itx: InputTax[] = itxr.error ? [] : (itxr.data as Row[]).map(r => ({ id: r.id, source: r.source, refId: r.ref_id, date: r.on_date, label: r.label ?? '', rate: +r.gst_percent, taxable: +r.taxable, tax: +r.tax, eligible: !!r.eligible, gstin: r.supplier_gstin ?? undefined, billNo: r.bill_no ?? undefined }))
+    const ordr = await q('sales_order').order('created_at') // older databases may not have this table yet
+    const ords: Order[] = ordr.error ? [] : (ordr.data as Row[]).map(r => ({ id: r.id, customerId: r.customer_id, due: r.due_date ?? undefined, note: r.note ?? undefined, lines: Array.isArray(r.lines) ? r.lines.map((l: Row) => ({ productId: l.productId, qty: +l.qty, price: +l.price })) : [], done: !!r.done }))
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })
     const lines = must<Row[]>(rl)
     const ilines = must<Row[]>(il); const bzr = must<Row[]>(bz)[0]
     state = {
       split: must<Row[]>(sp)[0]?.value ?? {},
-      inputTax: itx,
+      inputTax: itx, orders: ords,
       channels: must<Row[]>(ch).filter(r => r.active).map(r => ({ id: r.id, name: r.name, feePct: +(r.fee_percent ?? 0) })),
       returns: must<Row[]>(rt).map(r => ({ id: r.id, invoiceId: r.invoice_id, productId: r.product_id, qty: +r.qty, restock: !!r.restock, refund: +(r.refund ?? 0), shipping: +(r.shipping_cost ?? 0), reason: r.reason ?? undefined, date: r.on_date })),
       gifts: must<Row[]>(gv).map(r => ({ id: r.id, kind: r.kind, recipient: r.recipient ?? undefined, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, approvedBy: r.approved_by ?? undefined, note: r.note ?? undefined, date: r.on_date })),
@@ -556,6 +559,23 @@ export async function createInvoice(a: { customerId: string; placeId: string; da
     ins('stock_movement', outs.map(m => ({ ...moveRow(m), kind: 'dispatch', ref_type: 'invoice', ref_id: iid })))]
   await commit({ ...state, invoices: [...state.invoices, inv], movements: [...state.movements, ...outs] }, ops)
   return iid
+}
+export async function addOrder(a: { customerId: string; due?: string; note?: string; lines: { productId: string; qty: number; price: number }[] }) {
+  if (!a.customerId) throw new Error('Choose a customer.')
+  if (!a.lines.length) throw new Error('Add at least one product with a quantity.')
+  const oid = id()
+  await commit({ ...state, orders: [...state.orders, { id: oid, ...a, done: false }] }, [ins('sales_order', { id: oid, customer_id: a.customerId, due_date: a.due || null, note: a.note || null, lines: a.lines })])
+  return oid
+}
+export async function completeOrder(oid: string) {
+  await commit({ ...state, orders: state.orders.map(o => o.id === oid ? { ...o, done: true } : o) }, [() => supabase!.from('sales_order').update({ done: true }).eq('id', oid)])
+}
+export async function deleteOrder(oid: string) {
+  await commit({ ...state, orders: state.orders.filter(o => o.id !== oid) }, [() => supabase!.from('sales_order').delete().eq('id', oid)])
+}
+/* Open orders where stock on hand (all places) can't cover the quantity. */
+export function orderShort(st: State, o: Order) {
+  return o.lines.map(l => { const p = st.products.find(x => x.id === l.productId); if (!p) return null; const have = st.movements.filter(m => m.itemId === p.itemId).reduce((a, m) => a + m.qty, 0); return have < l.qty ? { name: p.name, short: l.qty - have } : null }).filter((x): x is { name: string; short: number } => !!x)
 }
 export async function addChannel(a: { name: string; feePct: number }) {
   const cid = id()

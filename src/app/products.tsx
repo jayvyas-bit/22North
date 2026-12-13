@@ -13,8 +13,8 @@ function Switch({ tabs, on }: { tabs: { id: string; label: string; to: string }[
 }
 export const AreaSwitch = ({ on }: { on: 'products' | 'materials' | 'batches' }) =>
   <Switch on={on} tabs={[{ id: 'products', label: 'Products', to: '/products' }, { id: 'materials', label: 'Materials', to: '/stock' }, { id: 'batches', label: 'Batches', to: '/make' }]} />
-export const SellSwitch = ({ on }: { on: 'sales' | 'customers' }) =>
-  <Switch on={on} tabs={[{ id: 'sales', label: 'Sales', to: '/sell' }, { id: 'customers', label: 'Customers', to: '/sell/customers' }]} />
+export const SellSwitch = ({ on }: { on: 'sales' | 'orders' | 'customers' }) =>
+  <Switch on={on} tabs={[{ id: 'sales', label: 'Sales', to: '/sell' }, { id: 'orders', label: 'Orders', to: '/sell/orders' }, { id: 'customers', label: 'Customers', to: '/sell/customers' }]} />
 
 const pct = (n: number) => `${Math.round(n)}%`
 

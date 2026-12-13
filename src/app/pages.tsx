@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -571,9 +571,10 @@ export function SellPage({ path }: { path: string }) {
 
 export function NewInvoicePage({ path }: { path: string }) {
   const s = useStore()
-  const [cid, setCid] = useState(''); const [nm, setNm] = useState(''); const [st, setSt] = useState(''); const [gstin, setGstin] = useState('')
+  const ord = s.orders.find(o => o.id === qs().get('order') && !o.done)
+  const [cid, setCid] = useState(ord?.customerId ?? ''); const [nm, setNm] = useState(''); const [st, setSt] = useState(''); const [gstin, setGstin] = useState('')
   const [chan, setChan] = useState(''); const [cod, setCod] = useState('no')
-  const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [lines, setLines] = useState([{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
+  const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [lines, setLines] = useState(ord ? ord.lines.map(l => ({ productId: l.productId, qty: String(l.qty), price: String(l.price) })) : [{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
   if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="One step first" text={`Add ${!s.products.length && !s.places.length ? 'a product and a place' : !s.products.length ? 'a product with a price' : 'a place that holds stock'}, then you come straight back here.`}><div className="space-y-2">{!s.products.length && <Button onClick={() => go('/products/add')}>Add product</Button>}{!s.places.length && <Button kind={s.products.length ? 'primary' : 'ghost'} onClick={() => go('/places/add')}>Add place</Button>}</div></Empty></Shell>
   const setLine = (i: number, v: Partial<(typeof lines)[0]>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
   const newCust = cid === '__new'
@@ -589,6 +590,7 @@ export function NewInvoicePage({ path }: { path: string }) {
       const ok = lines.filter(l => l.productId && num(l.qty) > 0 && num(l.price) >= 0)
       if (!ok.length) return setErr('Add at least one product with a quantity.')
       const inv = await createInvoice({ customerId: id, placeId: place, date: todayISO(), channelId: chan || undefined, cod: cod === 'yes', lines: ok.map(l => ({ productId: l.productId, qty: num(l.qty), price: num(l.price) })) })
+      if (ord) await completeOrder(ord.id)
       toast('Invoice created'); go('/sell/invoice/' + inv)
     } catch (e) { setErr((e as Error).message) }
   }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
+import { orderShort, inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
 
-const base: State = { inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const base: State = { orders: [], inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
 
 describe('formatting', () => {
@@ -179,5 +179,11 @@ describe('reports and smart alert', () => {
   })
   it('low product that cannot be restocked', () => {
     const r = restockBlocked(st); expect(r.length).toBe(1); expect(r[0].short).toEqual(['Wax'])
+  })
+  it('order short of stock', () => {
+    const p = st.products[0]; const have = st.movements.filter(m => m.itemId === p.itemId).reduce((a, m) => a + m.qty, 0)
+    const o = { id: 'o', customerId: 'c', lines: [{ productId: p.id, qty: have + 4, price: 1 }], done: false }
+    expect(orderShort(st, o)).toEqual([{ name: p.name, short: 4 }])
+    expect(orderShort(st, { ...o, lines: [{ productId: p.id, qty: have, price: 1 }] })).toEqual([])
   })
 })

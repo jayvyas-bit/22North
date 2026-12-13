@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Bell, AlertTriangle, Wallet, Receipt, Repeat, X, FileWarning } from 'lucide-react'
-import { useStore, stockOf, balanceOf, isBill, repeatsDue, restockBlocked, creditAtRisk, gstPosition, inr, fmtQty, todayISO } from './store'
+import { Bell, AlertTriangle, Wallet, Receipt, Repeat, X, FileWarning, Truck } from 'lucide-react'
+import { useStore, stockOf, balanceOf, isBill, repeatsDue, restockBlocked, orderShort, creditAtRisk, gstPosition, inr, fmtQty, todayISO } from './store'
 import { go } from './ui'
 
 type Alert = { id: string; tone: 'bad' | 'warn'; icon: typeof Bell; title: string; sub: string; to: string }
@@ -17,6 +17,7 @@ export function useAlerts(): Alert[] {
   const due = repeatsDue(s); if (due.length) out.push({ id: 'rep:' + due.length, tone: 'warn', icon: Repeat, title: `${due.length} repeating ${due.length === 1 ? 'expense' : 'expenses'} due`, sub: [...new Set(due.map(d => d.template.category))].join(', '), to: '/costs' })
   restockBlocked(s).forEach(x => out.push({ id: `blocked:${x.product.id}:${x.can}`, tone: 'bad', icon: AlertTriangle, title: `${x.product.name} is low and cannot be made`, sub: `${x.short.slice(0, 2).join(' and ')} ${x.short.length > 1 ? 'are' : 'is'} too low (enough for ${fmtQty(x.can)})`, to: '/products/' + x.product.id }))
   creditAtRisk(s).forEach(x => out.push({ id: 'risk:' + x.e.id, tone: x.days >= 175 ? 'bad' : 'warn', icon: FileWarning, title: `Pay ${x.e.vendor || x.e.category} to keep ${inr(x.tax)} GST credit`, sub: `Unpaid ${x.days} days. Credit is lost after 180`, to: '/bills/pay/' + x.e.id }))
+  s.orders.filter(o => !o.done).forEach(o => { const short = orderShort(s, o); const left = o.due ? -day(o.due) : 99; if (left <= 2 || short.length) out.push({ id: 'ord:' + o.id + ':' + short.length, tone: left < 0 || (left <= 2 && short.length) ? 'bad' : 'warn', icon: Truck, title: `Order for ${s.customers.find(c => c.id === o.customerId)?.name ?? 'customer'}${o.due ? (left < 0 ? ' is late' : left === 0 ? ' is due today' : left <= 2 ? ` is due in ${left} days` : '') : ''}`, sub: short.length ? `Not enough ${short.map(x => x.name).join(', ')} in stock` : 'Ready to invoice', to: '/sell/orders' }) })
   const ym = todayISO().slice(0, 7), prev = new Date(new Date(ym + '-01').getTime() - 86400000).toISOString().slice(0, 7)
   const miss = [ym, prev].flatMap(m => gstPosition(s, m).noGstin); if (miss.length) out.push({ id: 'gstin:' + miss.length, tone: 'warn', icon: FileWarning, title: `${miss.length} ${miss.length === 1 ? 'bill has' : 'bills have'} no supplier GSTIN`, sub: 'That GST credit may be refused', to: '/report/gst' })
   return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'bad' ? -1 : 1))
