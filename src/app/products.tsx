@@ -101,7 +101,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
   const [kind, setKind] = useState(p?.kind ?? (p ? 'other' : 'candle')); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
   const unit = 'pcs'; const reorder = ''; const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
-  const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
+  const [lines, setLines] = useState<L[]>(r0?.lines.map(l => { const b = s.items.find(i => i.id === l.itemId)?.unit; return (b === 'kg' || b === 'L') && l.qty < 1 ? { itemId: l.itemId, qty: String(+(l.qty * 1000).toFixed(3)), u: b === 'kg' ? 'g' : 'ml' } : { itemId: l.itemId, qty: String(l.qty) } }) ?? [])
   const [wt, setWt] = useState(p?.weightG != null ? String(p.weightG) : '')
   const [extras, setExtras] = useState<X[]>(p?.extras?.map(x => ({ label: x.label, amount: String(x.amount) })) ?? [])
   const [err, setErr] = useState('')
@@ -120,7 +120,9 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const unknown = costs.some(c => c === undefined)
   const makeCost = costs.reduce<number>((a, c) => a + (c ?? 0), 0) + extraSum
   const pr = num(price); const profit = pr - makeCost; const margin = pr > 0 ? profit / pr * 100 : 0
+  const busy = useRef(false)
   const save = () => {
+    if (busy.current) return
     const nm = name.trim()
     if (!nm) return setErr('Enter the product name.')
     if (price === '' || !(num(price) >= 0)) return setErr('Enter the selling price.')
@@ -129,13 +131,14 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     if (new Set(used.map(l => l.itemId)).size !== used.length) return setErr('A material is listed twice. Combine them into one line.')
     const gstV = kind === 'other' ? num(gst) : num(KIND_TAX[kind].gst); const hsnV = (KIND_TAX[kind].hsn && kind !== 'other' ? KIND_TAX[kind].hsn : hsn.trim()) || undefined
     const rl = used.map(l => ({ itemId: l.itemId, qty: +qtyBase(l).toFixed(6) }))
+    busy.current = true
     run(async () => {
       if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList.length || p.extras?.length ? extraList : undefined, weightG: num(wt) > 0 ? num(wt) : undefined, hadWeight: p.weightG != null }); await setRecipeLines(p.itemId, nm, rl); return }
       const itemId = await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) })
       if (num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
       await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList, weightG: num(wt) > 0 ? num(wt) : undefined })
       await setRecipeLines(itemId, nm, rl)
-    }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
+    }, p ? 'Saved' : 'Product added', () => back('/products'), e => { busy.current = false; setErr(e) })
   }
   return (
     <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub onBack={() => dirty ? ask({ title: 'Leave without saving?', text: 'Your changes to this product will be lost.', ok: 'Leave', danger: true }).then(y => { if (y) back('/products') }) : back('/products')}
@@ -167,7 +170,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
           <TextField label="New material name" value={nm.name} onChange={v => setNm({ ...nm, name: v })} placeholder="Beeswax" />
           <Chips label="Bought by" value={nm.unit} onChange={v => setNm({ ...nm, unit: v })} options={['kg', 'L', 'pcs'].map(u => ({ value: u, label: u }))} />
           <div className="grid grid-cols-2 gap-2"><Button kind="ghost" onClick={() => setNm(null)}>Cancel</Button>
-            <Button onClick={() => { const n = nm.name.trim(); if (!n) return setErr('Enter the material name.'); setErr(''); run(async () => { const iid = await addItem({ name: n, type: 'raw_material', unit: nm.unit }); setLines(ls => [...ls, { itemId: iid, qty: '' }]); setNm(null) }, 'Material added', () => {}, setErr) }}>Add</Button></div>
+            <Button onClick={() => { const n = nm.name.trim(); if (!n) return setErr('Enter the material name.'); const dup = mats.find(x => x.name.trim().toLowerCase() === n.toLowerCase()); if (dup) { setErr(''); setLines(ls => [...ls, { itemId: dup.id, qty: '' }]); setNm(null); return } setErr(''); run(async () => { const iid = await addItem({ name: n, type: 'raw_material', unit: nm.unit }); setLines(ls => [...ls, { itemId: iid, qty: '' }]); setNm(null) }, 'Material added', () => {}, setErr) }}>Add</Button></div>
           <p className="text-sm text-muted">Record its purchase in Stock to get its cost.</p>
         </div>}
       </Section>
