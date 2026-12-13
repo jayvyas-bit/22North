@@ -118,7 +118,7 @@ export function StockPage({ path }: { path: string }) {
       {live.length === 0
         ? <Empty icon={<Boxes size={28} />} title="No items yet" text="Add the materials and products you keep, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty>
         : <>
-          <p className="-mt-2 text-sm text-muted">{live.length} {live.length === 1 ? 'item' : 'items'}{low > 0 && <> · <span className="font-medium text-warn">{low} running low</span></>}</p>
+          {low > 0 && <p className="-mt-2 text-sm font-medium text-warn">{low} running low</p>}
           <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
             <input aria-label="Search stock" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[{ id: 'all', label: 'All' }, ...ITEM_TYPES].map(o => <button key={o.id} onClick={() => setT(o.id)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${t === o.id ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}</div>
