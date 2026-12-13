@@ -157,6 +157,11 @@ export async function addItem(i: Omit<Item, 'id'>): Promise<string> {
   await commit({ ...state, items: [...state.items, { ...i, id: iid }] }, [ins('item', { id: iid, name: i.name, type: i.type, base_unit: i.unit, reorder_level: i.reorder ?? null })])
   return iid
 }
+export async function editItem(iid: string, c: { name: string; type: ItemType; reorder?: number }) {
+  if (!c.name.trim()) throw new Error('Give the item a name.')
+  await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, name: c.name.trim(), type: c.type, reorder: c.reorder } : i) },
+    [() => supabase!.from('item').update({ name: c.name.trim(), type: c.type, reorder_level: c.reorder ?? null }).eq('id', iid)])
+}
 export async function archiveItem(iid: string) {
   await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, archived: true } : i) }, [() => supabase!.from('item').update({ active: false }).eq('id', iid)])
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
 import { supabase } from '../lib/supabase'
@@ -99,6 +99,20 @@ export function AddItemPage({ path }: { path: string }) {
   )
 }
 
+export function EditItemPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const item = s.items.find(i => i.id === id)
+  const [name, setName] = useState(item?.name ?? ''); const [type, setType] = useState<ItemType>(item?.type ?? 'raw_material'); const [reorder, setReorder] = useState(item?.reorder != null ? String(item.reorder) : ''); const [err, setErr] = useState('')
+  if (!item) return <Shell title="Edit item" path={path} sub><Empty icon={<Boxes size={28} />} title="Item not found" text="" /></Shell>
+  return (
+    <Shell title="Edit item" path={path} sub>
+      <TextField label="Name" value={name} onChange={setName} error={err} />
+      <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
+      <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
+      <Button onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Button>
+    </Shell>
+  )
+}
+
 export function ItemPage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const item = s.items.find(i => i.id === id)
   if (!item) return <Shell title="Item" path={path} sub><Empty icon={<Boxes size={28} />} title="Item not found" text="It may have been removed." /></Shell>
@@ -115,6 +129,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
       </div>
       <Section title="Where it is"><List>{places.length ? places.map(x => <RowLink key={x.p.id} title={x.p.name} sub={x.p.state} right={`${fmtQty(x.n)} ${item.unit}`} />) : <p className="py-4 text-sm text-muted">None in stock.</p>}</List></Section>
       <Section title="History"><List>{hist.length ? hist.map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={m.qty < 0 ? 'text-bad' : 'text-ok'}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List></Section>
+      <Button kind="ghost" onClick={() => go('/item/' + id + '/edit')}>Edit item</Button>
       <Button kind="danger" onClick={() => { if (confirm('Archive this item? Its history is kept.')) archiveItem(id).then(() => { toast('Archived'); go('/stock') }).catch(e => toast((e as Error).message)) }}>Archive item</Button>
     </Shell>
   )
