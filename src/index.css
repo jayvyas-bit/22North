@@ -55,6 +55,12 @@ button:not(:disabled):active { transform: scale(0.97); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .screen-in { animation: screen-in 220ms var(--ease-out); }
 .screen-back { animation: screen-back 220ms var(--ease-out); }
+::view-transition-group(root) { animation-duration: 260ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(root) { animation: vt-out 140ms var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in 260ms var(--ease-out) both; }
+::view-transition-group(vt-header), ::view-transition-group(vt-nav) { animation-duration: 0s; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .toast-in { animation: toast-in 200ms var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {

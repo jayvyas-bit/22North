@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { NotificationBell } from './alerts'
 import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Check, AlertTriangle, Info } from 'lucide-react'
 
@@ -7,7 +7,7 @@ import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, Chev
 export const useRoute = () => {
   const read = () => (location.hash.replace(/^#/, '') || '/')
   const [path, setPath] = useState(read)
-  useEffect(() => { const f = () => { setPath(read()); window.scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { const apply = () => { flushSync(() => setPath(read())); window.scrollTo(0, 0) }; const d = document as Document & { startViewTransition?: (cb: () => void) => unknown }; if (d.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(apply); else apply() }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   return path
 }
 export const go = (path: string) => { location.hash = path }
@@ -34,7 +34,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
         ))}
       </aside>
       <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
-        <header className="print:hidden sticky top-0 z-10 mb-3 flex items-center gap-2 border-b border-line bg-card px-4 py-2.5">
+        <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex items-center gap-2 border-b border-line bg-card px-4 py-2.5">
           {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}<NotificationBell />
@@ -42,7 +42,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
         <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
       <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-line bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
-      {!has && <nav className={`print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden`}>
+      {!has && <nav style={{ viewTransitionName: 'vt-nav' }} className={`print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden`}>
         {tabs.map(t => {
           const on = t.match(path)
           return <button key={t.to} onClick={() => go(t.to)} aria-current={on ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
