@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
+import { useAccount } from '../auth'
+import { payerOpts } from './pages'
 import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, go, back, num } from './ui'
 import { fmtDate, run, qs, itemOpts, placeOpts, NeedSetup } from './pages'
@@ -91,12 +93,12 @@ export function BillsPage({ path }: { path: string }) {
   )
 }
 export function PayBillPage({ path, id }: { path: string; id: string }) {
-  const s = useStore(); const b = s.expenses.find(e => e.id === id); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  const s = useStore(); const acct = useAccount(); const b = s.expenses.find(e => e.id === id); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   if (!b) return <Shell title="Pay bill" path={path} sub><Empty icon={<Receipt size={28} />} title="Bill not found" text="" /></Shell>
   return (
     <Shell title="Pay bill" path={path} sub>
       <div className="text-sm"><div className="font-medium">{b.category}{b.vendor ? ' · ' + b.vendor : ''}</div><div className="text-muted">{inr(b.amount)} · due {b.dueOn ? fmtDate(b.dueOn) : ''}</div></div>
-      <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business funds' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
       <TextField label="Date paid" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Button>

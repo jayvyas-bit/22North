@@ -116,6 +116,11 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
 
 export const qs = () => new URLSearchParams(location.hash.split('?')[1] ?? '')
 export const itemOpts = (s: ReturnType<typeof useStore>) => s.items.filter(i => !i.archived).map(i => ({ value: i.id, label: i.name }))
+/** Who paid: business funds, or the signed-in partner's own money. Other partners' money is theirs to record. */
+export const payerOpts = (s: ReturnType<typeof useStore>, me: string | undefined, bizLabel = 'Business funds') => {
+  const mine = s.partners.filter(x => !me || !s.partners.some(y => y.id === me) || x.id === me)
+  return [{ value: '', label: bizLabel }, ...mine.map(x => ({ value: x.id, label: me && x.id === me ? `${x.name.split(' ')[0]} (own money)` : x.name }))]
+}
 export const placeOpts = (s: ReturnType<typeof useStore>) => s.places.map(p => ({ value: p.id, label: p.name }))
 export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
   const s = useStore(); const noItem = !s.items.some(i => !i.archived); const noPlace = !s.places.length
@@ -127,7 +132,7 @@ export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
 }
 
 export function ReceivePage({ path }: { path: string }) {
-  const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
+  const s = useStore(); const acct = useAccount(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   if (!s.items.some(i => !i.archived) || !s.places.length) return <NeedSetup path={path} title="Stock purchase" />
   const unit = s.items.find(i => i.id === item)?.unit ?? ''
@@ -145,7 +150,7 @@ export function ReceivePage({ path }: { path: string }) {
       <NumberField label={`Price for one ${unit || 'unit'}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? `Bill total ${inr(total)}` : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
       <TextField label="Supplier (optional)" value={sup} onChange={setSup} />
-      <Chips label="Paid by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Paid from business funds' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <Chips label="Paid by (optional)" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
@@ -651,7 +656,7 @@ export function CostsPage({ path }: { path: string }) {
   )
 }
 export function AddCostPage({ path }: { path: string }) {
-  const s = useStore(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO()); const [rep, setRep] = useState('no')
   const save = () => {
     if (!cat.trim()) return setErr('Choose or type a category.')
@@ -666,7 +671,7 @@ export function AddCostPage({ path }: { path: string }) {
       <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
       <Chips label="Paid?" value={unpaid} onChange={setUnpaid} options={[{ value: 'no', label: 'Already paid' }, { value: 'yes', label: 'Not paid yet' }]} />
       {unpaid === 'yes' ? <TextField label="Pay by" type="date" value={due} onChange={setDue} hint="It shows under Bills to pay until you pay it." />
-        : <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business funds' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />}
+        : <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />}
       <Chips label="Repeats" value={rep} onChange={setRep} options={[{ value: 'no', label: 'Just this once' }, { value: 'yes', label: 'Every month' }]} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
