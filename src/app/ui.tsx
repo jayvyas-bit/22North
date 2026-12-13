@@ -71,9 +71,10 @@ export const Empty = ({ icon, title, text, children }: { icon: ReactNode; title:
     <div className="text-lg font-semibold">{title}</div><p className="max-w-xs text-sm text-muted">{text}</p>{children && <div className="w-full max-w-xs pt-2">{children}</div>}
   </div>
 )
-export const Stat = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
-  <div><div className="text-sm text-muted">{label}</div><div className={`text-2xl font-semibold ${tone ?? ''}`}>{value}</div></div>
-)
+export const Stat = ({ label, value, tone, onClick }: { label: string; value: string; tone?: string; onClick?: () => void }) => {
+  const body = <><div className="text-sm text-muted">{label}</div><div className={`text-2xl font-semibold ${tone ?? ''}`}>{value}</div></>
+  return onClick ? <button type="button" onClick={onClick} className="min-h-11 rounded-xl text-left">{body}</button> : <div>{body}</div>
+}
 
 /* ---------- form fields (controlled) ---------- */
 const box = 'w-full rounded-xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'

@@ -26,10 +26,10 @@ export function HomePage({ path }: { path: string }) {
   return (
     <Shell title={hello} path={path}>
       <div className="grid grid-cols-2 gap-4">
-        <Stat label="Sales this month" value={inr(sales)} />
-        <Stat label="Costs this month" value={inr(costs)} />
-        <Stat label="Still to collect" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} />
-        <Stat label="Partners put in" value={inr(putIn(s))} />
+        <Stat label="Sales this month" value={inr(sales)} onClick={() => go('/sell')} />
+        <Stat label="Costs this month" value={inr(costs)} onClick={() => go('/costs')} />
+        <Stat label="Still to collect" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
+        <Stat label="Partners put in" value={inr(putIn(s))} onClick={() => go('/partners')} />
       </div>
       {billsTotal > 0 && <List><RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} /></List>}
       {low.length > 0 && (
@@ -38,8 +38,10 @@ export function HomePage({ path }: { path: string }) {
         </Section>
       )}
       <div className="grid grid-cols-2 gap-3">
+        <button onClick={() => go('/sell/invoice')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Receipt size={18} className="mb-2" />New invoice</button>
+        <button onClick={() => go('/sell/offline')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Plus size={18} className="mb-2" />Offline sale</button>
         <button onClick={() => go('/stock/receive')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><PackagePlus size={18} className="mb-2" />Receive stock</button>
-        <button onClick={() => go('/stock/add')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Plus size={18} className="mb-2" />Add item</button>
+        <button onClick={() => go('/costs/add')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Wallet size={18} className="mb-2" />Add a cost</button>
       </div>
     </Shell>
   )
@@ -108,13 +110,17 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
 export const qs = () => new URLSearchParams(location.hash.split('?')[1] ?? '')
 export const itemOpts = (s: ReturnType<typeof useStore>) => s.items.filter(i => !i.archived).map(i => ({ value: i.id, label: i.name }))
 export const placeOpts = (s: ReturnType<typeof useStore>) => s.places.map(p => ({ value: p.id, label: p.name }))
-export const NeedSetup = ({ path, title }: { path: string; title: string }) => (
-  <Shell title={title} path={path} sub><Empty icon={<MapPin size={28} />} title="Set up first" text="You need at least one item and one place before you can do this.">
-    <div className="space-y-2"><Button onClick={() => go('/stock/add')}>Add item</Button><Button kind="ghost" onClick={() => go('/places/add')}>Add place</Button></div></Empty></Shell>
-)
+export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
+  const s = useStore(); const noItem = !s.items.some(i => !i.archived); const noPlace = !s.places.length
+  const what = noItem && noPlace ? 'an item and a place' : noItem ? 'an item' : 'a place'
+  return (
+    <Shell title={title} path={path} sub><Empty icon={<MapPin size={28} />} title="One step first" text={`Add ${what}, then you come straight back here.`}>
+      <div className="space-y-2">{noItem && <Button onClick={() => go('/stock/add')}>Add item</Button>}{noPlace && <Button kind={noItem ? 'ghost' : 'primary'} onClick={() => go('/places/add')}>Add place</Button>}</div></Empty></Shell>
+  )
+}
 
 export function ReceivePage({ path }: { path: string }) {
-  const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? '')
+  const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   if (!s.items.some(i => !i.archived) || !s.places.length) return <NeedSetup path={path} title="Receive stock" />
   const unit = s.items.find(i => i.id === item)?.unit ?? ''
@@ -203,7 +209,7 @@ export function AddPlacePage({ path }: { path: string }) {
   return (
     <Shell title="Add place" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Main store room" />
-      <TextField label="City" value={city} onChange={setCity} /><TextField label="State" value={state} onChange={setState} />
+      <TextField label="City" value={city} onChange={setCity} /><SelectField label="State" value={state} onChange={setState} options={STATES} hint="Sales from here are taxed by this state." />
       <Chips label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       {s.places.length > 0 && <Chips label="Main place that ships online orders" value={hub} onChange={setHub} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />}
       {err && <Banner tone="bad">{err}</Banner>}
@@ -467,16 +473,19 @@ export function ProductsPage({ path }: { path: string }) {
 export function AddProductPage({ path }: { path: string }) {
   const s = useStore(); const fin = s.items.filter(i => !i.archived && i.type === 'finished_good')
   const [item, setItem] = useState(''); const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [gst, setGst] = useState('18'); const [hsn, setHsn] = useState(''); const [err, setErr] = useState('')
-  if (!fin.length) return <Shell title="Add product" path={path} sub><Empty icon={<Boxes size={28} />} title="Add the finished item first" text="Add it under Stock with the type Finished product."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty></Shell>
   const save = () => {
-    if (!item) return setErr('Choose the finished item.')
-    if (!(num(price) >= 0)) return setErr('Enter the selling price.')
-    run(() => addProduct({ name: name.trim() || s.items.find(i => i.id === item)!.name, itemId: item, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined }), 'Product added', () => back('/sell/products'), setErr)
+    const fresh = item === '' || item === '__new'
+    if (fresh && !name.trim()) return setErr('Enter the product name.')
+    if (!(num(price) >= 0) || price === '') return setErr('Enter the selling price.')
+    run(async () => {
+      const itemId = fresh ? await addItem({ name: name.trim(), type: 'finished_good', unit: 'pcs' }) : item
+      await addProduct({ name: name.trim() || s.items.find(i => i.id === item)!.name, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined })
+    }, 'Product added', () => back('/sell/products'), setErr)
   }
   return (
     <Shell title="Add product" path={path} sub>
-      <SelectField label="Finished item" value={item} onChange={v => { setItem(v); if (!name) setName('') }} options={fin.map(i => ({ value: i.id, label: i.name }))} />
-      <TextField label="Name on invoice (optional)" value={name} onChange={setName} />
+      {fin.length > 0 && <Chips label="Product" value={item || '__new'} onChange={setItem} options={[...fin.map(i => ({ value: i.id, label: i.name })), { value: '__new', label: 'New product' }]} />}
+      <TextField label={fin.length > 0 && item && item !== '__new' ? 'Name on invoice (optional)' : 'Product name'} value={name} onChange={setName} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
       <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
       <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
@@ -509,7 +518,7 @@ export function NewInvoicePage({ path }: { path: string }) {
   const [cid, setCid] = useState(''); const [nm, setNm] = useState(''); const [st, setSt] = useState(''); const [gstin, setGstin] = useState('')
   const [chan, setChan] = useState(''); const [cod, setCod] = useState('no')
   const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [lines, setLines] = useState([{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
-  if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="Add a product first" text="You need a product with a price, and a place that holds stock."><div className="space-y-2"><Button onClick={() => go('/sell/product')}>Add product</Button><Button kind="ghost" onClick={() => go('/places/add')}>Add place</Button></div></Empty></Shell>
+  if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="One step first" text={`Add ${!s.products.length && !s.places.length ? 'a product and a place' : !s.products.length ? 'a product with a price' : 'a place that holds stock'}, then you come straight back here.`}><div className="space-y-2">{!s.products.length && <Button onClick={() => go('/sell/product')}>Add product</Button>}{!s.places.length && <Button kind={s.products.length ? 'primary' : 'ghost'} onClick={() => go('/places/add')}>Add place</Button>}</div></Empty></Shell>
   const setLine = (i: number, v: Partial<(typeof lines)[0]>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
   const newCust = cid === '__new'
   const buyerState = newCust ? st : s.customers.find(c => c.id === cid)?.state ?? ''

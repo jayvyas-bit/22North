@@ -150,9 +150,10 @@ export async function addPlace(p: Omit<Place, 'id'>) {
   ops.push(ins('place', { id: pid, name: p.name, held_by: p.heldBy ?? null, city: p.city, state: p.state, is_main_hub: hub }))
   await commit({ ...state, places: [...places, { ...p, id: pid, isHub: hub }] }, ops)
 }
-export async function addItem(i: Omit<Item, 'id'>) {
+export async function addItem(i: Omit<Item, 'id'>): Promise<string> {
   const iid = id()
   await commit({ ...state, items: [...state.items, { ...i, id: iid }] }, [ins('item', { id: iid, name: i.name, type: i.type, base_unit: i.unit, reorder_level: i.reorder ?? null })])
+  return iid
 }
 export async function archiveItem(iid: string) {
   await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, archived: true } : i) }, [() => supabase!.from('item').update({ active: false }).eq('id', iid)])
