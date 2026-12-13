@@ -319,13 +319,13 @@ export function MorePage({ path }: { path: string }) {
         <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
       </List>
       <AccountBox />
-      <Section title="Your data">
+      {!remote && <Section title="Your data">
         <Banner>{remote ? 'Your data is saved in the shared database, so every partner sees the same numbers. A backup file is an extra copy for you.' : 'Data is saved in this browser only until the shared database is connected. Download a backup now and then.'}</Banner>
         <Button kind="ghost" onClick={download}><span className="inline-flex items-center gap-2"><Download size={16} />Download backup</span></Button>
         {!remote && <label className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card py-3 font-medium"><Upload size={16} />Restore from backup<input type="file" accept="application/json" className="sr-only" onChange={e => restore(e.target.files?.[0])} /></label>}
         {err && <Banner tone="bad">{err}</Banner>}
-      </Section>
-      <RowLink title="Screen preview (design demo)" onClick={() => go('/demo')} />
+      </Section>}
+      {!remote && <RowLink title="Screen preview (design demo)" onClick={() => go('/demo')} />}
     </Shell>
   )
 }
