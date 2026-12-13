@@ -111,8 +111,8 @@ export function StockPage({ path }: { path: string }) {
   const rows = useMemo(() => live.filter(i => (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
   const low = live.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder).length
   const add = <div className="flex items-center gap-2">
-    <button onClick={() => go('/costs/add?for=stock')} className="flex h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><PackagePlus size={18} />Buy</button>
-    <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-11 place-items-center rounded-full border border-line bg-card text-ink"><Plus size={20} /></button></div>
+    <button onClick={() => go('/costs/add?for=stock')} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><PackagePlus size={16} />Buy</button>
+    <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-10 place-items-center rounded-full border border-line bg-card text-ink"><Plus size={18} /></button></div>
   return (
     <Shell title="Stock" path={path} action={live.length ? add : undefined}>
       {live.length === 0
@@ -593,7 +593,7 @@ export function BusinessPage({ path }: { path: string }) {
 export function ProductsPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Products and prices" path={path} sub action={s.products.length ? <HeaderBtn onClick={() => go('/sell/product')}>Add</HeaderBtn> : undefined}>
+    <Shell title="Products" path={path} sub action={s.products.length ? <HeaderBtn onClick={() => go('/sell/product')}>Add</HeaderBtn> : undefined}>
       {s.products.length === 0 ? <Empty icon={<Receipt size={28} />} title="No products yet" text="A product is a finished item with a selling price and GST rate."><Button onClick={() => go('/sell/product')}>Add product</Button></Empty>
         : <><List>{s.products.map(p => <RowLink key={p.id} title={p.name} sub={`GST ${p.gst}%${p.hsn ? ' · HSN ' + p.hsn : ''}`} right={inr(p.price)} />)}</List></>}
       <p className="text-sm text-muted">Prices are before GST.</p>
@@ -811,7 +811,7 @@ export function AddCostPage({ path }: { path: string }) {
   const [what, setWhat] = useState(path.startsWith('/stock') || qs().get('for') === 'stock' || qs().get('item') ? 'stock' : 'running')
   return (
     <Shell title="Add a cost" path={path} sub>
-      <Chips label="What was it for?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Materials or stock to sell' }, { value: 'running', label: 'Running expense' }]} />
+      <Chips label="What was it for?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Stock or materials' }, { value: 'running', label: 'Running expense' }]} />
       <p className="-mt-2 text-sm text-muted">{what === 'stock' ? 'Wax, wicks, jars, incense and anything else you keep in stock. Counted as a cost when it is sold.' : 'Rent, courier, marketing and other spending. Counted as a cost straight away.'}</p>
       {what === 'stock' ? <PurchaseForm /> : <ExpenseForm />}
     </Shell>

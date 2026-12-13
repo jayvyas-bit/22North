@@ -34,8 +34,8 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
         ))}
       </aside>
       <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
-        <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex items-center gap-2 border-b border-line bg-card px-4 py-2.5">
-          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
+        <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex h-16 items-center gap-2 border-b border-line bg-card px-4">
+          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}<NotificationBell />
         </header>
@@ -140,7 +140,7 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
   const segmented = (options.length <= 3 && longest <= 12) || (options.length === 2 && longest <= 28)
   const pills = !segmented && options.length <= 10 && longest <= 22
   return (
-    <div><div className="mb-2 text-sm text-muted">{label}</div>
+    <div><div className="mb-2 px-1 text-[13px] font-medium text-muted">{label}</div>
       {segmented
         ? <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl border border-line bg-card p-1">
             {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 flex-1 rounded-xl px-2 text-sm font-medium leading-tight ${value === o.value ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}
