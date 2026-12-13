@@ -47,8 +47,7 @@ export function HomePage({ path }: { path: string }) {
       <div className="grid grid-cols-2 gap-3">
         <button onClick={() => go('/sell/invoice')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Receipt size={18} className="mb-2" />New invoice</button>
         <button onClick={() => go('/sell/offline')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Plus size={18} className="mb-2" />Shop or cash sale</button>
-        <button onClick={() => go('/stock/receive')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><PackagePlus size={18} className="mb-2" />Stock purchase</button>
-        <button onClick={() => go('/costs/add')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Wallet size={18} className="mb-2" />Add an expense</button>
+        <button onClick={() => go('/costs/add')} className="col-span-2 rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Wallet size={18} className="mb-2" />Add a cost</button>
       </div>
     </Shell>
   )
@@ -70,7 +69,7 @@ export function StockPage({ path }: { path: string }) {
           {rows.length === 0 ? <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
             : <List>{rows.map(i => { const n = stockOf(s, i.id); const isLow = i.reorder != null && n <= i.reorder
               return <RowLink key={i.id} title={i.name} sub={typeLabel(i.type)} right={<span className={isLow ? 'font-medium text-warn' : 'text-muted'}>{fmtQty(n)} {i.unit}</span>} onClick={() => go('/item/' + i.id)} /> })}</List>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/stock/receive')}>Stock purchase</Button><Button kind="ghost" onClick={() => go('/stock/add')}>Add item</Button></div>
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add?for=stock')}>Add a cost</Button><Button kind="ghost" onClick={() => go('/stock/add')}>Add item</Button></div>
         </>}
     </Shell>
   )
@@ -81,7 +80,7 @@ export function AddItemPage({ path }: { path: string }) {
   const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [err, setErr] = useState('')
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [by, setBy] = useState('')
   const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
-  const bought = qty !== '' || cost !== ''
+  const [open, setOpen] = useState(false); const bought = open && (qty !== '' || cost !== '')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
     if (bought && !(num(qty) > 0 && num(cost) > 0)) return setErr('Enter both the quantity and the cost, or clear them.')
@@ -96,14 +95,14 @@ export function AddItemPage({ path }: { path: string }) {
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
-      <Section title="Already bought some? (optional)">
+      {!open ? <Button kind="ghost" onClick={() => setOpen(true)}>I already bought some</Button> : <Section title="What you bought">
         <NumberField label="How much" value={qty} onChange={setQty} suffix={unit} />
         <NumberField label="Cost for each" prefix="₹" value={cost} onChange={setCost} suffix={'per ' + unit} hint="This sets the material cost used for recipes and profit." />
         {bought && <>
           {s.places.length > 0 ? <Chips label="Kept at" value={place} onChange={setPlace} options={placeOpts(s)} /> : <Banner tone="warn">Add a place first (More, Places) to record stock.</Banner>}
           <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
         </>}
-      </Section>
+      </Section>}
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
       <Button onClick={save}>{bought ? 'Save item and purchase' : 'Save item'}</Button>
     </Shell>
@@ -120,7 +119,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
     <Shell title={item.name} path={path} sub>
       <div className="grid grid-cols-2 gap-4"><Stat label="On hand" value={`${fmtQty(stockOf(s, id))} ${item.unit}`} /><Stat label="Average cost" value={cost != null ? `${inr(cost)}/${item.unit}` : 'Not known'} /></div>
       <div className="grid grid-cols-3 gap-2">
-        <Button kind="ghost" onClick={() => go('/stock/receive?item=' + id)}>Purchase</Button>
+        <Button kind="ghost" onClick={() => go('/costs/add?for=stock&item=' + id)}>Buy more</Button>
         <Button kind="ghost" onClick={() => go('/stock/move?item=' + id)}>Move</Button>
         <Button kind="ghost" onClick={() => go('/stock/adjust?item=' + id)}>Adjust</Button>
       </div>
@@ -148,10 +147,14 @@ export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
   )
 }
 
-export function ReceivePage({ path }: { path: string }) {
+function PurchaseForm() {
   const s = useStore(); const acct = useAccount(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
-  if (!s.items.some(i => !i.archived) || !s.places.length) return <NeedSetup path={path} title="Stock purchase" />
+  if (!s.items.some(i => !i.archived) || !s.places.length) {
+    const noItem = !s.items.some(i => !i.archived)
+    return <Banner tone="warn">Add {noItem && !s.places.length ? 'an item and a place' : noItem ? 'an item' : 'a place'} first, then you come back here.
+      <div className="mt-2 flex gap-2">{noItem && <Button kind="ghost" onClick={() => go('/stock/add')}>Add item</Button>}{!s.places.length && <Button kind="ghost" onClick={() => go('/places/add')}>Add place</Button>}</div></Banner>
+  }
   const unit = s.items.find(i => i.id === item)?.unit ?? ''
   const total = num(qty) * num(cost)
   const save = () => {
@@ -161,7 +164,7 @@ export function ReceivePage({ path }: { path: string }) {
     run(() => receiveStock({ itemId: item, placeId: place, qty: num(qty), unitCost: num(cost), supplierName: sup, paidBy: by || undefined, date }), 'Purchase saved', () => back('/stock'), setErr)
   }
   return (
-    <Shell title="Stock purchase" path={path} sub>
+    <>
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       <NumberField label={`Price for one ${unit || 'unit'}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? `Bill total ${inr(total)}` : undefined} />
@@ -171,9 +174,11 @@ export function ReceivePage({ path }: { path: string }) {
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
-    </Shell>
+    </>
   )
 }
+
+export const ReceivePage = (p: { path: string }) => <AddCostPage {...p} />
 
 export function AdjustPage({ path }: { path: string }) {
   const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(''); const [dir, setDir] = useState('-'); const [qty, setQty] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
@@ -256,7 +261,7 @@ export function PartnersPage({ path }: { path: string }) {
       {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so the costs each one pays are tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
         : <><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} sub={p.email} right={inr(putIn(s, p.id))} onClick={() => go('/partners/' + p.id)} />)}</List>
           {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={s.inviteNames[e] || e} sub={s.inviteNames[e] ? e : undefined} />)}</List></Section>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add')}>Add expense</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add')}>Add a cost</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
     </Shell>
   )
 }
@@ -421,7 +426,7 @@ export function AddRecipePage({ path }: { path: string }) {
   const opts = items.map(i => ({ value: i.id, label: i.name }))
   return (
     <Shell title="New recipe" path={path} sub>
-      <Banner>Recipes are for things you make at home, like candles and décor. Incense is bought ready-made, so skip this: use Stock purchase to buy it and Add product to sell it.</Banner>
+      <Banner>Recipes are for things you make at home, like candles and décor. Incense is bought ready-made, so skip this: use Add a cost to record buying it and Add product to sell it.</Banner>
       <TextField label="Recipe name" value={name} onChange={setName} placeholder="Standard candle 150 g" />
       <SelectField label="Makes one of" value={out} onChange={setOut} options={items.filter(i => i.type === 'finished_good').map(i => ({ value: i.id, label: i.name }))} hint="Add the finished product as an item first if it is not listed." />
       <details className="rounded-xl border border-line bg-card p-4"><summary className="min-h-6 cursor-pointer text-sm font-medium">Candle calculator (optional)</summary>
@@ -665,14 +670,14 @@ export function CostsPage({ path }: { path: string }) {
     <Shell title="Expenses" path={path} sub>
       {due.length > 0 && <Banner tone="warn">{due.length} repeating {due.length === 1 ? 'expense is' : 'expenses are'} due ({[...new Set(due.map(d => d.template.category))].join(', ')}).<div className="mt-2 max-w-48"><Button kind="ghost" onClick={() => run(() => addRepeats(), 'Added', () => setErr(''), setErr)}>Add them now</Button></div></Banner>}
       {err && <Banner tone="bad">{err}</Banner>}
-      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other costs. Stock you buy is recorded under Stock, not here."><Button onClick={() => go('/costs/add')}>Add an expense</Button></Empty>
+      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending. Materials you buy are added under Add a cost too."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="This month" value={inr(month)} />
           <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} />)}</List>
-          <Button onClick={() => go('/costs/add')}>Add an expense</Button></>}
+          <Button onClick={() => go('/costs/add')}>Add a cost</Button></>}
     </Shell>
   )
 }
-export function AddCostPage({ path }: { path: string }) {
+function ExpenseForm() {
   const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO()); const [rep, setRep] = useState('no')
   const save = () => {
@@ -681,8 +686,8 @@ export function AddCostPage({ path }: { path: string }) {
     run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: unpaid === 'yes' ? undefined : by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined, dueOn: unpaid === 'yes' ? due : undefined, repeat: rep === 'yes' }), 'Cost added', () => back('/costs'), setErr)
   }
   return (
-    <Shell title="Add an expense" path={path} sub>
-      <Chips label="Category" value={CATS.includes(cat) ? cat : ''} onChange={v => v === '__materials' ? go('/stock/receive') : setCat(v)} options={[{ value: '__materials', label: 'Materials (stock)' }, ...CATS.map(c => ({ value: c, label: c }))]} />
+    <>
+      <Chips label="Category" value={CATS.includes(cat) ? cat : ''} onChange={setCat} options={CATS.map(c => ({ value: c, label: c }))} />
       <TextField label="Or type your own" value={CATS.includes(cat) ? '' : cat} onChange={setCat} />
       <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
       <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
@@ -694,6 +699,17 @@ export function AddCostPage({ path }: { path: string }) {
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
+    </>
+  )
+}
+
+export function AddCostPage({ path }: { path: string }) {
+  const [what, setWhat] = useState(path.startsWith('/stock') || qs().get('for') === 'stock' || qs().get('item') ? 'stock' : 'running')
+  return (
+    <Shell title="Add a cost" path={path} sub>
+      <Chips label="What was it for?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Materials or stock to sell' }, { value: 'running', label: 'Running expense' }]} />
+      <p className="-mt-2 text-sm text-muted">{what === 'stock' ? 'Wax, wicks, jars, incense and anything else you keep in stock. Counted as a cost when it is sold.' : 'Rent, courier, marketing and other spending. Counted as a cost straight away.'}</p>
+      {what === 'stock' ? <PurchaseForm /> : <ExpenseForm />}
     </Shell>
   )
 }
