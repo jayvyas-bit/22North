@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, AlertTriangle, Info } from 'lucide-react'
+import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Check, AlertTriangle, Info } from 'lucide-react'
 
 /* ---------- hash router ---------- */
 export const useRoute = () => {
@@ -125,12 +125,28 @@ export function SelectField(p: Common & { value: string; onChange: (v: string) =
     </Wrap>
   )
 }
-export const Chips = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
-  <div><div className="mb-2 text-sm text-muted">{label}</div>
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm ${value === o.value ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}
-    </div></div>
-)
+/* Up to three short choices sit in one segmented bar. More, or longer ones, become a list of tappable rows. */
+export const Chips = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => {
+  const segmented = options.length <= 3 && options.every(o => o.label.length <= 12)
+  return (
+    <div><div className="mb-2 text-sm text-muted">{label}</div>
+      {segmented
+        ? <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl border border-line bg-card p-1">
+            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 flex-1 rounded-xl px-3 text-sm font-medium ${value === o.value ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}
+          </div>
+        : <div role="radiogroup" aria-label={label} className="overflow-hidden rounded-2xl border border-line bg-card">
+            {options.map((o, i) => {
+              const on = value === o.value
+              return <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)} className={`flex min-h-14 w-full items-center gap-3 px-4 text-left ${i ? 'border-t border-line' : ''} ${on ? 'bg-brand-soft' : ''}`}>
+                <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${on ? 'bg-brand text-on-brand' : 'bg-canvas text-muted'}`}>{o.label.trim().charAt(0).toUpperCase()}</span>
+                <span className={`flex-1 truncate ${on ? 'font-medium text-ink' : 'text-ink'}`}>{o.label}</span>
+                <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border ${on ? 'border-brand bg-brand text-on-brand' : 'border-line'}`}>{on && <Check size={12} strokeWidth={3} />}</span>
+              </button>
+            })}
+          </div>}
+    </div>
+  )
+}
 
 /* ---------- toast ---------- */
 let toastSet: ((m: string) => void) | null = null
