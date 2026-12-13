@@ -1,0 +1,85 @@
+import { describe, it, expect } from 'vitest'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, type State, type Movement, type Invoice } from '../store'
+
+const base: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
+
+describe('formatting', () => {
+  it('inr uses Indian grouping', () => {
+    expect(inr(1234567)).toBe('₹12,34,567')
+    expect(inr(10.5)).toBe('₹10.50')
+    expect(inr(-250)).toBe('-₹250')
+  })
+  it('fmtQty trims decimals', () => { expect(fmtQty(2.5)).toBe('2.5'); expect(fmtQty(1000)).toBe('1,000') })
+})
+
+describe('invoice GST', () => {
+  it('splits CGST/SGST within state', () => {
+    const t = invoiceTotals([{ qty: 2, price: 500, gst: 5 }], true)
+    expect(t).toEqual({ taxable: 1000, cgst: 25, sgst: 25, igst: 0, total: 1050 })
+  })
+  it('uses IGST across states', () => {
+    const t = invoiceTotals([{ qty: 1, price: 1000, gst: 18 }], false)
+    expect(t.igst).toBe(180); expect(t.cgst).toBe(0); expect(t.total).toBe(1180)
+  })
+  it('mixed rates add up; odd paise keep CGST+SGST equal to total tax', () => {
+    const t = invoiceTotals([{ qty: 1, price: 100.01, gst: 5 }, { qty: 3, price: 33.33, gst: 18 }], true)
+    expect(Math.round((t.cgst + t.sgst) * 100)).toBe(Math.round((t.total - t.taxable) * 100))
+  })
+  it('empty invoice is zero', () => { expect(invoiceTotals([], true).total).toBe(0) })
+})
+
+describe('costing', () => {
+  const st: State = {
+    ...base,
+    movements: [mv({ itemId: 'wax', qty: 1000, unitCost: 0.2 }), mv({ itemId: 'wax', qty: 1000, unitCost: 0.4 }), mv({ itemId: 'jar', qty: 10, unitCost: 30 })],
+    recipes: [{ id: 'r', name: 'Candle', outputItemId: 'cand', lines: [{ itemId: 'wax', qty: 200 }, { itemId: 'jar', qty: 1 }] }],
+    products: [{ id: 'p1', name: 'Candle', itemId: 'cand', price: 500, gst: 5, extras: [{ label: 'Transport', amount: 5 }, { label: 'Labour', amount: 10 }] }],
+  }
+  it('weighted average cost', () => { expect(avgCost(st, 'wax')).toBeCloseTo(0.3) })
+  it('material cost from recipe', () => { expect(materialCost(st, 'cand')).toBeCloseTo(90) })
+  it('product cost adds other costs', () => { expect(productCost(st, st.products[0])).toBeCloseTo(105) })
+  it('unknown when a material has no cost', () => {
+    expect(materialCost({ ...st, movements: st.movements.filter(m => m.itemId !== 'jar') }, 'cand')).toBeUndefined()
+  })
+  it('no recipe and no purchases means unknown', () => {
+    expect(productCost(base, { id: 'x', name: 'x', itemId: 'zz', price: 1, gst: 5 })).toBeUndefined()
+  })
+  it('canMake is limited by the scarcest material', () => {
+    expect(canMake(st, 'cand')).toBe(10)
+    expect(canMake({ ...st, movements: [...st.movements, mv({ itemId: 'jar', qty: -8, kind: 'dispatch' })] }, 'cand')).toBe(2)
+  })
+  it('stock sums by place', () => {
+    const s = { ...base, movements: [mv({ qty: 10, placeId: 'p' }), mv({ qty: 5, placeId: 'q' }), mv({ qty: -3, placeId: 'p', kind: 'dispatch' })] }
+    expect(stockOf(s, 'a', 'p')).toBe(7); expect(stockOf(s, 'a')).toBe(12)
+  })
+  it('planBatch flags shortage and gives unit cost', () => {
+    expect(planBatch(st, 'r', 'p', 15, 0).short).toBe(true)
+    const ok = planBatch(st, 'r', 'p', 5, 0)
+    expect(ok.unitCost).toBeCloseTo(90)
+  })
+})
+
+describe('partners', () => {
+  const two = { ...base, partners: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }] }
+  it('equal split by default', () => {
+    const s = shares(two, 300); expect(s.map(x => x.amount)).toEqual([100, 100, 100])
+  })
+  it('custom split used only when it sums to 100', () => {
+    expect(shares({ ...two, split: { a: 50, b: 30, c: 20 } }, 1000).map(x => x.amount)).toEqual([500, 300, 200])
+    expect(shares({ ...two, split: { a: 50, b: 30, c: 30 } }, 300).map(x => x.amount)).toEqual([100, 100, 100])
+  })
+})
+
+describe('receivables', () => {
+  const inv = { id: 'i', total: 1000, cancelled: false } as unknown as Invoice
+  it('balance is total less payments', () => {
+    const s = { ...base, payments: [{ id: 'x', invoiceId: 'i', amount: 400, date: '2026-01-02' }] } as unknown as State
+    expect(balanceOf(s, inv)).toBe(600)
+  })
+  it('cancelled invoice owes nothing', () => { expect(balanceOf(base, { ...inv, cancelled: true } as Invoice)).toBe(0) })
+  it('never negative', () => {
+    const s = { ...base, payments: [{ id: 'x', invoiceId: 'i', amount: 1500, date: '2026-01-02' }] } as unknown as State
+    expect(balanceOf(s, inv)).toBe(0)
+  })
+})
