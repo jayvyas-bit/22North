@@ -63,19 +63,26 @@ export function HomePage({ path }: { path: string }) {
 export function StockPage({ path }: { path: string }) {
   const s = useStore()
   const [q, setQ] = useState(''); const [t, setT] = useState('all')
-  const rows = useMemo(() => s.items.filter(i => !i.archived && (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
+  const live = s.items.filter(i => !i.archived)
+  const rows = useMemo(() => live.filter(i => (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
+  const low = live.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder).length
+  const add = <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-11 place-items-center rounded-full bg-brand text-on-brand"><Plus size={20} /></button>
   return (
-    <Shell title="Stock" path={path}>
-      {s.items.filter(i => !i.archived).length === 0
+    <Shell title="Stock" path={path} action={live.length ? add : undefined}>
+      {live.length === 0
         ? <Empty icon={<Boxes size={28} />} title="No items yet" text="Add the materials and products you keep, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty>
         : <>
+          <p className="-mt-2 text-sm text-muted">{live.length} {live.length === 1 ? 'item' : 'items'}{low > 0 && <> · <span className="font-medium text-warn">{low} running low</span></>}</p>
           <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
-            <input aria-label="Search stock" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-xl border border-line bg-card py-3 pr-4 pl-10 text-base" /></div>
-          <div className="flex flex-wrap gap-2">{[{ id: 'all', label: 'All' }, ...ITEM_TYPES].map(o => <button key={o.id} onClick={() => setT(o.id)} className={`min-h-11 rounded-full px-4 text-sm ${t === o.id ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}</div>
+            <input aria-label="Search stock" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>
+          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[{ id: 'all', label: 'All' }, ...ITEM_TYPES].map(o => <button key={o.id} onClick={() => setT(o.id)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${t === o.id ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}</div>
           {rows.length === 0 ? <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
-            : <List>{rows.map(i => { const n = stockOf(s, i.id); const isLow = i.reorder != null && n <= i.reorder
-              return <RowLink key={i.id} title={i.name} sub={typeLabel(i.type)} right={<span className={isLow ? 'font-medium text-warn' : 'text-muted'}>{fmtQty(n)} {i.unit}</span>} onClick={() => go('/item/' + i.id)} /> })}</List>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add?for=stock')}>Add a cost</Button><Button kind="ghost" onClick={() => go('/stock/add')}>Add item</Button></div>
+            : <div className="grid grid-cols-2 gap-3">{rows.map(i => { const n = stockOf(s, i.id); const isLow = i.reorder != null && n <= i.reorder
+              return <button key={i.id} onClick={() => go('/item/' + i.id)} className="flex min-h-36 flex-col justify-between rounded-3xl border border-line bg-card p-4 text-left">
+                <span><span className="line-clamp-2 text-sm font-medium">{i.name}</span><span className="mt-0.5 block text-xs text-muted">{typeLabel(i.type)}</span>{isLow && <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-warn"><span aria-hidden className="size-1.5 rounded-full bg-warn" />Running low</span>}</span>
+                <span><span className="text-2xl font-semibold tracking-tight">{fmtQty(n)}</span> <span className="text-sm text-muted">{i.unit}</span></span>
+              </button> })}</div>}
+          <Button kind="ghost" onClick={() => go('/costs/add?for=stock')}>Add a cost</Button>
         </>}
     </Shell>
   )
