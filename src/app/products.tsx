@@ -1,0 +1,143 @@
+import { useMemo, useState } from 'react'
+import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle } from 'lucide-react'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake } from './store'
+import { Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
+import { run, placeOpts } from './pages'
+
+/* One switch for the two linked areas: what we sell, and what it is made from. */
+export function AreaSwitch({ on }: { on: 'products' | 'materials' }) {
+  const b = (id: 'products' | 'materials', label: string, to: string) =>
+    <button key={id} onClick={() => on !== id && go(to)} aria-pressed={on === id} className={`min-h-10 flex-1 rounded-full text-sm font-medium ${on === id ? 'bg-ink text-canvas' : 'text-muted'}`}>{label}</button>
+  return <div className="flex gap-1 rounded-full bg-line/60 p-1">{b('products', 'Products', '/products')}{b('materials', 'Materials', '/stock')}</div>
+}
+
+const pct = (n: number) => `${Math.round(n)}%`
+
+export function ProductsPage({ path }: { path: string }) {
+  const s = useStore(); const [q, setQ] = useState('')
+  const rows = useMemo(() => s.products.filter(p => p.name.toLowerCase().includes(q.toLowerCase())), [s.products, q])
+  return (
+    <Shell title="Stock" path={path} action={<button aria-label="Add product" onClick={() => go('/products/add')} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Product</button>}>
+      <AreaSwitch on="products" />
+      {s.products.length === 0
+        ? <Empty icon={<Boxes size={28} />} title="No products yet" text="Add what you sell, with its price, GST and the materials it needs.">
+          <Button onClick={() => go('/products/add')}>Add product</Button></Empty>
+        : <>
+          {s.products.length > 6 && <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+            <input aria-label="Search products" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>}
+          <div className="space-y-3">{rows.map(p => {
+            const have = stockOf(s, p.itemId); const unit = s.items.find(i => i.id === p.itemId)?.unit ?? 'pcs'
+            const cost = materialCost(s, p.itemId) ?? avgCost(s, p.itemId); const can = canMake(s, p.itemId)
+            const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
+            return <button key={p.id} onClick={() => go('/products/' + p.id)} className="block w-full rounded-3xl border border-line bg-card p-4 text-left">
+              <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
+                <span className="text-lg font-semibold tracking-tight">{inr(p.price)}</span></span>
+              <span className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-sm">
+                <span><span className="block text-xs text-muted">In stock</span><span className="font-medium">{fmtQty(have)} {unit}</span></span>
+                <span><span className="block text-xs text-muted">Margin</span><span className="font-medium">{margin != null ? pct(margin) : '-'}</span></span>
+                <span><span className="block text-xs text-muted">Can make</span><span className={`font-medium ${can === 0 ? 'text-warn' : ''}`}>{can != null ? fmtQty(can) : 'Bought in'}</span></span>
+              </span></button>
+          })}</div>
+          {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>}
+          <p className="text-sm text-muted">Prices are before GST. Margin is the price less the cost of the materials.</p>
+        </>}
+    </Shell>
+  )
+}
+
+export function ProductPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const p = s.products.find(x => x.id === id)
+  if (!p) return <Shell title="Product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
+  const item = s.items.find(i => i.id === p.itemId); const unit = item?.unit ?? 'pcs'
+  const r = recipeFor(s, p.itemId); const cost = materialCost(s, p.itemId) ?? avgCost(s, p.itemId); const can = canMake(s, p.itemId)
+  const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
+  const places = s.places.map(pl => ({ pl, n: stockOf(s, p.itemId, pl.id) })).filter(x => x.n !== 0)
+  const lines = (r?.lines ?? []).map(l => { const m = s.items.find(i => i.id === l.itemId); const have = stockOf(s, l.itemId); return { l, m, have, enough: l.qty > 0 ? Math.floor(have / l.qty + 1e-9) : 0 } })
+  return (
+    <Shell title={p.name} path={path} sub action={<HeaderBtn onClick={() => go('/products/' + id + '/edit')}>Edit</HeaderBtn>}>
+      <div className="rounded-3xl border border-line bg-card p-4">
+        <div className="text-[13px] text-muted">Selling price, before GST</div>
+        <div className="text-3xl font-semibold tracking-tight">{inr(p.price)}</div>
+        <div className="mt-1 text-sm text-muted">GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · counted in {unit}</div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="In stock" value={`${fmtQty(stockOf(s, p.itemId))} ${unit}`} tone={item?.reorder != null && stockOf(s, p.itemId) <= item.reorder ? 'text-warn' : ''} />
+        <Stat label="Can make now" value={can != null ? fmtQty(can) : '-'} tone={can === 0 ? 'text-warn' : ''} />
+        <Stat label="Cost each" value={cost != null ? inr(cost) : '-'} />
+        <Stat label="Margin" value={margin != null ? pct(margin) : '-'} tone={margin != null && margin < 0 ? 'text-bad' : ''} />
+      </div>
+      <Section title="Materials for 1">
+        {lines.length === 0
+          ? <Banner>No materials added yet. Add them so cost and "can make" are worked out for you.</Banner>
+          : <div className="divide-y divide-line rounded-3xl border border-line bg-card px-4">{lines.map(x => {
+            const bottleneck = can != null && x.enough === can
+            return <button key={x.l.itemId} onClick={() => go('/item/' + x.l.itemId)} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{x.m?.name}</span><span className="block text-xs text-muted">{fmtQty(x.l.qty)} {x.m?.unit} each</span></span>
+              <span className="text-right"><span className={`block text-sm font-medium ${bottleneck && can === 0 ? 'text-warn' : ''}`}>{fmtQty(x.have)} {x.m?.unit}</span><span className="block text-xs text-muted">enough for {fmtQty(x.enough)}</span></span>
+            </button> })}</div>}
+        {can === 0 && lines.length > 0 && <Banner tone="warn"><span className="inline-flex items-center gap-2"><AlertTriangle size={16} />Short of materials. Buy more to make this.</span></Banner>}
+      </Section>
+      {r && <Button onClick={() => go('/make/batch?recipe=' + r.id)}><span className="inline-flex items-center gap-2"><Hammer size={16} />Make a batch</span></Button>}
+      {places.length > 0 && <Section title="Where it is"><div className="divide-y divide-line rounded-3xl border border-line bg-card px-4">{places.map(x => <div key={x.pl.id} className="flex min-h-12 items-center justify-between text-sm"><span>{x.pl.name}</span><span className="font-medium">{fmtQty(x.n)} {unit}</span></div>)}</div></Section>}
+      <Button kind="ghost" onClick={() => go('/item/' + p.itemId)}>Stock history</Button>
+    </Shell>
+  )
+}
+
+type L = { itemId: string; qty: string }
+export function ProductFormPage({ path, id }: { path: string; id?: string }) {
+  const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
+  const r0 = p ? recipeFor(s, p.itemId) : undefined
+  const unlinked = s.items.filter(i => !i.archived && i.type === 'finished_good' && !s.products.some(x => x.itemId === i.id))
+  const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
+  const [item, setItem] = useState('__new'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : '18'); const [hsn, setHsn] = useState(p?.hsn ?? '')
+  const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
+  const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
+  const [err, setErr] = useState('')
+  if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
+  const fresh = !p && item === '__new'
+  const setL = (i: number, c: Partial<L>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...c } : l))
+  const save = () => {
+    const nm = (name.trim() || (!fresh && !p ? s.items.find(i => i.id === item)?.name : '') || '').trim()
+    if (!nm) return setErr('Enter the product name.')
+    if (price === '' || !(num(price) >= 0)) return setErr('Enter the selling price.')
+    const used = lines.filter(l => l.itemId || l.qty !== '')
+    if (used.some(l => !l.itemId || !(num(l.qty) > 0))) return setErr('Each material needs a name and an amount above 0.')
+    if (new Set(used.map(l => l.itemId)).size !== used.length) return setErr('A material is listed twice. Combine them into one line.')
+    const rl = used.map(l => ({ itemId: l.itemId, qty: num(l.qty) }))
+    run(async () => {
+      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined }); await setRecipeLines(p.itemId, nm, rl); return }
+      const itemId = fresh ? await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) }) : item
+      if (fresh && num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
+      await addProduct({ name: nm, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined })
+      await setRecipeLines(itemId, nm, rl)
+    }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
+  }
+  return (
+    <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub>
+      {!p && unlinked.length > 0 && <Chips label="Product" value={item} onChange={setItem} options={[...unlinked.map(i => ({ value: i.id, label: i.name })), { value: '__new', label: 'New product' }]} />}
+      <TextField label="Product name" value={name} onChange={setName} placeholder={!p && !fresh ? s.items.find(i => i.id === item)?.name : undefined} />
+      <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
+      <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
+      <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
+      {fresh && <>
+        <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
+        <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
+        {num(open) > 0 && s.places.length > 1 && <SelectField label="Kept at" value={where} onChange={setWhere} options={placeOpts(s)} />}
+      </>}
+      <Section title="Materials for 1">
+        {mats.length === 0 && <Banner>No materials yet. Add them in Materials first, or save the product now and come back.</Banner>}
+        {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId)
+          return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
+            <SelectField label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v })} placeholder="Choose" options={mats.map(x => ({ value: x.id, label: x.name }))} />
+            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m?.unit} /></div>
+              <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button></div>
+          </div> })}
+        {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
+        <p className="text-sm text-muted">What one piece uses, in the unit each material is counted in. Cost and "can make" come from this.</p>
+      </Section>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Save onClick={save}>{p ? 'Save changes' : 'Save product'}</Save>
+    </Shell>
+  )
+}

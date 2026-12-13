@@ -2,8 +2,9 @@ import { useEffect } from 'react'
 import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
-import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, ProductsPage, AddProductPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
+import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
 import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, SplitPage } from './app/pages2'
+import { ProductsPage, ProductPage, ProductFormPage } from './app/products'
 import Prototype from './Prototype'
 
 export default function App() {
@@ -33,8 +34,10 @@ export default function App() {
   else if (path === '/make/recipe') page = <AddRecipePage path={path} />
   else if (path === '/make/batch') page = <LogBatchPage path={path} />
   else if (path === '/sell') page = <SellPage path={path} />
-  else if (path === '/sell/products') page = <ProductsPage path={path} />
-  else if (path === '/sell/product') page = <AddProductPage path={path} />
+  else if (path === '/products') page = <ProductsPage path={path} />
+  else if (path === '/products/add') page = <ProductFormPage path={path} />
+  else if (seg[0] === 'products' && seg[1] && seg[2] === 'edit') page = <ProductFormPage path={path} id={seg[1]} />
+  else if (seg[0] === 'products' && seg[1]) page = <ProductPage path={path} id={seg[1]} />
   else if (path === '/sell/invoice') page = <NewInvoicePage path={path} />
   else if (seg[0] === 'sell' && seg[1] === 'invoice' && seg[2]) page = <InvoicePage path={path} id={seg[2]} />
   else if (path === '/sell/offline') page = <OfflineSalePage path={path} />

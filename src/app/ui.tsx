@@ -17,9 +17,9 @@ export const back = (fallback = '/') => { if (history.length > 1) history.back()
 const tabs = [
   { to: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
   { to: '/sell', label: 'Sell', icon: Receipt, match: (p: string) => p === '/sell' || ['/sell/invoice', '/sell/offline', '/sell/return'].some(x => p.startsWith(x)) },
-  { to: '/stock', label: 'Stock', icon: Boxes, match: (p: string) => (p.startsWith('/stock') && p !== '/stock/adjust' && p !== '/stock/move' && p !== '/stock/gift') || p.startsWith('/item') },
+  { to: '/stock', label: 'Stock', icon: Boxes, match: (p: string) => (p.startsWith('/stock') && p !== '/stock/adjust' && p !== '/stock/move' && p !== '/stock/gift') || p.startsWith('/item') || p.startsWith('/products') },
   { to: '/money', label: 'Money', icon: Wallet, match: (p: string) => ['/money', '/costs', '/bills', '/owed', '/report'].some(x => p.startsWith(x)) },
-  { to: '/more', label: 'More', icon: Menu, match: (p: string) => !['/', '/sell', '/stock', '/money', '/costs', '/bills', '/owed', '/report', '/item'].some(x => p === x || (x !== '/' && p.startsWith(x))) || ['/sell/products', '/sell/product', '/sell/customers', '/sell/channels', '/stock/adjust', '/stock/move', '/stock/gift'].some(x => p.startsWith(x)) },
+  { to: '/more', label: 'More', icon: Menu, match: (p: string) => !['/', '/sell', '/stock', '/money', '/costs', '/bills', '/owed', '/report', '/item', '/products'].some(x => p === x || (x !== '/' && p.startsWith(x))) || ['/sell/customers', '/sell/channels', '/stock/adjust', '/stock/move', '/stock/gift'].some(x => p.startsWith(x)) },
 ]
 const CtaCtx = createContext<{ slot: HTMLElement | null; setHas: (v: boolean) => void }>({ slot: null, setHas: () => {} })
 export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {

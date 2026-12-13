@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
+import { AreaSwitch } from './products'
 import { useAccount } from '../auth'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, Save, HeaderBtn, ask, toast, go, back, num } from './ui'
 
@@ -107,7 +108,7 @@ export function HomePage({ path }: { path: string }) {
 export function StockPage({ path }: { path: string }) {
   const s = useStore()
   const [q, setQ] = useState(''); const [t, setT] = useState('all')
-  const live = s.items.filter(i => !i.archived)
+  const live = s.items.filter(i => !i.archived && i.type !== 'finished_good')
   const rows = useMemo(() => live.filter(i => (t === 'all' || i.type === t) && i.name.toLowerCase().includes(q.toLowerCase())), [s.items, q, t])
   const low = live.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder).length
   const add = <div className="flex items-center gap-2">
@@ -115,13 +116,14 @@ export function StockPage({ path }: { path: string }) {
     <button aria-label="Add item" onClick={() => go('/stock/add')} className="grid size-10 place-items-center rounded-full border border-line bg-card text-ink"><Plus size={18} /></button></div>
   return (
     <Shell title="Stock" path={path} action={live.length ? add : undefined}>
+      <AreaSwitch on="materials" />
       {live.length === 0
-        ? <Empty icon={<Boxes size={28} />} title="No items yet" text="Add the materials and products you keep, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty>
+        ? <Empty icon={<Boxes size={28} />} title="No materials yet" text="Add the wax, wicks, jars and boxes you buy, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add material</Button></Empty>
         : <>
           {low > 0 && <p className="-mt-2 text-sm font-medium text-warn">{low} running low</p>}
           <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
             <input aria-label="Search stock" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>
-          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[{ id: 'all', label: 'All' }, ...ITEM_TYPES].map(o => <button key={o.id} onClick={() => setT(o.id)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${t === o.id ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}</div>
+          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[{ id: 'all', label: 'All' }, ...ITEM_TYPES.filter(x => x.id !== 'finished_good')].map(o => <button key={o.id} onClick={() => setT(o.id)} className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${t === o.id ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}</div>
           {rows.length === 0 ? <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
             : <div className="grid grid-cols-2 gap-3">{rows.map(i => { const n = stockOf(s, i.id); const isLow = i.reorder != null && n <= i.reorder
               return <button key={i.id} onClick={() => go('/item/' + i.id)} className="flex min-h-36 flex-col justify-between rounded-3xl border border-line bg-card p-4 text-left">
@@ -207,6 +209,9 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
           </svg>
         </div>
       )}
+      {(() => { const used = s.recipes.filter(r => r.lines.some(l => l.itemId === id)); if (!used.length) return null
+        return <Section title="Used in"><List>{used.map(r => { const l = r.lines.find(x => x.itemId === id)!; const pr = s.products.find(x => x.itemId === r.outputItemId)
+          return <RowLink key={r.id} title={pr?.name ?? r.name} sub={`${fmtQty(l.qty)} ${item.unit} each`} right={`${fmtQty(Math.floor(have / l.qty + 1e-9))} possible`} onClick={pr ? () => go('/products/' + pr.id) : undefined} /> })}</List></Section> })()}
       <Section title="Where it is">
         {places.length ? <div className="space-y-4 rounded-3xl border border-line bg-card p-4">{places.map(x => (
           <div key={x.p.id}><div className="flex items-baseline justify-between"><span className="font-medium">{x.p.name}</span><span className="text-sm">{fmtQty(x.n)} {item.unit}</span></div>
@@ -438,10 +443,8 @@ export function MorePage({ path }: { path: string }) {
     <Shell title="More" path={path}>
       <Section title="Making"><div className="grid grid-cols-2 gap-2">
         <button onClick={() => go('/make')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Hammer size={16} /></span>Batches</button>
-        <button onClick={() => go('/make/recipe')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Plus size={16} /></span>New recipe</button>
       </div></Section>
       <Section title="Selling"><div className="grid grid-cols-2 gap-2">
-        <button onClick={() => go('/sell/products')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>Products</button>
         <button onClick={() => go('/sell/customers')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Users size={16} /></span>Customers</button>
         <button onClick={() => go('/sell/channels')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>Channels</button>
       </div></Section>
@@ -476,10 +479,10 @@ export function MakePage({ path }: { path: string }) {
   return (
     <Shell title="Make" path={path} sub action={s.recipes.length ? <HeaderBtn onClick={() => go('/make/batch')}>Batch</HeaderBtn> : undefined}>
       {s.recipes.length === 0
-        ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="Save a recipe once, then log each batch. The app takes the materials out of stock and works out the cost of each one."><Button onClick={() => go('/make/recipe')}>Create a recipe</Button></Empty>
+        ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="List the materials a product needs once. Then log each batch and the app takes them out of stock and works out the cost."><Button onClick={() => go('/products')}>Go to products</Button></Empty>
         : <>
           <div className="grid grid-cols-2 gap-3"><Stat label="Batches" value={String(s.batches.length)} /><Stat label="Made in total" value={fmtQty(s.batches.reduce((a, b) => a + b.made, 0))} /></div>
-          <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}<RowLink title="New recipe" icon={<Plus size={16} />} onClick={() => go('/make/recipe')} /></List></Section>
+          <Section title="Recipes"><List>{s.recipes.map(r => { const pr = s.products.find(x => x.itemId === r.outputItemId); return <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} onClick={pr ? () => go('/products/' + pr.id) : undefined} /> })}</List></Section>
           <Section title="Batches"><List>{s.batches.length ? <Fold n={4} items={s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />)} /> : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
         </>}
     </Shell>
@@ -540,7 +543,7 @@ export function AddRecipePage({ path }: { path: string }) {
 }
 
 export function LogBatchPage({ path }: { path: string }) {
-  const s = useStore(); const [rid, setRid] = useState(s.recipes.length === 1 ? s.recipes[0].id : ''); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [made, setMade] = useState(''); const [wasted, setWasted] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const [rid, setRid] = useState(qs().get('recipe') ?? (s.recipes.length === 1 ? s.recipes[0].id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [made, setMade] = useState(''); const [wasted, setWasted] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   if (!s.recipes.length || !s.places.length) return <NeedSetup path={path} title="Log a batch" />
   const m = num(made) > 0 ? num(made) : 0; const wz = num(wasted) > 0 ? num(wasted) : 0
   const plan = rid && m > 0 ? planBatch(s, rid, place, m, wz) : null
@@ -586,48 +589,6 @@ export function BusinessPage({ path }: { path: string }) {
       <TextField label="Invoice prefix" value={prefix} onChange={setPrefix} hint="Numbers look like INV/26-27/0001." />
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save</Save>
-    </Shell>
-  )
-}
-
-export function ProductsPage({ path }: { path: string }) {
-  const s = useStore()
-  return (
-    <Shell title="Products" path={path} sub action={s.products.length ? <HeaderBtn onClick={() => go('/sell/product')}>Add</HeaderBtn> : undefined}>
-      {s.products.length === 0 ? <Empty icon={<Receipt size={28} />} title="No products yet" text="A product is a finished item with a selling price and GST rate."><Button onClick={() => go('/sell/product')}>Add product</Button></Empty>
-        : <><List>{s.products.map(p => <RowLink key={p.id} title={p.name} sub={`GST ${p.gst}%${p.hsn ? ' · HSN ' + p.hsn : ''}`} right={inr(p.price)} />)}</List></>}
-      <p className="text-sm text-muted">Prices are before GST.</p>
-    </Shell>
-  )
-}
-export function AddProductPage({ path }: { path: string }) {
-  const s = useStore(); const fin = s.items.filter(i => !i.archived && i.type === 'finished_good')
-  const [item, setItem] = useState(''); const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [gst, setGst] = useState('18'); const [hsn, setHsn] = useState(''); const [err, setErr] = useState('')
-  const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(p => p.isHub)?.id ?? s.places[0]?.id ?? '')
-  const save = () => {
-    const fresh = item === '' || item === '__new'
-    if (fresh && !name.trim()) return setErr('Enter the product name.')
-    if (!(num(price) >= 0) || price === '') return setErr('Enter the selling price.')
-    run(async () => {
-      const itemId = fresh ? await addItem({ name: name.trim(), type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) }) : item
-      if (fresh && num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
-      await addProduct({ name: name.trim() || s.items.find(i => i.id === item)!.name, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined })
-    }, 'Product added', () => back('/sell/products'), setErr)
-  }
-  return (
-    <Shell title="Add product" path={path} sub>
-      {fin.length > 0 && <Chips label="Product" value={item || '__new'} onChange={setItem} options={[...fin.map(i => ({ value: i.id, label: i.name })), { value: '__new', label: 'New product' }]} />}
-      <TextField label={fin.length > 0 && item && item !== '__new' ? 'Name on invoice (optional)' : 'Product name'} value={name} onChange={setName} />
-      <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
-      <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
-      <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
-      {(item === '' || item === '__new') && <>
-        <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
-        <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
-        {num(open) > 0 && s.places.length > 1 && <SelectField label="Kept at" value={where} onChange={setWhere} options={placeOpts(s)} />}
-      </>}
-      {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save}>Save product</Save>
     </Shell>
   )
 }
@@ -679,7 +640,7 @@ export function NewInvoicePage({ path }: { path: string }) {
   const [cid, setCid] = useState(''); const [nm, setNm] = useState(''); const [st, setSt] = useState(''); const [gstin, setGstin] = useState('')
   const [chan, setChan] = useState(''); const [cod, setCod] = useState('no')
   const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [lines, setLines] = useState([{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
-  if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="One step first" text={`Add ${!s.products.length && !s.places.length ? 'a product and a place' : !s.products.length ? 'a product with a price' : 'a place that holds stock'}, then you come straight back here.`}><div className="space-y-2">{!s.products.length && <Button onClick={() => go('/sell/product')}>Add product</Button>}{!s.places.length && <Button kind={s.products.length ? 'primary' : 'ghost'} onClick={() => go('/places/add')}>Add place</Button>}</div></Empty></Shell>
+  if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="One step first" text={`Add ${!s.products.length && !s.places.length ? 'a product and a place' : !s.products.length ? 'a product with a price' : 'a place that holds stock'}, then you come straight back here.`}><div className="space-y-2">{!s.products.length && <Button onClick={() => go('/products/add')}>Add product</Button>}{!s.places.length && <Button kind={s.products.length ? 'primary' : 'ghost'} onClick={() => go('/places/add')}>Add place</Button>}</div></Empty></Shell>
   const setLine = (i: number, v: Partial<(typeof lines)[0]>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
   const newCust = cid === '__new'
   const buyerState = newCust ? st : s.customers.find(c => c.id === cid)?.state ?? ''

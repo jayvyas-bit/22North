@@ -289,6 +289,35 @@ export async function addRecipe(a: { name: string; outputItemId: string; lines: 
     ins('recipe_line', a.lines.map(l => ({ recipe_id: rid, item_id: l.itemId, qty: l.qty, unit: unitOf(l.itemId) })))]
   await commit({ ...state, recipes: [...state.recipes, recipe] }, ops)
 }
+/* The materials one unit of a product needs. Creates the recipe the first time, then replaces its lines. */
+export const recipeFor = (st: State, itemId: string) => st.recipes.find(r => r.outputItemId === itemId)
+export function materialCost(st: State, itemId: string) {
+  const r = recipeFor(st, itemId); if (!r || !r.lines.length) return undefined
+  const cs = r.lines.map(l => avgCost(st, l.itemId)); if (cs.some(c => c == null)) return undefined
+  return r.lines.reduce((a, l, i) => a + l.qty * (cs[i] ?? 0), 0)
+}
+export function canMake(st: State, itemId: string, placeId?: string) {
+  const r = recipeFor(st, itemId); if (!r || !r.lines.length) return undefined
+  return Math.max(0, Math.floor(Math.min(...r.lines.map(l => (placeId ? stockOf(st, l.itemId, placeId) : stockOf(st, l.itemId)) / l.qty)) + 1e-9))
+}
+export async function setRecipeLines(outputItemId: string, name: string, lines: { itemId: string; qty: number }[]) {
+  const ex = recipeFor(state, outputItemId)
+  if (!lines.length) {
+    if (!ex) return
+    if (state.batches.some(b => b.recipeId === ex.id)) throw new Error('Batches already use this recipe, so keep at least one material.')
+    await commit({ ...state, recipes: state.recipes.filter(r => r.id !== ex.id) }, [() => supabase!.from('recipe_line').delete().eq('recipe_id', ex.id), () => supabase!.from('recipe').delete().eq('id', ex.id)])
+    return
+  }
+  if (!ex) return addRecipe({ name, outputItemId, lines })
+  await commit({ ...state, recipes: state.recipes.map(r => r.id === ex.id ? { ...r, name, lines } : r) },
+    [() => supabase!.from('recipe').update({ name }).eq('id', ex.id), () => supabase!.from('recipe_line').delete().eq('recipe_id', ex.id),
+      ins('recipe_line', lines.map(l => ({ recipe_id: ex.id, item_id: l.itemId, qty: l.qty, unit: unitOf(l.itemId) })))])
+}
+export async function editProduct(pid: string, c: { name: string; price: number; gst: number; hsn?: string }) {
+  if (!c.name.trim()) throw new Error('Enter the product name.')
+  await commit({ ...state, products: state.products.map(p => p.id === pid ? { ...p, name: c.name.trim(), price: c.price, gst: c.gst, hsn: c.hsn } : p) },
+    [() => supabase!.from('product').update({ name: c.name.trim(), sell_price: c.price, gst_percent: c.gst, hsn: c.hsn ?? null }).eq('id', pid)])
+}
 export async function logBatch(a: { recipeId: string; placeId: string; made: number; wasted: number; date: string; note?: string }) {
   const r = state.recipes.find(x => x.id === a.recipeId); if (!r) throw new Error('Choose a recipe.')
   const plan = planBatch(state, a.recipeId, a.placeId, a.made, a.wasted)
