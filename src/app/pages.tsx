@@ -76,35 +76,19 @@ export function StockPage({ path }: { path: string }) {
 }
 
 export function AddItemPage({ path }: { path: string }) {
-  const s = useStore(); const acct = useAccount()
   const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [err, setErr] = useState('')
-  const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [by, setBy] = useState('')
-  const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
-  const [open, setOpen] = useState(false); const bought = open && (qty !== '' || cost !== '')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
-    if (bought && !(num(qty) > 0 && num(cost) > 0)) return setErr('Enter both the quantity and the cost, or clear them.')
-    if (bought && !place) return setErr('Choose where it is kept.')
-    run(async () => {
-      const iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder) })
-      if (bought) await receiveStock({ itemId: iid, placeId: place, qty: num(qty), unitCost: num(cost), paidBy: by || undefined, date: todayISO() })
-    }, bought ? 'Item and purchase saved' : 'Item added', () => back('/stock'), setErr)
+    let iid = ''
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder) }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
-      {!open ? <Button kind="ghost" onClick={() => setOpen(true)}>I already bought some</Button> : <Section title="What you bought">
-        <NumberField label="How much" value={qty} onChange={setQty} suffix={unit} />
-        <NumberField label="Cost for each" prefix="₹" value={cost} onChange={setCost} suffix={'per ' + unit} hint="This sets the material cost used for recipes and profit." />
-        {bought && <>
-          {s.places.length > 0 ? <Chips label="Kept at" value={place} onChange={setPlace} options={placeOpts(s)} /> : <Banner tone="warn">Add a place first (More, Places) to record stock.</Banner>}
-          <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
-        </>}
-      </Section>}
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
-      <Button onClick={save}>{bought ? 'Save item and purchase' : 'Save item'}</Button>
+      <Button onClick={save}>Save item</Button>
     </Shell>
   )
 }
@@ -166,6 +150,7 @@ function PurchaseForm() {
   return (
     <>
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
+      <button type="button" onClick={() => go('/stock/add?from=cost')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">New item? Add it first</button>
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       <NumberField label={`Price for one ${unit || 'unit'}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? `Bill total ${inr(total)}` : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
