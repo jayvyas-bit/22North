@@ -194,7 +194,6 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
           </>}
           {unknown && <p className="text-warn">Some materials have no purchase yet, so the real cost is higher.</p>}
         </div>
-        {makeCost > 0 && <Chips label="Set price for a margin of" value="" onChange={v => setPrice(String(Math.ceil(makeCost / (1 - num(v) / 100))))} options={['30', '40', '50', '60'].map(m => ({ value: m, label: m + '%' }))} />}
       </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">Cost {inr(makeCost)}{unknown ? '+' : ''}</span><span className={`font-semibold ${profit < 0 ? 'text-bad' : 'text-ok'}`}>Profit {inr(profit)} · {Math.round(margin)}%</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
