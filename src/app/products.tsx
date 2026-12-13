@@ -94,7 +94,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
   const r0 = p ? recipeFor(s, p.itemId) : undefined
   const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
-  const [kind, setKind] = useState(p?.kind ?? 'candle'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
+  const [kind, setKind] = useState(p?.kind ?? (p ? 'other' : 'candle')); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
   const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
   const [err, setErr] = useState('')
@@ -113,23 +113,25 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     const used = lines.filter(l => l.itemId || l.qty !== '')
     if (used.some(l => !l.itemId || !(num(l.qty) > 0))) return setErr('Each material needs a name and an amount above 0.')
     if (new Set(used.map(l => l.itemId)).size !== used.length) return setErr('A material is listed twice. Combine them into one line.')
+    const gstV = kind === 'other' ? num(gst) : num(KIND_TAX[kind].gst); const hsnV = (KIND_TAX[kind].hsn && kind !== 'other' ? KIND_TAX[kind].hsn : hsn.trim()) || undefined
     const rl = used.map(l => ({ itemId: l.itemId, qty: num(l.qty) }))
     run(async () => {
-      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined, kind }); await setRecipeLines(p.itemId, nm, rl); return }
+      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind }); await setRecipeLines(p.itemId, nm, rl); return }
       const itemId = await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) })
       if (num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
-      await addProduct({ name: nm, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined, kind })
+      await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind })
       await setRecipeLines(itemId, nm, rl)
     }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
   }
   return (
     <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub>
       <TextField label="Product name" value={name} onChange={setName} placeholder="Rose candle 200g" />
-      <Chips label="Type" value={kind} onChange={k => { if (!p) { const prev = KIND_TAX[kind]; setGst(KIND_TAX[k].gst); if (!hsn || hsn === prev.hsn) setHsn(KIND_TAX[k].hsn) } setKind(k) }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
+      <Chips label="Type" value={kind} onChange={k => { setKind(k); if (!p) { setGst(KIND_TAX[k].gst); setHsn(KIND_TAX[k].hsn) } }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
-      <div><Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
-        {KIND_TAX[kind]?.note && <p className="mt-1 text-sm text-muted">{KIND_TAX[kind].note} Confirm with your CA.</p>}</div>
-      <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
+      {kind === 'other'
+        ? <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
+        : <div className="rounded-2xl border border-line bg-card px-4 py-3"><div className="flex justify-between font-medium"><span>GST</span><span>{KIND_TAX[kind].gst}%{KIND_TAX[kind].hsn ? ' · HSN ' + KIND_TAX[kind].hsn : ''}</span></div><p className="mt-1 text-sm text-muted">{KIND_TAX[kind].note}</p></div>}
+      {(kind === 'other' || !KIND_TAX[kind].hsn) && <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />}
       {fresh && <>
         <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
         <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
