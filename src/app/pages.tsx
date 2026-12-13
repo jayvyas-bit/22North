@@ -226,18 +226,18 @@ export function PartnersPage({ path }: { path: string }) {
       <Stat label="Total put in" value={inr(putIn(s))} />
       {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so money they put in is tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
         : <><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} right={inr(putIn(s, p.id))} onClick={() => go('/partners/' + p.id)} />)}</List>
-          {s.invites.length > 0 && <Section title="Invited, not joined yet"><List>{s.invites.map(e => <RowLink key={e} title={e} />)}</List></Section>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/partners/money')}>Add money</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Invite partner' : 'Add partner'}</Button></div></>}
+          {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={e} />)}</List></Section>}
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/partners/money')}>Add money</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
     </Shell>
   )
 }
 export function AddPartnerPage({ path }: { path: string }) {
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [err, setErr] = useState('')
   return (
-    <Shell title={remote ? 'Invite partner' : 'Add partner'} path={path} sub>
+    <Shell title={remote ? 'Add a partner' : 'Add partner'} path={path} sub>
       {remote
-        ? <><TextField label="Their email" type="email" value={email} onChange={setEmail} error={err} hint="They create an account with this email and join straight away." />
-          <Button onClick={() => run(() => addPartner('', email), 'Invited', () => back('/partners'), setErr)}>Send invite</Button></>
+        ? <><TextField label="Their email" type="email" value={email} onChange={setEmail} error={err} hint="This allows the email. Then create their login in Supabase (Authentication, Users, Add user) and send them the password." />
+          <Button onClick={() => run(() => addPartner('', email), 'Email allowed', () => back('/partners'), setErr)}>Allow this email</Button></>
         : <><TextField label="Name" value={name} onChange={setName} error={err} />
           <Button onClick={() => name.trim() ? run(() => addPartner(name), 'Partner added', () => back('/partners'), setErr) : setErr('Enter a name.')}>Save</Button></>}
     </Shell>
