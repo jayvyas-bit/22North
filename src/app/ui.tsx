@@ -97,17 +97,34 @@ export const NumberField = (p: Common & { value: string; onChange: (v: string) =
     </div>
   </Wrap>
 )
-export const SelectField = (p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string }) => (
-  <Wrap {...p}>
-    <div className="relative">
-      <select className={`${box} appearance-none pr-10`} value={p.value} onChange={e => p.onChange(e.target.value)}>
-        <option value="" disabled>{p.placeholder ?? 'Choose'}</option>
-        {p.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-      <ChevronDown size={16} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
-    </div>
-  </Wrap>
-)
+/* Few choices show as chips, one choice is picked for you, many open a bottom sheet. */
+export function SelectField(p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string }) {
+  const [open, setOpen] = useState(false)
+  const only = p.options.length === 1 ? p.options[0].value : ''
+  useEffect(() => { if (only && p.value !== only) p.onChange(only) }, [only, p.value]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (p.options.length <= 5) {
+    return <Wrap {...p}><div role="radiogroup" aria-label={p.label} className="flex flex-wrap gap-2">
+      {p.options.map(o => <button key={o.value} type="button" role="radio" aria-checked={p.value === o.value} onClick={() => p.onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm ${p.value === o.value ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}
+      {p.options.length === 0 && <span className="text-sm text-muted">Nothing to choose yet.</span>}
+    </div></Wrap>
+  }
+  const cur = p.options.find(o => o.value === p.value)
+  return (
+    <Wrap {...p}>
+      <button type="button" onClick={() => setOpen(true)} className={`${box} relative text-left ${cur ? 'text-ink' : 'text-muted'}`}>{cur?.label ?? p.placeholder ?? 'Choose'}
+        <ChevronDown size={16} className="absolute top-1/2 right-4 -translate-y-1/2 text-muted" /></button>
+      {open && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/40" onClick={() => setOpen(false)}>
+          <div role="listbox" aria-label={p.label} onClick={e => e.stopPropagation()} className="max-h-[70dvh] w-full max-w-[390px] overflow-y-auto rounded-t-3xl bg-canvas p-2 pb-6">
+            <div className="px-4 py-3 text-sm text-muted">{p.label}</div>
+            {p.options.map(o => <button key={o.value} type="button" role="option" aria-selected={o.value === p.value} onClick={() => { p.onChange(o.value); setOpen(false) }}
+              className={`flex min-h-12 w-full items-center rounded-xl px-4 text-left ${o.value === p.value ? 'bg-brand-soft text-brand font-medium' : 'text-ink'}`}>{o.label}</button>)}
+          </div>
+        </div>
+      )}
+    </Wrap>
+  )
+}
 export const Chips = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
   <div><div className="mb-2 text-sm text-muted">{label}</div>
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
