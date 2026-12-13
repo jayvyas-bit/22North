@@ -25,3 +25,7 @@ dist-ssr
 tempo/.tempo/
 tempo/node_modules/
 tempo/dist/
+
+# Local secrets
+.env
+.env.local

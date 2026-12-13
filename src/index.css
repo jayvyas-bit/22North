@@ -42,3 +42,21 @@ body { margin: 0; background: var(--c-canvas); color: var(--c-ink); font-family:
   outline: 2px solid var(--c-brand);
   outline-offset: 2px;
 }
+
+/* Motion: short, ease-out, never on layout properties. */
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+button, select, input, textarea { transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), opacity 150ms var(--ease-out), transform 120ms var(--ease-out); }
+button:not(:disabled):active { transform: scale(0.97); }
+@media (hover: hover) { button:not(:disabled):hover { opacity: 0.9; } }
+
+@keyframes screen-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes screen-back { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.screen-in { animation: screen-in 220ms var(--ease-out); }
+.screen-back { animation: screen-back 220ms var(--ease-out); }
+.toast-in { animation: toast-in 200ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  button:not(:disabled):active { transform: none; }
+}

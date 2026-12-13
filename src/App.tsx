@@ -100,6 +100,8 @@ const go: Record<string, Record<string, string>> = {
 export default function App() {
   const [stack, setStack] = useState<string[]>(['Home'])
   const [dark, setDark] = useState(false)
+  const [toast, setToast] = useState('')
+  const [back, setBack] = useState(false)
   const cur = stack[stack.length - 1]
   const Screen = registry[cur] ?? registry.Home
 
@@ -107,21 +109,26 @@ export default function App() {
     const el = (e.target as HTMLElement).closest('button')
     if (!el) return
     const label = el.getAttribute('aria-label') || (el.textContent || '').trim()
-    if (label === 'Back') { setStack(s => (s.length > 1 ? s.slice(0, -1) : s)); return }
+    if (label === 'Back') { setBack(true); setStack(s => (s.length > 1 ? s.slice(0, -1) : s)); return }
     const next = go[cur]?.[label] ?? go['*'][label]
+    if (next && registry[next] && /^(Save|Record|Send|Log batch|Generate|Pay)/.test(label)) { setToast(label.startsWith('Send') ? 'Sent' : 'Saved'); setTimeout(() => setToast(''), 1600) }
+    if (next && registry[next]) setBack(false)
     if (next && registry[next]) setStack(s => (['Home', 'Stock', 'Make', 'Sell', 'MoreMenu'].includes(next) ? [next] : [...s, next]))
   }
 
   return (
     <div className={`${dark ? 'dark bg-black' : 'bg-neutral-200'} flex min-h-dvh flex-col items-center py-4`} onClick={onClick}>
       <div className="mb-2 flex w-[390px] items-center justify-between text-xs text-neutral-600">
-        <button disabled={stack.length < 2} onClick={e => { e.stopPropagation(); setStack(s => s.slice(0, -1)) }} className="flex items-center gap-1 rounded-full bg-white px-3 py-1 disabled:opacity-40"><ArrowLeft size={12} /> Back</button>
+        <button disabled={stack.length < 2} onClick={e => { e.stopPropagation(); setBack(true); setStack(s => s.slice(0, -1)) }} className="flex items-center gap-1 rounded-full bg-white px-3 py-1 disabled:opacity-40"><ArrowLeft size={12} /> Back</button>
         <button onClick={e => { e.stopPropagation(); setDark(d => !d) }} className="rounded-full bg-white px-3 py-1 text-neutral-800">{dark ? 'Light' : 'Dark'} mode</button>
         <select value={cur} onClick={e => e.stopPropagation()} onChange={e => setStack([e.target.value])} className="max-w-32 rounded bg-white px-1 py-1">
           {Object.keys(registry).map(k => <option key={k}>{k}</option>)}
         </select>
       </div>
-      <div className="overflow-hidden rounded-[28px] shadow-xl"><div className={dark ? 'dark' : ''}><Screen /></div></div>
+      <div className="relative overflow-hidden rounded-[28px] shadow-xl">
+        <div className={dark ? 'dark' : ''}><div key={cur} className={back ? 'screen-back' : 'screen-in'}><Screen /></div></div>
+        {toast && <div role="status" className="toast-in absolute bottom-24 left-1/2 rounded-full bg-ink px-4 py-2 text-sm text-canvas">{toast}</div>}
+      </div>
     </div>
   )
 }
