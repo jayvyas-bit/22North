@@ -178,6 +178,16 @@ export async function addPlace(p: Omit<Place, 'id'>) {
   ops.push(ins('place', { id: pid, name: p.name, held_by: p.heldBy ?? null, city: p.city, state: p.state, is_main_hub: hub }))
   await commit({ ...state, places: [...places, { ...p, id: pid, isHub: hub }] }, ops)
 }
+/* The three places the brand keeps stock. Ahmedabad ships online orders. */
+export const FIXED_PLACES = [
+  { name: 'Ahmedabad', city: 'Ahmedabad', state: 'Gujarat' },
+  { name: 'Jodhpur', city: 'Jodhpur', state: 'Rajasthan' },
+  { name: 'Mumbai', city: 'Mumbai', state: 'Maharashtra' },
+]
+export const missingPlaces = (st: State) => FIXED_PLACES.filter(f => !st.places.some(p => p.name.toLowerCase() === f.name.toLowerCase()))
+export async function setUpPlaces() {
+  for (const f of missingPlaces(state)) await addPlace({ ...f, isHub: f.name === 'Ahmedabad' && !state.places.some(x => x.isHub) })
+}
 export async function editPlace(pid: string, c: { name: string; city: string; state: string; heldBy?: string }) {
   if (!c.name.trim()) throw new Error('Give the place a name.')
   await commit({ ...state, places: state.places.map(x => x.id === pid ? { ...x, ...c, name: c.name.trim() } : x) },
