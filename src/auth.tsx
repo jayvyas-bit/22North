@@ -1,11 +1,22 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Flame } from 'lucide-react'
+import { Eye, EyeOff, Flame } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Mode = 'in' | 'reset'
 
 const input = 'w-full rounded-xl border border-line bg-card px-4 py-3 text-base text-ink'
+
+function PasswordInput({ value, onChange, autoComplete, minLength }: { value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="relative">
+      <input className={input + ' pr-12'} type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} autoComplete={autoComplete} minLength={minLength} required />
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
+        className="absolute right-0 top-0 grid size-12 place-items-center text-muted">{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
+    </div>
+  )
+}
 
 function AuthForm() {
   const [mode, setMode] = useState<Mode>('in')
@@ -41,7 +52,7 @@ function AuthForm() {
           <input className={input} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" required /></label>
         {mode !== 'reset' && (
           <label className="block"><span className="mb-1 block text-sm text-muted">Password</span>
-            <input className={input} type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+            <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" /></label>
         )}
         {error && <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>}
         {info && <p role="status" className="rounded-xl bg-ok-soft px-4 py-3 text-sm text-ok">{info}</p>}
@@ -68,7 +79,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
       <div className="flex items-center gap-3"><div aria-hidden className="grid size-11 place-items-center rounded-xl bg-brand text-on-brand"><Flame size={22} /></div><h1 className="text-2xl font-semibold">Choose a new password</h1></div>
       <form onSubmit={submit} className="space-y-4">
         <label className="block"><span className="mb-1 block text-sm text-muted">New password</span>
-          <input className={input} type="password" value={pw} onChange={e => setPw(e.target.value)} autoComplete="new-password" minLength={8} required />
+          <PasswordInput value={pw} onChange={setPw} autoComplete="new-password" minLength={8} />
           <span className="mt-1 block text-sm text-muted">At least 8 characters</span></label>
         {error && <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>}
         <button disabled={busy} className="w-full rounded-2xl bg-brand py-4 font-medium text-on-brand disabled:opacity-40">{busy ? 'Please wait' : 'Save password'}</button>
