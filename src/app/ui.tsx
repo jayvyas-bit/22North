@@ -87,9 +87,9 @@ export const Stat = ({ label, value, tone, onClick }: { label: string; value: st
 
 /* ---------- form fields (controlled) ---------- */
 const box = 'w-full rounded-2xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'
-type Common = { label: string; hint?: string; error?: string }
-const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
-  <label className="block"><span className="mb-1 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
+type Common = { label: string; hint?: string; error?: string; hideLabel?: boolean }
+const Wrap = ({ label, hint, error, hideLabel, children }: Common & { children: ReactNode }) => (
+  <label className="block"><span className={hideLabel ? 'sr-only' : 'mb-1 block px-1 text-[13px] font-medium text-muted'}>{label}</span>{children}
     {error ? <span role="alert" className="mt-1 block text-sm text-bad">{error}</span> : hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}</label>
 )
 export const TextField = (p: Common & { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'date'; note?: boolean }) => (
@@ -203,10 +203,10 @@ export function Fold({ items, n = 4, label = 'Show all' }: { items: ReactNode[];
 }
 
 /** The one main action of a form: pinned to the bottom of the screen, in the same place on every form. */
-export function Save({ children, onClick, disabled, kind = 'primary' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; kind?: 'primary' | 'danger' }) {
+export function Save({ children, onClick, disabled, kind = 'primary', above }: { children: ReactNode; onClick?: () => void; disabled?: boolean; kind?: 'primary' | 'danger'; above?: ReactNode }) {
   const { slot, setHas } = useContext(CtaCtx)
   useEffect(() => { setHas(true); return () => setHas(false) }, [setHas])
-  return slot ? createPortal(<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button>, slot) : null
+  return slot ? createPortal(<>{above}<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button></>, slot) : null
 }
 /** Header action for list screens: the add button sits at the top, so it never drifts down as the list grows. */
 /* Icon-only round action for the header; the label is for screen readers. */

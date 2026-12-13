@@ -148,23 +148,23 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
         <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
         {num(open) > 0 && s.places.length > 1 && <SelectField label="Kept at" value={where} onChange={setWhere} options={placeOpts(s)} />}
       </>}
-      <Section title="Materials for 1">
+      <Section title="Materials for 1 piece">
         {mats.length === 0 && <Banner>No materials yet. Add them in Materials first, or save the product now and come back.</Banner>}
-        {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId)
+        {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId); const sizes = m ? SIZES[m.unit] : undefined; const cur = l.u ?? m?.unit
           return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
-            <SelectField label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v, u: undefined })} placeholder="Choose" options={mats.map(x => ({ value: x.id, label: x.name }))} />
-            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m && !SIZES[m.unit] ? m.unit : undefined} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(qtyBase(l) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
-              <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button></div>
-            {m && SIZES[m.unit] && <Chips label="Unit" value={l.u ?? m.unit} onChange={v => setL(i, { u: v })} options={SIZES[m.unit].map(u => ({ value: u, label: u }))} />}
+            <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><SelectField hideLabel label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v, u: undefined })} placeholder="Choose material" options={mats.map(x => ({ value: x.id, label: x.name }))} /></div>
+              <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button></div>
+            <div className="flex items-end gap-2"><div className="flex-1"><NumberField hideLabel label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m && !sizes ? m.unit : undefined} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(qtyBase(l) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
+              {sizes && <button type="button" aria-label={`Unit: ${cur}. Tap to switch to ${sizes.find(u => u !== cur)}`} onClick={() => setL(i, { u: sizes.find(u => u !== cur) })} className="mb-[1.6rem] min-h-12 w-16 shrink-0 rounded-2xl border border-line bg-card text-base font-medium">{cur}<span className="ml-1 text-xs text-muted">⇄</span></button>}</div>
           </div> })}
         {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
-        <p className="text-sm text-muted">What one piece uses, in the unit each material is counted in. Cost and "can make" come from this.</p>
+        <p className="text-sm text-muted">What one piece uses. Tap the unit to switch between g and kg, or ml and L.</p>
       </Section>
       <Section title="Other costs per piece">
-        {extras.map((x, i) => <div key={i} className="flex items-end gap-2">
-          <div className="flex-1"><TextField label="Cost" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="Transport" /></div>
-          <div className="w-28"><NumberField label="Per piece" prefix="₹" value={x.amount} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, amount: v } : e))} /></div>
-          <button aria-label="Remove cost" onClick={() => setExtras(es => es.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button>
+        {extras.map((x, i) => <div key={i} className="flex items-center gap-2">
+          <div className="flex-1"><TextField hideLabel label="Cost name" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="Name of cost" /></div>
+          <div className="w-28"><NumberField hideLabel label="Cost per piece" prefix="₹" value={x.amount} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, amount: v } : e))} /></div>
+          <button aria-label="Remove cost" onClick={() => setExtras(es => es.filter((_, j) => j !== i))} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button>
         </div>)}
         <Chips label="Add a cost" value="" onChange={v => setExtras(es => [...es, { label: v === 'Other' ? '' : v, amount: '' }])} options={[...EXTRA_LABELS.filter(l => !extras.some(x => x.label === l)), 'Other'].map(l => ({ value: l, label: l }))} />
         <p className="text-sm text-muted">Added to the making cost of each piece.</p>
@@ -183,7 +183,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
         {makeCost > 0 && <Chips label="Set price for a margin of" value="" onChange={v => setPrice(String(Math.ceil(makeCost / (1 - num(v) / 100))))} options={['30', '40', '50', '60'].map(m => ({ value: m, label: m + '%' }))} />}
       </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save}>{p ? 'Save changes' : 'Save product'}</Save>
+      <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">Cost {inr(makeCost)}{unknown ? '+' : ''}</span><span className={`font-semibold ${profit < 0 ? 'text-bad' : 'text-ok'}`}>Profit {inr(profit)} · {Math.round(margin)}%</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
       {p && <button onClick={() => ask({ title: 'Remove this product?', text: 'It is hidden from the lists and invoices. Past invoices and stock history are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveProduct(p.id), 'Product removed', () => back('/products'), setErr) })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove product</button>}
     </Shell>
   )
