@@ -62,7 +62,7 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
       <div className="rounded-3xl border border-line bg-card p-4">
         <div className="text-[13px] text-muted">Selling price, before GST</div>
         <div className="text-3xl font-semibold tracking-tight">{inr(p.price)}</div>
-        <div className="mt-1 text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · {fmtQty(stockOf(s, p.itemId))} {unit} in stock</div>
+        <div className="mt-1 text-sm text-muted">{kindLabel(p.kind)}{p.weightG ? fmtQty(p.weightG) + ' g · ' : ''}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · {fmtQty(stockOf(s, p.itemId))} {unit} in stock</div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Profit each" value={cost != null ? inr(p.price - cost) : '-'} tone={cost != null && p.price < cost ? 'text-bad' : cost != null ? 'text-ok' : ''} />
@@ -190,13 +190,13 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
           <div className="flex justify-between gap-3 border-t border-line pt-2 font-medium"><span>Making cost</span><span>{inr(makeCost)}{unknown ? '+' : ''}</span></div>
           {pr > 0 && <>
             <div className="flex justify-between gap-3"><span className="text-muted">Selling price</span><span>{inr(pr)}</span></div>
-            <div className="flex justify-between gap-3 text-base font-semibold"><span>Profit per piece</span><span className={profit < 0 ? 'text-bad' : 'text-ok'}>{inr(profit)} · {Math.round(margin)}%</span></div>
+            <div className="flex justify-between gap-3 text-base font-semibold"><span>Profit per piece</span><span className={unknown ? 'text-muted' : profit < 0 ? 'text-bad' : 'text-ok'}>{unknown ? '-' : inr(profit) + ' · ' + Math.round(margin) + '%'}</span></div>
           </>}
           {unknown && <p className="text-warn">Some materials have no purchase yet, so the real cost is higher.</p>}
         </div>
       </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">Cost {inr(makeCost)}{unknown ? '+' : ''}</span><span className={`font-semibold ${profit < 0 ? 'text-bad' : 'text-ok'}`}>Profit {inr(profit)} · {Math.round(margin)}%</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
+      <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">{unknown ? 'Cost not known yet' : 'Cost ' + inr(makeCost)}</span><span className={`font-semibold ${unknown ? 'text-muted' : profit < 0 ? 'text-bad' : 'text-ok'}`}>{unknown ? 'Profit: -' : 'Profit ' + inr(profit) + ' · ' + Math.round(margin) + '%'}</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
     </Shell>
   )
 }
