@@ -166,10 +166,32 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
 /* ---------- toast ---------- */
 let toastSet: ((m: string) => void) | null = null
 export const toast = (m: string) => toastSet?.(m)
+type Ask = { title: string; text: string; ok: string; danger?: boolean; done: (v: boolean) => void }
+let askSet: ((a: Ask) => void) | null = null
+/** In-app confirmation sheet, used instead of the browser's own pop-up. Resolves true when confirmed. */
+export const ask = (o: { title: string; text: string; ok?: string; danger?: boolean }) => new Promise<boolean>(res => { if (!askSet) return res(window.confirm(o.text)); askSet({ title: o.title, text: o.text, ok: o.ok ?? 'Confirm', danger: o.danger, done: res }) })
+function AskHost() {
+  const [a, setA] = useState<Ask | null>(null)
+  useEffect(() => { askSet = setA; return () => { askSet = null } }, [])
+  useEffect(() => { if (!a) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) })
+  const close = (v: boolean) => { a?.done(v); setA(null) }
+  if (!a) return null
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 p-4 md:items-center" onClick={() => close(false)}>
+      <div role="alertdialog" aria-modal="true" aria-label={a.title} onClick={e => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-3xl border border-line bg-card p-5">
+        <div><h2 className="text-lg font-semibold">{a.title}</h2><p className="mt-1 text-sm text-muted">{a.text}</p></div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button kind="ghost" onClick={() => close(false)}>Cancel</Button>
+          <Button kind={a.danger ? 'danger' : 'primary'} onClick={() => close(true)}>{a.ok}</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
 export function Toaster() {
   const [m, setM] = useState('')
   useEffect(() => { toastSet = (t: string) => { setM(t); setTimeout(() => setM(''), 2200) }; return () => { toastSet = null } }, [])
-  return m ? <div role="status" className="toast-in fixed bottom-24 left-1/2 z-20 rounded-full bg-ink px-4 py-2 text-sm text-canvas md:bottom-8">{m}</div> : null
+  return <>{m && <div role="status" className="toast-in fixed bottom-24 left-1/2 z-20 rounded-full bg-ink px-4 py-2 text-sm text-canvas md:bottom-8">{m}</div>}<AskHost /></>
 }
 export const num = (s: string) => (s === '' || isNaN(+s) ? NaN : +s)
 

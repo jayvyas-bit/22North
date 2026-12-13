@@ -3,7 +3,7 @@ import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download,
 import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
-import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, Save, HeaderBtn, toast, go, back, num } from './ui'
+import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, Save, HeaderBtn, ask, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
 export const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -218,7 +218,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
         <List>{hist.length ? <Fold n={5} label="Show more" items={hist.slice(0, 20).map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={`font-medium ${m.qty < 0 ? 'text-bad' : 'text-ok'}`}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />)} /> : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List>
         {hist.length > 20 && <p className="mt-2 text-center text-xs text-muted">Showing the latest 20 of {hist.length}</p>}
       </Section>
-      <button onClick={() => { const bare = itemIsUnused(id); if (confirm(bare ? 'Delete this item? This cannot be undone.' : 'Delete this item? It has history, so it will be removed from every list but kept in the records.')) deleteItem(id).then(r => { toast(r === 'deleted' ? 'Deleted' : 'Deleted. History kept in the records'); go('/stock') }).catch(e => toast((e as Error).message)) }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Delete item</button>
+      <button onClick={() => { const bare = itemIsUnused(id); ask({ title: 'Delete this item?', text: bare ? 'It has no history, so it is erased. This cannot be undone.' : 'It has history, so it is removed from every list but kept in the records.', ok: 'Delete', danger: true }).then(yes => { if (yes) deleteItem(id).then(r => { toast(r === 'deleted' ? 'Deleted' : 'Deleted. History kept in the records'); go('/stock') }).catch(e => toast((e as Error).message)) }) }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Delete item</button>
     </Shell>
   )
 }
@@ -392,10 +392,10 @@ export function PartnerPage({ path, id }: { path: string; id: string }) {
       <List>{rows.length ? rows.map(l => { const undone = isUndone(s, l); const canUndo = (l.kind === 'money_in' || l.kind === 'money_out') && !undone && !isUndo(l)
         return <div key={l.id} className={undone ? 'opacity-50' : ''}>
           <RowLink title={(l.kind === 'bill_paid' ? 'Paid a cost' : l.kind === 'money_in' ? 'Money added' : l.kind === 'money_out' ? 'Paid back' : 'Stock or equipment') + (undone ? ' (undone)' : '')} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} meta={trace(s, l.by, l.ts)} />
-          {canUndo && <button onClick={() => { if (confirm('Undo this entry? A cancelling entry is added and the history stays.')) run(() => undoLedger(l.id), 'Undone', () => setErr(''), setErr) }} className="mb-2 min-h-11 text-sm font-medium text-bad">Undo this entry</button>}
+          {canUndo && <button onClick={() => { ask({ title: 'Undo this entry?', text: 'A cancelling entry is added and the history stays.', ok: 'Undo', danger: true }).then(y => { if (y) run(() => undoLedger(l.id), 'Undone', () => setErr(''), setErr) }) }} className="mb-2 min-h-11 text-sm font-medium text-bad">Undo this entry</button>}
         </div> }) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
       {err && <Banner tone="bad">{err}</Banner>}
-      {!remote && <Button kind="danger" onClick={() => { if (confirm('Remove this partner?')) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }}>Remove partner</Button>}
+      {!remote && <Button kind="danger" onClick={() => { ask({ title: 'Remove this partner?', text: 'They will no longer appear in the partner list.', ok: 'Remove', danger: true }).then(y => { if (y) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }) }}>Remove partner</Button>}
     </Shell>
   )
 }
@@ -433,7 +433,7 @@ function AccountBox() {
 export function MorePage({ path }: { path: string }) {
   const [err, setErr] = useState('')
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `backup-${todayISO()}.json`; a.click(); toast('Backup downloaded') }
-  const restore = (f?: File) => { if (!f) return; f.text().then(t => { if (confirm('Replace everything in this browser with this backup?')) run(() => importBackup(t), 'Backup restored', () => go('/'), setErr) }).catch(() => setErr('Could not read the file.')) }
+  const restore = (f?: File) => { if (!f) return; f.text().then(t => ask({ title: 'Restore this backup?', text: 'Everything in this browser is replaced with the backup.', ok: 'Restore', danger: true }).then(y => { if (y) run(() => importBackup(t), 'Backup restored', () => go('/'), setErr) })).catch(() => setErr('Could not read the file.')) }
   return (
     <Shell title="More" path={path}>
       <Section title="Making"><div className="grid grid-cols-2 gap-2">
