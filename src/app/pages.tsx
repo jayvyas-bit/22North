@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, remote, exportBackup, importBackup, type ItemType } from './store'
+import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
+import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, remote, exportBackup, importBackup, type ItemType } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -284,6 +284,8 @@ export function MorePage({ path }: { path: string }) {
       <List>
         <RowLink title="Partners and capital" onClick={() => go('/partners')} icon={<Users size={16} />} />
         <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
+        <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
+        <RowLink title="Business details (for invoices)" onClick={() => go('/more/business')} icon={<Wallet size={16} />} />
         <RowLink title="Adjust stock" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
         <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
       </List>
@@ -394,6 +396,161 @@ export function LogBatchPage({ path }: { path: string }) {
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save} disabled={!!plan?.short}>Log batch</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Sell ---------- */
+const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'].map(x => ({ value: x, label: x }))
+
+export function BusinessPage({ path }: { path: string }) {
+  const s = useStore(); const b = s.business
+  const [name, setName] = useState(b?.name ?? ''); const [gstin, setGstin] = useState(b?.gstin ?? ''); const [state, setState] = useState(b?.state ?? 'Gujarat'); const [address, setAddress] = useState(b?.address ?? ''); const [prefix, setPrefix] = useState(b?.prefix ?? 'INV'); const [err, setErr] = useState('')
+  const save = () => {
+    if (!name.trim() || !state) return setErr('Business name and state are needed.')
+    if (gstin && !/^[0-9A-Z]{15}$/i.test(gstin.trim())) return setErr('A GSTIN has 15 letters and numbers.')
+    run(() => saveBusiness({ name: name.trim(), gstin: gstin.trim().toUpperCase(), state, address: address.trim(), prefix: prefix.trim().toUpperCase() || 'INV' }), 'Saved', () => back('/more'), setErr)
+  }
+  return (
+    <Shell title="Business details" path={path} sub>
+      <TextField label="Business name" value={name} onChange={setName} />
+      <TextField label="GSTIN" value={gstin} onChange={setGstin} hint="Optional until you are registered." />
+      <SelectField label="State of registration" value={state} onChange={setState} options={STATES} hint="Sales to buyers in this state get CGST and SGST. Other states get IGST." />
+      <TextField label="Address" note value={address} onChange={setAddress} />
+      <TextField label="Invoice prefix" value={prefix} onChange={setPrefix} hint="Numbers look like INV/26-27/0001." />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Save</Button>
+    </Shell>
+  )
+}
+
+export function ProductsPage({ path }: { path: string }) {
+  const s = useStore()
+  return (
+    <Shell title="Products and prices" path={path} sub>
+      {s.products.length === 0 ? <Empty icon={<Receipt size={28} />} title="No products yet" text="A product is a finished item with a selling price and GST rate."><Button onClick={() => go('/sell/product')}>Add product</Button></Empty>
+        : <><List>{s.products.map(p => <RowLink key={p.id} title={p.name} sub={`GST ${p.gst}%${p.hsn ? ' · HSN ' + p.hsn : ''}`} right={inr(p.price)} />)}</List><Button onClick={() => go('/sell/product')}>Add product</Button></>}
+      <p className="text-sm text-muted">Prices are before GST.</p>
+    </Shell>
+  )
+}
+export function AddProductPage({ path }: { path: string }) {
+  const s = useStore(); const fin = s.items.filter(i => !i.archived && i.type === 'finished_good')
+  const [item, setItem] = useState(''); const [name, setName] = useState(''); const [price, setPrice] = useState(''); const [gst, setGst] = useState('18'); const [hsn, setHsn] = useState(''); const [err, setErr] = useState('')
+  if (!fin.length) return <Shell title="Add product" path={path} sub><Empty icon={<Boxes size={28} />} title="Add the finished item first" text="Add it under Stock with the type Finished product."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty></Shell>
+  const save = () => {
+    if (!item) return setErr('Choose the finished item.')
+    if (!(num(price) >= 0)) return setErr('Enter the selling price.')
+    run(() => addProduct({ name: name.trim() || s.items.find(i => i.id === item)!.name, itemId: item, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined }), 'Product added', () => back('/sell/products'), setErr)
+  }
+  return (
+    <Shell title="Add product" path={path} sub>
+      <SelectField label="Finished item" value={item} onChange={v => { setItem(v); if (!name) setName('') }} options={fin.map(i => ({ value: i.id, label: i.name }))} />
+      <TextField label="Name on invoice (optional)" value={name} onChange={setName} />
+      <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
+      <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
+      <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Save product</Button>
+    </Shell>
+  )
+}
+
+export function SellPage({ path }: { path: string }) {
+  const s = useStore()
+  const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
+  return (
+    <Shell title="Sell" path={path}>
+      <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/sell/invoice')}>New invoice</Button><Button kind="ghost" onClick={() => go('/sell/offline')}>Offline sale</Button></div>
+      <Section title="Invoices"><List>{s.invoices.length ? s.invoices.slice().reverse().map(i => <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={inr(i.total)} onClick={() => go('/sell/invoice/' + i.id)} />) : <p className="py-4 text-sm text-muted">No invoices yet.</p>}</List></Section>
+      {s.offlineSales.length > 0 && <Section title="Offline sales"><List>{s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)}</List></Section>}
+      <RowLink title="Products and prices" onClick={() => go('/sell/products')} />
+    </Shell>
+  )
+}
+
+export function NewInvoicePage({ path }: { path: string }) {
+  const s = useStore()
+  const [cid, setCid] = useState(''); const [nm, setNm] = useState(''); const [st, setSt] = useState(''); const [gstin, setGstin] = useState('')
+  const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [lines, setLines] = useState([{ productId: '', qty: '', price: '' }]); const [err, setErr] = useState('')
+  if (!s.products.length || !s.places.length) return <Shell title="New invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="Add a product first" text="You need a product with a price, and a place that holds stock."><div className="space-y-2"><Button onClick={() => go('/sell/product')}>Add product</Button><Button kind="ghost" onClick={() => go('/places/add')}>Add place</Button></div></Empty></Shell>
+  const setLine = (i: number, v: Partial<(typeof lines)[0]>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
+  const newCust = cid === '__new'
+  const buyerState = newCust ? st : s.customers.find(c => c.id === cid)?.state ?? ''
+  const calc = lines.filter(l => l.productId && num(l.qty) > 0).map(l => ({ qty: num(l.qty), price: num(l.price), gst: s.products.find(p => p.id === l.productId)?.gst ?? 0 }))
+  const intra = !!s.business && buyerState === s.business.state
+  const t = invoiceTotals(calc.filter(l => !isNaN(l.price)), intra)
+  const save = async () => {
+    try {
+      if (!cid) return setErr('Choose a customer.')
+      let id = cid
+      if (newCust) { if (!nm.trim() || !st) return setErr('Customer name and state are needed.'); id = await addCustomer({ name: nm.trim(), state: st, gstin: gstin.trim() || undefined }) }
+      const ok = lines.filter(l => l.productId && num(l.qty) > 0 && num(l.price) >= 0)
+      if (!ok.length) return setErr('Add at least one product with a quantity.')
+      const inv = await createInvoice({ customerId: id, placeId: place, date: todayISO(), lines: ok.map(l => ({ productId: l.productId, qty: num(l.qty), price: num(l.price) })) })
+      toast('Invoice created'); go('/sell/invoice/' + inv)
+    } catch (e) { setErr((e as Error).message) }
+  }
+  return (
+    <Shell title="New invoice" path={path} sub>
+      {!s.business && <Banner tone="warn">Add your business details first so invoices show your name and the right tax. <button className="underline" onClick={() => go('/more/business')}>Add now</button></Banner>}
+      <SelectField label="Customer" value={cid} onChange={setCid} options={[...s.customers.map(c => ({ value: c.id, label: c.name })), { value: '__new', label: '+ New customer' }]} />
+      {newCust && <div className="space-y-3 rounded-xl border border-line p-3"><TextField label="Customer name" value={nm} onChange={setNm} /><SelectField label="State" value={st} onChange={setSt} options={STATES} /><TextField label="GSTIN (optional)" value={gstin} onChange={setGstin} /></div>}
+      <SelectField label="Ships from" value={place} onChange={setPlace} options={placeOpts(s)} />
+      <Section title="Items">{lines.map((l, i) => (
+        <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+          <SelectField label="Product" value={l.productId} onChange={v => setLine(i, { productId: v, price: String(s.products.find(p => p.id === v)?.price ?? '') })} options={s.products.map(p => ({ value: p.id, label: p.name }))} />
+          <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={l.qty} onChange={v => setLine(i, { qty: v })} /><NumberField label="Price each" prefix="₹" value={l.price} onChange={v => setLine(i, { price: v })} /></div>
+          {lines.length > 1 && <button onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 text-sm text-muted">Remove</button>}
+        </div>))}
+        <Button kind="ghost" onClick={() => setLines(ls => [...ls, { productId: '', qty: '', price: '' }])}>Add another item</Button></Section>
+      <div className="space-y-1 text-sm">
+        <div className="flex justify-between text-muted"><span>Taxable value</span><span>{inr(t.taxable)}</span></div>
+        {intra ? <><div className="flex justify-between text-muted"><span>CGST</span><span>{inr(t.cgst)}</span></div><div className="flex justify-between text-muted"><span>SGST</span><span>{inr(t.sgst)}</span></div></> : <div className="flex justify-between text-muted"><span>IGST</span><span>{inr(t.igst)}</span></div>}
+        <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><span>Total</span><span>{inr(t.total)}</span></div>
+      </div>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Create invoice</Button>
+    </Shell>
+  )
+}
+
+export function InvoicePage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const inv = s.invoices.find(i => i.id === id); const b = s.business
+  if (!inv) return <Shell title="Invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="Invoice not found" text="" /></Shell>
+  const c = s.customers.find(x => x.id === inv.customerId)
+  return (
+    <Shell title={inv.number} path={path} sub action={<button aria-label="Print" onClick={() => window.print()} className="grid size-11 place-items-center rounded-full"><Printer size={20} /></button>}>
+      <div className="space-y-4 text-sm">
+        <div><div className="text-lg font-semibold">{b?.name ?? 'Your business'}</div>{b?.gstin && <div className="text-muted">GSTIN {b.gstin}</div>}{b?.address && <div className="whitespace-pre-line text-muted">{b.address}</div>}</div>
+        <div className="flex justify-between"><div><div className="text-muted">Billed to</div><div className="font-medium">{c?.name}</div><div className="text-muted">{c?.state}{c?.gstin ? ' · ' + c.gstin : ''}</div></div><div className="text-right"><div className="text-muted">Date</div><div>{fmtDate(inv.date)}</div></div></div>
+        <List>{inv.lines.map((l, i) => <RowLink key={i} title={l.desc} sub={`${fmtQty(l.qty)} × ${inr(l.price)} · GST ${l.gst}%${l.hsn ? ' · HSN ' + l.hsn : ''}`} right={inr(l.qty * l.price)} />)}</List>
+        <div className="space-y-1">
+          <div className="flex justify-between text-muted"><span>Taxable value</span><span>{inr(inv.taxable)}</span></div>
+          {inv.igst > 0 ? <div className="flex justify-between text-muted"><span>IGST</span><span>{inr(inv.igst)}</span></div> : <><div className="flex justify-between text-muted"><span>CGST</span><span>{inr(inv.cgst)}</span></div><div className="flex justify-between text-muted"><span>SGST</span><span>{inr(inv.sgst)}</span></div></>}
+          <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><span>Total</span><span>{inr(inv.total)}</span></div>
+        </div>
+      </div>
+    </Shell>
+  )
+}
+
+export function OfflineSalePage({ path }: { path: string }) {
+  const s = useStore(); const [place, setPlace] = useState(''); const [where, setWhere] = useState(''); const [pid, setPid] = useState(''); const [qty, setQty] = useState(''); const [price, setPrice] = useState(''); const [err, setErr] = useState('')
+  if (!s.products.length || !s.places.length) return <NeedSetup path={path} title="Offline sale" />
+  const save = () => {
+    if (!place || !pid || !where.trim()) return setErr('Choose the place, the product and where you sold it.')
+    if (!(num(qty) > 0) || !(num(price) >= 0)) return setErr('Enter the quantity and the price.')
+    run(() => addOfflineSale({ placeId: place, whereSold: where.trim(), productId: pid, qty: num(qty), price: num(price), date: todayISO() }), 'Sale recorded', () => back('/sell'), setErr)
+  }
+  return (
+    <Shell title="Offline sale" path={path} sub>
+      <SelectField label="Stock taken from" value={place} onChange={setPlace} options={placeOpts(s)} />
+      <TextField label="Where sold" value={where} onChange={setWhere} placeholder="Stall, local store" />
+      <SelectField label="Product" value={pid} onChange={v => { setPid(v); setPrice(String(s.products.find(p => p.id === v)?.price ?? '')) }} options={s.products.map(p => ({ value: p.id, label: p.name }))} />
+      <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={qty} onChange={setQty} /><NumberField label="Price each" prefix="₹" value={price} onChange={setPrice} /></div>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Record sale</Button>
     </Shell>
   )
 }
