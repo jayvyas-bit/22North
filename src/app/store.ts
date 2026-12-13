@@ -166,6 +166,16 @@ export async function archiveItem(iid: string) {
   await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, archived: true } : i) }, [() => supabase!.from('item').update({ active: false }).eq('id', iid)])
 }
 
+/** True when nothing in the books refers to this item, so it can be erased for real. */
+export const itemIsUnused = (iid: string) => !state.movements.some(m => m.itemId === iid) && !state.gifts.some(g => g.itemId === iid) && !state.products.some(p => p.itemId === iid)
+  && !state.recipes.some(r => r.outputItemId === iid || r.lines.some(l => l.itemId === iid))
+/** Erases an unused item. One that already has history is hidden everywhere instead, so the books still add up. */
+export async function deleteItem(iid: string): Promise<'deleted' | 'archived'> {
+  if (!itemIsUnused(iid)) { await archiveItem(iid); return 'archived' }
+  await commit({ ...state, items: state.items.filter(i => i.id !== iid) }, [() => supabase!.from('item').delete().eq('id', iid)])
+  return 'deleted'
+}
+
 const unitOf = (itemId: string) => state.items.find(i => i.id === itemId)?.unit ?? 'pcs'
 const moveRow = (m: Movement): Row => ({ operation_id: m.id, id: m.id, item_id: m.itemId, place_id: m.placeId, qty: m.qty, unit: unitOf(m.itemId), unit_cost: m.unitCost ?? null, kind: m.kind, note: m.note ?? null, at: m.at })
 const ledgerRow = (l: Ledger): Row => ({ id: l.id, partner: l.partnerId, kind: l.kind, amount: l.amount, counts_as: l.countsAs, note: l.note ?? null, on_date: l.date, ref_type: l.ref ? 'record' : null, ref_id: l.ref ?? null })

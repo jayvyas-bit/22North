@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, archiveItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
 import { supabase } from '../lib/supabase'
@@ -206,7 +206,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
         <List>{hist.length ? hist.slice(0, 20).map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={`font-medium ${m.qty < 0 ? 'text-bad' : 'text-ok'}`}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List>
         {hist.length > 20 && <p className="mt-2 text-center text-xs text-muted">Showing the latest 20 of {hist.length}</p>}
       </Section>
-      <button onClick={() => { if (confirm('Archive this item? Its history is kept.')) archiveItem(id).then(() => { toast('Archived'); go('/stock') }).catch(e => toast((e as Error).message)) }} className="min-h-11 w-full text-center text-sm font-medium text-bad">Archive item</button>
+      <button onClick={() => { const bare = itemIsUnused(id); if (confirm(bare ? 'Delete this item? This cannot be undone.' : 'Delete this item? It has history, so it will be removed from every list but kept in the records.')) deleteItem(id).then(r => { toast(r === 'deleted' ? 'Deleted' : 'Deleted. History kept in the records'); go('/stock') }).catch(e => toast((e as Error).message)) }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Delete item</button>
     </Shell>
   )
 }
