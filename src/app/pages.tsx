@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
+import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check } from 'lucide-react'
 import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
@@ -19,24 +19,12 @@ export function HomePage({ path }: { path: string }) {
   const rep = monthReport(s, mo); const sales = rep.sales - rep.returned; const costs = rep.costs
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
-  const steps = [
-    ...(remote ? [] : [{ done: s.partners.length > 0, label: 'Add your partners', to: '/partners/add' }]),
-    { done: s.places.length > 0, label: 'Add where stock is kept', to: '/places/add' },
-    { done: active.length > 0, label: 'Add your first material or product', to: '/stock/add' },
-    { done: s.movements.some(m => m.kind === 'receipt'), label: 'Record stock you have bought', to: '/stock/receive' },
-  ]
-  const left = steps.filter(x => !x.done)
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
-      {left.length > 0 && (
-        <Section title={`First steps (${steps.length - left.length} of ${steps.length} done)`}>
-          <List>{steps.map(x => <RowLink key={x.label} title={x.label} onClick={() => go(x.to)} icon={x.done ? <Check size={16} /> : <Circle size={16} />} />)}</List>
-        </Section>
-      )}
       <div className="grid grid-cols-2 gap-4">
         <Stat label="Sales this month" value={inr(sales)} />
         <Stat label="Costs this month" value={inr(costs)} />
