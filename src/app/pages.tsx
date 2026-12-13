@@ -64,9 +64,9 @@ export function HomePage({ path }: { path: string }) {
           <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
         </div>
       </button>
-      <div className="grid grid-cols-3 gap-3">
-        {[{ t: 'New invoice', i: Receipt, to: '/sell/invoice' }, { t: 'Shop sale', i: Plus, to: '/sell/offline' }, { t: 'Add a cost', i: Wallet, to: '/costs/add' }].map(a => (
-          <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card p-4 text-center text-[13px] font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
+      <div className="grid grid-cols-4 gap-2">
+        {[{ t: 'Invoice', i: Receipt, to: '/sell/invoice' }, { t: 'Shop sale', i: Plus, to: '/sell/offline' }, { t: 'Add cost', i: Wallet, to: '/costs/add' }, { t: 'Buy stock', i: PackagePlus, to: '/costs/add?for=stock' }].map(a => (
+          <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card px-1 py-3 text-center text-xs font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
       {todo.length > 0 && <section aria-label="Get started" className="rounded-3xl border border-line bg-card p-4">
@@ -452,11 +452,9 @@ export function MorePage({ path }: { path: string }) {
   const restore = (f?: File) => { if (!f) return; f.text().then(t => { if (confirm('Replace everything in this browser with this backup?')) run(() => importBackup(t), 'Backup restored', () => go('/'), setErr) }).catch(() => setErr('Could not read the file.')) }
   return (
     <Shell title="More" path={path}>
-      <Section title="Money"><div className="grid grid-cols-2 gap-2">
-        <button onClick={() => go('/report')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Profit and loss</button>
-        <button onClick={() => go('/costs')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Expenses</button>
-        <button onClick={() => go('/bills')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Bills to pay</button>
-        <button onClick={() => go('/owed')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>To receive</button>
+      <Section title="Making"><div className="grid grid-cols-2 gap-2">
+        <button onClick={() => go('/make')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Hammer size={16} /></span>Batches</button>
+        <button onClick={() => go('/make/recipe')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Plus size={16} /></span>New recipe</button>
       </div></Section>
       <Section title="Selling"><div className="grid grid-cols-2 gap-2">
         <button onClick={() => go('/sell/products')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>Products</button>
@@ -492,7 +490,7 @@ export function MakePage({ path }: { path: string }) {
   const s = useStore()
   const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
   return (
-    <Shell title="Make" path={path} action={s.recipes.length ? <HeaderBtn onClick={() => go('/make/batch')}>Batch</HeaderBtn> : undefined}>
+    <Shell title="Make" path={path} sub action={s.recipes.length ? <HeaderBtn onClick={() => go('/make/batch')}>Batch</HeaderBtn> : undefined}>
       {s.recipes.length === 0
         ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="Save a recipe once, then log each batch. The app takes the materials out of stock and works out the cost of each one."><Button onClick={() => go('/make/recipe')}>Create a recipe</Button></Empty>
         : <>
@@ -764,6 +762,26 @@ export function OfflineSalePage({ path }: { path: string }) {
 
 /* ---------- Expenses ---------- */
 const CATS = ['Rent', 'Courier', 'Marketing', 'Packaging', 'Tools', 'Fees', 'Other']
+export function MoneyPage({ path }: { path: string }) {
+  const s = useStore(); const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
+  const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
+  const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
+  const recent = s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date))
+  const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
+  return (
+    <Shell title="Money" path={path} action={<HeaderBtn onClick={() => go('/costs/add')}>Cost</HeaderBtn>}>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
+        <Stat label="Bills to pay" value={inr(billsTotal)} tone={billsTotal > 0 ? 'text-warn' : ''} onClick={() => go('/bills')} />
+        <Stat label="Spent this month" value={inr(rep.costs)} onClick={() => go('/costs')} />
+        <Stat label="Profit this month" value={inr(rep.net)} tone={rep.net < 0 ? 'text-bad' : 'text-ok'} onClick={() => go('/report')} />
+      </div>
+      <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap Cost to add one.</p>}</List></Section>
+      <List><RowLink title="Profit and loss report" sub="By month or year, print or CSV" onClick={() => go('/report')} icon={<Wallet size={16} />} /></List>
+    </Shell>
+  )
+}
+
 export function CostsPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7)
   const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + e.amount, 0)
