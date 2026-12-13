@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
+import { Plus, Search, Trash2, Boxes, Hammer, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
 import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, canMake, productCost, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
 import { ask, Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
@@ -74,19 +74,16 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
         {[...(r ? [{ t: 'Make', i: Hammer, to: '/make/batch?recipe=' + r.id }] : []), ...(r ? [] : [{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock&item=' + p.itemId }]), { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust?item=' + p.itemId }, { t: 'History', i: History, to: '/item/' + p.itemId }].slice(0, 3).map(a =>
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-card px-1 py-2.5 text-xs font-medium"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><a.i size={17} /></span>{a.t}</button>)}
       </div>
-      {r && <Section title="Materials for 1">
-        {lines.length > 0 && <div className="divide-y divide-line rounded-3xl border border-line bg-card px-4">{lines.map(x => {
-            const bottleneck = can != null && x.enough === can
-            return <button key={x.l.itemId} onClick={() => go('/item/' + x.l.itemId)} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left">
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{x.m?.name}</span><span className="block text-xs text-muted">{fmtQty(x.l.qty)} {x.m?.unit} each</span></span>
-              <span className="text-right"><span className={`block text-sm font-medium ${bottleneck && can === 0 ? 'text-warn' : ''}`}>{fmtQty(x.have)} {x.m?.unit}</span><span className="block text-xs text-muted">enough for {fmtQty(x.enough)}</span></span>
-            </button> })}</div>}
-        {can === 0 && lines.length > 0 && <Banner tone="warn"><span className="inline-flex items-center gap-2"><AlertTriangle size={16} />Short of materials. Buy more to make this.</span></Banner>}
+      {r && lines.length > 0 && <Section title="Materials used for 1">
+        <div className="divide-y divide-line rounded-3xl border border-line bg-card px-4">{lines.map(x => <div key={x.l.itemId} className="flex min-h-12 items-center justify-between gap-3 py-2.5 text-sm"><span className="min-w-0 truncate font-medium">{x.m?.name}</span><span className="shrink-0 text-muted">{usedQty(x.l.qty, x.m?.unit)}</span></div>)}</div>
       </Section>}
       {places.length > 0 && s.places.length > 1 && <Section title="Where it is"><div className="divide-y divide-line rounded-3xl border border-line bg-card px-4">{places.map(x => <div key={x.pl.id} className="flex min-h-12 items-center justify-between text-sm"><span>{x.pl.name}</span><span className="font-medium">{fmtQty(x.n)} {unit}</span></div>)}</div></Section>}
     </Shell>
   )
 }
+
+/* Shows 0.15 kg as 150 g and 0.05 L as 50 ml, so small amounts read naturally. */
+const usedQty = (q: number, u?: string) => u === 'kg' && q < 1 ? `${fmtQty(q * 1000)} g` : u === 'L' && q < 1 ? `${fmtQty(q * 1000)} ml` : `${fmtQty(q)} ${u ?? ''}`.trim()
 
 type L = { itemId: string; qty: string; u?: string }
 type X = { label: string; amount: string }
