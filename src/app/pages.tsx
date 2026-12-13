@@ -26,6 +26,21 @@ export function HomePage({ path }: { path: string }) {
   const rep = monthReport(s, mo); const sales = rep.sales - rep.returned; const costs = rep.costs
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
+  const monthKey = (back: number) => { const d = new Date(mo + '-01T00:00:00'); d.setMonth(d.getMonth() - back); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') }
+  const trend = [5, 4, 3, 2, 1, 0].map(b => { const k = monthKey(b); const r = monthReport(s, k); return { k, label: new Date(k + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short' }), sales: r.sales - r.returned, costs: r.costs, net: r.net } })
+  const prev = trend[4]; const delta = rep.net - prev.net; const hasPrev = prev.sales || prev.costs
+  const peak = Math.max(1, ...trend.map(t => Math.max(t.sales, t.costs)))
+  const stockValue = Math.round(active.reduce((a, i) => a + Math.max(0, stockOf(s, i.id)) * (avgCost(s, i.id) ?? 0), 0))
+  const sold: Record<string, { n: string; qty: number; amt: number }> = {}
+  s.invoices.filter(i => !i.cancelled && i.date.startsWith(mo)).forEach(i => i.lines.forEach(l => { const o = sold[l.productId] ??= { n: l.desc, qty: 0, amt: 0 }; o.qty += l.qty; o.amt += l.qty * l.price }))
+  s.offlineSales.filter(o => o.date.startsWith(mo)).forEach(o => { const x = sold[o.productId] ??= { n: s.products.find(p => p.id === o.productId)?.name ?? 'Product', qty: 0, amt: 0 }; x.qty += o.qty; x.amt += o.qty * o.price })
+  const top = Object.values(sold).sort((a, b) => b.amt - a.amt).slice(0, 4)
+  const topMax = Math.max(1, ...top.map(t => t.amt))
+  const recent = [
+    ...s.invoices.filter(i => !i.cancelled).map(i => ({ d: i.date, t: 'Invoice ' + i.number, sub: s.customers.find(c => c.id === i.customerId)?.name ?? '', v: i.total, to: '/sell', plus: true })),
+    ...s.offlineSales.map(o => ({ d: o.date, t: 'Shop sale', sub: o.whereSold, v: o.qty * o.price, to: '/sell', plus: true })),
+    ...s.expenses.map(e => ({ d: e.date, t: e.category, sub: e.vendor ?? '', v: e.amount, to: '/costs', plus: false })),
+  ].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5)
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
@@ -35,6 +50,7 @@ export function HomePage({ path }: { path: string }) {
       <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas transition-transform active:scale-[.99]">
         <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
         <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
+        {hasPrev ? <div className="mt-1 text-sm opacity-70">{delta >= 0 ? 'Up' : 'Down'} {inr(Math.abs(delta))} from last month</div> : null}
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
           <div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(sales)}</div></div>
           <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
@@ -45,9 +61,21 @@ export function HomePage({ path }: { path: string }) {
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card p-4 text-center text-[13px] font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
+      <section aria-label="Last 6 months" className="rounded-3xl border border-line bg-card p-4">
+        <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Last 6 months</h2>
+          <span className="flex gap-3 text-xs text-muted"><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-brand" />Sales</span><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-line" />Expenses</span></span></div>
+        <div className="mt-4 flex h-32 items-end gap-2">{trend.map(t => (
+          <div key={t.k} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+            <div className="flex h-full w-full items-end justify-center gap-1">
+              <div className="w-3 rounded-t-md bg-brand" style={{ height: Math.max(t.sales ? 4 : 2, t.sales / peak * 100) + '%' }} />
+              <div className="w-3 rounded-t-md bg-line" style={{ height: Math.max(t.costs ? 4 : 2, t.costs / peak * 100) + '%' }} />
+            </div>
+            <span className="text-xs text-muted">{t.label}</span>
+          </div>))}</div>
+      </section>
       <div className="grid grid-cols-2 gap-3">
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
-        <Stat label="Paid by partners" value={inr(putIn(s))} onClick={() => go('/partners')} />
+        <Stat label="Stock value" value={inr(stockValue)} onClick={() => go('/stock')} />
       </div>
       {billsTotal > 0 && <List><RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={18} />} /></List>}
       {low.length > 0 && (
@@ -55,6 +83,11 @@ export function HomePage({ path }: { path: string }) {
           <List>{low.map(i => <RowLink key={i.id} title={i.name} right={<span className="font-medium text-warn">{fmtQty(stockOf(s, i.id))} {i.unit}</span>} onClick={() => go('/item/' + i.id)} icon={<AlertTriangle size={16} />} />)}</List>
         </Section>
       )}
+      {top.length > 0 && <Section title="Top sellers this month"><div className="space-y-3 rounded-3xl border border-line bg-card p-4">{top.map(t => (
+        <div key={t.n}><div className="flex justify-between text-sm"><span className="truncate font-medium">{t.n}</span><span>{inr(t.amt)}</span></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: Math.max(4, t.amt / topMax * 100) + '%' }} /></div>
+          <div className="mt-1 text-xs text-muted">{fmtQty(t.qty)} sold</div></div>))}</div></Section>}
+      {recent.length > 0 && <Section title="Recent activity"><List>{recent.map((r, i) => <RowLink key={i} title={r.t} sub={`${fmtDate(r.d)}${r.sub ? ' · ' + r.sub : ''}`} right={<span className={r.plus ? 'text-ok' : ''}>{r.plus ? '+' : '-'}{inr(r.v)}</span>} />)}</List></Section>}
     </Shell>
   )
 }
