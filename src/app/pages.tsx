@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, remote, exportBackup, importBackup, type ItemType } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-const run = (fn: () => void, ok: string, then: () => void, setErr: (e: string) => void) => { try { fn(); toast(ok); then() } catch (e) { setErr((e as Error).message) } }
+const run = async (fn: () => unknown, ok: string, then: () => void, setErr: (e: string) => void) => { try { await fn(); toast(ok); then() } catch (e) { setErr((e as Error).message) } }
 
 /* ---------- Home ---------- */
 export function HomePage({ path }: { path: string }) {
@@ -99,7 +99,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
       </div>
       <Section title="Where it is"><List>{places.length ? places.map(x => <RowLink key={x.p.id} title={x.p.name} sub={x.p.state} right={`${fmtQty(x.n)} ${item.unit}`} />) : <p className="py-4 text-sm text-muted">None in stock.</p>}</List></Section>
       <Section title="History"><List>{hist.length ? hist.map(m => <RowLink key={m.id} title={m.kind.replace('_', ' ')} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} right={<span className={m.qty < 0 ? 'text-bad' : 'text-ok'}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List></Section>
-      <Button kind="danger" onClick={() => { if (confirm('Archive this item? Its history is kept.')) { archiveItem(id); toast('Archived'); go('/stock') } }}>Archive item</Button>
+      <Button kind="danger" onClick={() => { if (confirm('Archive this item? Its history is kept.')) archiveItem(id).then(() => { toast('Archived'); go('/stock') }).catch(e => toast((e as Error).message)) }}>Archive item</Button>
     </Shell>
   )
 }
@@ -219,16 +219,20 @@ export function PartnersPage({ path }: { path: string }) {
       <Stat label="Total put in" value={inr(putIn(s))} />
       {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so money they put in is tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
         : <><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} right={inr(putIn(s, p.id))} onClick={() => go('/partners/' + p.id)} />)}</List>
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/partners/money')}>Add money</Button><Button kind="ghost" onClick={() => go('/partners/add')}>Add partner</Button></div></>}
+          {s.invites.length > 0 && <Section title="Invited, not joined yet"><List>{s.invites.map(e => <RowLink key={e} title={e} />)}</List></Section>}
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/partners/money')}>Add money</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Invite partner' : 'Add partner'}</Button></div></>}
     </Shell>
   )
 }
 export function AddPartnerPage({ path }: { path: string }) {
-  const [name, setName] = useState(''); const [err, setErr] = useState('')
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [err, setErr] = useState('')
   return (
-    <Shell title="Add partner" path={path} sub>
-      <TextField label="Name" value={name} onChange={setName} error={err} />
-      <Button onClick={() => name.trim() ? run(() => addPartner(name), 'Partner added', () => back('/partners'), setErr) : setErr('Enter a name.')}>Save</Button>
+    <Shell title={remote ? 'Invite partner' : 'Add partner'} path={path} sub>
+      {remote
+        ? <><TextField label="Their email" type="email" value={email} onChange={setEmail} error={err} hint="They create an account with this email and join straight away." />
+          <Button onClick={() => run(() => addPartner('', email), 'Invited', () => back('/partners'), setErr)}>Send invite</Button></>
+        : <><TextField label="Name" value={name} onChange={setName} error={err} />
+          <Button onClick={() => name.trim() ? run(() => addPartner(name), 'Partner added', () => back('/partners'), setErr) : setErr('Enter a name.')}>Save</Button></>}
     </Shell>
   )
 }
@@ -241,7 +245,7 @@ export function PartnerPage({ path, id }: { path: string; id: string }) {
       <Stat label="Put in" value={inr(putIn(s, id))} />
       <List>{rows.length ? rows.map(l => <RowLink key={l.id} title={l.kind === 'bill_paid' ? 'Paid a bill' : l.kind === 'money_in' ? 'Put money in' : l.kind === 'money_out' ? 'Took money out' : 'Stock or equipment'} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} />) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
       {err && <Banner tone="bad">{err}</Banner>}
-      <Button kind="danger" onClick={() => { if (confirm('Remove this partner?')) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }}>Remove partner</Button>
+      {!remote && <Button kind="danger" onClick={() => { if (confirm('Remove this partner?')) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }}>Remove partner</Button>}
     </Shell>
   )
 }
@@ -284,9 +288,9 @@ export function MorePage({ path }: { path: string }) {
         <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
       </List>
       <Section title="Your data">
-        <Banner>Data is saved in this browser only until the shared database is connected. Download a backup now and then.</Banner>
+        <Banner>{remote ? 'Your data is saved in the shared database, so every partner sees the same numbers. A backup file is an extra copy for you.' : 'Data is saved in this browser only until the shared database is connected. Download a backup now and then.'}</Banner>
         <Button kind="ghost" onClick={download}><span className="inline-flex items-center gap-2"><Download size={16} />Download backup</span></Button>
-        <label className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card py-3 font-medium"><Upload size={16} />Restore from backup<input type="file" accept="application/json" className="sr-only" onChange={e => restore(e.target.files?.[0])} /></label>
+        {!remote && <label className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card py-3 font-medium"><Upload size={16} />Restore from backup<input type="file" accept="application/json" className="sr-only" onChange={e => restore(e.target.files?.[0])} /></label>}
         {err && <Banner tone="bad">{err}</Banner>}
       </Section>
       <RowLink title="Screen preview (design demo)" onClick={() => go('/demo')} />

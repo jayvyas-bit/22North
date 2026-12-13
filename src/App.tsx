@@ -1,10 +1,16 @@
+import { useEffect } from 'react'
 import { useRoute } from './app/ui'
+import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
 import { HomePage, StockPage, AddItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, SoonPage, MorePage } from './app/pages'
 import Prototype from './Prototype'
 
 export default function App() {
   const path = useRoute().split('?')[0]
+  const st = useStatus()
+  useEffect(() => { if (!remote) return; refresh(); const f = () => { if (document.visibilityState === 'visible') refresh() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  if (remote && st.loading) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-muted">Loading your data</div>
+  if (remote && st.error) return <div role="alert" className="grid min-h-dvh place-items-center bg-canvas p-6 text-center"><div className="max-w-sm space-y-3"><p className="font-medium text-bad">Could not load your data</p><p className="text-sm text-muted">{st.error}</p><p className="text-sm text-muted">If this says a table does not exist, run the SQL file in Supabase first.</p><button onClick={() => refresh()} className="min-h-11 rounded-xl border border-line px-4">Try again</button></div></div>
   const seg = path.split('/').filter(Boolean)
   let page
   if (path === '/demo') page = <div><button onClick={() => go('/')} className="m-3 rounded-xl border border-line px-4 py-2 text-sm">Back to the app</button><Prototype /></div>
