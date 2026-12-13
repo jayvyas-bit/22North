@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Eye, EyeOff, Flame } from 'lucide-react'
 import { supabase } from './lib/supabase'
@@ -88,6 +88,11 @@ function NewPassword({ onDone }: { onDone: () => void }) {
   )
 }
 
+export type Account = { id: string; email: string; signOut: () => void }
+const AccountCtx = createContext<Account | null>(null)
+/** The signed-in person, or null when the app runs without a backend. */
+export const useAccount = () => useContext(AccountCtx)
+
 /* Shows sign-in until there is a session. With no backend configured it renders the demo as is. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
@@ -104,13 +109,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (session === undefined) return <div role="status" className="grid min-h-dvh place-items-center bg-canvas text-sm text-muted">Loading</div>
   if (!session) return <AuthForm />
   if (recovering) return <NewPassword onDone={() => setRecovering(false)} />
-  return (
-    <>
-      <div className="flex items-center justify-center gap-3 bg-ink px-3 py-1.5 text-xs text-canvas">
-        <span className="truncate">Signed in as {session.user.email}</span>
-        <button className="min-h-6 underline" onClick={() => supabase!.auth.signOut()}>Sign out</button>
-      </div>
-      {children}
-    </>
-  )
+  const account: Account = { id: session.user.id, email: session.user.email ?? '', signOut: () => { supabase!.auth.signOut() } }
+  return <AccountCtx.Provider value={account}>{children}</AccountCtx.Provider>
 }

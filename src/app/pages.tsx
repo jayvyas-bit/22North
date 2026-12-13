@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
+import { useAccount } from '../auth'
+import { supabase } from '../lib/supabase'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -24,8 +26,12 @@ export function HomePage({ path }: { path: string }) {
     { done: s.movements.some(m => m.kind === 'receipt'), label: 'Record stock you have bought', to: '/stock/receive' },
   ]
   const left = steps.filter(x => !x.done)
+  const acct = useAccount()
+  const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
+  const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
+  const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
-    <Shell title="Home" path={path}>
+    <Shell title={hello} path={path}>
       {left.length > 0 && (
         <Section title={`First steps (${steps.length - left.length} of ${steps.length} done)`}>
           <List>{steps.map(x => <RowLink key={x.label} title={x.label} onClick={() => go(x.to)} icon={x.done ? <Check size={16} /> : <Circle size={16} />} />)}</List>
@@ -282,6 +288,27 @@ export const SoonPage = ({ path, title, text }: { path: string; title: string; t
 )
 
 /* ---------- More ---------- */
+function AccountBox() {
+  const acct = useAccount(); const s = useStore()
+  const mine = s.partners.find(x => x.id === acct?.id)
+  const [name, setName] = useState(mine && mine.name !== acct?.email ? mine.name : '')
+  const [err, setErr] = useState('')
+  if (!acct) return null
+  const save = async () => {
+    setErr('')
+    const { error } = await supabase!.from('member').update({ name: name.trim() }).eq('id', acct.id)
+    if (error) setErr(error.message); else { await refresh(); toast('Name saved') }
+  }
+  return (
+    <Section title="You">
+      <TextField label="Your name" value={name} onChange={setName} hint={`Signed in as ${acct.email}`} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save} disabled={!name.trim()}>Save name</Button>
+      <Button kind="ghost" onClick={acct.signOut}>Sign out</Button>
+    </Section>
+  )
+}
+
 export function MorePage({ path }: { path: string }) {
   const [err, setErr] = useState('')
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `backup-${todayISO()}.json`; a.click(); toast('Backup downloaded') }
@@ -303,6 +330,7 @@ export function MorePage({ path }: { path: string }) {
         <RowLink title="Adjust stock" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
         <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
       </List>
+      <AccountBox />
       <Section title="Your data">
         <Banner>{remote ? 'Your data is saved in the shared database, so every partner sees the same numbers. A backup file is an extra copy for you.' : 'Data is saved in this browser only until the shared database is connected. Download a backup now and then.'}</Banner>
         <Button kind="ghost" onClick={download}><span className="inline-flex items-center gap-2"><Download size={16} />Download backup</span></Button>
