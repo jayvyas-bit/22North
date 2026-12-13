@@ -155,7 +155,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       <Section title="Materials for 1 piece">
         {mats.length === 0 && <Banner>No materials yet. Add them in Materials first, or save the product now and come back.</Banner>}
         {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId); const sizes = m ? SIZES[m.unit] : undefined; const cur = l.u ?? m?.unit
-          return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
+          return <div key={i} className="space-y-2 rounded-2xl border border-[#ddd3c8] bg-[#ece5dc] p-3 dark:border-line dark:bg-white/5">
             <div className="flex items-end gap-2"><div className="min-w-0 flex-1"><SelectField hideLabel label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v, u: undefined })} placeholder="Choose material" options={mats.map(x => ({ value: x.id, label: x.name }))} /></div>
               <button aria-label="Remove material" onClick={() => (l.itemId || l.qty ? ask({ title: 'Remove this material?', text: (m?.name ?? 'This line') + ' will be taken out of the recipe. Nothing is saved until you tap Save.', ok: 'Remove', danger: true }) : Promise.resolve(true)).then(y => { if (y) setLines(ls => ls.filter((_, j) => j !== i)) })} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button></div>
             <div className="flex items-end gap-2"><div className="flex-1"><NumberField hideLabel label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m && !sizes ? m.unit : undefined} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(qtyBase(l) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
