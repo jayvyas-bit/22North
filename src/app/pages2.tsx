@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
+import { Undo2, Receipt, Check, Users, Percent, Trash2 } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
-import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
+import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
-import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './pages'
+import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
 
 /* ---------- Returns ---------- */
 export function ReturnPage({ path }: { path: string }) {
@@ -139,7 +139,7 @@ export function CustomersPage({ path }: { path: string }) {
       <SellSwitch on="customers" />
       {s.customers.length === 0 ? <Empty icon={<Users size={28} />} title="No customers yet" text="Customers are added when you make an invoice."><Button onClick={() => go('/sell/invoice')}>New invoice</Button></Empty>
         : <List>{s.customers.map(c => { const inv = s.invoices.filter(i => i.customerId === c.id && !i.cancelled); const owed = inv.reduce((a, i) => a + balanceOf(s, i), 0); const billed = inv.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0)
-          return <RowLink key={c.id} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} invoices`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
+          return <RowLink key={c.id} onClick={() => go('/sell/customers/' + c.id + '/edit')} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} invoices`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
     </Shell>
   )
 }
@@ -157,6 +157,23 @@ export function SplitPage({ path }: { path: string }) {
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={() => run(() => saveSplit(Object.fromEntries(s.partners.map(p => [p.id, num(v[p.id] ?? '') || 0]))), 'Split saved', () => back('/report'), setErr)}>Save split</Save>
       <Button kind="ghost" onClick={() => { const e = Object.fromEntries(s.partners.map(p => [p.id, String(Math.round(10000 / Math.max(n, 1)) / 100)])); setV(e) }}>Make it equal</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Edit customer ---------- */
+export function EditCustomerPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const c = s.customers.find(x => x.id === id)
+  const [name, setName] = useState(c?.name ?? ''); const [state, setState] = useState(c?.state ?? ''); const [gstin, setGstin] = useState(c?.gstin ?? ''); const [err, setErr] = useState('')
+  if (!c) return <Shell title="Edit customer" path={path} sub><Empty icon={<Users size={28} />} title="Customer not found" text="" /></Shell>
+  return (
+    <Shell title="Edit customer" path={path} sub>
+      <TextField label="Name" value={name} onChange={setName} />
+      <SelectField label="State" value={state} onChange={setState} options={STATES} hint="Decides CGST and SGST or IGST on new invoices." />
+      <TextField label="GSTIN (optional)" value={gstin} onChange={setGstin} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Save onClick={() => run(() => editCustomer(c.id, { name, state, gstin: gstin.trim().toUpperCase() || undefined }), 'Saved', () => back('/sell/customers'), setErr)}>Save changes</Save>
+      <button onClick={() => ask({ title: 'Remove this customer?', text: 'They are hidden from the lists. Their past invoices are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveCustomer(c.id), 'Customer removed', () => back('/sell/customers'), setErr) })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove customer</button>
     </Shell>
   )
 }

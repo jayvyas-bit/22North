@@ -178,6 +178,29 @@ export async function addPlace(p: Omit<Place, 'id'>) {
   ops.push(ins('place', { id: pid, name: p.name, held_by: p.heldBy ?? null, city: p.city, state: p.state, is_main_hub: hub }))
   await commit({ ...state, places: [...places, { ...p, id: pid, isHub: hub }] }, ops)
 }
+export async function editPlace(pid: string, c: { name: string; city: string; state: string; heldBy?: string }) {
+  if (!c.name.trim()) throw new Error('Give the place a name.')
+  await commit({ ...state, places: state.places.map(x => x.id === pid ? { ...x, ...c, name: c.name.trim() } : x) },
+    [() => supabase!.from('place').update({ name: c.name.trim(), city: c.city, state: c.state, held_by: c.heldBy ?? null }).eq('id', pid)])
+}
+/* Hidden from every list; stock history keeps pointing at it. */
+export async function archivePlace(pid: string) {
+  const pl = state.places.find(x => x.id === pid); if (!pl) return
+  if (pl.isHub) throw new Error('This is the main place. Make another place the main one first.')
+  if (state.items.some(i => stockOf(state, i.id, pid) !== 0)) throw new Error('There is still stock here. Move it to another place first.')
+  await commit({ ...state, places: state.places.filter(x => x.id !== pid) }, [() => supabase!.from('place').update({ active: false }).eq('id', pid)])
+}
+export async function archiveProduct(pid: string) {
+  await commit({ ...state, products: state.products.filter(x => x.id !== pid) }, [() => supabase!.from('product').update({ active: false }).eq('id', pid)])
+}
+export async function editCustomer(cid: string, c: { name: string; state: string; gstin?: string }) {
+  if (!c.name.trim()) throw new Error('Enter the customer name.')
+  await commit({ ...state, customers: state.customers.map(x => x.id === cid ? { ...x, name: c.name.trim(), state: c.state, gstin: c.gstin } : x) },
+    [() => supabase!.from('customer').update({ name: c.name.trim(), state: c.state || null, gstin: c.gstin ?? null }).eq('id', cid)])
+}
+export async function archiveCustomer(cid: string) {
+  await commit({ ...state, customers: state.customers.filter(x => x.id !== cid) }, [() => supabase!.from('customer').update({ active: false }).eq('id', cid)])
+}
 export async function addItem(i: Omit<Item, 'id'>): Promise<string> {
   const iid = id()
   await commit({ ...state, items: [...state.items, { ...i, id: iid }] }, [ins('item', { id: iid, name: i.name, type: i.type, base_unit: i.unit, reorder_level: i.reorder ?? null })])

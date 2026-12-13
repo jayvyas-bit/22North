@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
-import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS, KIND_TAX } from './store'
-import { Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
+import { ask, Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
 
 const kindLabel = (k?: string) => { const l = PRODUCT_KINDS.find(x => x.id === k && x.id !== 'other')?.label; return l ? l + ' · ' : '' }
@@ -162,6 +162,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>{p ? 'Save changes' : 'Save product'}</Save>
+      {p && <button onClick={() => ask({ title: 'Remove this product?', text: 'It is hidden from the lists and invoices. Past invoices and stock history are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveProduct(p.id), 'Product removed', () => back('/products'), setErr) })} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove product</button>}
     </Shell>
   )
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -296,24 +296,30 @@ export function PlacesPage({ path }: { path: string }) {
   return (
     <Shell title="Places" path={path} sub action={s.places.length ? <HeaderBtn onClick={() => go('/places/add')}>Add</HeaderBtn> : undefined}>
       {s.places.length === 0 ? <Empty icon={<MapPin size={28} />} title="No places yet" text="Add the main place first, then any partner who keeps stock."><Button onClick={() => go('/places/add')}>Add place</Button></Empty>
-        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} right={p.isHub ? 'Main' : ''} />)}</List></>}
+        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} right={p.isHub ? 'Main' : ''} onClick={() => go('/places/' + p.id + '/edit')} />)}</List></>}
     </Shell>
   )
 }
-export function AddPlacePage({ path }: { path: string }) {
-  const s = useStore(); const [name, setName] = useState(''); const [city, setCity] = useState(''); const [state, setState] = useState(s.places.length ? '' : 'Gujarat'); const [by, setBy] = useState(''); const [hub, setHub] = useState('no'); const [err, setErr] = useState('')
+export function AddPlacePage({ path, id }: { path: string; id?: string }) {
+  const s = useStore(); const pl = id ? s.places.find(x => x.id === id) : undefined
+  const [name, setName] = useState(pl?.name ?? ''); const [city, setCity] = useState(pl?.city ?? ''); const [state, setState] = useState(pl?.state ?? (s.places.length ? '' : 'Gujarat')); const [by, setBy] = useState(pl?.heldBy ?? ''); const [hub, setHub] = useState('no'); const [err, setErr] = useState('')
+  if (id && !pl) return <Shell title="Edit place" path={path} sub><Empty icon={<MapPin size={28} />} title="Place not found" text="" /></Shell>
   const save = () => {
     if (!name.trim() || !city.trim() || !state.trim()) return setErr('Name, city and state are needed.')
-    run(() => addPlace({ name: name.trim(), city: city.trim(), state: state.trim(), heldBy: by || undefined, isHub: hub === 'yes' }), 'Place added', () => back('/places'), setErr)
+    if (pl) run(() => editPlace(pl.id, { name, city: city.trim(), state: state.trim(), heldBy: by || undefined }), 'Saved', () => back('/places'), setErr)
+    else run(() => addPlace({ name: name.trim(), city: city.trim(), state: state.trim(), heldBy: by || undefined, isHub: hub === 'yes' }), 'Place added', () => back('/places'), setErr)
   }
+  const remove = () => ask({ title: 'Remove this place?', text: 'It is hidden from the lists. Its stock history is kept. This only works when no stock is left here.', ok: 'Remove', danger: true })
+    .then(yes => { if (yes) run(() => archivePlace(pl!.id), 'Place removed', () => back('/places'), setErr) })
   return (
-    <Shell title="Add place" path={path} sub>
+    <Shell title={pl ? 'Edit place' : 'Add place'} path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Main store room" />
       <TextField label="City" value={city} onChange={setCity} /><SelectField label="State" value={state} onChange={setState} options={STATES} hint="Sales from here are taxed by this state." />
       <Chips label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
-      {s.places.length > 0 && <Chips label="Main place that ships online orders" value={hub} onChange={setHub} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />}
+      {!pl && s.places.length > 0 && <Chips label="Main place that ships online orders" value={hub} onChange={setHub} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />}
       {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save}>Save place</Save>
+      <Save onClick={save}>{pl ? 'Save changes' : 'Save place'}</Save>
+      {pl && !pl.isHub && <button onClick={remove} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove place</button>}
     </Shell>
   )
 }
@@ -525,7 +531,7 @@ export function LogBatchPage({ path }: { path: string }) {
 }
 
 /* ---------- Sell ---------- */
-const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'].map(x => ({ value: x, label: x }))
+export const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'].map(x => ({ value: x, label: x }))
 
 export function BusinessPage({ path }: { path: string }) {
   const s = useStore(); const b = s.business
