@@ -44,6 +44,14 @@ export function HomePage({ path }: { path: string }) {
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
+  const setup = [
+    { t: 'Add your partners', done: s.partners.length > 1, to: '/partners/add' },
+    { t: 'Add a place for stock', done: s.places.length > 0, to: '/places/add' },
+    { t: 'Add items and materials', done: active.length > 0, to: '/stock/add' },
+    { t: 'Fill business details', done: !!s.business?.name, to: '/more/business' },
+    { t: 'Record your first purchase', done: s.movements.length > 0, to: '/stock' },
+  ]
+  const todo = setup.filter(x => !x.done)
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
@@ -61,7 +69,11 @@ export function HomePage({ path }: { path: string }) {
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card p-4 text-center text-[13px] font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
-      <section aria-label="Last 6 months" className="rounded-3xl border border-line bg-card p-4">
+      {todo.length > 0 && <section aria-label="Get started" className="rounded-3xl border border-line bg-card p-4">
+        <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Get started</h2><span className="text-xs text-muted">{setup.length - todo.length} of {setup.length} done</span></div>
+        <div className="mt-3 divide-y divide-line">{setup.map(x => <button key={x.t} type="button" disabled={x.done} onClick={() => go(x.to)} className="flex min-h-12 w-full items-center gap-3 text-left text-sm disabled:opacity-50"><span className={`grid size-6 place-items-center rounded-full border ${x.done ? 'border-ok bg-ok text-white' : 'border-line'}`}>{x.done && <Check size={14} />}</span><span className={x.done ? 'line-through' : 'font-medium'}>{x.t}</span></button>)}</div>
+      </section>}
+      {(sales > 0 || costs > 0 || trend.some(t => t.sales || t.costs)) && <section aria-label="Last 6 months" className="rounded-3xl border border-line bg-card p-4">
         <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Last 6 months</h2>
           <span className="flex gap-3 text-xs text-muted"><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-brand" />Sales</span><span className="flex items-center gap-1"><i className="size-2 rounded-full bg-line" />Expenses</span></span></div>
         <div className="mt-4 flex h-32 items-end gap-2">{trend.map(t => (
@@ -72,7 +84,7 @@ export function HomePage({ path }: { path: string }) {
             </div>
             <span className="text-xs text-muted">{t.label}</span>
           </div>))}</div>
-      </section>
+      </section>}
       <div className="grid grid-cols-2 gap-3">
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
         <Stat label="Stock value" value={inr(stockValue)} onClick={() => go('/stock')} />
@@ -275,7 +287,7 @@ export function AdjustPage({ path }: { path: string }) {
   return (
     <Shell title="Adjust stock" path={path} sub>
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
-      <SelectField label="Place" value={place} onChange={setPlace} options={placeOpts(s)} />
+      <SelectField label="Place" value={place} onChange={setPlace} options={placeOpts(s)} hint={item && place ? `${fmtQty(stockOf(s, item, place))} ${s.items.find(i => i.id === item)?.unit} here now` : undefined} />
       <Chips label="Change" value={dir} onChange={setDir} options={[{ value: '-', label: 'Remove' }, { value: '+', label: 'Add' }]} />
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={s.items.find(i => i.id === item)?.unit} />
       <TextField label="Why" value={note} onChange={setNote} placeholder="Broken in transit" />
@@ -441,21 +453,35 @@ export function MorePage({ path }: { path: string }) {
   const restore = (f?: File) => { if (!f) return; f.text().then(t => { if (confirm('Replace everything in this browser with this backup?')) run(() => importBackup(t), 'Backup restored', () => go('/'), setErr) }).catch(() => setErr('Could not read the file.')) }
   return (
     <Shell title="More" path={path}>
-      <List>
-        <RowLink title="Partners" onClick={() => go('/partners')} icon={<Users size={16} />} />
-        <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
-        <RowLink title="Profit and loss" onClick={() => go('/report')} icon={<Wallet size={16} />} />
-        <RowLink title="Expenses" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
-        <RowLink title="Payments to receive" onClick={() => go('/owed')} icon={<Receipt size={16} />} />
-        <RowLink title="Bills to pay" onClick={() => go('/bills')} icon={<Wallet size={16} />} />
-        <RowLink title="Gifts and samples" onClick={() => go('/stock/gift')} icon={<PackagePlus size={16} />} />
-        <RowLink title="Customers" onClick={() => go('/sell/customers')} icon={<Users size={16} />} />
-        <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} icon={<Receipt size={16} />} />
-        <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
-        <RowLink title="Business details (for invoices)" onClick={() => go('/more/business')} icon={<Wallet size={16} />} />
-        <RowLink title="Adjust stock" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
-        <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
-      </List>
+      <Section title="Money">
+        <List>
+          <RowLink title="Profit and loss" sub="Month or year report" onClick={() => go('/report')} icon={<Wallet size={16} />} />
+          <RowLink title="Expenses" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
+          <RowLink title="Bills to pay" onClick={() => go('/bills')} icon={<Wallet size={16} />} />
+          <RowLink title="Payments to receive" onClick={() => go('/owed')} icon={<Receipt size={16} />} />
+        </List>
+      </Section>
+      <Section title="Selling">
+        <List>
+          <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
+          <RowLink title="Customers" onClick={() => go('/sell/customers')} icon={<Users size={16} />} />
+          <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} icon={<Receipt size={16} />} />
+        </List>
+      </Section>
+      <Section title="Stock">
+        <List>
+          <RowLink title="Adjust stock" sub="Fix a count, breakage" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
+          <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
+          <RowLink title="Gifts and samples" onClick={() => go('/stock/gift')} icon={<PackagePlus size={16} />} />
+        </List>
+      </Section>
+      <Section title="Team and setup">
+        <List>
+          <RowLink title="Partners" onClick={() => go('/partners')} icon={<Users size={16} />} />
+          <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
+          <RowLink title="Business details" sub="Name, GSTIN, address for invoices" onClick={() => go('/more/business')} icon={<Wallet size={16} />} />
+        </List>
+      </Section>
       <AccountBox />
       {!remote && <Section title="Your data">
         <Banner>{remote ? 'Your data is saved in the shared database, so every partner sees the same numbers. A backup file is an extra copy for you.' : 'Data is saved in this browser only until the shared database is connected. Download a backup now and then.'}</Banner>
@@ -463,7 +489,6 @@ export function MorePage({ path }: { path: string }) {
         {!remote && <label className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-card py-3 font-medium"><Upload size={16} />Restore from backup<input type="file" accept="application/json" className="sr-only" onChange={e => restore(e.target.files?.[0])} /></label>}
         {err && <Banner tone="bad">{err}</Banner>}
       </Section>}
-      {!remote && <RowLink title="Screen preview (design demo)" onClick={() => go('/demo')} />}
     </Shell>
   )
 }
@@ -480,6 +505,7 @@ export function MakePage({ path }: { path: string }) {
       {s.recipes.length === 0
         ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="Save a recipe once, then log each batch. The app takes the materials out of stock and works out the cost of each one."><Button onClick={() => go('/make/recipe')}>Create a recipe</Button></Empty>
         : <>
+          <div className="grid grid-cols-2 gap-3"><Stat label="Batches" value={String(s.batches.length)} /><Stat label="Made in total" value={fmtQty(s.batches.reduce((a, b) => a + b.made, 0))} /></div>
           <Button onClick={() => go('/make/batch')}>Log a batch</Button>
           <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}</List></Section>
           <Section title="Batches"><List>{s.batches.length ? s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />) : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
@@ -631,17 +657,25 @@ export function AddProductPage({ path }: { path: string }) {
 export function SellPage({ path }: { path: string }) {
   const s = useStore()
   const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
+  const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
+  const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
+  const status = (i: (typeof s.invoices)[number]) => { if (i.cancelled) return { t: 'Cancelled', c: 'bg-line text-muted' }; const b = balanceOf(s, i); if (b <= 0) return { t: 'Paid', c: 'bg-ok-soft text-ok' }; return b < i.total ? { t: 'Part paid', c: 'bg-warn-soft text-warn' } : { t: 'Due', c: 'bg-warn-soft text-warn' } }
   return (
-    <Shell title="Sell" path={path}>
-      <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/sell/invoice')}>New invoice</Button><Button kind="ghost" onClick={() => go('/sell/offline')}>Shop or cash sale</Button></div>
-      <Section title="Invoices"><List>{s.invoices.length ? s.invoices.slice().reverse().map(i => <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={i.cancelled ? <span className="text-muted">Cancelled</span> : inr(i.total)} onClick={() => go('/sell/invoice/' + i.id)} />) : <p className="py-4 text-sm text-muted">No invoices yet.</p>}</List></Section>
+    <Shell title="Sell" path={path} action={<button onClick={() => go('/sell/invoice')} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Invoice</button>}>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="Sold this month" value={inr(rep.sales - rep.returned)} />
+        <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
+      </div>
+      <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
+      <Section title="Invoices"><List>{s.invoices.length ? s.invoices.slice().reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> }) : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
       {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List>{s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)}</List></Section>}
-      <List>
-        <RowLink title="Payments to receive" onClick={() => go('/owed')} />
-        <RowLink title="Customers" onClick={() => go('/sell/customers')} />
-        <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} />
-        <RowLink title="Products and prices" onClick={() => go('/sell/products')} />
-      </List>
+      <Section title="Manage">
+        <List>
+          <RowLink title="Products and prices" onClick={() => go('/sell/products')} />
+          <RowLink title="Customers" onClick={() => go('/sell/customers')} />
+          <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} />
+        </List>
+      </Section>
     </Shell>
   )
 }
@@ -841,7 +875,7 @@ export function ReportPage({ path }: { path: string }) {
   const periodLabel = mode === 'month' ? label(ym) : yr
   const byCat = Object.entries(s.expenses.filter(e => e.date.startsWith(period)).reduce<Record<string, number>>((a, e) => { a[e.category] = (a[e.category] ?? 0) + e.amount; return a }, {})).sort((x, y) => y[1] - x[1])
   const yearMonths = mode === 'year' ? Array.from({ length: 12 }, (_, i) => yr + '-' + String(i + 1).padStart(2, '0')).map(m => ({ m, r: monthReport(s, m) })).filter(x => x.r.sales || x.r.costs || x.r.cogs || x.r.gifts) : []
-  const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v + 0)}</span></div>
+  const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2.5 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v + 0)}</span></div>
   const csv = () => {
     const rows: (string | number)[][] = [['Report', periodLabel], [], ['Line', 'Amount (INR)'], ['Sales (before GST)', r.sales], ['Returned by customers', -r.returned], ['Cost of what was sold', -r.cogs], ['Gross profit', r.gross], ['Channel fees', -r.fees], ['Gifts, samples and damaged stock', -r.gifts], ['Expenses', -r.costs], ['Profit', r.net], [], ['Expenses by category', 'Amount (INR)'], ...byCat.map(([c, v]) => [c, v])]
     if (yearMonths.length) rows.push([], ['Month', 'Sales', 'Expenses', 'Profit'], ...yearMonths.map(x => [label(x.m), x.r.sales, x.r.costs, x.r.net]))
@@ -857,7 +891,12 @@ export function ReportPage({ path }: { path: string }) {
           : <SelectField label="Year" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: y }))} />}
       </div>
       <h2 className="hidden text-lg font-semibold print:block">{s.business?.name || 'Profit and loss'} · Profit and loss · {periodLabel}</h2>
-      <div>
+      <div className="rounded-[2rem] bg-ink p-6 text-canvas">
+        <div className="text-sm opacity-70">Profit, {periodLabel}</div>
+        <div className={`mt-1 text-4xl font-semibold tracking-tight ${r.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(r.net)}</div>
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm"><div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(r.sales - r.returned)}</div></div><div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(r.costs)}</div></div></div>
+      </div>
+      <div className="rounded-3xl border border-line bg-card px-4 py-1">
         <Row k="Sales (before GST)" v={r.sales} />
         {r.returned > 0 && <Row k="Returned by customers" v={-r.returned} />}
         <Row k="Cost of what was sold" v={-r.cogs} />
@@ -868,8 +907,13 @@ export function ReportPage({ path }: { path: string }) {
         <Row k={mode === 'month' ? 'Profit for the month' : 'Profit for the year'} v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
       </div>
       {r.unknown > 0 && <Banner tone="warn">{r.unknown} sold items have no recorded cost, so profit looks higher than it is. Record the price when you receive stock.</Banner>}
-      {byCat.length > 0 && <Section title="Where the expenses went"><List>{byCat.map(([c, v]) => <RowLink key={c} title={c} right={inr(v)} />)}</List></Section>}
-      {yearMonths.length > 0 && <Section title="Month by month"><List>{yearMonths.map(x => <RowLink key={x.m} title={label(x.m)} sub={`Sales ${inr(x.r.sales)} · Expenses ${inr(x.r.costs)}`} right={<span className={x.r.net < 0 ? 'text-bad' : 'text-ok'}>{inr(x.r.net)}</span>} />)}</List></Section>}
+      {byCat.length > 0 && <Section title="Where the expenses went"><div className="space-y-3 rounded-3xl border border-line bg-card p-4">{byCat.map(([c, v]) => (
+        <div key={c}><div className="flex justify-between text-sm"><span className="font-medium">{c}</span><span>{inr(v)}</span></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: Math.max(4, v / byCat[0][1] * 100) + '%' }} /></div></div>))}</div></Section>}
+      {yearMonths.length > 0 && <Section title="Month by month"><div className="rounded-3xl border border-line bg-card p-4">
+        <div className="flex h-28 items-end gap-2">{yearMonths.map(x => { const pk = Math.max(1, ...yearMonths.map(y => Math.max(y.r.sales, y.r.costs))); return (
+          <div key={x.m} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"><div className="flex h-full w-full items-end justify-center gap-0.5"><div className="w-2 rounded-t bg-brand" style={{ height: Math.max(2, x.r.sales / pk * 100) + '%' }} /><div className="w-2 rounded-t bg-line" style={{ height: Math.max(2, x.r.costs / pk * 100) + '%' }} /></div><span className="text-[10px] text-muted">{label(x.m).slice(0, 3)}</span></div>) })}</div>
+        <div className="mt-3 divide-y divide-line">{yearMonths.map(x => <div key={x.m} className="flex justify-between py-2 text-sm"><span>{label(x.m)}</span><span className={x.r.net < 0 ? 'text-bad' : 'text-ok'}>{inr(x.r.net)}</span></div>)}</div></div></Section>}
       {s.partners.length > 0 && r.net > 0 && <Section title="Each partner's share"><List>{shares(s, r.net).map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={`${Number(x.pct.toFixed(2))}%`} right={inr(x.amount)} />)}</List></Section>}
       <div className="print:hidden space-y-3">
         <div className="grid grid-cols-2 gap-2"><Button kind="ghost" onClick={() => window.print()}>Print or save PDF</Button><Button kind="ghost" onClick={csv}>Download CSV</Button></div>
