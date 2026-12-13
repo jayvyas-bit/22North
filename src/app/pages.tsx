@@ -49,14 +49,14 @@ export function HomePage({ path }: { path: string }) {
         {billsTotal > 0 && <RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={16} />} />}
         {low.length > 0 && <RowLink title="Running low" sub={low.slice(0, 3).map(i => i.name).join(', ') + (low.length > 3 ? ` and ${low.length - 3} more` : '')} right={<span className="font-medium text-warn">{low.length}</span>} onClick={() => go('/stock')} icon={<AlertTriangle size={16} />} />}
       </List></Section>}
-      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas transition-transform active:scale-[.99]">
-        <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
-        <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
-        {hasPrev ? <div className="mt-1 text-sm opacity-70">{delta >= 0 ? 'Up' : 'Down'} {inr(Math.abs(delta))} from last month</div> : null}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
-          <div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(sales)}</div></div>
-          <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
+      <button type="button" onClick={() => go('/report')} className="w-full rounded-3xl bg-ink p-5 text-left text-canvas transition-transform active:scale-[.99]">
+        <div className="flex items-center justify-between text-sm opacity-70"><span>Profit, {new Date(mo + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'long' })}</span><ChevronRight size={16} /></div>
+        <div className="mt-1.5 flex items-end justify-between gap-3">
+          <div className={`text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
+          {hasPrev ? <span className={`mb-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${delta >= 0 ? 'bg-white/15 text-[#86efac]' : 'bg-white/15 text-[#fca5a5]'}`}>{delta >= 0 ? '▲' : '▼'} {inr(Math.abs(delta))}</span> : null}
         </div>
+        <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden><div className="rounded-full bg-brand" style={{ width: sales > 0 ? Math.min(100, Math.max(0, costs / sales * 100)) + '%' : costs > 0 ? '100%' : '0%' }} /></div>
+        <div className="mt-2.5 flex justify-between text-sm"><span><span className="opacity-60">Sales </span><span className="font-medium">{inr(sales)}</span></span><span><span className="opacity-60">Expenses </span><span className="font-medium">{inr(costs)}</span></span></div>
       </button>
       {recent.length > 0 && <Section title="Recent activity"><List>{recent.map((r, i) => <RowLink key={i} title={r.t} sub={`${fmtDate(r.d)}${r.sub ? ' · ' + r.sub : ''}`} right={<span className={r.plus ? 'text-ok' : ''}>{r.plus ? '+' : '-'}{inr(r.v)}</span>} />)}</List></Section>}
     </Shell>
