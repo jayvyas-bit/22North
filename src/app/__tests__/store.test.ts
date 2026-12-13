@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, type State, type Movement, type Invoice } from '../store'
 
-const base: State = { inputTax: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const base: State = { inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
 
 describe('formatting', () => {

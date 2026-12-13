@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
-import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, canMake, productCost, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
-import { ask, Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, restoreProduct, setRecipeLines, recipeFor, canMake, productCost, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
+import { ask, Shell, Button, Banner, Section, List, RowLink, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
 
 const kindLabel = (k?: string) => { const l = PRODUCT_KINDS.find(x => x.id === k && x.id !== 'other')?.label; return l ? l + ' · ' : '' }
@@ -45,6 +45,7 @@ export function ProductsPage({ path }: { path: string }) {
           })}</div>
           {rows.length === 0 && <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>}
         </>}
+      {s.archivedProducts.length > 0 && <Section title="Removed products"><List>{s.archivedProducts.map(p => <RowLink key={p.id} title={p.name} sub="Hidden from lists and invoices" right={<span className="text-sm font-medium text-brand">Restore</span>} onClick={() => restoreProduct(p.id).catch(() => {})} />)}</List></Section>}
     </Shell>
   )
 }

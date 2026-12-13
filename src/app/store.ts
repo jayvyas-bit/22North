@@ -45,7 +45,7 @@ export type Gift = { id: string; kind: string; recipient?: string; itemId: strin
 export type Payment = { id: string; invoiceId: string; amount: number; date: string; method?: string; by?: string; ts?: string }
 
 export type State = {
-  inputTax: InputTax[]
+  inputTax: InputTax[]; archivedProducts: Product[]
   channels: Channel[]; returns: Return[]; gifts: Gift[]; split: Record<string, number>
   payments: Payment[]
   business?: Business; products: Product[]; customers: Customer[]; invoices: Invoice[]; offlineSales: OfflineSale[]
@@ -54,7 +54,7 @@ export type State = {
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { inputTax: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -104,6 +104,7 @@ export async function refresh() {
       return w
     }
     const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz, ch, rt, gv, sp] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1), q('channel'), q('sale_return'), q('giveaway'), supabase!.from('setting').select('*').eq('key', 'split').order('created_at', { ascending: false }).limit(1)])
+    const mapProduct = (r: Row): Product => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined, kind: r.family && r.family !== 'general' ? r.family : undefined, weightG: r.weight_g != null ? +r.weight_g : undefined, extras: Array.isArray(r.extra_costs) ? r.extra_costs.map((x: Row) => ({ label: String(x.label ?? ''), amount: +x.amount || 0 })) : [] })
     const unit = new Map<string, string>()
     const itxr = await q('input_tax').order('on_date'); // older databases may not have this table yet
     const itx: InputTax[] = itxr.error ? [] : (itxr.data as Row[]).map(r => ({ id: r.id, source: r.source, refId: r.ref_id, date: r.on_date, label: r.label ?? '', rate: +r.gst_percent, taxable: +r.taxable, tax: +r.tax, eligible: !!r.eligible, gstin: r.supplier_gstin ?? undefined, billNo: r.bill_no ?? undefined }))
@@ -116,7 +117,7 @@ export async function refresh() {
       channels: must<Row[]>(ch).filter(r => r.active).map(r => ({ id: r.id, name: r.name, feePct: +(r.fee_percent ?? 0) })),
       returns: must<Row[]>(rt).map(r => ({ id: r.id, invoiceId: r.invoice_id, productId: r.product_id, qty: +r.qty, restock: !!r.restock, refund: +(r.refund ?? 0), shipping: +(r.shipping_cost ?? 0), reason: r.reason ?? undefined, date: r.on_date })),
       gifts: must<Row[]>(gv).map(r => ({ id: r.id, kind: r.kind, recipient: r.recipient ?? undefined, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, approvedBy: r.approved_by ?? undefined, note: r.note ?? undefined, date: r.on_date })),
-      business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined, by: r.created_by ?? undefined, ts: r.created_at })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined, kind: r.family && r.family !== 'general' ? r.family : undefined, weightG: r.weight_g != null ? +r.weight_g : undefined, extras: Array.isArray(r.extra_costs) ? r.extra_costs.map((x: Row) => ({ label: String(x.label ?? ''), amount: +x.amount || 0 })) : [] })),
+      business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined, by: r.created_by ?? undefined, ts: r.created_at })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(mapProduct), archivedProducts: must<Row[]>(pr).filter(r => r.item_id && !r.active).map(mapProduct),
       customers: must<Row[]>(cu).filter(r => r.active).map(r => ({ id: r.id, name: r.name, state: r.state ?? '', gstin: r.gstin ?? undefined })),
       invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total, channelId: r.channel_id ?? undefined, cod: !!r.cod, cancelled: r.status === 'cancelled', cancelReason: r.cancel_reason ?? undefined, by: r.created_by ?? undefined, ts: r.created_at,
         lines: ilines.filter(l => l.invoice_id === r.id).map(l => ({ productId: l.product_id, desc: l.description ?? '', hsn: l.hsn ?? undefined, qty: +l.qty, price: +l.price, gst: +l.gst_percent })) })),
@@ -210,8 +211,13 @@ export async function archivePlace(pid: string) {
   if (state.items.some(i => stockOf(state, i.id, pid) !== 0)) throw new Error('There is still stock here. Move it to another place first.')
   await commit({ ...state, places: state.places.filter(x => x.id !== pid) }, [() => supabase!.from('place').update({ active: false }).eq('id', pid)])
 }
+export async function restoreProduct(pid: string) {
+  const p = state.archivedProducts.find(x => x.id === pid); if (!p) throw new Error('Product not found.')
+  await commit({ ...state, products: [...state.products, p], archivedProducts: state.archivedProducts.filter(x => x.id !== pid) }, [() => supabase!.from('product').update({ active: true }).eq('id', pid)])
+}
 export async function archiveProduct(pid: string) {
-  await commit({ ...state, products: state.products.filter(x => x.id !== pid) }, [() => supabase!.from('product').update({ active: false }).eq('id', pid)])
+  const gone = state.products.find(x => x.id === pid)
+  await commit({ ...state, products: state.products.filter(x => x.id !== pid), archivedProducts: gone ? [...state.archivedProducts, gone] : state.archivedProducts }, [() => supabase!.from('product').update({ active: false }).eq('id', pid)])
 }
 export async function editCustomer(cid: string, c: { name: string; state: string; gstin?: string }) {
   if (!c.name.trim()) throw new Error('Enter the customer name.')
@@ -371,6 +377,14 @@ export async function addExpense(e: NewExpense, gst?: GstIn) {
   await commit({ ...state, expenses: [...state.expenses, { ...e, id: eid }], ledger, inputTax }, ops)
 }
 /* A bill that was recorded as unpaid is now paid, by business money or by a partner. */
+/* Cancel a cost entered by mistake. The cost and its GST row go; the partner ledger keeps the original line and gets an opposite one, so the trail stays complete. Re-enter the cost correctly afterwards. */
+export async function cancelExpense(eid: string) {
+  const e = state.expenses.find(x => x.id === eid); if (!e) throw new Error('Cost not found.')
+  const paid = state.ledger.filter(l => l.ref === eid && l.kind === 'bill_paid' && !isUndone(state, l))
+  const back: Ledger[] = paid.map(l => ({ id: id(), partnerId: l.partnerId, kind: 'money_out', amount: l.amount, countsAs: l.countsAs, note: 'Undo: cost cancelled (' + e.category + ')', date: todayISO(), ref: l.id }))
+  const ops: Op[] = [...back.map(l => ins('partner_ledger', ledgerRow(l))), () => supabase!.from('input_tax').delete().eq('ref_id', eid), () => supabase!.from('expense').delete().eq('id', eid)]
+  await commit({ ...state, expenses: state.expenses.filter(x => x.id !== eid), inputTax: state.inputTax.filter(x => x.refId !== eid), ledger: [...state.ledger, ...back] }, ops)
+}
 export async function payBill(eid: string, a: { paidBy?: string; date: string }) {
   const e = state.expenses.find(x => x.id === eid); if (!e) throw new Error('Bill not found.')
   const ops: Op[] = [() => supabase!.from('expense').update({ paid_on: a.date, paid_by: a.paidBy ?? null }).eq('id', eid)]

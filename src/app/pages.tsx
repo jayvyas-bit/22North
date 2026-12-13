@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
+import { useAlerts } from './alerts'
+import { useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -36,6 +37,15 @@ export function HomePage({ path }: { path: string }) {
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
+  const gstAlerts = useAlerts().filter(a => a.id.startsWith('risk:') || a.id.startsWith('gstin:'))
+  const steps = [
+    { done: !!s.business?.state, t: 'Add your business details', sub: 'Name, GSTIN and state, for invoices', to: '/more/business' },
+    { done: s.places.length > 0, t: 'Set up your places', sub: 'Where stock is kept', to: '/places' },
+    { done: s.items.length > 0, t: 'Add your materials and items', sub: 'Wax, jars, wicks and so on', to: '/stock/add' },
+    { done: s.products.length > 0, t: 'Add a product you sell', sub: 'Price, GST and what it needs', to: '/products/add' },
+    { done: s.invoices.length + s.offlineSales.length > 0, t: 'Make your first sale', sub: 'An invoice or a shop sale', to: '/sell/invoice' },
+  ]
+  const nextStep = steps.find(x => !x.done)
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
@@ -44,7 +54,9 @@ export function HomePage({ path }: { path: string }) {
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card px-1 py-3 text-center text-xs font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
-      {(owed > 0 || billsTotal > 0 || low.length > 0) && <Section title="Needs attention"><List>
+      {nextStep && <Section title={`Getting started, ${steps.filter(x => x.done).length} of ${steps.length} done`}><List><RowLink title={nextStep.t} sub={nextStep.sub} onClick={() => go(nextStep.to)} icon={<Plus size={16} />} /></List></Section>}
+      {(owed > 0 || billsTotal > 0 || low.length > 0 || gstAlerts.length > 0) && <Section title="Needs attention"><List>
+        {gstAlerts.map(a => <RowLink key={a.id} title={a.title} sub={a.sub} onClick={() => go(a.to)} icon={<a.icon size={16} />} />)}
         {owed > 0 && <RowLink title="Customers owe you" sub={(n => `${n} ${n === 1 ? 'invoice' : 'invoices'} unpaid`)(s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length)} right={<span className="font-medium text-warn">{inr(owed)}</span>} onClick={() => go('/owed')} icon={<Receipt size={16} />} />}
         {billsTotal > 0 && <RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={16} />} />}
         {low.length > 0 && <RowLink title="Running low" sub={low.slice(0, 3).map(i => i.name).join(', ') + (low.length > 3 ? ` and ${low.length - 3} more` : '')} right={<span className="font-medium text-warn">{low.length}</span>} onClick={() => go('/stock')} icon={<AlertTriangle size={16} />} />}
@@ -687,6 +699,7 @@ export function MoneyPage({ path }: { path: string }) {
       <MoneyInsights />
       <Section title="Reports and partners"><List>
         <RowLink title="Profit and loss report" sub="By month or year, print or CSV" onClick={() => go('/report')} icon={<Wallet size={16} />} />
+        <RowLink title="GST for the month" sub="Collected, credit, and what to pay" onClick={() => go('/report/gst')} icon={<Percent size={16} />} />
         <RowLink title="Partners" sub="Money put in, taken out and shares" onClick={() => go('/partners')} icon={<Users size={16} />} />
       </List></Section>
     </Shell>
@@ -704,7 +717,7 @@ export function CostsPage({ path }: { path: string }) {
       {err && <Banner tone="bad">{err}</Banner>}
       {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="This month" value={inr(month)} />
-          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} />)}</List></>}
+          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={() => ask({ title: 'Cancel this cost?', text: `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: 'Cancel cost', danger: true }).then(y => { if (y) run(() => cancelExpense(e.id), 'Cost cancelled', () => setErr(''), setErr) })} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost to cancel it, then add it again.</p></>}
     </Shell>
   )
 }
