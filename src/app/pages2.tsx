@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Undo2, Receipt, Check, Users, Percent, Trash2, Download } from 'lucide-react'
+import { Undo2, Receipt, Check, Users, Percent, Trash2, Download, Truck, Pencil } from 'lucide-react'
 import { useAccount } from '../auth'
 import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
 import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
@@ -139,7 +139,7 @@ export function CustomersPage({ path }: { path: string }) {
       <SellSwitch on="customers" />
       {s.customers.length === 0 ? <Empty icon={<Users size={28} />} title="No customers yet" text="Customers are added when you make an invoice."><Button onClick={() => go('/sell/invoice')}>New invoice</Button></Empty>
         : <List>{s.customers.map(c => { const inv = s.invoices.filter(i => i.customerId === c.id && !i.cancelled); const owed = inv.reduce((a, i) => a + balanceOf(s, i), 0); const billed = inv.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0)
-          return <RowLink key={c.id} onClick={() => go('/sell/customers/' + c.id + '/edit')} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} ${inv.length === 1 ? 'invoice' : 'invoices'}`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
+          return <RowLink key={c.id} onClick={() => go('/sell/customers/' + c.id)} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} ${inv.length === 1 ? 'invoice' : 'invoices'}`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
     </Shell>
   )
 }
@@ -230,6 +230,50 @@ export function SalesReportPage({ path }: { path: string }) {
           <Section title={by === 'product' ? 'Best sellers' : by === 'channel' ? 'By channel' : 'By customer'}><List>{rows.length ? rows.map(r => <RowLink key={r.key} title={r.name} sub={`${fmtQty(r.qty)} sold · profit ${r.unknownCost ? 'not known' : inr(r.profit)}${r.revenue > 0 && !r.unknownCost ? ' (' + Math.round(r.profit / r.revenue * 100) + '%)' : ''}`} right={inr(r.revenue)} />) : <p className="py-4 text-sm text-muted">No sales in this period.</p>}</List></Section>
           <p className="text-sm text-muted">Profit here is sales less what the stock cost. Costs such as rent and channel fees are in the profit report.</p>
         </>}
+    </Shell>
+  )
+}
+
+export function CustomerPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const c = s.customers.find(x => x.id === id)
+  if (!c) return <Shell title="Customer" path={path} sub><Empty icon={<Users size={28} />} title="Customer not found" text="" /></Shell>
+  const inv = s.invoices.filter(i => i.customerId === id).sort((a, b) => b.date.localeCompare(a.date)); const live = inv.filter(i => !i.cancelled)
+  const billed = live.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0); const owed = live.reduce((a, i) => a + balanceOf(s, i), 0)
+  const bought = Object.entries(live.flatMap(i => i.lines).reduce<Record<string, number>>((a, l) => { a[l.desc] = (a[l.desc] ?? 0) + l.qty; return a }, {})).sort((x, y) => y[1] - x[1])
+  return (
+    <Shell title={c.name} path={path} sub action={<button aria-label="Edit customer" onClick={() => go('/sell/customers/' + id + '/edit')} className="grid size-10 place-items-center rounded-full border border-line"><Pencil size={16} /></button>}>
+      <div className="grid grid-cols-2 gap-3"><Stat label="Bought so far" value={inr(billed)} /><Stat label="Still owes" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} /></div>
+      <p className="px-1 text-sm text-muted">{c.state}{c.gstin ? ' · ' + c.gstin : ''} · {live.length} {live.length === 1 ? 'invoice' : 'invoices'}{live.length > 1 ? ` · average ${inr(billed / live.length)}` : ''}</p>
+      {bought.length > 0 && <Section title="What they buy"><List>{bought.slice(0, 5).map(([n, q]) => <RowLink key={n} title={n} right={fmtQty(q)} />)}</List></Section>}
+      <Section title="Invoices"><List>{inv.length ? inv.map(i => <RowLink key={i.id} onClick={() => go('/sell/invoice/' + i.id)} title={i.number} sub={`${fmtDate(i.date)}${i.cancelled ? ' · cancelled' : balanceOf(s, i) > 0 ? ' · owes ' + inr(balanceOf(s, i)) : ' · paid'}`} right={inr(i.total)} />) : <p className="py-4 text-sm text-muted">No invoices yet.</p>}</List></Section>
+      <Button onClick={() => go('/sell/invoice')}>New invoice</Button>
+    </Shell>
+  )
+}
+
+export function SuppliersPage({ path }: { path: string }) {
+  const s = useStore()
+  const rows = s.suppliers.map(sp => { const buys = s.movements.filter(m => m.supplierId === sp.id && m.kind === 'receipt'); return { sp, n: buys.length, spent: buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0), last: buys.map(m => m.at).sort().pop() } }).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? ''))
+  return (
+    <Shell title="Suppliers" path={path} sub>
+      {rows.length === 0 ? <Empty icon={<Truck size={28} />} title="No suppliers yet" text="Suppliers appear when you add a supplier name while buying stock."><Button onClick={() => go('/costs/add?for=stock')}>Buy stock</Button></Empty>
+        : <List>{rows.map(r => <RowLink key={r.sp.id} onClick={() => go('/more/suppliers/' + r.sp.id)} title={r.sp.name} sub={`${r.n} ${r.n === 1 ? 'purchase' : 'purchases'}${r.last ? ' · last ' + fmtDate(r.last) : ''}`} right={inr(r.spent)} />)}</List>}
+    </Shell>
+  )
+}
+export function SupplierPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const sp = s.suppliers.find(x => x.id === id)
+  if (!sp) return <Shell title="Supplier" path={path} sub><Empty icon={<Truck size={28} />} title="Supplier not found" text="" /></Shell>
+  const buys = s.movements.filter(m => m.supplierId === id && m.kind === 'receipt').sort((a, b) => b.at.localeCompare(a.at))
+  const name = (iid: string) => s.items.find(i => i.id === iid)
+  const unit = (iid: string) => name(iid)?.unit ?? ''
+  const byItem = [...new Set(buys.map(b => b.itemId))].map(iid => { const rows = buys.filter(b => b.itemId === iid && b.unitCost != null); const last = rows[0]?.unitCost; const prev = rows[1]?.unitCost; const best = rows.length ? Math.min(...rows.map(r => r.unitCost!)) : undefined; return { iid, last, prev, best, n: rows.length } })
+  const spent = buys.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0); const gst = s.inputTax.filter(x => x.source === 'stock' && buys.some(b => b.id === x.refId))
+  return (
+    <Shell title={sp.name} path={path} sub>
+      <div className="grid grid-cols-2 gap-3"><Stat label="Bought so far" value={inr(spent)} /><Stat label="GST paid to them" value={inr(gst.reduce((a, x) => a + x.tax, 0))} /></div>
+      <Section title="Price per unit"><List>{byItem.map(x => <RowLink key={x.iid} title={name(x.iid)?.name ?? 'Item'} sub={x.best != null ? `Best price ${inr(x.best)}` : ''} right={<span className="text-right"><span className="block">{x.last != null ? inr(x.last) + ' / ' + unit(x.iid) : '-'}</span>{x.last != null && x.prev != null && x.last !== x.prev && <span className={`block text-xs ${x.last > x.prev ? 'text-bad' : 'text-ok'}`}>{x.last > x.prev ? 'up' : 'down'} from {inr(x.prev)}</span>}</span>} />)}</List></Section>
+      <Section title="Purchases"><List>{buys.map(b => <RowLink key={b.id} title={`${fmtQty(b.qty)} ${unit(b.itemId)} ${name(b.itemId)?.name ?? ''}`} sub={fmtDate(b.at)} right={inr(b.qty * (b.unitCost ?? 0))} />)}</List></Section>
     </Shell>
   )
 }

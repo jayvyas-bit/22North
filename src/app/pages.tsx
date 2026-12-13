@@ -449,6 +449,7 @@ export function MorePage({ path }: { path: string }) {
       <Section title="Set up once"><List>
         <RowLink title="Business details" sub="Name, GSTIN, address, bank" icon={<Wallet size={16} />} onClick={() => go('/more/business')} />
         <RowLink title="Places" sub="Where your stock is kept" icon={<MapPin size={16} />} onClick={() => go('/places')} />
+        <RowLink title="Suppliers" sub="What you bought from each, and their prices" icon={<PackagePlus size={16} />} onClick={() => go('/more/suppliers')} />
         <RowLink title="Sales channels" sub="Amazon, Blinkit and their fees" icon={<Receipt size={16} />} onClick={() => go('/sell/channels')} />
       </List></Section>
       <AccountBox />

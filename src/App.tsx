@@ -3,7 +3,7 @@ import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
 import { HomePage, StockPage, AddItemPage, EditItemPage, ItemPage, MovePage, PlacesPage, EditPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, LogBatchPage, SellPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, MoneyPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
-import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, EditCustomerPage, SplitPage, GstPage, SalesReportPage } from './app/pages2'
+import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, EditCustomerPage, SplitPage, GstPage, SalesReportPage, CustomerPage, SuppliersPage, SupplierPage } from './app/pages2'
 import { ProductsPage, ProductPage, ProductFormPage } from './app/products'
 const Prototype = lazy(() => import('./Prototype'))
 
@@ -25,6 +25,9 @@ export default function App() {
   else if (seg[0] === 'item' && seg[1]) page = <ItemPage path={path} id={seg[1]} />
   else if (path === '/places') page = <PlacesPage path={path} />
   else if (seg[0] === 'places' && seg[1] && seg[2] === 'edit') page = <EditPlacePage path={path} id={seg[1]} />
+  else if (seg[0] === 'sell' && seg[1] === 'customers' && seg[2] && !seg[3]) page = <CustomerPage path={path} id={seg[2]} />
+  else if (path === '/more/suppliers') page = <SuppliersPage path={path} />
+  else if (seg[0] === 'more' && seg[1] === 'suppliers' && seg[2]) page = <SupplierPage path={path} id={seg[2]} />
   else if (seg[0] === 'sell' && seg[1] === 'customers' && seg[2] && seg[3] === 'edit') page = <EditCustomerPage path={path} id={seg[2]} />
   else if (path === '/partners') page = <PartnersPage path={path} />
   else if (path === '/partners/add') page = <AddPartnerPage path={path} />
