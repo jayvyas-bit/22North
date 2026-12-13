@@ -100,6 +100,11 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
   const fresh = !p && item === '__new'
   const setL = (i: number, c: Partial<L>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...c } : l))
+  const used0 = lines.filter(l => l.itemId && num(l.qty) > 0)
+  const costs = used0.map(l => { const c = avgCost(s, l.itemId); return c == null ? undefined : num(l.qty) * c })
+  const unknown = costs.some(c => c === undefined)
+  const makeCost = costs.reduce<number>((a, c) => a + (c ?? 0), 0)
+  const pr = num(price); const profit = pr - makeCost; const margin = pr > 0 ? profit / pr * 100 : 0
   const save = () => {
     const nm = (name.trim() || (!fresh && !p ? s.items.find(i => i.id === item)?.name : '') || '').trim()
     if (!nm) return setErr('Enter the product name.')
@@ -133,12 +138,24 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
         {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId)
           return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
             <SelectField label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v })} placeholder="Choose" options={mats.map(x => ({ value: x.id, label: x.name }))} />
-            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m?.unit} /></div>
+            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m?.unit} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(num(l.qty) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
               <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button></div>
           </div> })}
         {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
         <p className="text-sm text-muted">What one piece uses, in the unit each material is counted in. Cost and "can make" come from this.</p>
       </Section>
+      {used0.length > 0 && <Section title="Cost and profit per piece">
+        <div className="space-y-2 rounded-3xl border border-line bg-card p-4 text-sm">
+          {used0.map((l, i) => <div key={i} className="flex justify-between gap-3"><span className="text-muted">{s.items.find(x => x.id === l.itemId)?.name}</span><span>{costs[i] == null ? 'no cost yet' : inr(costs[i]!)}</span></div>)}
+          <div className="flex justify-between gap-3 border-t border-line pt-2 font-medium"><span>Making cost</span><span>{inr(makeCost)}{unknown ? '+' : ''}</span></div>
+          {pr > 0 && <>
+            <div className="flex justify-between gap-3"><span className="text-muted">Selling price</span><span>{inr(pr)}</span></div>
+            <div className="flex justify-between gap-3 text-base font-semibold"><span>Profit per piece</span><span className={profit < 0 ? 'text-bad' : 'text-ok'}>{inr(profit)} · {Math.round(margin)}%</span></div>
+          </>}
+          {unknown && <p className="text-warn">Some materials have no purchase yet, so the real cost is higher.</p>}
+        </div>
+        {makeCost > 0 && <Chips label="Set price for a margin of" value="" onChange={v => setPrice(String(Math.ceil(makeCost / (1 - num(v) / 100))))} options={['30', '40', '50', '60'].map(m => ({ value: m, label: m + '%' }))} />}
+      </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>{p ? 'Save changes' : 'Save product'}</Save>
     </Shell>
