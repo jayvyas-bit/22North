@@ -660,7 +660,7 @@ export function OfflineSalePage({ path }: { path: string }) {
       <SelectField label="Stock taken from" value={place} onChange={setPlace} options={placeOpts(s)} />
       <TextField label="Where sold" value={where} onChange={setWhere} placeholder="Stall, local store" />
       <SelectField label="Product" value={pid} onChange={v => { setPid(v); setPrice(String(s.products.find(p => p.id === v)?.price ?? '')) }} options={s.products.map(p => ({ value: p.id, label: p.name }))} />
-      <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={qty} onChange={setQty} /><NumberField label="Price each" prefix="₹" value={price} onChange={setPrice} /></div>
+      <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={qty} onChange={setQty} /><NumberField label="Price each (with GST)" prefix="₹" value={price} onChange={setPrice} /></div>
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Record sale</Save>
     </Shell>

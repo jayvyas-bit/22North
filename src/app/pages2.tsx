@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Undo2, Receipt, Check, Users, Percent, Trash2 } from 'lucide-react'
+import { Undo2, Receipt, Check, Users, Percent, Trash2, Download } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData } from './store'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
 import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
@@ -183,6 +183,8 @@ export function EditCustomerPage({ path, id }: { path: string; id: string }) {
 export function GstPage({ path }: { path: string }) {
   const s = useStore(); const months = monthsWithData(s); const [ym, setYm] = useState(months[0])
   const p = gstPosition(s, ym); const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  const risk = creditAtRisk(s)
+  const save = (name: string, rows: (string | number | undefined)[][]) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv' })); a.download = `${name}-${ym}.csv`; a.click(); URL.revokeObjectURL(a.href) }
   return (
     <Shell title="GST for the month" path={path} sub>
       {months.length > 1 && <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />}
@@ -192,13 +194,22 @@ export function GstPage({ path }: { path: string }) {
       </div>
       <div className="rounded-3xl border border-line bg-card px-4 py-1">
         <div className="flex justify-between py-2.5 text-sm text-muted"><span>GST collected on invoices</span><span>{inr(p.collected)}</span></div>
-        <div className="flex justify-between py-2.5 text-sm text-muted"><span>GST credit from purchases</span><span>-{inr(p.credit)}</span></div>
+        {p.shop > 0 && <div className="flex justify-between py-2.5 text-sm text-muted"><span>of which shop sales</span><span>{inr(p.shop)}</span></div>}
+        <div className="flex justify-between py-2.5 text-sm text-muted"><span>GST credit from purchases</span><span>-{inr(p.bought)}</span></div>
+        {p.reversed > 0 && <div className="flex justify-between py-2.5 text-sm text-muted"><span>Credit paid back on gifts and samples</span><span>+{inr(p.reversed)}</span></div>}
         <div className="flex justify-between border-t border-line py-2.5 text-sm font-semibold"><span>{p.net < 0 ? 'Credit left' : 'To pay'}</span><span>{inr(Math.abs(p.net))}</span></div>
       </div>
+      {risk.length > 0 && <Banner tone="bad">{risk.length === 1 ? 'A supplier bill is' : `${risk.length} supplier bills are`} unpaid for 150 days or more ({inr(risk.reduce((a, x) => a + x.tax, 0))} of credit). Credit has to be paid back if a supplier is not paid within 180 days. <button type="button" className="underline" onClick={() => go('/bills')}>Pay now</button></Banner>}
+      {p.net < 0 && <p className="text-sm text-muted">Credit keeps carrying forward because you pay less GST on sales than you paid on purchases. If this builds up month after month, ask your CA whether you can claim a refund.</p>}
       {p.noGstin.length > 0 && <Banner tone="warn">{p.noGstin.length} {p.noGstin.length === 1 ? 'bill has' : 'bills have'} no supplier GSTIN, so {inr(p.noGstinTax)} of credit may be refused. Ask the supplier for a tax invoice.</Banner>}
       {p.blocked > 0 && <p className="text-sm text-muted">{inr(p.blocked)} of GST was marked as not claimable and is counted as a cost.</p>}
-      <Section title="Bills with GST"><List>{p.rows.length ? p.rows.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => <RowLink key={x.id} title={x.label} sub={`${fmtDate(x.date)} · ${x.rate}%${x.gstin ? ' · ' + x.gstin : ' · no GSTIN'}${x.billNo ? ' · ' + x.billNo : ''}`} right={<span className={x.eligible ? '' : 'text-muted line-through'}>{inr(x.tax)}</span>} />) : <p className="py-4 text-sm text-muted">No bills with GST this month. When you add stock or a cost, choose its GST rate.</p>}</List></Section>
-      <p className="text-sm text-muted">This is a guide to talk through with your CA. Shop (cash) sales are not included until their GST is recorded, and your CA decides what is finally claimable.</p>
+      <Section title="Bills with GST"><List>{p.rows.length ? p.rows.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => <RowLink key={x.id} title={x.label} sub={`${fmtDate(x.date)} · ${x.rate}%${x.gstin ? ' · ' + x.gstin : ' · no GSTIN'}${x.billNo ? ' · ' + x.billNo : ''}`} right={<span className="text-right"><span className={x.eligible ? '' : 'text-muted line-through'}>{inr(x.tax)}</span><span className="block text-xs text-muted">{x.eligible ? 'Claimable' : 'Blocked'}</span></span>} />) : <p className="py-4 text-sm text-muted">No bills with GST this month. When you add stock or a cost, choose its GST rate.</p>}</List></Section>
+      <Section title="For your CA"><List>
+        <RowLink title="Sales register" sub="Every invoice and shop sale, line by line" icon={<Download size={16} />} onClick={() => save('sales-register', salesRegister(s, ym))} />
+        <RowLink title="Purchase register" sub="Bills with supplier GSTIN, GST and credit" icon={<Download size={16} />} onClick={() => save('purchase-register', purchaseRegister(s, ym))} />
+        <RowLink title="HSN summary" sub="Sales grouped by HSN code and rate" icon={<Download size={16} />} onClick={() => save('hsn-summary', hsnSummary(s, ym))} />
+      </List></Section>
+      <p className="text-sm text-muted">This is a guide to talk through with your CA, who decides what is finally claimable. Shop sale prices are taken as including GST.</p>
     </Shell>
   )
 }

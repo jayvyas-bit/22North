@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, type State, type Movement, type Invoice } from '../store'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { inputTax: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -133,5 +133,29 @@ describe('GST on purchases', () => {
     const st = { ...base, invoices: [inv], inputTax: [{ id: 't', source: 'stock' as const, refId: 'm', date: '2026-05-03', label: 'Wax', rate: 18, taxable: 1000, tax: 180, eligible: true }] } as unknown as State
     const p = gstPosition(st, '2026-05')
     expect(p.collected).toBe(50); expect(p.credit).toBe(180); expect(p.net).toBe(-130); expect(p.noGstin.length).toBe(1)
+  })
+})
+
+describe('CA items', () => {
+  const prod = { id: 'p', name: 'Candle', itemId: 'c', price: 105, gst: 5, hsn: '3406' }
+  it('shop sale price includes GST', () => {
+    const st = { ...base, products: [prod], offlineSales: [{ id: 'o', placeId: 'x', whereSold: 'Stall', productId: 'p', qty: 2, price: 105, date: '2026-05-02' }] } as unknown as State
+    expect(shopSale(st, st.offlineSales[0])).toMatchObject({ taxable: 200, tax: 10, total: 210 })
+    expect(gstPosition(st, '2026-05').collected).toBe(10)
+    expect(monthReport(st, '2026-05').sales).toBe(200)
+  })
+  it('gift reverses credit claimed on that item', () => {
+    const st = { ...base, movements: [mv({ id: 'm1', itemId: 'wax', qty: 10, unitCost: 100 })], inputTax: [{ id: 't', source: 'stock' as const, refId: 'm1', date: '2026-05-01', label: 'Wax', rate: 18, taxable: 1000, tax: 180, eligible: true, gstin: 'X' }] }
+    const g = { id: 'g', kind: 'Gift', itemId: 'wax', placeId: 'p', qty: 2, unitCost: 100, date: '2026-05-05' }
+    expect(giftReversal(st, g)).toBe(36)
+    const p = gstPosition({ ...st, gifts: [g] }, '2026-05'); expect(p.reversed).toBe(36); expect(p.credit).toBe(144)
+  })
+  it('flags unpaid supplier bills near 180 days', () => {
+    const st = { ...base, expenses: [{ id: 'e', category: 'Wax', amount: 118, date: '2026-01-01', dueOn: '2026-02-01' }], inputTax: [{ id: 't', source: 'expense' as const, refId: 'e', date: '2026-01-01', label: 'Wax', rate: 18, taxable: 100, tax: 18, eligible: true }] }
+    expect(creditAtRisk(st, '2026-06-10').length).toBe(1); expect(creditAtRisk(st, '2026-03-01').length).toBe(0)
+  })
+  it('HSN summary and sales register include shop sales', () => {
+    const st = { ...base, products: [prod], offlineSales: [{ id: 'o', placeId: 'x', whereSold: 'Stall', productId: 'p', qty: 1, price: 105, date: '2026-05-02' }] } as unknown as State
+    expect(hsnSummary(st, '2026-05')[1]).toEqual(['3406', 'Candle', 5, 1, 100, 5]); expect(salesRegister(st, '2026-05').length).toBe(2)
   })
 })

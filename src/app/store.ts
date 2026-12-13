@@ -37,7 +37,7 @@ export type ExtraCost = { label: string; amount: number }
 export type Customer = { id: string; name: string; state: string; gstin?: string }
 export type InvLine = { productId: string; desc: string; hsn?: string; qty: number; price: number; gst: number }
 export type Invoice = { id: string; number: string; date: string; customerId: string; supplyState: string; lines: InvLine[]; taxable: number; cgst: number; sgst: number; igst: number; total: number; channelId?: string; cod?: boolean; cancelled?: boolean; cancelReason?: string; by?: string; ts?: string }
-export type OfflineSale = { id: string; placeId: string; whereSold: string; productId: string; qty: number; price: number; date: string }
+export type OfflineSale = { id: string; placeId: string; whereSold: string; productId: string; qty: number; price: number; gst?: number; date: string }
 
 export type Channel = { id: string; name: string; feePct: number }
 export type Return = { id: string; invoiceId: string; productId: string; qty: number; restock: boolean; refund: number; shipping: number; reason?: string; date: string }
@@ -120,7 +120,7 @@ export async function refresh() {
       customers: must<Row[]>(cu).filter(r => r.active).map(r => ({ id: r.id, name: r.name, state: r.state ?? '', gstin: r.gstin ?? undefined })),
       invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total, channelId: r.channel_id ?? undefined, cod: !!r.cod, cancelled: r.status === 'cancelled', cancelReason: r.cancel_reason ?? undefined, by: r.created_by ?? undefined, ts: r.created_at,
         lines: ilines.filter(l => l.invoice_id === r.id).map(l => ({ productId: l.product_id, desc: l.description ?? '', hsn: l.hsn ?? undefined, qty: +l.qty, price: +l.price, gst: +l.gst_percent })) })),
-      offlineSales: must<Row[]>(os).map(r => ({ id: r.id, placeId: r.place_id, whereSold: r.where_sold, productId: r.product_id, qty: +r.qty, price: +r.price, date: r.on_date })),
+      offlineSales: must<Row[]>(os).map(r => ({ id: r.id, placeId: r.place_id, whereSold: r.where_sold, productId: r.product_id, qty: +r.qty, price: +r.price, gst: r.gst_percent != null ? +r.gst_percent : undefined, date: r.on_date })),
       recipes: must<Row[]>(rc).filter(r => r.output_item_id).map(r => ({ id: r.id, name: r.name, outputItemId: r.output_item_id, lines: lines.filter(l => l.recipe_id === r.id).map(l => ({ itemId: l.item_id, qty: +l.qty })) })),
       batches: must<Row[]>(bt).map(r => ({ id: r.id, code: r.code, recipeId: r.recipe_id, placeId: r.place_id, made: +(r.qty_made ?? 0), wasted: +r.qty_planned - +(r.qty_made ?? 0), unitCost: r.unit_cost == null ? undefined : +r.unit_cost, date: r.made_on, note: r.note ?? undefined })),
       invites: must<Row[]>(inv).map(r => r.email),
@@ -260,16 +260,58 @@ const taxRow = (x: InputTax): Row => ({ id: x.id, source: x.source, ref_id: x.re
 /** The part of an expense that is a real cost: the GST you can claim back is not a cost. */
 export const expenseCost = (st: State, e: Expense) => r2(e.amount - st.inputTax.filter(x => x.source === 'expense' && x.refId === e.id && x.eligible).reduce((a, x) => a + x.tax, 0))
 /** Output GST collected, input credit, and what is left to pay (or carry forward) for a month. */
+/* A shop (cash) sale: the price the customer paid includes GST, so split it out. */
+export const shopSale = (st: State, o: OfflineSale) => { const rate = o.gst ?? st.products.find(p => p.id === o.productId)?.gst ?? 0; const { taxable, tax } = splitGst(o.qty * o.price, rate); return { rate, taxable, tax, total: r2(o.qty * o.price) } }
+/* Credit already claimed on goods that were then given away has to be paid back (section 17(5)(h)). The rate is what we claimed on that item's purchases. */
+export function giftReversal(st: State, g: Gift) {
+  const ids = new Set(st.movements.filter(m => m.itemId === g.itemId && m.kind === 'receipt').map(m => m.id))
+  const rows = st.inputTax.filter(x => x.source === 'stock' && x.eligible && ids.has(x.refId))
+  const taxable = rows.reduce((a, x) => a + x.taxable, 0); if (!taxable) return 0
+  return r2(g.qty * (g.unitCost ?? avgCost(st, g.itemId) ?? 0) * rows.reduce((a, x) => a + x.tax, 0) / taxable)
+}
 export function gstPosition(st: State, ym: string) {
   const inv = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
   const out = inv.reduce((a, i) => ({ cgst: a.cgst + i.cgst, sgst: a.sgst + i.sgst, igst: a.igst + i.igst }), { cgst: 0, sgst: 0, igst: 0 })
   const back = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return a + (l ? r.qty * l.price * l.gst / 100 : 0) }, 0))
-  const collected = r2(out.cgst + out.sgst + out.igst - back)
+  const shop = r2(st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + shopSale(st, o).tax, 0))
+  const collected = r2(out.cgst + out.sgst + out.igst - back + shop)
   const rows = st.inputTax.filter(x => x.date.startsWith(ym))
-  const credit = r2(rows.filter(x => x.eligible).reduce((a, x) => a + x.tax, 0))
+  const bought = r2(rows.filter(x => x.eligible).reduce((a, x) => a + x.tax, 0))
+  const reversed = r2(st.gifts.filter(g => g.date.startsWith(ym)).reduce((a, g) => a + giftReversal(st, g), 0))
+  const credit = r2(Math.max(0, bought - reversed))
   const blocked = r2(rows.filter(x => !x.eligible).reduce((a, x) => a + x.tax, 0))
   const noGstin = rows.filter(x => x.eligible && x.tax > 0 && !x.gstin)
-  return { collected, credit, blocked, net: r2(collected - credit), rows, noGstin, noGstinTax: r2(noGstin.reduce((a, x) => a + x.tax, 0)) }
+  return { collected, shop, bought, reversed, credit, blocked, net: r2(collected - credit), rows, noGstin, noGstinTax: r2(noGstin.reduce((a, x) => a + x.tax, 0)) }
+}
+/* Supplier bills still unpaid with credit claimed on them: credit is lost if unpaid after 180 days. */
+export function creditAtRisk(st: State, today0 = today()) {
+  const age = (d: string) => Math.floor((new Date(today0).getTime() - new Date(d).getTime()) / 86400000)
+  return st.expenses.filter(isBill).map(e => ({ e, tax: st.inputTax.filter(x => x.source === 'expense' && x.refId === e.id && x.eligible).reduce((a, x) => a + x.tax, 0), days: age(e.date) })).filter(x => x.tax > 0 && x.days >= 150)
+}
+
+/* ---------- registers for the CA ---------- */
+const csvCell = (c: string | number | undefined) => '"' + String(c ?? '').replace(/"/g, '""') + '"'
+export const toCsv = (rows: (string | number | undefined)[][]) => rows.map(r => r.map(csvCell).join(',')).join('\n')
+export function salesRegister(st: State, ym: string) {
+  const rows: (string | number | undefined)[][] = [['Date', 'Invoice no', 'Customer', 'Customer GSTIN', 'Place of supply', 'HSN', 'Description', 'Qty', 'Rate %', 'Taxable', 'CGST', 'SGST', 'IGST', 'Total', 'Status']]
+  st.invoices.filter(i => i.date.startsWith(ym)).sort((a, b) => a.number.localeCompare(b.number)).forEach(i => {
+    const c = st.customers.find(x => x.id === i.customerId); const same = i.igst === 0
+    i.lines.forEach(l => { const t = r2(l.qty * l.price), tax = r2(t * l.gst / 100); rows.push([i.date, i.number, c?.name, c?.gstin, i.supplyState, l.hsn, l.desc, l.qty, l.gst, t, same ? r2(tax / 2) : 0, same ? r2(tax / 2) : 0, same ? 0 : tax, r2(t + tax), i.cancelled ? 'Cancelled' : ''] ) })
+  })
+  st.offlineSales.filter(o => o.date.startsWith(ym)).forEach(o => { const p = st.products.find(x => x.id === o.productId); const v = shopSale(st, o); rows.push([o.date, 'Shop sale', o.whereSold, '', '', p?.hsn, p?.name, o.qty, v.rate, v.taxable, r2(v.tax / 2), r2(v.tax / 2), 0, v.total, '']) })
+  return rows
+}
+export function purchaseRegister(st: State, ym: string) {
+  const rows: (string | number | undefined)[][] = [['Date', 'Supplier or item', 'Supplier GSTIN', 'Bill no', 'Rate %', 'Taxable', 'GST', 'Credit', 'Note']]
+  st.inputTax.filter(x => x.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date)).forEach(x => rows.push([x.date, x.label, x.gstin, x.billNo, x.rate, x.taxable, x.tax, x.eligible ? 'Claimable' : 'Blocked', !x.gstin && x.eligible && x.tax > 0 ? 'No supplier GSTIN: credit may be refused' : '']))
+  return rows
+}
+export function hsnSummary(st: State, ym: string) {
+  const m = new Map<string, { hsn: string; desc: string; rate: number; qty: number; taxable: number; tax: number }>()
+  const add = (hsn: string | undefined, desc: string, rate: number, qty: number, taxable: number, tax: number) => { const k = (hsn ?? '') + '|' + rate; const c = m.get(k) ?? { hsn: hsn ?? '', desc, rate, qty: 0, taxable: 0, tax: 0 }; c.qty += qty; c.taxable = r2(c.taxable + taxable); c.tax = r2(c.tax + tax); m.set(k, c) }
+  st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym)).forEach(i => i.lines.forEach(l => { const t = r2(l.qty * l.price); add(l.hsn, l.desc, l.gst, l.qty, t, r2(t * l.gst / 100)) }))
+  st.offlineSales.filter(o => o.date.startsWith(ym)).forEach(o => { const p = st.products.find(x => x.id === o.productId); const v = shopSale(st, o); add(p?.hsn, p?.name ?? '', v.rate, o.qty, v.taxable, v.tax) })
+  return [['HSN', 'Description', 'Rate %', 'Total qty', 'Taxable', 'Tax'] as (string | number)[], ...[...m.values()].sort((a, b) => a.hsn.localeCompare(b.hsn)).map(x => [x.hsn || 'MISSING', x.desc, x.rate, x.qty, x.taxable, x.tax])]
 }
 
 /* unitCost is the price before GST. If the GST cannot be claimed it becomes part of the cost. */
@@ -481,8 +523,9 @@ export async function addOfflineSale(a: Omit<OfflineSale, 'id'>) {
   const p = state.products.find(x => x.id === a.productId); if (!p) throw new Error('Choose a product.')
   const have = stockOf(state, p.itemId, a.placeId); if (have < a.qty) throw new Error(`Only ${fmtQty(have)} ${p.name} at this place.`)
   const sid = id(); const m: Movement = { id: id(), itemId: p.itemId, placeId: a.placeId, qty: -a.qty, unitCost: avgCost(state, p.itemId), kind: 'offline_sale', note: a.whereSold, at: a.date }
-  await commit({ ...state, offlineSales: [...state.offlineSales, { ...a, id: sid }], movements: [...state.movements, m] },
-    [ins('offline_sale', { id: sid, place_id: a.placeId, where_sold: a.whereSold, product_id: a.productId, qty: a.qty, price: a.price, on_date: a.date }), ins('stock_movement', { ...moveRow(m), ref_type: 'offline_sale', ref_id: sid })])
+  const gst = p.gst
+  await commit({ ...state, offlineSales: [...state.offlineSales, { ...a, gst, id: sid }], movements: [...state.movements, m] },
+    [ins('offline_sale', { id: sid, place_id: a.placeId, where_sold: a.whereSold, product_id: a.productId, qty: a.qty, price: a.price, gst_percent: gst, on_date: a.date }), ins('stock_movement', { ...moveRow(m), ref_type: 'offline_sale', ref_id: sid })])
 }
 
 /* ---------- money owed ---------- */
@@ -544,7 +587,7 @@ export async function addGift(a: { kind: string; recipient?: string; itemId: str
 const returnTaxable = (st: State, r: Return) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return l ? r2(r.qty * l.price) : 0 }
 export function monthReport(st: State, ym: string) {
   const live = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
-  const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + o.qty * o.price, 0))
+  const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + shopSale(st, o).taxable, 0))
   const returned = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => a + returnTaxable(st, r), 0))
   const moved = st.movements.filter(m => (m.kind === 'dispatch' || m.kind === 'offline_sale' || m.kind === 'return') && m.at.startsWith(ym))
   const cogs = r2(moved.reduce((a, m) => a - m.qty * (m.unitCost ?? 0), 0))
