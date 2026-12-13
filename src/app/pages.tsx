@@ -754,7 +754,7 @@ export function MoneyPage({ path }: { path: string }) {
       </div>
       <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap Cost to add one.</p>}</List></Section>
       <MoneyInsights />
-      <Section title="More"><List>
+      <Section title="Reports and partners"><List>
         <RowLink title="Profit and loss report" sub="By month or year, print or CSV" onClick={() => go('/report')} icon={<Wallet size={16} />} />
         <RowLink title="Partners" sub="Money put in, taken out and shares" onClick={() => go('/partners')} icon={<Users size={16} />} />
       </List></Section>
