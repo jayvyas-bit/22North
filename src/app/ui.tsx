@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { NotificationBell } from './alerts'
 import { Home, Boxes, Hammer, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Check, AlertTriangle, Info } from 'lucide-react'
 
 /* ---------- hash router ---------- */
@@ -36,7 +37,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
         <header className="print:hidden sticky top-0 z-10 mb-3 flex items-center gap-2 border-b border-line bg-card px-4 py-2.5">
           {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
-          <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}
+          <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}<NotificationBell />
         </header>
         <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
