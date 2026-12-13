@@ -626,11 +626,25 @@ export function AddProductPage({ path }: { path: string }) {
 }
 
 export function SellPage({ path }: { path: string }) {
-  const s = useStore(); const [q, setQ] = useState('')
+  const s = useStore(); const [q, setQ] = useState(''); const [stat, setStat] = useState('all'); const [per, setPer] = useState('all'); const [sort, setSort] = useState('new'); const [from, setFrom] = useState(''); const [to, setTo] = useState('')
   const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
   const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const status = (i: (typeof s.invoices)[number]) => { if (i.cancelled) return { t: 'Cancelled', c: 'bg-line text-muted' }; const b = balanceOf(s, i); if (b <= 0) return { t: 'Paid', c: 'bg-ok-soft text-ok' }; return b < i.total ? { t: 'Part paid', c: 'bg-warn-soft text-warn' } : { t: 'Due', c: 'bg-warn-soft text-warn' } }
+  const stKey = (i: (typeof s.invoices)[number]) => i.cancelled ? 'cancelled' : balanceOf(s, i) <= 0 ? 'paid' : balanceOf(s, i) < i.total ? 'part' : 'due'
+  const range = (): [string, string] => {
+    const d = new Date(); const y = d.getFullYear(); const m = d.getMonth(); const mk = (yy: number, mm: number, dd: number) => new Date(Date.UTC(yy, mm, dd)).toISOString().slice(0, 10)
+    if (per === 'month') return [mk(y, m, 1), mk(y, m + 1, 0)]
+    if (per === 'last') return [mk(y, m - 1, 1), mk(y, m, 0)]
+    if (per === 'fy') { const sy = m >= 3 ? y : y - 1; return [mk(sy, 3, 1), mk(sy + 1, 2, 31)] }
+    if (per === 'custom') return [from || '0000-01-01', to || '9999-12-31']
+    return ['0000-01-01', '9999-12-31']
+  }
+  const [r0, r1] = range()
+  const shown = s.invoices.filter(i => (!q.trim() || (i.number + ' ' + cust(i.customerId)).toLowerCase().includes(q.trim().toLowerCase())) && (stat === 'all' || stKey(i) === stat) && i.date >= r0 && i.date <= r1)
+    .sort((a, b) => sort === 'old' ? a.date.localeCompare(b.date) || a.number.localeCompare(b.number) : sort === 'high' ? b.total - a.total : sort === 'low' ? a.total - b.total : b.date.localeCompare(a.date) || b.number.localeCompare(a.number))
+  const filtered = q.trim() !== '' || stat !== 'all' || per !== 'all'
+  const sel = 'h-10 min-w-0 flex-1 rounded-full border border-line bg-card px-3 text-sm'
   return (
     <Shell title="Sell" path={path} action={<button onClick={() => go('/sell/invoice')} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Invoice</button>}>
       <div className="grid grid-cols-2 gap-3">
@@ -638,8 +652,16 @@ export function SellPage({ path }: { path: string }) {
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
       </div>
       <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
-      {s.invoices.length > 8 && <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" /><input aria-label="Search invoices" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by number or customer" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>}
-      <Section title="Invoices"><List>{s.invoices.length ? <Fold key={q} n={5} items={s.invoices.filter(i => !q.trim() || (i.number + ' ' + cust(i.customerId)).toLowerCase().includes(q.trim().toLowerCase())).reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
+      {s.invoices.length > 4 && <div className="space-y-2">
+        <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" /><input aria-label="Search invoices" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by number or customer" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[['all', 'All'], ['due', 'Due'], ['part', 'Part paid'], ['paid', 'Paid'], ['cancelled', 'Cancelled']].map(([v, l]) => <button key={v} type="button" onClick={() => setStat(v)} aria-pressed={stat === v} className={`h-9 shrink-0 rounded-full px-4 text-sm ${stat === v ? 'bg-ink font-medium text-canvas' : 'border border-line bg-card text-muted'}`}>{l}</button>)}</div>
+        <div className="flex gap-2">
+          <select aria-label="Period" value={per} onChange={e => setPer(e.target.value)} className={sel}><option value="all">All time</option><option value="month">This month</option><option value="last">Last month</option><option value="fy">This financial year</option><option value="custom">Pick dates</option></select>
+          <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value)} className={sel}><option value="new">Newest first</option><option value="old">Oldest first</option><option value="high">Highest amount</option><option value="low">Lowest amount</option></select>
+        </div>
+        {per === 'custom' && <div className="grid grid-cols-2 gap-2"><input aria-label="From date" type="date" value={from} onChange={e => setFrom(e.target.value)} className={sel} /><input aria-label="To date" type="date" value={to} onChange={e => setTo(e.target.value)} className={sel} /></div>}
+      </div>}
+      <Section title={filtered ? `${shown.length} of ${s.invoices.length} invoices · ${inr(shown.filter(i => !i.cancelled).reduce((a, i) => a + i.total, 0))}` : 'Invoices'}><List>{shown.length ? <Fold key={q + stat + per + sort + from + to} n={5} items={shown.map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">{s.invoices.length ? 'No invoices match. Clear the search or filters.' : 'No invoices yet. Tap Invoice to make the first one.'}</p>}</List></Section>
       {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List><Fold n={3} items={s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)} /></List></Section>}
     </Shell>
   )
