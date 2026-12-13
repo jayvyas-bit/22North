@@ -36,14 +36,6 @@ export function HomePage({ path }: { path: string }) {
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
-  const setup = [
-    { t: 'Add your partners', done: s.partners.length > 1, to: '/partners/add' },
-    { t: 'Add a place for stock', done: s.places.length > 0, to: '/places/add' },
-    { t: 'Add items and materials', done: active.length > 0, to: '/stock/add' },
-    { t: 'Fill business details', done: !!s.business?.name, to: '/more/business' },
-    { t: 'Record your first purchase', done: s.movements.length > 0, to: '/stock' },
-  ]
-  const todo = setup.filter(x => !x.done)
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
@@ -61,10 +53,6 @@ export function HomePage({ path }: { path: string }) {
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card px-1 py-3 text-center text-xs font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
-      {todo.length > 0 && <section aria-label="Get started" className="rounded-3xl border border-line bg-card p-4">
-        <div className="flex items-center justify-between"><h2 className="text-sm font-medium">Get started</h2><span className="text-xs text-muted">{setup.length - todo.length} of {setup.length} done</span></div>
-        <div className="mt-3 divide-y divide-line">{setup.map(x => <button key={x.t} type="button" disabled={x.done} onClick={() => go(x.to)} className="flex min-h-12 w-full items-center gap-3 text-left text-sm disabled:opacity-50"><span className={`grid size-6 place-items-center rounded-full border ${x.done ? 'border-ok bg-ok text-white' : 'border-line'}`}>{x.done && <Check size={14} />}</span><span className={x.done ? 'line-through' : 'font-medium'}>{x.t}</span></button>)}</div>
-      </section>}
       {(owed > 0 || billsTotal > 0 || low.length > 0) && <Section title="Needs attention"><List>
         {owed > 0 && <RowLink title="Customers owe you" sub={`${s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length} invoices unpaid`} right={<span className="font-medium text-warn">{inr(owed)}</span>} onClick={() => go('/owed')} icon={<Receipt size={16} />} />}
         {billsTotal > 0 && <RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={16} />} />}
