@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent, Trash2, Download } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, editCustomer, archiveCustomer, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice, gstPosition, monthsWithData, creditAtRisk, salesBy, partnerSpend, salesRegister, purchaseRegister, hsnSummary, toCsv } from './store'
 import { ask, Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup, STATES } from './pages'
@@ -210,6 +210,26 @@ export function GstPage({ path }: { path: string }) {
         <RowLink title="HSN summary" sub="Sales grouped by HSN code and rate" icon={<Download size={16} />} onClick={() => save('hsn-summary', hsnSummary(s, ym))} />
       </List></Section>
       <p className="text-sm text-muted">This is a guide to talk through with your CA, who decides what is finally claimable. Shop sale prices are taken as including GST.</p>
+    </Shell>
+  )
+}
+
+export function SalesReportPage({ path }: { path: string }) {
+  const s = useStore(); const months = monthsWithData(s); const [ym, setYm] = useState(months[0]); const [by, setBy] = useState<'product' | 'channel' | 'customer' | 'partner'>('product')
+  const label = (m: string) => m === 'all' ? 'All time' : new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  const rows = by === 'partner' ? [] : salesBy(s, by, ym); const ps = by === 'partner' ? partnerSpend(s, ym) : []
+  const total = rows.reduce((a, r) => a + r.revenue, 0); const profit = rows.reduce((a, r) => a + r.profit, 0)
+  return (
+    <Shell title="Reports" path={path} sub>
+      <Chips label="Look at" value={by} onChange={v => setBy(v as typeof by)} options={[{ value: 'product', label: 'Product' }, { value: 'channel', label: 'Channel' }, { value: 'customer', label: 'Buyer' }, { value: 'partner', label: 'Partner' }]} />
+      <SelectField label="Period" value={ym} onChange={setYm} options={[{ value: 'all', label: 'All time' }, ...months.map(m => ({ value: m, label: label(m) }))]} />
+      {by === 'partner'
+        ? <Section title="Who paid for what"><List>{ps.some(x => x.total > 0) ? ps.map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={`Costs ${inr(x.costs)} · Stock ${inr(x.bought)}`} right={inr(x.total)} />) : <p className="py-4 text-sm text-muted">No costs paid by partners in this period.</p>}</List></Section>
+        : <>
+          <div className="grid grid-cols-2 gap-3"><Stat label="Sales, before GST" value={inr(total)} /><Stat label="Profit on these sales" value={inr(profit)} tone={profit < 0 ? 'text-bad' : 'text-ok'} /></div>
+          <Section title={by === 'product' ? 'Best sellers' : by === 'channel' ? 'By channel' : 'By customer'}><List>{rows.length ? rows.map(r => <RowLink key={r.key} title={r.name} sub={`${fmtQty(r.qty)} sold · profit ${r.unknownCost ? 'not known' : inr(r.profit)}${r.revenue > 0 && !r.unknownCost ? ' (' + Math.round(r.profit / r.revenue * 100) + '%)' : ''}`} right={inr(r.revenue)} />) : <p className="py-4 text-sm text-muted">No sales in this period.</p>}</List></Section>
+          <p className="text-sm text-muted">Profit here is sales less what the stock cost. Costs such as rent and channel fees are in the profit report.</p>
+        </>}
     </Shell>
   )
 }

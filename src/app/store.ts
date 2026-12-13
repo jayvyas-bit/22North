@@ -295,6 +295,45 @@ export function creditAtRisk(st: State, today0 = today()) {
   return st.expenses.filter(isBill).map(e => ({ e, tax: st.inputTax.filter(x => x.source === 'expense' && x.refId === e.id && x.eligible).reduce((a, x) => a + x.tax, 0), days: age(e.date) })).filter(x => x.tax > 0 && x.days >= 150)
 }
 
+/* ---------- who sold what, who paid what ---------- */
+export type SalesRow = { key: string; name: string; qty: number; revenue: number; cost: number; profit: number; unknownCost: boolean }
+/* Sales split by product, channel or customer, for one month or all time ('all'). Revenue is before GST; cost comes from what the stock actually cost when it left. */
+export function salesBy(st: State, by: 'product' | 'channel' | 'customer', ym: string): SalesRow[] {
+  const m = new Map<string, SalesRow>(); const inP = (d: string) => ym === 'all' || d.startsWith(ym)
+  const add = (key: string, name: string, qty: number, revenue: number, unit: number | undefined) => { const r = m.get(key) ?? { key, name, qty: 0, revenue: 0, cost: 0, profit: 0, unknownCost: false }; r.qty += qty; r.revenue = r2(r.revenue + revenue); if (unit == null) r.unknownCost = true; else r.cost = r2(r.cost + qty * unit); r.profit = r2(r.revenue - r.cost); m.set(key, r) }
+  const key = (kind: 'product' | 'channel' | 'customer', pid: string, i?: Invoice): [string, string] => kind === 'product' ? [pid, st.products.find(p => p.id === pid)?.name ?? st.archivedProducts.find(p => p.id === pid)?.name ?? 'Product'] : kind === 'channel' ? [i?.channelId ?? 'direct', i ? st.channels.find(c => c.id === i.channelId)?.name ?? 'Direct' : 'Shop or cash sale'] : [i?.customerId ?? 'shop', i ? st.customers.find(c => c.id === i.customerId)?.name ?? 'Customer' : 'Shop or cash sales']
+  st.invoices.filter(i => !i.cancelled && inP(i.date)).forEach(i => i.lines.forEach(l => {
+    const item = (st.products.find(p => p.id === l.productId) ?? st.archivedProducts.find(p => p.id === l.productId))?.itemId
+    const out = st.movements.find(x => x.kind === 'dispatch' && x.note === i.number && x.itemId === item)
+    const [k, n] = key(by, l.productId, i); add(k, n, l.qty, l.qty * l.price, out ? out.unitCost : undefined)
+  }))
+  st.offlineSales.filter(o => inP(o.date)).forEach(o => {
+    const item = st.products.find(p => p.id === o.productId)?.itemId
+    const out = st.movements.find(x => x.kind === 'offline_sale' && x.at === o.date && x.note === o.whereSold && x.itemId === item)
+    const [k, n] = by === 'channel' ? ['shop', 'Shop or cash sale'] : by === 'customer' ? ['shop', 'Shop or cash sales'] : key('product', o.productId)
+    add(k, n, o.qty, shopSale(st, o).taxable, out ? out.unitCost : undefined)
+  })
+  return [...m.values()].sort((a, b) => b.revenue - a.revenue)
+}
+/* What each partner paid for costs and for stock (cancelled costs net out). */
+export function partnerSpend(st: State, ym: string) {
+  return st.partners.map(p => {
+    const rows = st.ledger.filter(l => l.partnerId === p.id && (ym === 'all' || l.date.startsWith(ym)))
+    const bought = r2(rows.filter(l => l.kind === 'bill_paid' && l.note === 'Stock bought' && !isUndone(st, l)).reduce((a, l) => a + l.amount, 0))
+    const costs = r2(rows.filter(l => l.kind === 'bill_paid' && l.note !== 'Stock bought' && !isUndone(st, l)).reduce((a, l) => a + l.amount, 0))
+    return { partner: p, bought, costs, total: r2(bought + costs) }
+  }).sort((a, b) => b.total - a.total)
+}
+/* Products that are low AND cannot be made again because a material is short. */
+export function restockBlocked(st: State) {
+  return st.products.map(p => { const item = st.items.find(i => i.id === p.itemId); if (!item || item.archived || item.reorder == null || stockOf(st, item.id) > item.reorder) return null
+    const r = recipeFor(st, item.id); if (!r) return null
+    const need = Math.max(item.reorder - stockOf(st, item.id), 1)
+    const short = r.lines.map(l => ({ l, m: st.items.find(i => i.id === l.itemId), can: l.qty > 0 ? Math.floor(stockOf(st, l.itemId) / l.qty + 1e-9) : Infinity })).filter(x => x.m && x.can < need).sort((a, b) => a.can - b.can)
+    return short.length ? { product: p, item, can: short[0].can, short: short.map(x => x.m!.name) } : null
+  }).filter((x): x is NonNullable<typeof x> => !!x)
+}
+
 /* ---------- registers for the CA ---------- */
 const csvCell = (c: string | number | undefined) => '"' + String(c ?? '').replace(/"/g, '""') + '"'
 export const toCsv = (rows: (string | number | undefined)[][]) => rows.map(r => r.map(csvCell).join(',')).join('\n')

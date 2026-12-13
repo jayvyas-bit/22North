@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, type State, type Movement, type Invoice } from '../store'
+import { inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -157,5 +157,27 @@ describe('CA items', () => {
   it('HSN summary and sales register include shop sales', () => {
     const st = { ...base, products: [prod], offlineSales: [{ id: 'o', placeId: 'x', whereSold: 'Stall', productId: 'p', qty: 1, price: 105, date: '2026-05-02' }] } as unknown as State
     expect(hsnSummary(st, '2026-05')[1]).toEqual(['3406', 'Candle', 5, 1, 100, 5]); expect(salesRegister(st, '2026-05').length).toBe(2)
+  })
+})
+
+describe('reports and smart alert', () => {
+  const items = [{ id: 'cand', name: 'Candle', type: 'finished', unit: 'pcs', reorder: 5 }, { id: 'wax', name: 'Wax', type: 'raw', unit: 'g' }] as unknown as State['items']
+  const st = { ...base, items,
+    products: [{ id: 'p', name: 'Candle', itemId: 'cand', price: 200, gst: 5 }],
+    recipes: [{ id: 'r', name: 'Candle', outputItemId: 'cand', lines: [{ itemId: 'wax', qty: 100 }] }],
+    movements: [mv({ itemId: 'cand', qty: 2 }), mv({ itemId: 'wax', qty: 300, unitCost: 1 }), mv({ id: 'd', itemId: 'cand', qty: -3, kind: 'dispatch', unitCost: 100, note: 'INV/1' })],
+    invoices: [{ id: 'i', number: 'INV/1', date: '2026-05-02', customerId: 'c', cancelled: false, channelId: 'ch', lines: [{ productId: 'p', desc: 'Candle', qty: 3, price: 200, gst: 5 }] }],
+    customers: [{ id: 'c', name: 'Meera', state: 'Gujarat' }], channels: [{ id: 'ch', name: 'Instagram', feePct: 0 }],
+  } as unknown as State
+  it('profit by product, channel and customer', () => {
+    expect(salesBy(st, 'product', '2026-05')[0]).toMatchObject({ name: 'Candle', qty: 3, revenue: 600, cost: 300, profit: 300 })
+    expect(salesBy(st, 'channel', 'all')[0].name).toBe('Instagram'); expect(salesBy(st, 'customer', '2026-06').length).toBe(0)
+  })
+  it('partners: stock and costs net of cancelled', () => {
+    const s2 = { ...st, partners: [{ id: 'a', name: 'A' }], ledger: [{ id: 'l1', partnerId: 'a', kind: 'bill_paid', amount: 500, countsAs: 'capital', note: 'Rent', date: '2026-05-01' }, { id: 'l2', partnerId: 'a', kind: 'bill_paid', amount: 200, countsAs: 'capital', note: 'Stock bought', date: '2026-05-01' }, { id: 'l3', partnerId: 'a', kind: 'money_out', amount: 500, countsAs: 'capital', note: 'Undo: cost cancelled', date: '2026-05-02', ref: 'l1' }] } as unknown as State
+    expect(partnerSpend(s2, 'all')[0]).toMatchObject({ costs: 0, bought: 200 })
+  })
+  it('low product that cannot be restocked', () => {
+    const r = restockBlocked(st); expect(r.length).toBe(1); expect(r[0].short).toEqual(['Wax'])
   })
 })

@@ -699,6 +699,7 @@ export function MoneyPage({ path }: { path: string }) {
       <MoneyInsights />
       <Section title="Reports and partners"><List>
         <RowLink title="Profit and loss report" sub="By month or year, print or CSV" onClick={() => go('/report')} icon={<Wallet size={16} />} />
+        <RowLink title="Sales and partner reports" sub="By product, channel, customer or partner" onClick={() => go('/report/sales')} icon={<Boxes size={16} />} />
         <RowLink title="GST for the month" sub="Collected, credit, and what to pay" onClick={() => go('/report/gst')} icon={<Percent size={16} />} />
         <RowLink title="Partners" sub="Money put in, taken out and shares" onClick={() => go('/partners')} icon={<Users size={16} />} />
       </List></Section>
