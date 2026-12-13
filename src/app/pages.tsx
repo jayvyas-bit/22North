@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
 import { supabase } from '../lib/supabase'
@@ -287,7 +287,11 @@ export function PartnerPage({ path, id }: { path: string; id: string }) {
       {p.email && <p className="text-sm text-muted">{p.email}</p>}
       <Stat label="Paid so far" value={inr(putIn(s, id))} /><Button kind="ghost" onClick={() => go('/partners/money?who=' + id)}>Paid back to {p.name}</Button>
       <RenameBox id={id} current={p.name} />
-      <List>{rows.length ? rows.map(l => <RowLink key={l.id} title={l.kind === 'bill_paid' ? 'Paid a cost' : l.kind === 'money_in' ? 'Money added' : l.kind === 'money_out' ? 'Paid back' : 'Stock or equipment'} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} meta={trace(s, l.by, l.ts)} />) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
+      <List>{rows.length ? rows.map(l => { const undone = isUndone(s, l); const canUndo = (l.kind === 'money_in' || l.kind === 'money_out') && !undone && !isUndo(l)
+        return <div key={l.id} className={undone ? 'opacity-50' : ''}>
+          <RowLink title={(l.kind === 'bill_paid' ? 'Paid a cost' : l.kind === 'money_in' ? 'Money added' : l.kind === 'money_out' ? 'Paid back' : 'Stock or equipment') + (undone ? ' (undone)' : '')} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} meta={trace(s, l.by, l.ts)} />
+          {canUndo && <button onClick={() => { if (confirm('Undo this entry? A cancelling entry is added and the history stays.')) run(() => undoLedger(l.id), 'Undone', () => setErr(''), setErr) }} className="mb-2 min-h-11 text-sm font-medium text-bad">Undo this entry</button>}
+        </div> }) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
       {err && <Banner tone="bad">{err}</Banner>}
       {!remote && <Button kind="danger" onClick={() => { if (confirm('Remove this partner?')) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }}>Remove partner</Button>}
     </Shell>

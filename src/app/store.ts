@@ -192,6 +192,15 @@ export async function addLedger(l: Omit<Ledger, 'id'>) {
   const row: Ledger = { ...l, id: id() }
   await commit({ ...state, ledger: [...state.ledger, row] }, [ins('partner_ledger', ledgerRow(row))])
 }
+/* Money records are never erased (the books stay honest). A wrong one is cancelled by an opposite entry that points back to it. */
+export const isUndo = (l: Ledger) => !!l.ref && (l.note ?? '').startsWith('Undo')
+export const isUndone = (s: State, l: Ledger) => s.ledger.some(x => x.ref === l.id && isUndo(x))
+export async function undoLedger(lid: string) {
+  const l = state.ledger.find(x => x.id === lid)
+  if (!l || (l.kind !== 'money_in' && l.kind !== 'money_out')) throw new Error('Only money added or paid back can be undone here.')
+  if (isUndone(state, l)) throw new Error('Already undone.')
+  await addLedger({ partnerId: l.partnerId, kind: l.kind === 'money_in' ? 'money_out' : 'money_in', amount: l.amount, countsAs: l.countsAs, note: 'Undo: ' + (l.kind === 'money_in' ? 'money added' : 'paid back'), date: todayISO(), ref: l.id })
+}
 type NewExpense = Omit<Expense, 'id'>
 const expenseRow = (eid: string, e: NewExpense): Row => ({ id: eid, category: e.category, amount: e.amount, on_date: e.date, paid_by: e.paidBy ?? null, vendor: e.vendor ?? null, note: e.note ?? null,
   ...(e.dueOn ? { due_on: e.dueOn } : {}), ...(e.paidOn ? { paid_on: e.paidOn } : {}), ...(e.repeat ? { repeat_every: 'monthly' } : {}), ...(e.repeatOf ? { repeat_of: e.repeatOf } : {}) })
