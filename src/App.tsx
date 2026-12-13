@@ -3,6 +3,7 @@ import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
 import { HomePage, StockPage, AddItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, ProductsPage, AddProductPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, AddCostPage, OwedPage, PayPage, ReportPage } from './app/pages'
+import { ReturnPage, GiftPage, BillsPage, PayBillPage, ChannelsPage, CustomersPage, SplitPage } from './app/pages2'
 import Prototype from './Prototype'
 
 export default function App() {
@@ -42,6 +43,13 @@ export default function App() {
   else if (path === '/costs/add') page = <AddCostPage path={path} />
   else if (path === '/owed') page = <OwedPage path={path} />
   else if (seg[0] === 'owed' && seg[1] === 'pay' && seg[2]) page = <PayPage path={path} id={seg[2]} />
+  else if (path === '/sell/return') page = <ReturnPage path={path} />
+  else if (path === '/stock/gift') page = <GiftPage path={path} />
+  else if (path === '/bills') page = <BillsPage path={path} />
+  else if (seg[0] === 'bills' && seg[1] === 'pay' && seg[2]) page = <PayBillPage path={path} id={seg[2]} />
+  else if (path === '/sell/channels') page = <ChannelsPage path={path} />
+  else if (path === '/sell/customers') page = <CustomersPage path={path} />
+  else if (path === '/report/split') page = <SplitPage path={path} />
   else if (path === '/more') page = <MorePage path={path} />
   else page = <HomePage path="/" />
   return <>{page}<Toaster /></>

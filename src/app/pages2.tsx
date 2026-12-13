@@ -1,0 +1,151 @@
+import { useState } from 'react'
+import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
+import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, go, back, num } from './ui'
+import { fmtDate, run, qs, itemOpts, placeOpts, NeedSetup } from './pages'
+
+/* ---------- Returns ---------- */
+export function ReturnPage({ path }: { path: string }) {
+  const s = useStore(); const iid = qs().get('i') ?? ''; const inv = s.invoices.find(i => i.id === iid)
+  const [pid, setPid] = useState(''); const [qty, setQty] = useState('1'); const [restock, setRestock] = useState('yes'); const [refund, setRefund] = useState(''); const [ship, setShip] = useState(''); const [why, setWhy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  if (!inv) return <Shell title="Return" path={path} sub><Empty icon={<Undo2 size={28} />} title="Open an invoice first" text="Returns are recorded against the invoice they came from."><Button onClick={() => go('/sell')}>Go to invoices</Button></Empty></Shell>
+  const line = inv.lines.find(l => l.productId === pid)
+  const left = line ? line.qty - returnedQty(s, iid, pid) : 0
+  const auto = line && num(qty) > 0 ? Math.round(num(qty) * line.price * (1 + line.gst / 100) * 100) / 100 : 0
+  const pick = (v: string) => { setPid(v); const l = inv.lines.find(x => x.productId === v); setQty('1'); setRefund(l ? String(Math.round(l.price * (1 + l.gst / 100) * 100) / 100) : '') }
+  const changeQty = (v: string) => { setQty(v); if (line && num(v) > 0) setRefund(String(Math.round(num(v) * line.price * (1 + line.gst / 100) * 100) / 100)) }
+  const save = () => {
+    if (!pid) return setErr('Choose what came back.')
+    run(() => addReturn({ invoiceId: iid, productId: pid, qty: num(qty), restock: restock === 'yes', refund: refund === '' ? auto : num(refund), shipping: ship === '' ? 0 : num(ship), reason: why.trim() || undefined, date }), 'Return recorded', () => go('/sell/invoice/' + iid), setErr)
+  }
+  return (
+    <Shell title="Return items" path={path} sub>
+      <div className="text-sm"><div className="font-medium">{inv.number}</div><div className="text-muted">{s.customers.find(c => c.id === inv.customerId)?.name}</div></div>
+      <SelectField label="What came back" value={pid} onChange={pick} options={inv.lines.filter(l => l.qty - returnedQty(s, iid, l.productId) > 0).map(l => ({ value: l.productId, label: l.desc }))} />
+      {line && <>
+        <NumberField label="How many" value={qty} onChange={changeQty} hint={`Up to ${fmtQty(left)} can still be returned.`} />
+        <Chips label="Is it fit to sell again?" value={restock} onChange={setRestock} options={[{ value: 'yes', label: 'Yes, put back in stock' }, { value: 'no', label: 'No, damaged' }]} />
+        <NumberField label="Refund to customer (with GST)" prefix="₹" value={refund} onChange={setRefund} hint="Filled in from the invoice. Change it for a part refund." />
+        <NumberField label="Return shipping cost (optional)" prefix="₹" value={ship} onChange={setShip} hint="Added to your running costs." />
+        <TextField label="Reason (optional)" value={why} onChange={setWhy} />
+        <TextField label="Date" type="date" value={date} onChange={setDate} />
+        {err && <Banner tone="bad">{err}</Banner>}
+        <Button onClick={save}>Save return</Button>
+      </>}
+    </Shell>
+  )
+}
+
+/* ---------- Cancel an invoice ---------- */
+export function CancelInvoiceBox({ id }: { id: string }) {
+  const [open, setOpen] = useState(false); const [why, setWhy] = useState(''); const [err, setErr] = useState('')
+  if (!open) return <Button kind="danger" onClick={() => setOpen(true)}>Cancel this invoice</Button>
+  return (
+    <div className="space-y-3 rounded-xl border border-line p-3">
+      <Banner tone="warn">The invoice number stays on record as cancelled. Stock goes back to where it was shipped from.</Banner>
+      <TextField label="Why is it cancelled?" value={why} onChange={setWhy} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button kind="danger" onClick={() => run(() => cancelInvoice(id, why), 'Invoice cancelled', () => setOpen(false), setErr)}>Yes, cancel it</Button>
+      <Button kind="ghost" onClick={() => setOpen(false)}>Keep it</Button>
+    </div>
+  )
+}
+
+/* ---------- Gifts and samples ---------- */
+const GIFT_KINDS = ['Gift', 'Sample', 'Damaged', 'Own use']
+export function GiftPage({ path }: { path: string }) {
+  const s = useStore(); const [kind, setKind] = useState('Sample'); const [who, setWho] = useState(''); const [item, setItem] = useState(''); const [place, setPlace] = useState(''); const [qty, setQty] = useState(''); const [by, setBy] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  if (!s.items.length || !s.places.length) return <NeedSetup path={path} title="Gifts and samples" />
+  const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
+  const save = () => {
+    if (!item || !place) return setErr('Choose the item and where it is taken from.')
+    run(() => addGift({ kind, recipient: who.trim() || undefined, itemId: item, placeId: place, qty: num(qty), approvedBy: by || undefined, note: note.trim() || undefined, date: todayISO() }), 'Recorded', () => { setQty(''); setWho(''); setNote(''); setErr('') }, setErr)
+  }
+  const month = s.gifts.filter(g => g.date.startsWith(todayISO().slice(0, 7))).reduce((a, g) => a + g.qty * (g.unitCost ?? 0), 0)
+  return (
+    <Shell title="Gifts and samples" path={path} sub>
+      <Banner>Stock given away, damaged or used by a partner leaves your stock and counts as a cost in profit and loss.</Banner>
+      <Chips label="What happened" value={kind} onChange={setKind} options={GIFT_KINDS.map(k => ({ value: k, label: k }))} />
+      <TextField label="Given to (optional)" value={who} onChange={setWho} placeholder="Name or shop" />
+      <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
+      <SelectField label="Taken from" value={place} onChange={setPlace} options={placeOpts(s)} />
+      <NumberField label="Quantity" value={qty} onChange={setQty} />
+      <SelectField label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <TextField label="Note (optional)" value={note} onChange={setNote} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Save</Button>
+      {s.gifts.length > 0 && <Section title="Recent"><Stat label="Cost this month" value={inr(month)} /><List>{s.gifts.slice().reverse().slice(0, 20).map(g => <RowLink key={g.id} title={`${g.kind}: ${name(g.itemId)} × ${fmtQty(g.qty)}`} sub={`${g.recipient ? g.recipient + ' · ' : ''}${fmtDate(g.date)}`} right={g.unitCost != null ? inr(g.qty * g.unitCost) : ''} />)}</List></Section>}
+    </Shell>
+  )
+}
+
+/* ---------- Bills to pay ---------- */
+export function BillsPage({ path }: { path: string }) {
+  const s = useStore(); const bills = s.expenses.filter(isBill).sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''))
+  return (
+    <Shell title="Bills to pay" path={path} sub>
+      {bills.length === 0 ? <Empty icon={<Check size={28} />} title="No bills waiting" text="When you add a cost and tick that it is not paid yet, it waits here until you pay it."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+        : <><Stat label="Total to pay" value={inr(bills.reduce((a, b) => a + b.amount, 0))} tone="text-warn" />
+          <List>{bills.map(b => { const late = (b.dueOn ?? '') < todayISO(); return <RowLink key={b.id} title={b.category + (b.vendor ? ' · ' + b.vendor : '')} sub={`Due ${fmtDate(b.dueOn!)}${late ? ' · late' : ''}`} right={<span className={late ? 'font-medium text-bad' : 'font-medium'}>{inr(b.amount)}</span>} onClick={() => go('/bills/pay/' + b.id)} /> })}</List></>}
+    </Shell>
+  )
+}
+export function PayBillPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const b = s.expenses.find(e => e.id === id); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  if (!b) return <Shell title="Pay bill" path={path} sub><Empty icon={<Receipt size={28} />} title="Bill not found" text="" /></Shell>
+  return (
+    <Shell title="Pay bill" path={path} sub>
+      <div className="text-sm"><div className="font-medium">{b.category}{b.vendor ? ' · ' + b.vendor : ''}</div><div className="text-muted">{inr(b.amount)} · due {b.dueOn ? fmtDate(b.dueOn) : ''}</div></div>
+      <SelectField label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} hint="If a partner paid, it is added to what they have put in." />
+      <TextField label="Date paid" type="date" value={date} onChange={setDate} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Sales channels ---------- */
+export function ChannelsPage({ path }: { path: string }) {
+  const s = useStore(); const [name, setName] = useState(''); const [fee, setFee] = useState(''); const [err, setErr] = useState('')
+  return (
+    <Shell title="Sales channels" path={path} sub>
+      <Banner>Add Amazon, Blinkit, DMart or any place you sell online. Enter the share of the sale they keep as a fee, and it comes off profit for every invoice marked with that channel.</Banner>
+      {s.channels.length > 0 && <List>{s.channels.map(c => <RowLink key={c.id} title={c.name} right={`${c.feePct}% fee`} />)}</List>}
+      <Section title="Add a channel">
+        <TextField label="Name" value={name} onChange={setName} placeholder="Amazon" />
+        <NumberField label="Fee they keep" suffix="%" value={fee} onChange={setFee} hint="Total of commission, fixed fee and shipping, as a share of the sale." />
+        {err && <Banner tone="bad">{err}</Banner>}
+        <Button onClick={() => { if (!name.trim()) return setErr('Enter the channel name.'); run(() => addChannel({ name: name.trim(), feePct: fee === '' ? 0 : num(fee) }), 'Channel added', () => { setName(''); setFee(''); setErr('') }, setErr) }}>Add channel</Button>
+      </Section>
+    </Shell>
+  )
+}
+
+/* ---------- Customers ---------- */
+export function CustomersPage({ path }: { path: string }) {
+  const s = useStore()
+  return (
+    <Shell title="Customers" path={path} sub>
+      {s.customers.length === 0 ? <Empty icon={<Users size={28} />} title="No customers yet" text="Customers are added when you make an invoice."><Button onClick={() => go('/sell/invoice')}>New invoice</Button></Empty>
+        : <List>{s.customers.map(c => { const inv = s.invoices.filter(i => i.customerId === c.id && !i.cancelled); const owed = inv.reduce((a, i) => a + balanceOf(s, i), 0); const billed = inv.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0)
+          return <RowLink key={c.id} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} invoices`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
+    </Shell>
+  )
+}
+
+/* ---------- Profit split ---------- */
+export function SplitPage({ path }: { path: string }) {
+  const s = useStore(); const n = s.partners.length
+  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(s.partners.map(p => [p.id, String(s.split[p.id] ?? Math.round(10000 / Math.max(n, 1)) / 100)]))); const [err, setErr] = useState('')
+  const total = s.partners.reduce((a, p) => a + (num(v[p.id] ?? '') || 0), 0)
+  return (
+    <Shell title="Profit split" path={path} sub>
+      <Banner>Choose each partner's share of the profit. By default it is equal. The shares must add up to 100.</Banner>
+      {s.partners.map(p => <NumberField key={p.id} label={p.name} suffix="%" value={v[p.id] ?? ''} onChange={x => setV(o => ({ ...o, [p.id]: x }))} />)}
+      <div className={`flex justify-between text-sm ${Math.abs(total - 100) < 0.01 ? 'text-ok' : 'text-bad'}`}><span><Percent size={14} className="mr-1 inline" />Total</span><span>{Number(total.toFixed(2))}%</span></div>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={() => run(() => saveSplit(Object.fromEntries(s.partners.map(p => [p.id, num(v[p.id] ?? '') || 0]))), 'Split saved', () => back('/report'), setErr)}>Save split</Button>
+      <Button kind="ghost" onClick={() => { const e = Object.fromEntries(s.partners.map(p => [p.id, String(Math.round(10000 / Math.max(n, 1)) / 100)])); setV(e) }}>Make it equal</Button>
+    </Shell>
+  )
+}

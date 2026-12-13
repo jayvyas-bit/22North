@@ -12,11 +12,11 @@ export type Partner = { id: string; name: string }
 export type Place = { id: string; name: string; heldBy?: string; city: string; state: string; isHub: boolean }
 export type Item = { id: string; name: string; type: ItemType; unit: string; reorder?: number; archived?: boolean }
 export type Supplier = { id: string; name: string }
-export type MoveKind = 'receipt' | 'adjustment' | 'transfer_out' | 'transfer_in' | 'issue_to_batch' | 'batch_output' | 'dispatch' | 'offline_sale' | 'giveaway'
+export type MoveKind = 'receipt' | 'adjustment' | 'transfer_out' | 'transfer_in' | 'issue_to_batch' | 'batch_output' | 'dispatch' | 'offline_sale' | 'giveaway' | 'return'
 export type Movement = { id: string; itemId: string; placeId: string; qty: number; unitCost?: number; kind: MoveKind; note?: string; supplierId?: string; at: string }
 export type LedgerKind = 'money_in' | 'bill_paid' | 'stock_or_equipment' | 'money_out'
 export type Ledger = { id: string; partnerId: string; kind: LedgerKind; amount: number; countsAs: 'capital' | 'loan'; note?: string; date: string; ref?: string }
-export type Expense = { id: string; category: string; amount: number; date: string; paidBy?: string; vendor?: string; note?: string }
+export type Expense = { id: string; category: string; amount: number; date: string; paidBy?: string; vendor?: string; note?: string; dueOn?: string; paidOn?: string; repeat?: boolean; repeatOf?: string }
 
 export type Recipe = { id: string; name: string; outputItemId: string; lines: { itemId: string; qty: number }[] }
 export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
@@ -25,12 +25,16 @@ export type Business = { name: string; gstin: string; state: string; address: st
 export type Product = { id: string; name: string; itemId: string; price: number; gst: number; hsn?: string }
 export type Customer = { id: string; name: string; state: string; gstin?: string }
 export type InvLine = { productId: string; desc: string; hsn?: string; qty: number; price: number; gst: number }
-export type Invoice = { id: string; number: string; date: string; customerId: string; supplyState: string; lines: InvLine[]; taxable: number; cgst: number; sgst: number; igst: number; total: number }
+export type Invoice = { id: string; number: string; date: string; customerId: string; supplyState: string; lines: InvLine[]; taxable: number; cgst: number; sgst: number; igst: number; total: number; channelId?: string; cod?: boolean; cancelled?: boolean; cancelReason?: string }
 export type OfflineSale = { id: string; placeId: string; whereSold: string; productId: string; qty: number; price: number; date: string }
 
+export type Channel = { id: string; name: string; feePct: number }
+export type Return = { id: string; invoiceId: string; productId: string; qty: number; restock: boolean; refund: number; shipping: number; reason?: string; date: string }
+export type Gift = { id: string; kind: string; recipient?: string; itemId: string; placeId: string; qty: number; unitCost?: number; approvedBy?: string; note?: string; date: string }
 export type Payment = { id: string; invoiceId: string; amount: number; date: string; method?: string }
 
 export type State = {
+  channels: Channel[]; returns: Return[]; gifts: Gift[]; split: Record<string, number>
   payments: Payment[]
   business?: Business; products: Product[]; customers: Customer[]; invoices: Invoice[]; offlineSales: OfflineSale[]
   recipes: Recipe[]; batches: Batch[]
@@ -38,7 +42,7 @@ export type State = {
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -69,15 +73,19 @@ export async function refresh() {
   if (!supabase) return
   try {
     const q = (t: string) => supabase!.from(t).select('*')
-    const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1)])
+    const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz, ch, rt, gv, sp] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1), q('channel'), q('sale_return'), q('giveaway'), supabase!.from('setting').select('*').eq('key', 'split').order('created_at', { ascending: false }).limit(1)])
     const unit = new Map<string, string>()
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })
     const lines = must<Row[]>(rl)
     const ilines = must<Row[]>(il); const bzr = must<Row[]>(bz)[0]
     state = {
+      split: must<Row[]>(sp)[0]?.value ?? {},
+      channels: must<Row[]>(ch).filter(r => r.active).map(r => ({ id: r.id, name: r.name, feePct: +(r.fee_percent ?? 0) })),
+      returns: must<Row[]>(rt).map(r => ({ id: r.id, invoiceId: r.invoice_id, productId: r.product_id, qty: +r.qty, restock: !!r.restock, refund: +(r.refund ?? 0), shipping: +(r.shipping_cost ?? 0), reason: r.reason ?? undefined, date: r.on_date })),
+      gifts: must<Row[]>(gv).map(r => ({ id: r.id, kind: r.kind, recipient: r.recipient ?? undefined, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, approvedBy: r.approved_by ?? undefined, note: r.note ?? undefined, date: r.on_date })),
       business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined })),
       customers: must<Row[]>(cu).filter(r => r.active).map(r => ({ id: r.id, name: r.name, state: r.state ?? '', gstin: r.gstin ?? undefined })),
-      invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total,
+      invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total, channelId: r.channel_id ?? undefined, cod: !!r.cod, cancelled: r.status === 'cancelled', cancelReason: r.cancel_reason ?? undefined,
         lines: ilines.filter(l => l.invoice_id === r.id).map(l => ({ productId: l.product_id, desc: l.description ?? '', hsn: l.hsn ?? undefined, qty: +l.qty, price: +l.price, gst: +l.gst_percent })) })),
       offlineSales: must<Row[]>(os).map(r => ({ id: r.id, placeId: r.place_id, whereSold: r.where_sold, productId: r.product_id, qty: +r.qty, price: +r.price, date: r.on_date })),
       recipes: must<Row[]>(rc).filter(r => r.output_item_id).map(r => ({ id: r.id, name: r.name, outputItemId: r.output_item_id, lines: lines.filter(l => l.recipe_id === r.id).map(l => ({ itemId: l.item_id, qty: +l.qty })) })),
@@ -88,7 +96,7 @@ export async function refresh() {
       items, suppliers: must<Row[]>(su).map(r => ({ id: r.id, name: r.name })),
       movements: must<Row[]>(mv).map(r => ({ id: r.id, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, kind: r.kind, note: r.note ?? undefined, at: String(r.at).slice(0, 10) })),
       ledger: must<Row[]>(lg).map(r => ({ id: r.id, partnerId: r.partner, kind: r.kind, amount: +r.amount, countsAs: r.counts_as, note: r.note ?? undefined, date: r.on_date, ref: r.ref_id ?? undefined })),
-      expenses: must<Row[]>(ex).map(r => ({ id: r.id, category: r.category, amount: +r.amount, date: r.on_date, paidBy: r.paid_by ?? undefined, vendor: r.vendor ?? undefined, note: r.note ?? undefined })),
+      expenses: must<Row[]>(ex).map(r => ({ id: r.id, category: r.category, amount: +r.amount, date: r.on_date, paidBy: r.paid_by ?? undefined, vendor: r.vendor ?? undefined, note: r.note ?? undefined, dueOn: r.due_on ?? undefined, paidOn: r.paid_on ?? undefined, repeat: r.repeat_every === 'monthly', repeatOf: r.repeat_of ?? undefined })),
     }
     setStatus({ loading: false, error: '' })
   } catch (e) { setStatus({ loading: false, error: (e as Error).message }) }
@@ -112,7 +120,7 @@ export const putIn = (s: State, partnerId?: string) =>
   s.ledger.filter(l => (!partnerId || l.partnerId === partnerId)).reduce((a, l) => a + (l.kind === 'money_out' ? -l.amount : l.amount), 0)
 /* Weighted average cost of what is on hand, from receipts. */
 export const avgCost = (s: State, itemId: string) => {
-  const r = s.movements.filter(m => m.itemId === itemId && m.kind === 'receipt' && m.unitCost != null)
+  const r = s.movements.filter(m => m.itemId === itemId && (m.kind === 'receipt' || m.kind === 'batch_output') && m.unitCost != null)
   const q = r.reduce((a, m) => a + m.qty, 0)
   return q ? r.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0) / q : undefined
 }
@@ -181,11 +189,41 @@ export async function addLedger(l: Omit<Ledger, 'id'>) {
   const row: Ledger = { ...l, id: id() }
   await commit({ ...state, ledger: [...state.ledger, row] }, [ins('partner_ledger', ledgerRow(row))])
 }
-export async function addExpense(e: Omit<Expense, 'id'>) {
-  const eid = id(); const ops: Op[] = [ins('expense', { id: eid, category: e.category, amount: e.amount, on_date: e.date, paid_by: e.paidBy ?? null, vendor: e.vendor ?? null, note: e.note ?? null })]
+type NewExpense = Omit<Expense, 'id'>
+const expenseRow = (eid: string, e: NewExpense): Row => ({ id: eid, category: e.category, amount: e.amount, on_date: e.date, paid_by: e.paidBy ?? null, vendor: e.vendor ?? null, note: e.note ?? null,
+  ...(e.dueOn ? { due_on: e.dueOn } : {}), ...(e.paidOn ? { paid_on: e.paidOn } : {}), ...(e.repeat ? { repeat_every: 'monthly' } : {}), ...(e.repeatOf ? { repeat_of: e.repeatOf } : {}) })
+export const isBill = (e: Expense) => !!e.dueOn && !e.paidOn
+export async function addExpense(e: NewExpense) {
+  const eid = id(); const ops: Op[] = [ins('expense', expenseRow(eid, e))]
   let ledger = state.ledger
-  if (e.paidBy && e.amount > 0) { const l: Ledger = { id: id(), partnerId: e.paidBy, kind: 'bill_paid', amount: e.amount, countsAs: 'capital', note: e.category, date: e.date, ref: eid }; ledger = [...ledger, l]; ops.push(ins('partner_ledger', ledgerRow(l))) }
+  if (e.paidBy && e.amount > 0 && !(e.dueOn && !e.paidOn)) { const l: Ledger = { id: id(), partnerId: e.paidBy, kind: 'bill_paid', amount: e.amount, countsAs: 'capital', note: e.category, date: e.date, ref: eid }; ledger = [...ledger, l]; ops.push(ins('partner_ledger', ledgerRow(l))) }
   await commit({ ...state, expenses: [...state.expenses, { ...e, id: eid }], ledger }, ops)
+}
+/* A bill that was recorded as unpaid is now paid, by business money or by a partner. */
+export async function payBill(eid: string, a: { paidBy?: string; date: string }) {
+  const e = state.expenses.find(x => x.id === eid); if (!e) throw new Error('Bill not found.')
+  const ops: Op[] = [() => supabase!.from('expense').update({ paid_on: a.date, paid_by: a.paidBy ?? null }).eq('id', eid)]
+  let ledger = state.ledger
+  if (a.paidBy) { const l: Ledger = { id: id(), partnerId: a.paidBy, kind: 'bill_paid', amount: e.amount, countsAs: 'capital', note: e.category, date: a.date, ref: eid }; ledger = [...ledger, l]; ops.push(ins('partner_ledger', ledgerRow(l))) }
+  await commit({ ...state, expenses: state.expenses.map(x => x.id === eid ? { ...x, paidOn: a.date, paidBy: a.paidBy } : x), ledger }, ops)
+}
+/* Repeating monthly costs that have not been added yet for a month. */
+export function repeatsDue(st: State) {
+  const out: { template: Expense; ym: string }[] = []; const now = today().slice(0, 7)
+  for (const t of st.expenses.filter(x => x.repeat && !x.repeatOf)) {
+    let ym = t.date.slice(0, 7)
+    while (ym < now) {
+      const [y, m] = ym.split('-').map(Number); ym = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`
+      if (ym <= now && !st.expenses.some(x => x.repeatOf === t.id && x.date.startsWith(ym))) out.push({ template: t, ym })
+    }
+  }
+  return out
+}
+export async function addRepeats() {
+  for (const { template: t, ym } of repeatsDue(state)) {
+    const day = Math.min(+t.date.slice(8, 10), 28)
+    await addExpense({ category: t.category, amount: t.amount, date: `${ym}-${String(day).padStart(2, '0')}`, paidBy: t.paidBy, vendor: t.vendor, note: t.note, repeatOf: t.id })
+  }
 }
 
 /* ---------- making ---------- */
@@ -241,7 +279,7 @@ export async function addCustomer(a: Omit<Customer, 'id'>): Promise<string> {
   return cid
 }
 const fy = (d: string) => { const y = +d.slice(0, 4), m = +d.slice(5, 7); const a = m >= 4 ? y : y - 1; return `${String(a).slice(2)}-${String(a + 1).slice(2)}` }
-export async function createInvoice(a: { customerId: string; placeId: string; date: string; lines: { productId: string; qty: number; price: number }[] }) {
+export async function createInvoice(a: { customerId: string; placeId: string; date: string; channelId?: string; cod?: boolean; lines: { productId: string; qty: number; price: number }[] }) {
   const b = state.business; if (!b?.state) throw new Error('Add your business details first (More, Business details).')
   const c = state.customers.find(x => x.id === a.customerId); if (!c) throw new Error('Choose a customer.')
   const lines: InvLine[] = a.lines.map(l => { const p = state.products.find(x => x.id === l.productId)!; return { productId: p.id, desc: p.name, hsn: p.hsn, qty: l.qty, price: l.price, gst: p.gst } })
@@ -252,13 +290,28 @@ export async function createInvoice(a: { customerId: string; placeId: string; da
   if (supabase) { const { data, error } = await supabase.rpc('next_invoice_no', { p_prefix: b.prefix || 'INV', p_fy: fy(a.date) }); if (error) throw new Error(friendly(error.message)); no = data as number }
   else no = state.invoices.filter(i => i.number.startsWith(series + '/')).length + 1
   const iid = id(); const number = `${b.prefix || 'INV'}/${fy(a.date)}/${String(no).padStart(4, '0')}`
-  const inv: Invoice = { id: iid, number, date: a.date, customerId: a.customerId, supplyState: c.state, lines, ...t }
+  const inv: Invoice = { id: iid, number, date: a.date, customerId: a.customerId, supplyState: c.state, lines, ...t, channelId: a.channelId, cod: a.cod }
   const outs: Movement[] = lines.map(l => ({ id: id(), itemId: state.products.find(p => p.id === l.productId)!.itemId, placeId: a.placeId, qty: -l.qty, unitCost: avgCost(state, state.products.find(p => p.id === l.productId)!.itemId), kind: 'dispatch', note: number, at: a.date }))
-  const ops: Op[] = [ins('invoice', { id: iid, series: `${b.prefix || 'INV'}/${fy(a.date)}`, no, on_date: a.date, customer_id: a.customerId, place_of_supply: c.state, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total }),
+  const ops: Op[] = [ins('invoice', { id: iid, series: `${b.prefix || 'INV'}/${fy(a.date)}`, no, on_date: a.date, customer_id: a.customerId, place_of_supply: c.state, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, igst: t.igst, total: t.total, ...(a.channelId ? { channel_id: a.channelId } : {}), ...(a.cod ? { cod: true } : {}) }),
     ins('invoice_line', lines.map(l => ({ invoice_id: iid, product_id: l.productId, description: l.desc, hsn: l.hsn ?? null, qty: l.qty, price: l.price, gst_percent: l.gst }))),
     ins('stock_movement', outs.map(m => ({ ...moveRow(m), kind: 'dispatch', ref_type: 'invoice', ref_id: iid })))]
   await commit({ ...state, invoices: [...state.invoices, inv], movements: [...state.movements, ...outs] }, ops)
   return iid
+}
+export async function addChannel(a: { name: string; feePct: number }) {
+  const cid = id()
+  await commit({ ...state, channels: [...state.channels, { id: cid, name: a.name, feePct: a.feePct }] }, [ins('channel', { id: cid, name: a.name, fee_percent: a.feePct })])
+}
+export async function saveSplit(m: Record<string, number>) {
+  const total = Object.values(m).reduce((a, b) => a + b, 0)
+  if (Math.abs(total - 100) > 0.01) throw new Error(`The shares add up to ${Number(total.toFixed(2))}. They must add up to 100.`)
+  if (supabase) { const { error } = await supabase.from('setting').insert({ key: 'split', value: m }); if (error) throw new Error(friendly(error.message)) }
+  set({ ...state, split: m })
+}
+/* Each partner's share of a profit: the saved split if it covers everyone, otherwise equal. */
+export function shares(st: State, net: number) {
+  const custom = st.partners.length > 0 && st.partners.every(p => st.split[p.id] != null) && Math.abs(st.partners.reduce((a, p) => a + st.split[p.id], 0) - 100) < 0.01
+  return st.partners.map(p => ({ partner: p, pct: custom ? st.split[p.id] : 100 / st.partners.length, amount: r2(net * (custom ? st.split[p.id] : 100 / st.partners.length) / 100) }))
 }
 export async function addOfflineSale(a: Omit<OfflineSale, 'id'>) {
   const p = state.products.find(x => x.id === a.productId); if (!p) throw new Error('Choose a product.')
@@ -270,7 +323,8 @@ export async function addOfflineSale(a: Omit<OfflineSale, 'id'>) {
 
 /* ---------- money owed ---------- */
 export const paidOn = (st: State, invoiceId: string) => r2(st.payments.filter(p => p.invoiceId === invoiceId).reduce((a, p) => a + p.amount, 0))
-export const balanceOf = (st: State, inv: Invoice) => r2(inv.total - paidOn(st, inv.id))
+export const refundedOn = (st: State, invoiceId: string) => r2(st.returns.filter(r => r.invoiceId === invoiceId).reduce((a, r) => a + r.refund, 0))
+export const balanceOf = (st: State, inv: Invoice) => inv.cancelled ? 0 : Math.max(0, r2(inv.total - paidOn(st, inv.id) - refundedOn(st, inv.id)))
 export async function recordPayment(a: { invoiceId: string; amount: number; date: string; method?: string }) {
   const inv = state.invoices.find(i => i.id === a.invoiceId); if (!inv) throw new Error('Invoice not found.')
   if (!(a.amount > 0)) throw new Error('Enter the amount received.')
@@ -279,19 +333,66 @@ export async function recordPayment(a: { invoiceId: string; amount: number; date
   await commit({ ...state, payments: [...state.payments, { ...a, id: pid }] }, [ins('payment', { id: pid, direction: 'received', customer_id: inv.customerId, invoice_id: a.invoiceId, amount: a.amount, on_date: a.date, method: a.method ?? null })])
 }
 
+/* ---------- cancel, returns, gifts ---------- */
+export async function cancelInvoice(iid: string, reason: string) {
+  const inv = state.invoices.find(i => i.id === iid); if (!inv) throw new Error('Invoice not found.')
+  if (inv.cancelled) throw new Error('This invoice is already cancelled.')
+  if (!reason.trim()) throw new Error('Say why it is being cancelled.')
+  if (state.payments.some(p => p.invoiceId === iid)) throw new Error('A payment was recorded on this invoice, so it cannot be cancelled.')
+  if (state.returns.some(r => r.invoiceId === iid)) throw new Error('Items were returned on this invoice, so it cannot be cancelled.')
+  const backs: Movement[] = state.movements.filter(m => m.kind === 'dispatch' && m.note === inv.number).map(m => ({ id: id(), itemId: m.itemId, placeId: m.placeId, qty: -m.qty, unitCost: m.unitCost, kind: 'return' as const, note: 'Cancelled ' + inv.number, at: today() }))
+  const ops: Op[] = []
+  if (backs.length) ops.push(ins('stock_movement', backs.map(m => ({ ...moveRow(m), ref_type: 'invoice', ref_id: iid }))))
+  ops.push(() => supabase!.from('invoice').update({ status: 'cancelled', cancel_reason: reason.trim() }).eq('id', iid))
+  await commit({ ...state, invoices: state.invoices.map(i => i.id === iid ? { ...i, cancelled: true, cancelReason: reason.trim() } : i), movements: [...state.movements, ...backs] }, ops)
+}
+export const returnedQty = (st: State, invoiceId: string, productId: string) => st.returns.filter(r => r.invoiceId === invoiceId && r.productId === productId).reduce((a, r) => a + r.qty, 0)
+export async function addReturn(a: { invoiceId: string; productId: string; qty: number; restock: boolean; refund?: number; shipping?: number; reason?: string; date: string }) {
+  const inv = state.invoices.find(i => i.id === a.invoiceId); if (!inv) throw new Error('Invoice not found.')
+  if (inv.cancelled) throw new Error('This invoice is cancelled.')
+  const line = inv.lines.find(l => l.productId === a.productId); if (!line) throw new Error('That product is not on this invoice.')
+  const left = line.qty - returnedQty(state, a.invoiceId, a.productId)
+  if (!(a.qty > 0)) throw new Error('Enter how many came back.')
+  if (a.qty > left + 1e-9) throw new Error(`Only ${fmtQty(left)} can still be returned.`)
+  const refund = a.refund ?? r2(a.qty * line.price * (1 + line.gst / 100)); const shipping = a.shipping ?? 0
+  const rid = id(); const ops: Op[] = []; let movements = state.movements; let expenses = state.expenses
+  ops.push(ins('sale_return', { id: rid, invoice_id: a.invoiceId, what_happened: 'return', product_id: a.productId, qty: a.qty, reason: a.reason ?? null, restock: a.restock, shipping_cost: shipping, refund, on_date: a.date }))
+  if (a.restock) {
+    const out = state.movements.find(m => m.kind === 'dispatch' && m.note === inv.number && m.itemId === state.products.find(p => p.id === a.productId)?.itemId)
+    if (!out) throw new Error('Could not find where this was shipped from.')
+    const m: Movement = { id: id(), itemId: out.itemId, placeId: out.placeId, qty: a.qty, unitCost: out.unitCost, kind: 'return', note: 'Return of ' + inv.number, at: a.date }
+    movements = [...movements, m]; ops.push(ins('stock_movement', { ...moveRow(m), ref_type: 'sale_return', ref_id: rid }))
+  }
+  if (shipping > 0) { const e: Expense = { id: id(), category: 'Return shipping', amount: shipping, date: a.date, note: inv.number }; expenses = [...expenses, e]; ops.push(ins('expense', expenseRow(e.id, e))) }
+  await commit({ ...state, returns: [...state.returns, { id: rid, invoiceId: a.invoiceId, productId: a.productId, qty: a.qty, restock: a.restock, refund, shipping, reason: a.reason, date: a.date }], movements, expenses }, ops)
+}
+export async function addGift(a: { kind: string; recipient?: string; itemId: string; placeId: string; qty: number; approvedBy?: string; note?: string; date: string }) {
+  if (!(a.qty > 0)) throw new Error('Enter the quantity.')
+  const have = stockOf(state, a.itemId, a.placeId); if (have < a.qty) throw new Error(`Only ${fmtQty(have)} at this place.`)
+  const gid = id(); const cost = avgCost(state, a.itemId)
+  const m: Movement = { id: id(), itemId: a.itemId, placeId: a.placeId, qty: -a.qty, unitCost: cost, kind: 'giveaway', note: a.kind + (a.recipient ? ' to ' + a.recipient : ''), at: a.date }
+  await commit({ ...state, gifts: [...state.gifts, { ...a, id: gid, unitCost: cost }], movements: [...state.movements, m] },
+    [ins('giveaway', { id: gid, kind: a.kind, recipient: a.recipient ?? null, item_id: a.itemId, place_id: a.placeId, qty: a.qty, unit_cost: cost ?? null, approved_by: a.approvedBy ?? null, note: a.note ?? null, on_date: a.date }), ins('stock_movement', { ...moveRow(m), ref_type: 'giveaway', ref_id: gid })])
+}
+
 /* ---------- profit and loss ---------- */
+const returnTaxable = (st: State, r: Return) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return l ? r2(r.qty * l.price) : 0 }
 export function monthReport(st: State, ym: string) {
-  const sales = r2(st.invoices.filter(i => i.date.startsWith(ym)).reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + o.qty * o.price, 0))
-  const sold = st.movements.filter(m => (m.kind === 'dispatch' || m.kind === 'offline_sale') && m.at.startsWith(ym))
-  const cogs = r2(sold.reduce((a, m) => a - m.qty * (m.unitCost ?? 0), 0))
-  const unknown = sold.filter(m => m.unitCost == null).length
+  const live = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
+  const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + o.qty * o.price, 0))
+  const returned = r2(st.returns.filter(r => r.date.startsWith(ym)).reduce((a, r) => a + returnTaxable(st, r), 0))
+  const moved = st.movements.filter(m => (m.kind === 'dispatch' || m.kind === 'offline_sale' || m.kind === 'return') && m.at.startsWith(ym))
+  const cogs = r2(moved.reduce((a, m) => a - m.qty * (m.unitCost ?? 0), 0))
+  const unknown = moved.filter(m => m.unitCost == null && m.kind !== 'return').length
   const costs = r2(st.expenses.filter(e => e.date.startsWith(ym)).reduce((a, e) => a + e.amount, 0))
-  const gross = r2(sales - cogs)
-  return { sales, cogs, gross, costs, net: r2(gross - costs), unknown }
+  const gifts = r2(st.gifts.filter(g => g.date.startsWith(ym)).reduce((a, g) => a + g.qty * (g.unitCost ?? 0), 0))
+  const fees = r2(live.reduce((a, i) => a + i.taxable * (st.channels.find(c => c.id === i.channelId)?.feePct ?? 0) / 100, 0))
+  const gross = r2(sales - returned - cogs)
+  return { sales, returned, cogs, gross, gifts, fees, costs, net: r2(gross - gifts - fees - costs), unknown }
 }
 export const monthsWithData = (st: State) => {
   const set = new Set<string>([today().slice(0, 7)])
-  ;[...st.invoices.map(i => i.date), ...st.offlineSales.map(o => o.date), ...st.expenses.map(e => e.date)].forEach(d => set.add(d.slice(0, 7)))
+  ;[...st.invoices.map(i => i.date), ...st.offlineSales.map(o => o.date), ...st.expenses.map(e => e.date), ...st.gifts.map(g => g.date), ...st.returns.map(r => r.date)].forEach(d => set.add(d.slice(0, 7)))
   return [...set].sort().reverse()
 }
 
