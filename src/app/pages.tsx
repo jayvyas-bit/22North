@@ -39,15 +39,6 @@ export function HomePage({ path }: { path: string }) {
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
-      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas transition-transform active:scale-[.99]">
-        <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
-        <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
-        {hasPrev ? <div className="mt-1 text-sm opacity-70">{delta >= 0 ? 'Up' : 'Down'} {inr(Math.abs(delta))} from last month</div> : null}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
-          <div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(sales)}</div></div>
-          <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
-        </div>
-      </button>
       <div className="grid grid-cols-4 gap-2">
         {[{ t: 'Invoice', i: Receipt, to: '/sell/invoice' }, { t: 'Shop sale', i: Plus, to: '/sell/offline' }, { t: 'Add cost', i: Wallet, to: '/costs/add' }, { t: 'Buy stock', i: PackagePlus, to: '/costs/add?for=stock' }].map(a => (
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card px-1 py-3 text-center text-xs font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
@@ -58,6 +49,15 @@ export function HomePage({ path }: { path: string }) {
         {billsTotal > 0 && <RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={16} />} />}
         {low.length > 0 && <RowLink title="Running low" sub={low.slice(0, 3).map(i => i.name).join(', ') + (low.length > 3 ? ` and ${low.length - 3} more` : '')} right={<span className="font-medium text-warn">{low.length}</span>} onClick={() => go('/stock')} icon={<AlertTriangle size={16} />} />}
       </List></Section>}
+      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas transition-transform active:scale-[.99]">
+        <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
+        <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
+        {hasPrev ? <div className="mt-1 text-sm opacity-70">{delta >= 0 ? 'Up' : 'Down'} {inr(Math.abs(delta))} from last month</div> : null}
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
+          <div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(sales)}</div></div>
+          <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
+        </div>
+      </button>
       {recent.length > 0 && <Section title="Recent activity"><List>{recent.map((r, i) => <RowLink key={i} title={r.t} sub={`${fmtDate(r.d)}${r.sub ? ' · ' + r.sub : ''}`} right={<span className={r.plus ? 'text-ok' : ''}>{r.plus ? '+' : '-'}{inr(r.v)}</span>} />)}</List></Section>}
     </Shell>
   )
@@ -574,8 +574,6 @@ export function BusinessPage({ path }: { path: string }) {
 export function SellPage({ path }: { path: string }) {
   const s = useStore(); const [q, setQ] = useState(''); const [stat, setStat] = useState('all'); const [per, setPer] = useState('all'); const [sort, setSort] = useState('new'); const [from, setFrom] = useState(''); const [to, setTo] = useState('')
   const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
-  const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
-  const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const status = (i: (typeof s.invoices)[number]) => { if (i.cancelled) return { t: 'Cancelled', c: 'bg-line text-muted' }; const b = balanceOf(s, i); if (b <= 0) return { t: 'Paid', c: 'bg-ok-soft text-ok' }; return b < i.total ? { t: 'Part paid', c: 'bg-warn-soft text-warn' } : { t: 'Due', c: 'bg-warn-soft text-warn' } }
   const stKey = (i: (typeof s.invoices)[number]) => i.cancelled ? 'cancelled' : balanceOf(s, i) <= 0 ? 'paid' : balanceOf(s, i) < i.total ? 'part' : 'due'
   const range = (): [string, string] => {
@@ -594,11 +592,6 @@ export function SellPage({ path }: { path: string }) {
   return (
     <Shell title="Sell" path={path} action={<button onClick={() => go('/sell/invoice')} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-medium text-on-brand"><Plus size={16} />Invoice</button>}>
       <SellSwitch on="sales" />
-      <div className="grid grid-cols-2 gap-3">
-        <Stat label="Sold this month" value={inr(rep.sales - rep.returned)} />
-        <Stat label="Invoices due" value={String(s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
-      </div>
-      <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
       {s.invoices.length > 4 && <div className="space-y-2">
         <div className="relative"><Search size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" /><input aria-label="Search invoices" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by number or customer" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[['all', 'All'], ['due', 'Due'], ['part', 'Part paid'], ['paid', 'Paid'], ['cancelled', 'Cancelled']].map(([v, l]) => <button key={v} type="button" onClick={() => setStat(v)} aria-pressed={stat === v} className={`h-9 shrink-0 rounded-full px-4 text-sm ${stat === v ? 'bg-ink font-medium text-canvas' : 'border border-line bg-card text-muted'}`}>{l}</button>)}</div>
@@ -609,6 +602,7 @@ export function SellPage({ path }: { path: string }) {
         {per === 'custom' && <div className="grid grid-cols-2 gap-2"><input aria-label="From date" type="date" value={from} onChange={e => setFrom(e.target.value)} className={sel} /><input aria-label="To date" type="date" value={to} onChange={e => setTo(e.target.value)} className={sel} /></div>}
       </div>}
       <Section title={filtered ? `${shown.length} of ${s.invoices.length} invoices · ${inr(shown.filter(i => !i.cancelled).reduce((a, i) => a + i.total, 0))}` : 'Invoices'}><List>{shown.length ? <Fold key={q + stat + per + sort + from + to} n={5} items={shown.map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">{s.invoices.length ? 'No invoices match. Clear the search or filters.' : 'No invoices yet. Tap Invoice to make the first one.'}</p>}</List></Section>
+      <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
       {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List><Fold n={3} items={s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)} /></List></Section>}
     </Shell>
   )
