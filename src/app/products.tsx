@@ -145,9 +145,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       <Chips label="Type" value={kind} onChange={k => { setKind(k); if (!p) { setGst(KIND_TAX[k].gst); setHsn(KIND_TAX[k].hsn) } }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
       <NumberField label="Net weight (optional)" suffix="g" value={wt} onChange={setWt} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
-      {kind === 'other'
-        ? <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
-        : <div className="rounded-2xl border border-line bg-card px-4 py-3"><div className="flex justify-between font-medium"><span>GST</span><span>{KIND_TAX[kind].gst}%{KIND_TAX[kind].hsn ? ' · HSN ' + KIND_TAX[kind].hsn : ''}</span></div><p className="mt-1 text-sm text-muted">{KIND_TAX[kind].note}</p></div>}
+      {kind === 'other' && <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />}
       {(kind === 'other' || !KIND_TAX[kind].hsn) && <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />}
       {fresh && <>
         <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
