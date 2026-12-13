@@ -697,19 +697,29 @@ export function InvoicePage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const inv = s.invoices.find(i => i.id === id); const b = s.business
   if (!inv) return <Shell title="Invoice" path={path} sub><Empty icon={<Receipt size={28} />} title="Invoice not found" text="" /></Shell>
   const c = s.customers.find(x => x.id === inv.customerId)
+  const paid = paidOn(s, inv.id); const bal = balanceOf(s, inv)
+  // Older rows can carry a total without the tax split; work it out so the breakdown always adds up.
+  const gstAmt = Math.round((inv.total - inv.taxable) * 100) / 100
+  let igst = inv.igst, cgst = inv.cgst, sgst = inv.sgst
+  if (igst + cgst + sgst === 0 && gstAmt > 0) { if (b?.state && c?.state && b.state !== c.state) igst = gstAmt; else { cgst = Math.round(gstAmt * 50) / 100; sgst = Math.round((gstAmt - cgst) * 100) / 100 } }
   return (
-    <Shell title={inv.number} path={path} sub action={<button aria-label="Print" onClick={() => window.print()} className="grid size-11 place-items-center rounded-full"><Printer size={20} /></button>}>
+    <Shell title={inv.number} path={path} sub action={<button aria-label="Print" onClick={() => window.print()} className="grid size-10 place-items-center rounded-full border border-line bg-card"><Printer size={18} /></button>}>
       <div className="space-y-4 text-sm">
-        <div><div className="text-lg font-semibold">{b?.name ?? 'Your business'}</div>{b?.gstin && <div className="text-muted">GSTIN {b.gstin}</div>}{b?.address && <div className="whitespace-pre-line text-muted">{b.address}</div>}</div>
-        <div className="flex justify-between"><div><div className="text-muted">Billed to</div><div className="font-medium">{c?.name}</div><div className="text-muted">{c?.state}{c?.gstin ? ' · ' + c.gstin : ''}</div></div><div className="text-right"><div className="text-muted">Date</div><div>{fmtDate(inv.date)}</div></div></div>
-        {trace(s, inv.by, inv.ts) && <p className="text-muted print:hidden">{trace(s, inv.by, inv.ts)?.replace('Added', 'Created')}</p>}
+        <div className="rounded-3xl border border-line bg-card p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0"><div className="truncate text-lg font-semibold">{b?.name ?? 'Your business'}</div>{b?.gstin && <div className="text-xs text-muted">GSTIN {b.gstin}</div>}{b?.address && <div className="whitespace-pre-line text-xs text-muted">{b.address}</div>}</div>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${inv.cancelled ? 'bg-bad-soft text-bad' : bal <= 0 ? 'bg-ok-soft text-ok' : paid > 0 ? 'bg-warn-soft text-warn' : 'bg-brand-soft text-brand'}`}>{inv.cancelled ? 'Cancelled' : bal <= 0 ? 'Paid' : paid > 0 ? 'Part paid' : 'Due'}</span>
+          </div>
+          <div className="mt-3 flex justify-between gap-3 border-t border-line pt-3"><div className="min-w-0"><div className="text-xs text-muted">Billed to</div><div className="font-medium">{c?.name}</div><div className="text-xs text-muted">{c?.state}{c?.gstin ? ' · ' + c.gstin : ''}</div></div><div className="shrink-0 text-right"><div className="text-xs text-muted">Date</div><div className="font-medium">{fmtDate(inv.date)}</div></div></div>
+        </div>
+        {trace(s, inv.by, inv.ts) && <p className="px-1 text-xs text-muted print:hidden">{trace(s, inv.by, inv.ts)?.replace('Added', 'Created')}</p>}
         <List>{inv.lines.map((l, i) => <RowLink key={i} title={l.desc} sub={`${fmtQty(l.qty)} × ${inr(l.price)} · GST ${l.gst}%${l.hsn ? ' · HSN ' + l.hsn : ''}`} right={inr(l.qty * l.price)} />)}</List>
-        <div className="space-y-1">
+        <div className="space-y-1.5 rounded-3xl border border-line bg-card p-4">
           <div className="flex justify-between text-muted"><span>Taxable value</span><span>{inr(inv.taxable)}</span></div>
-          {inv.igst > 0 ? <div className="flex justify-between text-muted"><span>IGST</span><span>{inr(inv.igst)}</span></div> : <><div className="flex justify-between text-muted"><span>CGST</span><span>{inr(inv.cgst)}</span></div><div className="flex justify-between text-muted"><span>SGST</span><span>{inr(inv.sgst)}</span></div></>}
+          {igst > 0 ? <div className="flex justify-between text-muted"><span>IGST</span><span>{inr(igst)}</span></div> : <><div className="flex justify-between text-muted"><span>CGST</span><span>{inr(cgst)}</span></div><div className="flex justify-between text-muted"><span>SGST</span><span>{inr(sgst)}</span></div></>}
           <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><span>Total</span><span>{inr(inv.total)}</span></div>
-          <div className="flex justify-between text-muted"><span>Received</span><span>{inr(paidOn(s, inv.id))}</span></div>
-          <div className="flex justify-between font-medium"><span>Balance</span><span>{inr(balanceOf(s, inv))}</span></div>
+          <div className="flex justify-between text-muted"><span>Received</span><span>{inr(paid)}</span></div>
+          <div className={`flex justify-between rounded-2xl px-3 py-2 font-semibold ${bal > 0 && !inv.cancelled ? 'bg-brand-soft text-brand' : 'bg-canvas text-ink'}`}><span>Balance</span><span>{inr(bal)}</span></div>
         </div>
         {inv.cancelled && <Banner tone="warn">Cancelled: {inv.cancelReason}</Banner>}
         {inv.cod && !inv.cancelled && <p className="text-muted">Cash on delivery</p>}
