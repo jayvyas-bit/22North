@@ -28,18 +28,19 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
           <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
         ))}
       </aside>
-      <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
-        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-canvas px-4 py-3">
-          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full"><ArrowLeft size={20} /></button>
+      <div className="mx-auto w-full max-w-xl flex-1 pb-32 md:pb-10">
+        <header className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-4 backdrop-blur-md">
+          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full bg-card shadow-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
-          <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>{action}
+          <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}
         </header>
-        <main className="space-y-5 px-4 pt-5">{children}</main>
+        <main className="space-y-6 px-4 pt-2">{children}</main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
-        {tabs.map(t => (
-          <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs ${t.match(path) ? 'font-medium text-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
-        ))}
+      <nav className="fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 shadow-[0_12px_32px_-8px_rgb(60_40_20/.28)] ring-1 ring-line backdrop-blur-md md:hidden">
+        {tabs.map(t => {
+          const on = t.match(path)
+          return <button key={t.to} onClick={() => go(t.to)} aria-current={on ? 'page' : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-muted'}`}><t.icon size={20} />{t.label}</button>
+        })}
       </nav>
     </div>
   )
@@ -47,20 +48,20 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
 
 /* ---------- building blocks ---------- */
 export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
-  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-12 font-medium disabled:opacity-40 ${kind === 'primary' ? 'rounded-2xl bg-brand py-3.5 text-on-brand' : kind === 'danger' ? 'rounded-xl border border-bad py-3 text-bad' : 'rounded-xl border border-line bg-card py-3 text-ink'}`}>{children}</button>
+  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-14 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-4 text-on-brand shadow-[0_10px_24px_-10px] shadow-brand' : kind === 'danger' ? 'rounded-full border border-bad py-3.5 text-bad' : 'rounded-full bg-card py-3.5 text-ink shadow-card'}`}>{children}</button>
 )
 export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
-  <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
+  <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
     <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
   </div>
 )
 export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <section className="space-y-2">{title && <h2 className="text-sm font-medium text-muted">{title}</h2>}{children}</section>
+  <section className="space-y-3">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
 )
-export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line border-y border-line">{children}</div>
+export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line overflow-hidden rounded-3xl bg-card px-4 shadow-card">{children}</div>
 export const RowLink = ({ title, sub, meta, right, onClick, icon }: { title: string; sub?: string; meta?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
   <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left">
-    {icon && <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>}
+    {icon && <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">{icon}</span>}
     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{sub && <span className="block truncate text-sm text-muted">{sub}</span>}{meta && <span className="block truncate text-xs text-muted">{meta}</span>}</span>
     {right && <span className="text-sm">{right}</span>}{onClick && <ChevronRight size={16} className="shrink-0 text-muted" />}
   </button>
@@ -72,15 +73,16 @@ export const Empty = ({ icon, title, text, children }: { icon: ReactNode; title:
   </div>
 )
 export const Stat = ({ label, value, tone, onClick }: { label: string; value: string; tone?: string; onClick?: () => void }) => {
-  const body = <><div className="text-sm text-muted">{label}</div><div className={`text-2xl font-semibold ${tone ?? ''}`}>{value}</div></>
-  return onClick ? <button type="button" onClick={onClick} className="min-h-11 rounded-xl text-left">{body}</button> : <div>{body}</div>
+  const body = <><div className="text-[13px] text-muted">{label}</div><div className={`mt-1 text-2xl font-semibold tracking-tight ${tone ?? ''}`}>{value}</div></>
+  const cls = 'min-h-11 rounded-3xl bg-card p-4 text-left shadow-card'
+  return onClick ? <button type="button" onClick={onClick} className={cls + ' transition-transform active:scale-[.98]'}>{body}</button> : <div className={cls}>{body}</div>
 }
 
 /* ---------- form fields (controlled) ---------- */
-const box = 'w-full rounded-xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'
+const box = 'w-full rounded-2xl border border-transparent bg-card px-4 py-3.5 text-base text-ink shadow-card placeholder:text-muted'
 type Common = { label: string; hint?: string; error?: string }
 const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
-  <label className="block"><span className="mb-1 block text-sm text-muted">{label}</span>{children}
+  <label className="block"><span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
     {error ? <span role="alert" className="mt-1 block text-sm text-bad">{error}</span> : hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}</label>
 )
 export const TextField = (p: Common & { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'date'; note?: boolean }) => (

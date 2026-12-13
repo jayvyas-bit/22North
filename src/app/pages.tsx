@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check } from 'lucide-react'
+import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight } from 'lucide-react'
 import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, refresh, renamePartner, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
@@ -32,23 +32,29 @@ export function HomePage({ path }: { path: string }) {
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
-      <div className="grid grid-cols-2 gap-4">
-        <Stat label="Sales this month" value={inr(sales)} onClick={() => go('/sell')} />
-        <Stat label="Expenses this month" value={inr(costs)} onClick={() => go('/costs')} />
+      <button type="button" onClick={() => go('/report')} className="w-full rounded-[2rem] bg-ink p-6 text-left text-canvas shadow-card transition-transform active:scale-[.99]">
+        <div className="flex items-center justify-between text-sm opacity-70"><span>Profit this month</span><ChevronRight size={16} /></div>
+        <div className={`mt-2 text-4xl font-semibold tracking-tight ${rep.net < 0 ? 'text-[#f87171]' : ''}`}>{inr(rep.net)}</div>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-sm">
+          <div><div className="opacity-60">Sales</div><div className="mt-0.5 text-lg font-medium">{inr(sales)}</div></div>
+          <div><div className="opacity-60">Expenses</div><div className="mt-0.5 text-lg font-medium">{inr(costs)}</div></div>
+        </div>
+      </button>
+      <div className="grid grid-cols-3 gap-3">
+        {[{ t: 'New invoice', i: Receipt, to: '/sell/invoice' }, { t: 'Shop sale', i: Plus, to: '/sell/offline' }, { t: 'Add a cost', i: Wallet, to: '/costs/add' }].map(a => (
+          <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl bg-card p-4 text-center text-[13px] font-medium shadow-card transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
         <Stat label="Paid by partners" value={inr(putIn(s))} onClick={() => go('/partners')} />
       </div>
-      {billsTotal > 0 && <List><RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} /></List>}
+      {billsTotal > 0 && <List><RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={18} />} /></List>}
       {low.length > 0 && (
         <Section title="Low stock">
           <List>{low.map(i => <RowLink key={i.id} title={i.name} right={<span className="font-medium text-warn">{fmtQty(stockOf(s, i.id))} {i.unit}</span>} onClick={() => go('/item/' + i.id)} icon={<AlertTriangle size={16} />} />)}</List>
         </Section>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => go('/sell/invoice')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Receipt size={18} className="mb-2" />New invoice</button>
-        <button onClick={() => go('/sell/offline')} className="rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Plus size={18} className="mb-2" />Shop or cash sale</button>
-        <button onClick={() => go('/costs/add')} className="col-span-2 rounded-2xl bg-brand-soft p-4 text-left text-sm font-medium text-brand"><Wallet size={18} className="mb-2" />Add a cost</button>
-      </div>
     </Shell>
   )
 }

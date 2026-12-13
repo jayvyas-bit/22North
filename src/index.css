@@ -3,14 +3,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --c-canvas: #faf8f5; --c-card: #ffffff; --c-line: #e7e5e4; --c-ink: #1c1917; --c-muted: #78716c;
+  --c-canvas: #f6f2ed; --c-card: #ffffff; --c-line: #ebe5de; --shadow-card: 0 1px 2px rgb(60 40 20 / .04), 0 8px 24px -12px rgb(60 40 20 / .14); --c-ink: #1c1917; --c-muted: #78716c;
   --c-brand: #b4532a; --c-on-brand: #ffffff; --c-brand-soft: #fbeee6;
   --c-ok: #15803d; --c-warn: #b45309; --c-bad: #b91c1c;
   --c-ok-soft: #f0fdf4; --c-warn-soft: #fffbeb; --c-bad-soft: #fef2f2;
   color-scheme: light;
 }
 .dark {
-  --c-canvas: #151311; --c-card: #201d1a; --c-line: #38322d; --c-ink: #f5f1ec; --c-muted: #a8a099;
+  --c-canvas: #12100e; --c-card: #1d1a17; --c-line: #2f2a25; --shadow-card: 0 0 0 1px rgb(255 255 255 / .03); --c-ink: #f5f1ec; --c-muted: #a8a099;
   --c-brand: #d9693a; --c-on-brand: #1c1917; --c-brand-soft: #3a2318;
   --c-ok: #4ade80; --c-warn: #fbbf24; --c-bad: #f87171;
   --c-ok-soft: #12301c; --c-warn-soft: #33260f; --c-bad-soft: #3a1515;
@@ -18,6 +18,7 @@
 }
 
 @theme inline {
+  --shadow-card: var(--shadow-card);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
