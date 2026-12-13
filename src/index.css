@@ -4,14 +4,14 @@
 
 :root {
   --c-canvas: #faf8f5; --c-card: #ffffff; --c-line: #e7e5e4; --c-ink: #1c1917; --c-muted: #78716c;
-  --c-brand: #b4532a; --c-brand-soft: #fbeee6;
+  --c-brand: #b4532a; --c-on-brand: #ffffff; --c-brand-soft: #fbeee6;
   --c-ok: #15803d; --c-warn: #b45309; --c-bad: #b91c1c;
   --c-ok-soft: #f0fdf4; --c-warn-soft: #fffbeb; --c-bad-soft: #fef2f2;
   color-scheme: light;
 }
 .dark {
   --c-canvas: #151311; --c-card: #201d1a; --c-line: #38322d; --c-ink: #f5f1ec; --c-muted: #a8a099;
-  --c-brand: #d9693a; --c-brand-soft: #3a2318;
+  --c-brand: #d9693a; --c-on-brand: #1c1917; --c-brand-soft: #3a2318;
   --c-ok: #4ade80; --c-warn: #fbbf24; --c-bad: #f87171;
   --c-ok-soft: #12301c; --c-warn-soft: #33260f; --c-bad-soft: #3a1515;
   color-scheme: dark; color: var(--c-ink);
@@ -25,6 +25,7 @@
   --color-canvas: var(--c-canvas);
   --color-card: var(--c-card);
   --color-brand: var(--c-brand);
+  --color-on-brand: var(--c-on-brand);
   --color-brand-soft: var(--c-brand-soft);
   --color-ok: var(--c-ok);
   --color-warn: var(--c-warn);
@@ -35,3 +36,9 @@
 }
 
 body { margin: 0; background: var(--c-canvas); color: var(--c-ink); font-family: var(--font-sans); }
+
+/* Keyboard focus: always visible, brand-coloured, offset from the control. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
+}

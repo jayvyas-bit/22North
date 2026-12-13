@@ -18,7 +18,7 @@ for (const m of [flows, flows2, flows3] as Record<string, unknown>[]) {
 
 // button label -> next screen, per screen. '*' applies everywhere.
 const go: Record<string, Record<string, string>> = {
-  '*': { Home: 'Home', Stock: 'Stock', Make: 'Make', Sell: 'Sell', More: 'MoreMenu' },
+  '*': { Home: 'Home', Stock: 'Stock', Make: 'Make', Sell: 'Sell', More: 'MoreMenu', Notifications: 'Notifications', Search: 'SearchScreen', Account: 'MoreMenu' },
   Home: { 'Log a batch': 'Make', 'New invoice': 'InvoiceFilled', 'Quick add': 'NewProductType' },
   Stock: { 'Receive stock': 'ReceiveForm', Products: 'ProductsList', 'Quick add': 'ReceiveForm' },
   Make: { 'Log batch': 'MakeDone', 'Try 40 candles (short on stock)': 'MakeBlocked', 'Quick add': 'MakeNoRecipes' },
@@ -67,7 +67,8 @@ export default function App() {
   const onClick = (e: React.MouseEvent) => {
     const el = (e.target as HTMLElement).closest('button')
     if (!el) return
-    const label = (el.textContent || '').trim() || el.getAttribute('aria-label') || ''
+    const label = el.getAttribute('aria-label') || (el.textContent || '').trim()
+    if (label === 'Back') { setStack(s => (s.length > 1 ? s.slice(0, -1) : s)); return }
     const next = go[cur]?.[label] ?? go['*'][label]
     if (next && registry[next]) setStack(s => (['Home', 'Stock', 'Make', 'Sell', 'MoreMenu'].includes(next) ? [next] : [...s, next]))
   }

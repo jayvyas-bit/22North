@@ -8,7 +8,7 @@ import "../../../../src/index.css";
 import { DarkHome, DarkStock, DarkMake, DarkSell, DarkMakeBlocked, DarkInvoiceIssued, DarkCostExample, DarkNewProduct, DarkReceiveError, DarkOffline, DarkItcClock, DarkLogin } from "../../../../src/dark";
 import { ProductsList, ProductsEmpty, NewProductType, NewProductBasics, NewProductVariants, CostBuilderEmpty, AddCostSheet, CostExampleCandle, MarginExample, ProductDetailFull, CostHistory, ProductSaveError, CustomFieldsSetup } from "../../../../src/flows3";
 import { ProductDetail, ChannelPricing, MarginView, CostMethod, SuppliersEmpty, SupplierDetail, CustomerForm, PurchaseBill, ItcClock, RetailPO, ConsignmentStock, Settlement, CreditNote, Challan, IncenseReceive, IncensePack, ActivityLog, BackupStatus } from "../../../../src/flows2";
-import { MakeNoRecipes, MakeBlocked, MakeDone, BatchDetail, RecipeEditor, StockEmpty, ReceiveForm, ReceiveError, ReceiveDone, StockCount, LotRecall, SellEmpty, InvoiceFilled, InvoiceMissingHsn, InvoicePreview, InvoiceIssued, EwayBanner, MoreMenu, SettingsGst, ItemEditor, GiveawayList, GiveawayApproval, GiveawayOverBudget, FirstRun, Login, Offline, SyncConflict, ErrorState, Loading } from "../../../../src/flows";
+import { MakeNoRecipes, MakeBlocked, MakeDone, BatchDetail, RecipeEditor, StockEmpty, ReceiveForm, ReceiveError, ReceiveDone, StockCount, LotRecall, SellEmpty, InvoiceFilled, InvoiceMissingHsn, InvoicePreview, InvoiceIssued, EwayBanner, MoreMenu, SettingsGst, ItemEditor, GiveawayList, GiveawayApproval, GiveawayOverBudget, FirstRun, Login, Offline, SyncConflict, ErrorState, Loading, Notifications, SearchScreen } from "../../../../src/flows";
 export default function CoreScreensCanvas() {
   return (
     <Canvas name="Core Screens" backgroundColor="#232323">
@@ -104,6 +104,8 @@ export default function CoreScreensCanvas() {
       <Storyboard id="DarkOffline" component={DarkOffline} layout={{ x: 1320, y: 10320 }} />
       <Storyboard id="DarkItcClock" component={DarkItcClock} layout={{ x: 1760, y: 10320 }} />
       <Storyboard id="DarkLogin" component={DarkLogin} layout={{ x: 2200, y: 10320 }} />
+      <Storyboard id="Notifications" component={Notifications} layout={{ x: 0, y: 11180 }} />
+      <Storyboard id="SearchScreen" component={SearchScreen} layout={{ x: 440, y: 11180 }} />
     </Canvas>
   );
 }

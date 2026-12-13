@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Home, Boxes, Hammer, Receipt, Menu, AlertTriangle, ChevronRight, Plus, Flame, FileText } from 'lucide-react'
+import { Home, Boxes, Hammer, Receipt, Menu, AlertTriangle, ChevronRight, Plus, Flame, FileText, Search, Bell, ArrowLeft } from 'lucide-react'
 
 export type Tab = 'home' | 'stock' | 'make' | 'sell' | 'more'
 
@@ -12,15 +12,33 @@ export const tabs: { id: Tab; label: string; icon: typeof Home }[] = [
 ]
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-line bg-card p-4 shadow-sm">{children}</div>
+  return <div className="rounded-xl border border-line bg-card p-4">{children}</div>
+}
+
+/* Flat divided rows for plain lists: no box, just hairlines. */
+export function List({ children }: { children: ReactNode }) {
+  return <div className="border-y border-line px-0.5">{children}</div>
 }
 
 export function Shell({ active, title, onTab, children, fab = true, nav = true }: { active: Tab; title: string; onTab?: (t: Tab) => void; children: ReactNode; fab?: boolean; nav?: boolean }) {
   return (
     <div className="relative mx-auto flex h-dvh max-h-[780px] min-h-[780px] w-[390px] max-w-full flex-col overflow-hidden bg-canvas">
-      <header className="px-5 pt-6 pb-3"><h1 className="text-xl font-semibold">{title}</h1></header>
-      <main className="flex-1 space-y-4 overflow-y-auto px-4 pb-28">{children}</main>
-      {fab && <button className="absolute right-5 bottom-24 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg" aria-label="Quick add"><Plus /></button>}
+      <header className="flex items-center gap-2 border-b border-line bg-canvas px-4 pt-5 pb-3">
+        {nav
+          ? <div aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-on-brand"><Flame size={18} /></div>
+          : <button aria-label="Back" className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full text-ink"><ArrowLeft size={20} /></button>}
+        <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
+        {nav && <>
+          <button aria-label="Search" className="grid size-11 place-items-center rounded-full text-ink"><Search size={20} /></button>
+          <button aria-label="Notifications" className="relative grid size-11 place-items-center rounded-full text-ink">
+            <Bell size={20} />
+            <span aria-hidden className="absolute top-1.5 right-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] leading-none font-semibold text-canvas">3</span>
+          </button>
+          <button aria-label="Account" className="grid size-11 place-items-center rounded-full"><span className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-medium text-brand">JV</span></button>
+        </>}
+      </header>
+      <main className="flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-28">{children}</main>
+      {fab && <button className="absolute right-5 bottom-24 flex size-14 items-center justify-center rounded-full bg-brand text-on-brand shadow-lg" aria-label="Quick add"><Plus /></button>}
       {nav && <nav className="absolute inset-x-0 bottom-0 flex border-t border-line bg-card pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => onTab?.(id)} className={`flex flex-1 flex-col items-center gap-1 py-3 text-xs ${active === id ? 'font-medium text-brand' : 'text-muted'}`}>
@@ -64,19 +82,19 @@ export function StockBody() {
     <input placeholder="Search materials and products" className="w-full rounded-xl border border-line bg-card px-4 py-3 text-sm" />
     <div className="flex gap-2 text-xs">
       {['Raw materials', 'Finished', 'Packaging'].map((t, i) => (
-        <span key={t} className={`rounded-full px-3 py-1.5 ${i === 0 ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{t}</span>
+        <button key={t} className={`min-h-11 rounded-full px-4 ${i === 0 ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{t}</button>
       ))}
     </div>
-    <Card>
+    <List>
       {items.map(i => (
-        <div key={i.name} className="flex items-center justify-between border-t border-line py-3 first:border-0">
+        <button key={i.name} className="flex min-h-11 w-full items-center justify-between border-t border-line py-3 text-left first:border-0">
           <span className="text-sm">{i.name}</span>
           <span className="flex items-center gap-1 text-sm">
             <span className={i.low ? 'font-medium text-warn' : 'text-muted'}>{i.qty}</span><ChevronRight size={16} className="text-muted" />
           </span>
-        </div>
+        </button>
       ))}
-    </Card>
+    </List>
     <div className="grid grid-cols-2 gap-3"><button className="rounded-2xl bg-brand-soft p-3 text-sm font-medium text-brand">Receive stock</button><button className="rounded-2xl bg-brand-soft p-3 text-sm font-medium text-brand">Products</button></div>
   </>)
 }
@@ -96,9 +114,9 @@ export function MakeBody() {
       {rows.map(([n, q]) => (
         <div key={n} className="flex justify-between border-t border-line py-2 text-sm first:border-0"><span>{n}</span><span className="text-muted">{q} each</span></div>
       ))}
-      <div className="mt-2 text-xs text-muted">Totals and cost per candle appear once you enter material prices.</div>
+      <div className="mt-2 text-sm text-muted">Totals and cost per candle appear once you enter material prices.</div>
     </Card>
-    <button className="w-full rounded-2xl bg-brand py-4 font-medium text-white">Log batch</button>
+    <button className="w-full rounded-2xl bg-brand py-4 font-medium text-on-brand">Log batch</button>
     <button className="w-full rounded-2xl border border-line bg-card py-4 text-sm">Try 40 candles (short on stock)</button>
   </>)
 }
@@ -117,8 +135,8 @@ export function SellBody() {
       {[['Taxable value', '₹0.00'], ['CGST / SGST or IGST', '₹0.00'], ['Total', '₹0.00']].map(([k, v], i) => (
         <div key={k} className={`flex justify-between py-1 text-sm ${i === 2 ? 'border-t border-line pt-2 font-semibold' : 'text-muted'}`}><span>{k}</span><span>{v}</span></div>
       ))}
-      <div className="mt-2 text-xs text-muted">Gujarat buyer: CGST + SGST. Other state: IGST.</div>
+      <div className="mt-2 text-sm text-muted">Gujarat buyer: CGST + SGST. Other state: IGST.</div>
     </Card>
-    <button className="w-full rounded-2xl bg-brand py-4 font-medium text-white">Generate invoice</button>
+    <button className="w-full rounded-2xl bg-brand py-4 font-medium text-on-brand">Generate invoice</button>
   </>)
 }

@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react'
-import { Shell, Card, type Tab } from './screens'
-import { AlertTriangle, CheckCircle2, WifiOff, Lock, ChevronRight, Plus, Inbox, ShieldCheck, Clock, RefreshCw, FileWarning, Gift, Settings2, Package, Users, ScrollText, DatabaseBackup } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
+import { Shell, Card, List, type Tab } from './screens'
+import { AlertTriangle, CheckCircle2, WifiOff, Lock, ChevronRight, Plus, Inbox, ShieldCheck, Clock, RefreshCw, FileWarning, Gift, Settings2, Package, Users, ScrollText, DatabaseBackup, Search as SearchIcon, Hammer, Receipt } from 'lucide-react'
 
 export const Btn = ({ children, kind = 'primary', disabled }: { children: ReactNode; kind?: 'primary' | 'ghost'; disabled?: boolean }) => (
-  <button disabled={disabled} className={`w-full rounded-2xl py-4 font-medium ${kind === 'primary' ? 'bg-brand text-white' : 'border border-line bg-card text-ink'} ${disabled ? 'opacity-40' : ''}`}>{children}</button>
+  <button disabled={disabled} className={`w-full font-medium ${kind === 'primary' ? 'rounded-2xl bg-brand py-4 text-on-brand' : 'rounded-xl border border-line bg-card py-3 text-ink'} ${disabled ? 'opacity-40' : ''}`}>{children}</button>
 )
-export const Field = ({ label, value, hint, error }: { label: string; value?: string; hint?: string; error?: string }) => (
-  <label className="block">
-    <div className="mb-1 text-xs text-muted">{label}</div>
-    <div className={`rounded-xl border bg-card px-4 py-3 text-sm ${error ? 'border-bad' : 'border-line'} ${value ? '' : 'text-muted'}`}>{value || 'Enter'}</div>
-    {(error || hint) && <div className={`mt-1 text-xs ${error ? 'text-bad' : 'text-muted'}`}>{error || hint}</div>}
-  </label>
-)
+export const Field = ({ label, value, hint, error }: { label: string; value?: string; hint?: string; error?: string }) => {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm text-muted">{label}</label>
+      <input id={id} defaultValue={value} placeholder="Enter" aria-invalid={!!error} aria-describedby={error || hint ? `${id}-note` : undefined} className={`min-h-11 w-full rounded-xl border bg-card px-4 py-3 text-sm text-ink placeholder:text-muted ${error ? 'border-bad' : 'border-line'}`} />
+      {(error || hint) && <div id={`${id}-note`} role={error ? 'alert' : undefined} className={`mt-1 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error || hint}</div>}
+    </div>
+  )
+}
 export const Banner = ({ tone, icon, children }: { tone: 'warn' | 'bad' | 'ok' | 'info'; icon: ReactNode; children: ReactNode }) => {
   const c = { warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', ok: 'bg-ok-soft text-ok', info: 'bg-brand-soft text-brand' }[tone]
   return <div className={`flex gap-3 rounded-2xl p-4 text-sm ${c}`}><span className="mt-0.5 shrink-0">{icon}</span><div>{children}</div></div>
@@ -36,20 +39,20 @@ export const MakeBlocked = () => (
   <F tab="make" title="Make">
     <Card><div className="font-medium">Standard candle, 150 g</div><Row k="Candles to make" v="40" strong /></Card>
     <Banner tone="bad" icon={<AlertTriangle size={18} />}><b>Not enough paraffin wax.</b> Need 1.62 kg, have 1.10 kg. Short by 0.52 kg.</Banner>
-    <Card><Row k="Soy wax" v="3.78 kg of 12.4 kg" /><Row k="Paraffin wax" v="1.62 kg of 1.10 kg" tone="text-bad" /><Row k="Fragrance oil" v="600 g of 420 g" tone="text-bad" /></Card>
+    <List><Row k="Soy wax" v="3.78 kg of 12.4 kg" /><Row k="Paraffin wax" v="1.62 kg of 1.10 kg" tone="text-bad" /><Row k="Fragrance oil" v="600 g of 420 g" tone="text-bad" /></List>
     <Btn disabled>Log batch</Btn><Btn kind="ghost">Make 27 instead (max possible)</Btn><Btn kind="ghost">Record a purchase</Btn>
   </F>
 )
 export const MakeDone = () => (
   <F tab="make" title="Batch logged">
     <Banner tone="ok" icon={<CheckCircle2 size={18} />}><b>Batch B-0001 saved.</b> Materials deducted. 10 candles are now curing.</Banner>
-    <Card><Row k="Cure ready on" v="Set cure days in Settings" /><Row k="Cost per candle" v="Add prices to see" /><Row k="Wastage" v="0 g" /></Card>
+    <List><Row k="Cure ready on" v="Set cure days in Settings" /><Row k="Cost per candle" v="Add prices to see" /><Row k="Wastage" v="0 g" /></List>
     <Btn>Record wastage or QC note</Btn><Btn kind="ghost">Undo batch (within 24 h)</Btn>
   </F>
 )
 export const BatchDetail = () => (
   <F tab="make" title="Batch B-0001">
-    <Card><Row k="Recipe" v="Standard candle, 150 g" /><Row k="Made" v="10 candles" /><Row k="Status" v="Curing" /><Row k="By" v="Partner name" /></Card>
+    <List><Row k="Recipe" v="Standard candle, 150 g" /><Row k="Made" v="10 candles" /><Row k="Status" v="Curing" /><Row k="By" v="Partner name" /></List>
     <Card><div className="mb-1 text-sm font-medium">Materials used (lot trail)</div><Row k="Soy wax, lot S-12" v="945 g" /><Row k="Paraffin, lot P-04" v="405 g" /><Row k="Fragrance, lot F-07" v="150 g" /></Card>
     <Btn kind="ghost">Mark cured and move to finished</Btn>
   </F>
@@ -75,7 +78,7 @@ export const ReceiveError = () => (
 export const ReceiveDone = () => (
   <F tab="stock" title="Received" nav={false}>
     <Banner tone="ok" icon={<CheckCircle2 size={18} />}><b>25 kg added.</b> Paraffin wax now 28.1 kg.</Banner>
-    <Card><Row k="Average cost per kg" v="Updated" /><Row k="Input GST credit" v="Recorded, claim within 180 days" /></Card>
+    <List><Row k="Average cost per kg" v="Updated" /><Row k="Input GST credit" v="Recorded, claim within 180 days" /></List>
     <Btn>Receive another</Btn><Btn kind="ghost">Done</Btn>
   </F>
 )
@@ -83,14 +86,14 @@ export const StockEmpty = () => <F tab="stock" title="Stock"><Empty icon={<Inbox
 export const StockCount = () => (
   <F tab="stock" title="Stock count" nav={false}>
     <Banner tone="info" icon={<ShieldCheck size={18} />}>Count what is physically on the shelf. Differences are saved as adjustments with a reason.</Banner>
-    <Card><Row k="Soy wax: system 12.4 kg" v="Counted 12.1" /><Row k="Variance" v="-0.3 kg" tone="text-bad" /></Card>
+    <List><Row k="Soy wax: system 12.4 kg" v="Counted 12.1" /><Row k="Variance" v="-0.3 kg" tone="text-bad" /></List>
     <Field label="Reason for variance" value="Spillage" /><Btn>Post adjustment</Btn>
   </F>
 )
 export const LotRecall = () => (
   <F tab="stock" title="Lot F-07" nav={false}>
     <Banner tone="bad" icon={<AlertTriangle size={18} />}><b>Lot flagged.</b> Used in 3 batches, 28 candles sold to 2 customers.</Banner>
-    <Card><Row k="Batch B-0001" v="10 candles" /><Row k="Batch B-0003" v="18 candles" /></Card><Btn kind="ghost">Block lot from future use</Btn>
+    <List><Row k="Batch B-0001" v="10 candles" /><Row k="Batch B-0003" v="18 candles" /></List><Btn kind="ghost">Block lot from future use</Btn>
   </F>
 )
 
@@ -98,8 +101,8 @@ export const LotRecall = () => (
 export const SellEmpty = () => <F tab="sell" title="Sell"><Empty icon={<ScrollText />} title="No invoices yet" text="Create your first tax invoice. Numbering starts from the series you set." cta="New invoice" /></F>
 export const InvoiceFilled = () => (
   <F tab="sell" title="New invoice">
-    <Card><Row k="Customer" v="Store, Mumbai" /><Row k="Place of supply" v="Maharashtra, IGST" /></Card>
-    <Card><Row k="Sandal incense × 24" v="₹0.00" /><Row k="Soy candle × 12" v="₹0.00" /></Card>
+    <List><Row k="Customer" v="Store, Mumbai" /><Row k="Place of supply" v="Maharashtra, IGST" /></List>
+    <List><Row k="Sandal incense × 24" v="₹0.00" /><Row k="Soy candle × 12" v="₹0.00" /></List>
     <Banner tone="warn" icon={<FileWarning size={18} />}>Prices not set, so totals show ₹0. Enter the MRP for these items.</Banner>
     <Btn disabled>Generate invoice</Btn>
   </F>
@@ -107,7 +110,7 @@ export const InvoiceFilled = () => (
 export const InvoiceMissingHsn = () => (
   <F tab="sell" title="New invoice">
     <Banner tone="bad" icon={<AlertTriangle size={18} />}><b>Cannot issue yet.</b> Table décor has no HSN code or GST rate. Add them on the item, ask your CA if unsure.</Banner>
-    <Card><Row k="Table décor × 2" v="Missing HSN" tone="text-bad" /></Card><Btn kind="ghost">Open item</Btn><Btn disabled>Generate invoice</Btn>
+    <List><Row k="Table décor × 2" v="Missing HSN" tone="text-bad" /></List><Btn kind="ghost">Open item</Btn><Btn disabled>Generate invoice</Btn>
   </F>
 )
 export const InvoicePreview = () => (
@@ -115,7 +118,7 @@ export const InvoicePreview = () => (
     <Card>
       <div className="text-xs text-muted">Invoice no.</div><div className="font-semibold">Series / FY / 0001</div>
       <div className="mt-3"><Row k="Taxable value" v="₹ per item" /><Row k="IGST @ rate" v="auto" /><Row k="Total" v="auto" strong /></div>
-      <div className="mt-2 text-xs text-muted">Logo, GSTIN, bank details and terms come from Settings.</div>
+      <div className="mt-2 text-sm text-muted">Logo, GSTIN, bank details and terms come from Settings.</div>
     </Card>
     <Btn>Issue and share PDF</Btn><Btn kind="ghost">Print</Btn>
   </F>
@@ -123,7 +126,7 @@ export const InvoicePreview = () => (
 export const InvoiceIssued = () => (
   <F tab="sell" title="Invoice 0001" nav={false}>
     <Banner tone="info" icon={<Lock size={18} />}>Issued invoices are locked. To correct one, create a credit note.</Banner>
-    <Card><Row k="Status" v="Issued, unpaid" /><Row k="Due" v="Set payment terms" /></Card>
+    <List><Row k="Status" v="Issued, unpaid" /><Row k="Due" v="Set payment terms" /></List>
     <Btn>Mark as paid</Btn><Btn kind="ghost">Create credit note</Btn>
   </F>
 )
@@ -138,7 +141,7 @@ export const EwayBanner = () => (
 /* ---------- GIVE-AWAYS ---------- */
 export const GiveawayList = () => (
   <F tab="more" title="Samples and gifts" fab>
-    <Card><Row k="This month's budget" v="Set a limit" /><Row k="Spent so far" v="₹0" /></Card>
+    <List><Row k="This month's budget" v="Set a limit" /><Row k="Spent so far" v="₹0" /></List>
     <Empty icon={<Gift />} title="No give-aways logged" text="Record samples, gifts and influencer packs. Their cost counts against profit." cta="Log a give-away" />
   </F>
 )
@@ -152,24 +155,24 @@ export const GiveawayApproval = () => (
 export const GiveawayOverBudget = () => (
   <F tab="more" title="Approve give-away" nav={false}>
     <Banner tone="bad" icon={<AlertTriangle size={18} />}>This would take samples spend over the monthly budget.</Banner>
-    <Card><Row k="Requested by" v="Partner" /><Row k="Cost" v="From average cost" /></Card><Btn>Approve anyway</Btn><Btn kind="ghost">Decline</Btn>
+    <List><Row k="Requested by" v="Partner" /><Row k="Cost" v="From average cost" /></List><Btn>Approve anyway</Btn><Btn kind="ghost">Decline</Btn>
   </F>
 )
 
 /* ---------- SETTINGS / SETUP ---------- */
-const MenuRow = ({ icon, t }: { icon: ReactNode; t: string }) => <div className="flex items-center gap-3 border-t border-line py-3 text-sm first:border-0">{icon}<span className="flex-1">{t}</span><ChevronRight size={16} className="text-muted" /></div>
+const MenuRow = ({ icon, t }: { icon: ReactNode; t: string }) => <button className="flex min-h-11 w-full items-center gap-3 border-t border-line py-3 text-left text-sm first:border-0">{icon}<span className="flex-1">{t}</span><ChevronRight size={16} className="text-muted" /></button>
 export const MoreMenu = () => (
   <F tab="more" title="More">
-    <Card>
+    <List>
       <MenuRow icon={<Settings2 size={18} />} t="Prices, GST and fees" /><MenuRow icon={<Package size={18} />} t="Products and fields" /><MenuRow icon={<Clock size={18} />} t="GST credit" /><MenuRow icon={<ShieldCheck size={18} />} t="Costing method" /><MenuRow icon={<Gift size={18} />} t="Samples and gifts" /><MenuRow icon={<Users size={18} />} t="Suppliers and customers" />
       <MenuRow icon={<ScrollText size={18} />} t="Activity log" /><MenuRow icon={<DatabaseBackup size={18} />} t="Backup and security" />
-    </Card>
+    </List>
   </F>
 )
 export const SettingsGst = () => (
   <F tab="more" title="GST rates" nav={false}>
     <Banner tone="info" icon={<ShieldCheck size={18} />}>Rates have an effective-from date, so old invoices never change when a rate does.</Banner>
-    <Card><Row k="Candles, HSN 3406" v="Enter rate" /><Row k="Incense, HSN 3307" v="Enter rate" /><Row k="Table décor" v="Enter HSN + rate" /></Card><Btn>Add rate</Btn>
+    <List><Row k="Candles, HSN 3406" v="Enter rate" /><Row k="Incense, HSN 3307" v="Enter rate" /><Row k="Table décor" v="Enter HSN + rate" /></List><Btn>Add rate</Btn>
   </F>
 )
 export const ItemEditor = () => (
@@ -182,7 +185,7 @@ export const ItemEditor = () => (
 export const RecipeEditor = () => (
   <F tab="make" title="Edit recipe" nav={false}>
     <Field label="Recipe name" value="Standard candle, 150 g" />
-    <Card><Row k="Candle weight" v="150 g" /><Row k="Fragrance (% of candle)" v="10% = 15 g" /><Row k="Wax" v="135 g: soy 70% / paraffin 30%" /><Row k="Wastage %" v="Set" /></Card>
+    <List><Row k="Candle weight" v="150 g" /><Row k="Fragrance (% of candle)" v="10% = 15 g" /><Row k="Wax" v="135 g: soy 70% / paraffin 30%" /><Row k="Wastage %" v="Set" /></List>
     <Banner tone="info" icon={<Clock size={18} />}>Saving creates a new version. Past batches keep the old one.</Banner>
     <Btn>Save new version</Btn>
   </F>
@@ -197,7 +200,7 @@ export const FirstRun = () => (
 export const Login = () => (
   <F tab="home" title="Sign in" nav={false}>
     <Field label="Email" value="partner@brand" /><Field label="Password" value="••••••••" /><Field label="6-digit code" error="Code expired. Open your authenticator and try again." />
-    <Btn>Sign in</Btn><div className="text-center text-xs text-muted">Invite-only. Ask a partner to add you.</div>
+    <Btn>Sign in</Btn><div className="text-center text-sm text-muted">Invite-only. Ask a partner to add you.</div>
   </F>
 )
 
@@ -205,14 +208,43 @@ export const Login = () => (
 export const Offline = () => (
   <F tab="home" title="Home">
     <Banner tone="warn" icon={<WifiOff size={18} />}><b>Offline.</b> Changes save on this phone and send when you are back. 3 waiting.</Banner>
-    <Card><Row k="Stock count" v="Waiting" /><Row k="Batch B-0004" v="Waiting" /></Card>
+    <List><Row k="Stock count" v="Waiting" /><Row k="Batch B-0004" v="Waiting" /></List>
   </F>
 )
 export const SyncConflict = () => (
   <F tab="stock" title="Sync problem" nav={false}>
     <Banner tone="bad" icon={<RefreshCw size={18} />}><b>Stock changed while you were offline.</b> Paraffin wax now has less than your batch needs.</Banner>
-    <Card><Row k="Your batch needs" v="1.62 kg" /><Row k="Available now" v="1.10 kg" tone="text-bad" /></Card><Btn>Reduce batch to fit</Btn><Btn kind="ghost">Discard my batch</Btn>
+    <List><Row k="Your batch needs" v="1.62 kg" /><Row k="Available now" v="1.10 kg" tone="text-bad" /></List><Btn>Reduce batch to fit</Btn><Btn kind="ghost">Discard my batch</Btn>
   </F>
 )
 export const ErrorState = () => <F tab="home" title="Home"><Empty icon={<AlertTriangle />} title="Could not load" text="Check your connection. If this keeps happening the database may be paused. Open the Supabase dashboard and resume it." cta="Try again" /></F>
 export const Loading = () => <F tab="home" title="Home"><div className="space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-24 animate-pulse rounded-2xl bg-line" />)}</div></F>
+
+/* ---------- HEADER DESTINATIONS ---------- */
+const Note = ({ icon, tone, t, sub, when, unread }: { icon: ReactNode; tone: string; t: string; sub: string; when: string; unread?: boolean }) => (
+  <button className="flex w-full items-start gap-3 border-t border-line py-3 text-left first:border-0">
+    <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${tone}`}>{icon}</span>
+    <span className="flex-1"><span className="block text-sm font-medium">{t}</span><span className="block text-sm text-muted">{sub}</span></span>
+    <span className="flex items-center gap-2 text-xs text-muted">{when}{unread && <span className="size-2 rounded-full bg-brand" />}</span>
+  </button>
+)
+export const Notifications = () => (
+  <F tab="home" title="Notifications" nav={false}>
+    <div className="flex gap-2 text-sm"><button className="min-h-11 rounded-full bg-ink px-4 text-canvas">All</button><button className="min-h-11 rounded-full border border-line px-4">Needs action</button><button className="min-h-11 rounded-full border border-line px-4">Unread</button></div>
+    <List>
+      <Note unread icon={<AlertTriangle size={16} />} tone="bg-warn-soft text-warn" t="Paraffin wax is low" sub="3.1 kg left, below your reorder level" when="2h" />
+      <Note unread icon={<Clock size={16} />} tone="bg-bad-soft text-bad" t="GST credit expires in 12 days" sub="One supplier bill is still unpaid" when="5h" />
+      <Note unread icon={<Gift size={16} />} tone="bg-brand-soft text-brand" t="Gift request needs approval" sub="Waiting for a second partner" when="1d" />
+      <Note icon={<Hammer size={16} />} tone="bg-ok-soft text-ok" t="Batch is cured and ready" sub="Standard candle, move it to finished stock" when="2d" />
+      <Note icon={<Receipt size={16} />} tone="bg-brand-soft text-brand" t="Invoice 0001 marked as paid" sub="Updated by a partner" when="3d" />
+    </List>
+    <Btn kind="ghost">Mark all as read</Btn>
+  </F>
+)
+export const SearchScreen = () => (
+  <F tab="home" title="Search" nav={false}>
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted"><SearchIcon size={16} />Items, products, invoices, suppliers</div>
+    <div className="text-xs text-muted">Recent</div>
+    <List><MenuRow icon={<Package size={18} />} t="Soy wax" /><MenuRow icon={<Receipt size={18} />} t="Invoice 0001" /><MenuRow icon={<Users size={18} />} t="Suppliers" /></List>
+  </F>
+)
