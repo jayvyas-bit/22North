@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, remote, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, remote, exportBackup, importBackup, type ItemType } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -289,6 +289,7 @@ export function MorePage({ path }: { path: string }) {
       <List>
         <RowLink title="Partners and capital" onClick={() => go('/partners')} icon={<Users size={16} />} />
         <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
+        <RowLink title="Profit and loss" onClick={() => go('/report')} icon={<Wallet size={16} />} />
         <RowLink title="Running costs" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
         <RowLink title="Money owed to us" onClick={() => go('/owed')} icon={<Receipt size={16} />} />
         <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
@@ -629,6 +630,29 @@ export function PayPage({ path, id }: { path: string; id: string }) {
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={() => run(() => recordPayment({ invoiceId: id, amount: num(amt), date, method }), 'Payment recorded', () => back('/owed'), setErr)}>Save payment</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Profit and loss ---------- */
+export function ReportPage({ path }: { path: string }) {
+  const s = useStore(); const months = monthsWithData(s); const [ym, setYm] = useState(months[0])
+  const r = monthReport(s, ym); const n = s.partners.length
+  const label = (m: string) => new Date(m + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+  const Row = ({ k, v, strong, tone }: { k: string; v: number; strong?: boolean; tone?: string }) => <div className={`flex justify-between py-2 text-sm ${strong ? 'border-t border-line font-semibold' : 'text-muted'}`}><span>{k}</span><span className={tone}>{inr(v)}</span></div>
+  return (
+    <Shell title="Profit and loss" path={path} sub>
+      <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
+      <div>
+        <Row k="Sales (before GST)" v={r.sales} />
+        <Row k="Cost of what was sold" v={-r.cogs} />
+        <Row k="Gross profit" v={r.gross} strong />
+        <Row k="Running costs" v={-r.costs} />
+        <Row k="Profit for the month" v={r.net} strong tone={r.net < 0 ? 'text-bad' : 'text-ok'} />
+      </div>
+      {r.unknown > 0 && <Banner tone="warn">{r.unknown} sold items have no recorded cost, so profit looks higher than it is. Record the price when you receive stock.</Banner>}
+      {n > 0 && r.net > 0 && <Section title={`If split equally between ${n} partners`}><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} right={inr(r.net / n)} />)}</List></Section>}
+      <p className="text-sm text-muted">GST collected is not income, so it is left out. Gifts, samples and returns are not included yet.</p>
     </Shell>
   )
 }

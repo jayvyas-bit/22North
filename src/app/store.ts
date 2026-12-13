@@ -279,6 +279,22 @@ export async function recordPayment(a: { invoiceId: string; amount: number; date
   await commit({ ...state, payments: [...state.payments, { ...a, id: pid }] }, [ins('payment', { id: pid, direction: 'received', customer_id: inv.customerId, invoice_id: a.invoiceId, amount: a.amount, on_date: a.date, method: a.method ?? null })])
 }
 
+/* ---------- profit and loss ---------- */
+export function monthReport(st: State, ym: string) {
+  const sales = r2(st.invoices.filter(i => i.date.startsWith(ym)).reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + o.qty * o.price, 0))
+  const sold = st.movements.filter(m => (m.kind === 'dispatch' || m.kind === 'offline_sale') && m.at.startsWith(ym))
+  const cogs = r2(sold.reduce((a, m) => a - m.qty * (m.unitCost ?? 0), 0))
+  const unknown = sold.filter(m => m.unitCost == null).length
+  const costs = r2(st.expenses.filter(e => e.date.startsWith(ym)).reduce((a, e) => a + e.amount, 0))
+  const gross = r2(sales - cogs)
+  return { sales, cogs, gross, costs, net: r2(gross - costs), unknown }
+}
+export const monthsWithData = (st: State) => {
+  const set = new Set<string>([today().slice(0, 7)])
+  ;[...st.invoices.map(i => i.date), ...st.offlineSales.map(o => o.date), ...st.expenses.map(e => e.date)].forEach(d => set.add(d.slice(0, 7)))
+  return [...set].sort().reverse()
+}
+
 /* ---------- backup ---------- */
 export const exportBackup = () => JSON.stringify(state, null, 2)
 export function importBackup(text: string) {
