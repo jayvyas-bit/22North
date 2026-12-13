@@ -28,13 +28,13 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
           <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
         ))}
       </aside>
-      <div className="mx-auto w-full max-w-xl flex-1 pb-32 md:pb-10">
-        <header className="print:hidden sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-4 backdrop-blur-md">
+      <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
+        <header className="print:hidden sticky top-0 z-10 flex items-center gap-2 bg-canvas/85 px-4 py-2.5 backdrop-blur-md">
           {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-2 grid size-11 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}
         </header>
-        <main className="space-y-6 px-4 pt-2">{children}</main>
+        <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
       <nav className="print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden">
         {tabs.map(t => {
@@ -48,7 +48,7 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
 
 /* ---------- building blocks ---------- */
 export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
-  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-14 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-4 text-on-brand' : kind === 'danger' ? 'rounded-full border border-bad py-3.5 text-bad' : 'rounded-full border border-line bg-card py-3.5 text-ink'}`}>{children}</button>
+  <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-12 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-3 text-on-brand' : kind === 'danger' ? 'rounded-full border border-bad py-2.5 text-bad' : 'rounded-full border border-line bg-card py-2.5 text-ink'}`}>{children}</button>
 )
 export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
   <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
@@ -56,33 +56,33 @@ export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
   </div>
 )
 export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <section className="space-y-3">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
+  <section className="space-y-2">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
 )
 export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card px-4">{children}</div>
 export const RowLink = ({ title, sub, meta, right, onClick, icon }: { title: string; sub?: string; meta?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
-  <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left">
-    {icon && <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">{icon}</span>}
+  <button onClick={onClick} className="flex min-h-12 w-full items-center gap-3 py-2 text-left">
+    {icon && <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">{icon}</span>}
     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{sub && <span className="block truncate text-sm text-muted">{sub}</span>}{meta && <span className="block truncate text-xs text-muted">{meta}</span>}</span>
     {right && <span className="text-sm">{right}</span>}{onClick && <ChevronRight size={16} className="shrink-0 text-muted" />}
   </button>
 )
 export const Empty = ({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children?: ReactNode }) => (
-  <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-    <div className="grid size-16 place-items-center rounded-full bg-brand-soft text-brand">{icon}</div>
+  <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+    <div className="grid size-14 place-items-center rounded-full bg-brand-soft text-brand">{icon}</div>
     <div className="text-lg font-semibold">{title}</div><p className="max-w-xs text-sm text-muted">{text}</p>{children && <div className="w-full max-w-xs pt-2">{children}</div>}
   </div>
 )
 export const Stat = ({ label, value, tone, onClick }: { label: string; value: string; tone?: string; onClick?: () => void }) => {
-  const body = <><div className="text-[13px] text-muted">{label}</div><div className={`mt-1 text-2xl font-semibold tracking-tight ${tone ?? ''}`}>{value}</div></>
-  const cls = 'min-h-11 rounded-3xl border border-line bg-card p-4 text-left'
+  const body = <><div className="text-[13px] text-muted">{label}</div><div className={`mt-0.5 text-xl font-semibold tracking-tight ${tone ?? ''}`}>{value}</div></>
+  const cls = 'min-h-11 rounded-3xl border border-line bg-card px-4 py-3 text-left'
   return onClick ? <button type="button" onClick={onClick} className={cls + ' transition-transform active:scale-[.98]'}>{body}</button> : <div className={cls}>{body}</div>
 }
 
 /* ---------- form fields (controlled) ---------- */
-const box = 'w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base text-ink placeholder:text-muted'
+const box = 'w-full rounded-2xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'
 type Common = { label: string; hint?: string; error?: string }
 const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
-  <label className="block"><span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
+  <label className="block"><span className="mb-1 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
     {error ? <span role="alert" className="mt-1 block text-sm text-bad">{error}</span> : hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}</label>
 )
 export const TextField = (p: Common & { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'date'; note?: boolean }) => (
@@ -165,3 +165,9 @@ export function Toaster() {
   return m ? <div role="status" className="toast-in fixed bottom-24 left-1/2 z-20 rounded-full bg-ink px-4 py-2 text-sm text-canvas md:bottom-8">{m}</div> : null
 }
 export const num = (s: string) => (s === '' || isNaN(+s) ? NaN : +s)
+
+/** Shows the first few rows of a long list with a toggle for the rest. */
+export function Fold({ items, n = 4, label = 'Show all' }: { items: ReactNode[]; n?: number; label?: string }) {
+  const [all, setAll] = useState(false)
+  return <>{all ? items : items.slice(0, n)}{items.length > n && <button type="button" onClick={() => setAll(!all)} className="min-h-11 w-full text-center text-sm font-medium text-brand">{all ? 'Show less' : `${label} (${items.length})`}</button>}</>
+}

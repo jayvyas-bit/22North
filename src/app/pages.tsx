@@ -4,7 +4,7 @@ import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, I
 import { CancelInvoiceBox } from './pages2'
 import { useAccount } from '../auth'
 import { supabase } from '../lib/supabase'
-import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
+import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Fold, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
 export const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -40,7 +40,7 @@ export function HomePage({ path }: { path: string }) {
     ...s.invoices.filter(i => !i.cancelled).map(i => ({ d: i.date, t: 'Invoice ' + i.number, sub: s.customers.find(c => c.id === i.customerId)?.name ?? '', v: i.total, to: '/sell', plus: true })),
     ...s.offlineSales.map(o => ({ d: o.date, t: 'Shop sale', sub: o.whereSold, v: o.qty * o.price, to: '/sell', plus: true })),
     ...s.expenses.map(e => ({ d: e.date, t: e.category, sub: e.vendor ?? '', v: e.amount, to: '/costs', plus: false })),
-  ].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5)
+  ].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3)
   const acct = useAccount()
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
@@ -216,7 +216,7 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
           : <p className="rounded-3xl border border-line bg-card p-4 text-sm text-muted">None in stock.</p>}
       </Section>
       <Section title="History">
-        <List>{hist.length ? hist.slice(0, 20).map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={`font-medium ${m.qty < 0 ? 'text-bad' : 'text-ok'}`}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />) : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List>
+        <List>{hist.length ? <Fold n={5} label="Show more" items={hist.slice(0, 20).map(m => <RowLink key={m.id} title={KIND[m.kind] ?? m.kind} sub={`${fmtDate(m.at)} · ${s.places.find(p => p.id === m.placeId)?.name ?? ''}${m.note ? ' · ' + m.note : ''}`} meta={trace(s, m.by, m.ts)} right={<span className={`font-medium ${m.qty < 0 ? 'text-bad' : 'text-ok'}`}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>} />)} /> : <p className="py-4 text-sm text-muted">No movements yet.</p>}</List>
         {hist.length > 20 && <p className="mt-2 text-center text-xs text-muted">Showing the latest 20 of {hist.length}</p>}
       </Section>
       <button onClick={() => { const bare = itemIsUnused(id); if (confirm(bare ? 'Delete this item? This cannot be undone.' : 'Delete this item? It has history, so it will be removed from every list but kept in the records.')) deleteItem(id).then(r => { toast(r === 'deleted' ? 'Deleted' : 'Deleted. History kept in the records'); go('/stock') }).catch(e => toast((e as Error).message)) }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Delete item</button>
@@ -453,35 +453,27 @@ export function MorePage({ path }: { path: string }) {
   const restore = (f?: File) => { if (!f) return; f.text().then(t => { if (confirm('Replace everything in this browser with this backup?')) run(() => importBackup(t), 'Backup restored', () => go('/'), setErr) }).catch(() => setErr('Could not read the file.')) }
   return (
     <Shell title="More" path={path}>
-      <Section title="Money">
-        <List>
-          <RowLink title="Profit and loss" sub="Month or year report" onClick={() => go('/report')} icon={<Wallet size={16} />} />
-          <RowLink title="Expenses" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
-          <RowLink title="Bills to pay" onClick={() => go('/bills')} icon={<Wallet size={16} />} />
-          <RowLink title="Payments to receive" onClick={() => go('/owed')} icon={<Receipt size={16} />} />
-        </List>
-      </Section>
-      <Section title="Selling">
-        <List>
-          <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
-          <RowLink title="Customers" onClick={() => go('/sell/customers')} icon={<Users size={16} />} />
-          <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} icon={<Receipt size={16} />} />
-        </List>
-      </Section>
-      <Section title="Stock">
-        <List>
-          <RowLink title="Adjust stock" sub="Fix a count, breakage" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
-          <RowLink title="Move stock between places" onClick={() => go('/stock/move')} icon={<ArrowLeftRight size={16} />} />
-          <RowLink title="Gifts and samples" onClick={() => go('/stock/gift')} icon={<PackagePlus size={16} />} />
-        </List>
-      </Section>
-      <Section title="Team and setup">
-        <List>
-          <RowLink title="Partners" onClick={() => go('/partners')} icon={<Users size={16} />} />
-          <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
-          <RowLink title="Business details" sub="Name, GSTIN, address for invoices" onClick={() => go('/more/business')} icon={<Wallet size={16} />} />
-        </List>
-      </Section>
+      <Section title="Money"><div className="grid grid-cols-2 gap-2">
+        <button onClick={() => go('/report')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Profit and loss</button>
+        <button onClick={() => go('/costs')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Expenses</button>
+        <button onClick={() => go('/bills')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Bills to pay</button>
+        <button onClick={() => go('/owed')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>To receive</button>
+      </div></Section>
+      <Section title="Selling"><div className="grid grid-cols-2 gap-2">
+        <button onClick={() => go('/sell/products')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>Products</button>
+        <button onClick={() => go('/sell/customers')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Users size={16} /></span>Customers</button>
+        <button onClick={() => go('/sell/channels')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Receipt size={16} /></span>Channels</button>
+      </div></Section>
+      <Section title="Stock"><div className="grid grid-cols-2 gap-2">
+        <button onClick={() => go('/stock/adjust')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><SlidersHorizontal size={16} /></span>Adjust stock</button>
+        <button onClick={() => go('/stock/move')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><ArrowLeftRight size={16} /></span>Move stock</button>
+        <button onClick={() => go('/stock/gift')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><PackagePlus size={16} /></span>Gifts, samples</button>
+      </div></Section>
+      <Section title="Team and setup"><div className="grid grid-cols-2 gap-2">
+        <button onClick={() => go('/partners')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Users size={16} /></span>Partners</button>
+        <button onClick={() => go('/places')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><MapPin size={16} /></span>Places</button>
+        <button onClick={() => go('/more/business')} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-card px-3 py-2.5 text-left text-sm font-medium"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Wallet size={16} /></span>Business</button>
+      </div></Section>
       <AccountBox />
       {!remote && <Section title="Your data">
         <Banner>{remote ? 'Your data is saved in the shared database, so every partner sees the same numbers. A backup file is an extra copy for you.' : 'Data is saved in this browser only until the shared database is connected. Download a backup now and then.'}</Banner>
@@ -508,7 +500,7 @@ export function MakePage({ path }: { path: string }) {
           <div className="grid grid-cols-2 gap-3"><Stat label="Batches" value={String(s.batches.length)} /><Stat label="Made in total" value={fmtQty(s.batches.reduce((a, b) => a + b.made, 0))} /></div>
           <Button onClick={() => go('/make/batch')}>Log a batch</Button>
           <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}</List></Section>
-          <Section title="Batches"><List>{s.batches.length ? s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />) : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
+          <Section title="Batches"><List>{s.batches.length ? <Fold n={4} items={s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />)} /> : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
           <Button kind="ghost" onClick={() => go('/make/recipe')}>New recipe</Button>
         </>}
     </Shell>
@@ -667,15 +659,8 @@ export function SellPage({ path }: { path: string }) {
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
       </div>
       <Button kind="ghost" onClick={() => go('/sell/offline')}>Record a shop or cash sale</Button>
-      <Section title="Invoices"><List>{s.invoices.length ? s.invoices.slice().reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> }) : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
-      {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List>{s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)}</List></Section>}
-      <Section title="Manage">
-        <List>
-          <RowLink title="Products and prices" onClick={() => go('/sell/products')} />
-          <RowLink title="Customers" onClick={() => go('/sell/customers')} />
-          <RowLink title="Sales channels and fees" onClick={() => go('/sell/channels')} />
-        </List>
-      </Section>
+      <Section title="Invoices"><List>{s.invoices.length ? <Fold n={5} items={s.invoices.slice().reverse().map(i => { const st = status(i); return <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={<span className="flex flex-col items-end gap-1"><span className={i.cancelled ? 'text-muted line-through' : 'font-medium'}>{inr(i.total)}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.c}`}>{st.t}</span></span>} onClick={() => go('/sell/invoice/' + i.id)} /> })} /> : <p className="py-4 text-sm text-muted">No invoices yet. Tap Invoice to make the first one.</p>}</List></Section>
+      {s.offlineSales.length > 0 && <Section title="Shop or cash sales"><List><Fold n={3} items={s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)} /></List></Section>}
     </Shell>
   )
 }
