@@ -12,18 +12,22 @@ export type Partner = { id: string; name: string }
 export type Place = { id: string; name: string; heldBy?: string; city: string; state: string; isHub: boolean }
 export type Item = { id: string; name: string; type: ItemType; unit: string; reorder?: number; archived?: boolean }
 export type Supplier = { id: string; name: string }
-export type MoveKind = 'receipt' | 'adjustment' | 'transfer_out' | 'transfer_in' | 'batch_use' | 'batch_output' | 'sale' | 'giveaway'
+export type MoveKind = 'receipt' | 'adjustment' | 'transfer_out' | 'transfer_in' | 'issue_to_batch' | 'batch_output' | 'sale' | 'giveaway'
 export type Movement = { id: string; itemId: string; placeId: string; qty: number; unitCost?: number; kind: MoveKind; note?: string; supplierId?: string; at: string }
 export type LedgerKind = 'money_in' | 'bill_paid' | 'stock_or_equipment' | 'money_out'
 export type Ledger = { id: string; partnerId: string; kind: LedgerKind; amount: number; countsAs: 'capital' | 'loan'; note?: string; date: string; ref?: string }
 export type Expense = { id: string; category: string; amount: number; date: string; paidBy?: string; vendor?: string; note?: string }
 
+export type Recipe = { id: string; name: string; outputItemId: string; lines: { itemId: string; qty: number }[] }
+export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
+
 export type State = {
+  recipes: Recipe[]; batches: Batch[]
   invites: string[]
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { recipes: [], batches: [], invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -54,10 +58,13 @@ export async function refresh() {
   if (!supabase) return
   try {
     const q = (t: string) => supabase!.from(t).select('*')
-    const [mem, inv, pl, it, su, mv, lg, ex] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date')])
+    const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at')])
     const unit = new Map<string, string>()
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })
+    const lines = must<Row[]>(rl)
     state = {
+      recipes: must<Row[]>(rc).filter(r => r.output_item_id).map(r => ({ id: r.id, name: r.name, outputItemId: r.output_item_id, lines: lines.filter(l => l.recipe_id === r.id).map(l => ({ itemId: l.item_id, qty: +l.qty })) })),
+      batches: must<Row[]>(bt).map(r => ({ id: r.id, code: r.code, recipeId: r.recipe_id, placeId: r.place_id, made: +(r.qty_made ?? 0), wasted: +r.qty_planned - +(r.qty_made ?? 0), unitCost: r.unit_cost == null ? undefined : +r.unit_cost, date: r.made_on, note: r.note ?? undefined })),
       invites: must<Row[]>(inv).map(r => r.email),
       partners: must<Row[]>(mem).map(r => ({ id: r.id, name: r.name || r.email })),
       places: must<Row[]>(pl).map(r => ({ id: r.id, name: r.name, heldBy: r.held_by ?? undefined, city: r.city ?? '', state: r.state ?? '', isHub: r.is_main_hub })),
@@ -162,6 +169,37 @@ export async function addExpense(e: Omit<Expense, 'id'>) {
   let ledger = state.ledger
   if (e.paidBy && e.amount > 0) { const l: Ledger = { id: id(), partnerId: e.paidBy, kind: 'bill_paid', amount: e.amount, countsAs: 'capital', note: e.category, date: e.date, ref: eid }; ledger = [...ledger, l]; ops.push(ins('partner_ledger', ledgerRow(l))) }
   await commit({ ...state, expenses: [...state.expenses, { ...e, id: eid }], ledger }, ops)
+}
+
+/* ---------- making ---------- */
+/* What one batch will use, and what it would cost per finished unit. */
+export function planBatch(st: State, recipeId: string, placeId: string, made: number, wasted: number) {
+  const r = st.recipes.find(x => x.id === recipeId)
+  if (!r) return { rows: [], short: false, unitCost: undefined as number | undefined, total: undefined as number | undefined }
+  const made_ = made + wasted
+  const rows = r.lines.map(l => { const need = l.qty * made_; const have = placeId ? stockOf(st, l.itemId, placeId) : 0; const c = avgCost(st, l.itemId); return { itemId: l.itemId, need, have, cost: c }})
+  const known = rows.every(x => x.cost != null)
+  const total = known ? rows.reduce((a, x) => a + x.need * (x.cost ?? 0), 0) : undefined
+  return { rows, short: rows.some(x => x.have < x.need - 1e-9), total, unitCost: total != null && made > 0 ? total / made : undefined }
+}
+export async function addRecipe(a: { name: string; outputItemId: string; lines: { itemId: string; qty: number }[] }) {
+  const rid = id(); const out = state.items.find(i => i.id === a.outputItemId)
+  const recipe: Recipe = { id: rid, ...a }
+  const ops: Op[] = [ins('recipe', { id: rid, name: a.name, output_qty: 1, output_unit: out?.unit ?? 'pcs', output_item_id: a.outputItemId, status: 'approved' }),
+    ins('recipe_line', a.lines.map(l => ({ recipe_id: rid, item_id: l.itemId, qty: l.qty, unit: unitOf(l.itemId) })))]
+  await commit({ ...state, recipes: [...state.recipes, recipe] }, ops)
+}
+export async function logBatch(a: { recipeId: string; placeId: string; made: number; wasted: number; date: string; note?: string }) {
+  const r = state.recipes.find(x => x.id === a.recipeId); if (!r) throw new Error('Choose a recipe.')
+  const plan = planBatch(state, a.recipeId, a.placeId, a.made, a.wasted)
+  if (plan.short) throw new Error('Not enough materials at this place.')
+  const bid = id(); const code = 'B-' + String(state.batches.length + 1).padStart(4, '0')
+  const uses: Movement[] = plan.rows.map(x => ({ id: id(), itemId: x.itemId, placeId: a.placeId, qty: -x.need, unitCost: x.cost, kind: 'issue_to_batch', note: code, at: a.date }))
+  const out: Movement = { id: id(), itemId: r.outputItemId, placeId: a.placeId, qty: a.made, unitCost: plan.unitCost, kind: 'batch_output', note: code, at: a.date }
+  const batch: Batch = { id: bid, code, recipeId: a.recipeId, placeId: a.placeId, made: a.made, wasted: a.wasted, unitCost: plan.unitCost, date: a.date, note: a.note }
+  const ops: Op[] = [ins('batch', { id: bid, code, recipe_id: a.recipeId, place_id: a.placeId, qty_planned: a.made + a.wasted, qty_made: a.made, status: 'ready', unit_cost: plan.unitCost ?? null, note: a.note ?? null, made_on: a.date }),
+    ins('stock_movement', [...uses, out].map(m => ({ ...moveRow(m), ref_type: 'batch', ref_id: bid })))]
+  await commit({ ...state, batches: [...state.batches, batch], movements: [...state.movements, ...uses, out] }, ops)
 }
 
 /* ---------- backup ---------- */

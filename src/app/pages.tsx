@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, remote, exportBackup, importBackup, type ItemType } from './store'
+import { Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
+import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, remote, exportBackup, importBackup, type ItemType } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -294,6 +294,106 @@ export function MorePage({ path }: { path: string }) {
         {err && <Banner tone="bad">{err}</Banner>}
       </Section>
       <RowLink title="Screen preview (design demo)" onClick={() => go('/demo')} />
+    </Shell>
+  )
+}
+
+/* ---------- Make ---------- */
+const smaller: Record<string, string> = { kg: 'g', L: 'ml', g: 'kg', ml: 'L' }
+const factor = (base: string, unit: string) => unit === base ? 1 : (base === 'kg' && unit === 'g') || (base === 'L' && unit === 'ml') ? 0.001 : (base === 'g' && unit === 'kg') || (base === 'ml' && unit === 'L') ? 1000 : 1
+
+export function MakePage({ path }: { path: string }) {
+  const s = useStore()
+  const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
+  return (
+    <Shell title="Make" path={path}>
+      {s.recipes.length === 0
+        ? <Empty icon={<Hammer size={28} />} title="No recipe yet" text="Save a recipe once, then log each batch. The app takes the materials out of stock and works out the cost of each one."><Button onClick={() => go('/make/recipe')}>Create a recipe</Button></Empty>
+        : <>
+          <Button onClick={() => go('/make/batch')}>Log a batch</Button>
+          <Section title="Recipes"><List>{s.recipes.map(r => <RowLink key={r.id} title={r.name} sub={`Makes 1 ${name(r.outputItemId)} from ${r.lines.length} materials`} />)}</List></Section>
+          <Section title="Batches"><List>{s.batches.length ? s.batches.slice().reverse().map(b => <RowLink key={b.id} title={`${b.code} · ${s.recipes.find(r => r.id === b.recipeId)?.name ?? ''}`} sub={`${fmtDate(b.date)} · ${fmtQty(b.made)} made${b.wasted ? `, ${fmtQty(b.wasted)} wasted` : ''}`} right={b.unitCost != null ? `${inr(b.unitCost)} each` : 'Cost not known'} />) : <p className="py-4 text-sm text-muted">No batches yet.</p>}</List></Section>
+          <Button kind="ghost" onClick={() => go('/make/recipe')}>New recipe</Button>
+        </>}
+    </Shell>
+  )
+}
+
+type Line = { itemId: string; amt: string; unit: string }
+export function AddRecipePage({ path }: { path: string }) {
+  const s = useStore(); const items = s.items.filter(i => !i.archived)
+  const [name, setName] = useState(''); const [out, setOut] = useState(''); const [lines, setLines] = useState<Line[]>([{ itemId: '', amt: '', unit: '' }]); const [err, setErr] = useState('')
+  // optional helper for candles
+  const [w, setW] = useState('150'); const [fp, setFp] = useState('10'); const [fi, setFi] = useState(''); const [w1, setW1] = useState(''); const [p1, setP1] = useState('70'); const [w2, setW2] = useState('')
+  const unitOf = (id: string) => items.find(i => i.id === id)?.unit ?? ''
+  const fill = () => {
+    const total = num(w), fr = num(fp); if (!(total > 0) || !fi || !w1) return setErr('Enter the candle weight, the fragrance and at least one wax.')
+    const wax = total * (1 - fr / 100); const share = w2 ? num(p1) / 100 : 1
+    const mk = (id: string, grams: number): Line => ({ itemId: id, amt: String(+(grams * factor('g', unitOf(id)) ).toFixed(4)), unit: unitOf(id) })
+    setLines([mk(w1, wax * share), ...(w2 ? [mk(w2, wax * (1 - share))] : []), mk(fi, total * fr / 100)]); setErr('')
+  }
+  const set = (i: number, v: Partial<Line>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...v } : l))
+  const save = () => {
+    if (!name.trim() || !out) return setErr('Give the recipe a name and choose what it makes.')
+    const ok = lines.filter(l => l.itemId && num(l.amt) > 0)
+    if (!ok.length) return setErr('Add at least one material with an amount.')
+    run(() => addRecipe({ name: name.trim(), outputItemId: out, lines: ok.map(l => ({ itemId: l.itemId, qty: num(l.amt) * factor(unitOf(l.itemId), l.unit || unitOf(l.itemId)) })) }), 'Recipe saved', () => back('/make'), setErr)
+  }
+  if (items.length < 2) return <Shell title="New recipe" path={path} sub><Empty icon={<Boxes size={28} />} title="Add your items first" text="A recipe needs the materials and the finished product as items."><Button onClick={() => go('/stock/add')}>Add item</Button></Empty></Shell>
+  const opts = items.map(i => ({ value: i.id, label: i.name }))
+  return (
+    <Shell title="New recipe" path={path} sub>
+      <TextField label="Recipe name" value={name} onChange={setName} placeholder="Standard candle 150 g" />
+      <SelectField label="Makes one of" value={out} onChange={setOut} options={items.filter(i => i.type === 'finished_good').map(i => ({ value: i.id, label: i.name }))} hint="Add the finished product as an item first if it is not listed." />
+      <details className="rounded-xl border border-line bg-card p-4"><summary className="min-h-6 cursor-pointer text-sm font-medium">Candle calculator (optional)</summary>
+        <div className="mt-3 space-y-3">
+          <div className="grid grid-cols-2 gap-3"><NumberField label="Candle weight" value={w} onChange={setW} suffix="g" /><NumberField label="Fragrance" value={fp} onChange={setFp} suffix="%" /></div>
+          <SelectField label="Fragrance oil" value={fi} onChange={setFi} options={opts} />
+          <SelectField label="Wax" value={w1} onChange={setW1} options={opts} />
+          <SelectField label="Second wax (optional)" value={w2} onChange={setW2} options={[{ value: '', label: 'None' }, ...opts]} />
+          {w2 && <NumberField label="First wax share" value={p1} onChange={setP1} suffix="%" hint="The rest is the second wax." />}
+          <Button kind="ghost" onClick={fill}>Fill the materials</Button>
+        </div></details>
+      <Section title="Materials for one finished item">
+        {lines.map((l, i) => { const b = unitOf(l.itemId); const us = b ? [b, smaller[b]].filter(Boolean) : []
+          return <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+            <SelectField label="Material" value={l.itemId} onChange={v => set(i, { itemId: v, unit: unitOf(v) })} options={opts} />
+            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.amt} onChange={v => set(i, { amt: v })} /></div>
+              {us.length > 1 && <div className="flex gap-1">{us.map(u => <button key={u} type="button" onClick={() => set(i, { unit: u })} className={`min-h-12 rounded-xl px-3 text-sm ${(l.unit || b) === u ? 'bg-ink text-canvas' : 'border border-line text-muted'}`}>{u}</button>)}</div>}
+              {us.length === 1 && <span className="pb-3 text-sm text-muted">{b}</span>}
+              {lines.length > 1 && <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button>}</div>
+          </div> })}
+        <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', amt: '', unit: '' }])}>Add material</Button>
+      </Section>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Save recipe</Button>
+    </Shell>
+  )
+}
+
+export function LogBatchPage({ path }: { path: string }) {
+  const s = useStore(); const [rid, setRid] = useState(s.recipes.length === 1 ? s.recipes[0].id : ''); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? ''); const [made, setMade] = useState(''); const [wasted, setWasted] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  if (!s.recipes.length || !s.places.length) return <NeedSetup path={path} title="Log a batch" />
+  const m = num(made) > 0 ? num(made) : 0; const wz = num(wasted) > 0 ? num(wasted) : 0
+  const plan = rid && m > 0 ? planBatch(s, rid, place, m, wz) : null
+  const nm = (id: string) => s.items.find(i => i.id === id)
+  const save = () => {
+    if (!rid || !place) return setErr('Choose the recipe and where you made it.')
+    if (!(m > 0)) return setErr('Enter how many came out good.')
+    run(() => logBatch({ recipeId: rid, placeId: place, made: m, wasted: wz, date: todayISO(), note: note.trim() || undefined }), 'Batch logged', () => back('/make'), setErr)
+  }
+  return (
+    <Shell title="Log a batch" path={path} sub>
+      <SelectField label="Recipe" value={rid} onChange={setRid} options={s.recipes.map(r => ({ value: r.id, label: r.name }))} />
+      <SelectField label="Made at" value={place} onChange={setPlace} options={placeOpts(s)} />
+      <NumberField label="Came out good" value={made} onChange={setMade} suffix="pcs" />
+      <NumberField label="Wasted or failed" hint="Optional. The cost of these is added to the good ones." value={wasted} onChange={setWasted} suffix="pcs" />
+      {plan && <Section title="This will use"><List>{plan.rows.map(x => <RowLink key={x.itemId} title={nm(x.itemId)?.name ?? ''} sub={`${fmtQty(x.have)} ${nm(x.itemId)?.unit} here`} right={<span className={x.have < x.need ? 'font-medium text-bad' : ''}>{fmtQty(x.need)} {nm(x.itemId)?.unit}</span>} />)}</List>
+        <p className="text-sm text-muted">{plan.unitCost != null ? `Cost per piece: ${inr(plan.unitCost)}` : 'Cost per piece appears once every material has a recorded price.'}</p></Section>}
+      {plan?.short && <Banner tone="warn">Not enough materials at this place. Receive or move stock first.</Banner>}
+      <TextField label="Note (optional)" value={note} onChange={setNote} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save} disabled={!!plan?.short}>Log batch</Button>
     </Shell>
   )
 }
