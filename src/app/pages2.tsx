@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
 import { useAccount } from '../auth'
-import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
+import { useStore, inr, fmtQty, todayISO, addReturn, addGift, adjustStock, stockOf, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
 import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './pages'
@@ -55,26 +55,32 @@ export function CancelInvoiceBox({ id }: { id: string }) {
   )
 }
 
-/* ---------- Gifts and samples ---------- */
-const GIFT_KINDS = ['Gift', 'Sample', 'Damaged', 'Own use']
+/* ---------- Adjust stock: gifts, samples, damage, own use, recounts ---------- */
+const REASONS = ['Gift', 'Sample', 'Damaged', 'Own use', 'Recount']
 export function GiftPage({ path }: { path: string }) {
-  const s = useStore(); const [kind, setKind] = useState('Sample'); const [who, setWho] = useState(''); const [item, setItem] = useState(''); const [place, setPlace] = useState(''); const [qty, setQty] = useState(''); const [by, setBy] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
-  if (!s.items.length || !s.places.length) return <NeedSetup path={path} title="Gifts and samples" />
+  const s = useStore(); const [kind, setKind] = useState('Gift'); const [who, setWho] = useState(''); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(''); const [qty, setQty] = useState(''); const [dir, setDir] = useState('-'); const [by, setBy] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  if (!s.items.length || !s.places.length) return <NeedSetup path={path} title="Adjust stock" />
   const name = (id: string) => s.items.find(i => i.id === id)?.name ?? ''
+  const recount = kind === 'Recount'
   const save = () => {
-    if (!item || !place) return setErr('Choose the item and where it is taken from.')
-    run(() => addGift({ kind, recipient: who.trim() || undefined, itemId: item, placeId: place, qty: num(qty), approvedBy: by || undefined, note: note.trim() || undefined, date: todayISO() }), 'Recorded', () => { setQty(''); setWho(''); setNote(''); setErr('') }, setErr)
+    if (!item || !place) return setErr('Choose the item and the place.')
+    if (!(num(qty) > 0)) return setErr('Enter how much.')
+    const done = () => { setQty(''); setWho(''); setNote(''); setErr('') }
+    if (recount) run(() => adjustStock({ itemId: item, placeId: place, qty: dir === '-' ? -num(qty) : num(qty), note: note.trim() || 'Recount', date: todayISO() }), 'Stock adjusted', () => back('/stock'), setErr)
+    else run(() => addGift({ kind, recipient: who.trim() || undefined, itemId: item, placeId: place, qty: num(qty), approvedBy: by || undefined, note: note.trim() || undefined, date: todayISO() }), 'Recorded', done, setErr)
   }
+  const unit = s.items.find(i => i.id === item)?.unit
   const month = s.gifts.filter(g => g.date.startsWith(todayISO().slice(0, 7))).reduce((a, g) => a + g.qty * (g.unitCost ?? 0), 0)
   return (
-    <Shell title="Gifts and samples" path={path} sub>
-      <Banner>Stock given away, damaged or used by a partner leaves your stock and counts as a cost in profit and loss.</Banner>
-      <Chips label="What happened" value={kind} onChange={setKind} options={GIFT_KINDS.map(k => ({ value: k, label: k }))} />
-      <TextField label="Given to (optional)" value={who} onChange={setWho} placeholder="Name or shop" />
+    <Shell title="Adjust stock" path={path} sub>
+      <Chips label="Reason" value={kind} onChange={setKind} options={REASONS.map(k => ({ value: k, label: k }))} />
+      {!recount && <p className="-mt-2 text-sm text-muted">Leaves your stock and counts as a cost in profit and loss.</p>}
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
-      <SelectField label="Taken from" value={place} onChange={setPlace} options={placeOpts(s)} />
-      <NumberField label="Quantity" value={qty} onChange={setQty} />
-      <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <SelectField label="Place" value={place} onChange={setPlace} options={placeOpts(s)} hint={item && place ? `${fmtQty(stockOf(s, item, place))} ${unit} here now` : undefined} />
+      {recount && <Chips label="Change" value={dir} onChange={setDir} options={[{ value: '-', label: 'Remove' }, { value: '+', label: 'Add' }]} />}
+      <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
+      {!recount && <TextField label="Given to (optional)" value={who} onChange={setWho} placeholder="Name or shop" />}
+      {!recount && <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />}
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save</Save>

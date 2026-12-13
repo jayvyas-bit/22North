@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
-import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -104,7 +104,7 @@ export function StockPage({ path }: { path: string }) {
   return (
     <Shell title="Stock" path={path} action={<HeaderBtn onClick={() => go('/stock/add')}>Material</HeaderBtn>}>
       <AreaSwitch on="materials" />
-      <div className={`grid gap-2 ${s.places.length > 1 ? 'grid-cols-4' : 'grid-cols-3'}`}>{[{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock' }, ...(s.places.length > 1 ? [{ t: 'Move', i: ArrowLeftRight, to: '/stock/move' }] : []), { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust' }, { t: 'Gift', i: Receipt, to: '/stock/gift' }].map(a => (
+      <div className={`grid gap-2 ${s.places.length > 1 ? 'grid-cols-3' : 'grid-cols-2'}`}>{[{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock' }, ...(s.places.length > 1 ? [{ t: 'Move', i: ArrowLeftRight, to: '/stock/move' }] : []), { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust' }].map(a => (
         <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-card px-1 py-2.5 text-xs font-medium"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><a.i size={17} /></span>{a.t}</button>))}</div>
       {live.length === 0
         ? <Empty icon={<Boxes size={28} />} title="No materials yet" text="Add the wax, wicks, jars and boxes you buy, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add material</Button></Empty>
@@ -267,28 +267,6 @@ function PurchaseForm() {
 }
 
 export const ReceivePage = (p: { path: string }) => <AddCostPage {...p} />
-
-export function AdjustPage({ path }: { path: string }) {
-  const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? ''); const [place, setPlace] = useState(''); const [dir, setDir] = useState('-'); const [qty, setQty] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
-  if (!s.items.some(i => !i.archived) || !s.places.length) return <NeedSetup path={path} title="Adjust stock" />
-  const save = () => {
-    if (!item || !place) return setErr('Choose the item and the place.')
-    if (!(num(qty) > 0)) return setErr('Enter how much changed.')
-    if (!note.trim()) return setErr('Say why, for example "broken" or "recount".')
-    run(() => adjustStock({ itemId: item, placeId: place, qty: dir === '-' ? -num(qty) : num(qty), note: note.trim(), date: todayISO() }), 'Stock adjusted', () => back('/stock'), setErr)
-  }
-  return (
-    <Shell title="Adjust stock" path={path} sub>
-      <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
-      <SelectField label="Place" value={place} onChange={setPlace} options={placeOpts(s)} hint={item && place ? `${fmtQty(stockOf(s, item, place))} ${s.items.find(i => i.id === item)?.unit} here now` : undefined} />
-      <Chips label="Change" value={dir} onChange={setDir} options={[{ value: '-', label: 'Remove' }, { value: '+', label: 'Add' }]} />
-      <NumberField label="Quantity" value={qty} onChange={setQty} suffix={s.items.find(i => i.id === item)?.unit} />
-      <TextField label="Why" value={note} onChange={setNote} placeholder="Broken in transit" />
-      {err && <Banner tone="bad">{err}</Banner>}
-      <Save onClick={save}>Save</Save>
-    </Shell>
-  )
-}
 
 export function MovePage({ path }: { path: string }) {
   const s = useStore(); const [item, setItem] = useState(qs().get('item') ?? ''); const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [qty, setQty] = useState(''); const [err, setErr] = useState('')
