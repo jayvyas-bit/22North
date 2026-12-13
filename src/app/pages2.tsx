@@ -84,7 +84,7 @@ export function BillsPage({ path }: { path: string }) {
   const s = useStore(); const bills = s.expenses.filter(isBill).sort((a, b) => (a.dueOn ?? '').localeCompare(b.dueOn ?? ''))
   return (
     <Shell title="Bills to pay" path={path} sub>
-      {bills.length === 0 ? <Empty icon={<Check size={28} />} title="No bills waiting" text="When you add a cost and tick that it is not paid yet, it waits here until you pay it."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+      {bills.length === 0 ? <Empty icon={<Check size={28} />} title="No bills waiting" text="When you add a cost and tick that it is not paid yet, it waits here until you pay it."><Button onClick={() => go('/costs/add')}>Add an expense</Button></Empty>
         : <><Stat label="Total to pay" value={inr(bills.reduce((a, b) => a + b.amount, 0))} tone="text-warn" />
           <List>{bills.map(b => { const late = (b.dueOn ?? '') < todayISO(); return <RowLink key={b.id} title={b.category + (b.vendor ? ' · ' + b.vendor : '')} sub={`Due ${fmtDate(b.dueOn!)}${late ? ' · late' : ''}`} right={<span className={late ? 'font-medium text-bad' : 'font-medium'}>{inr(b.amount)}</span>} onClick={() => go('/bills/pay/' + b.id)} /> })}</List></>}
     </Shell>
@@ -96,7 +96,7 @@ export function PayBillPage({ path, id }: { path: string; id: string }) {
   return (
     <Shell title="Pay bill" path={path} sub>
       <div className="text-sm"><div className="font-medium">{b.category}{b.vendor ? ' · ' + b.vendor : ''}</div><div className="text-muted">{inr(b.amount)} · due {b.dueOn ? fmtDate(b.dueOn) : ''}</div></div>
-      <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business funds' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       <TextField label="Date paid" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Button>

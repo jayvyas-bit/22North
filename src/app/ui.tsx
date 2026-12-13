@@ -58,10 +58,10 @@ export const Section = ({ title, children }: { title?: string; children: ReactNo
   <section className="space-y-2">{title && <h2 className="text-sm font-medium text-muted">{title}</h2>}{children}</section>
 )
 export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-line border-y border-line">{children}</div>
-export const RowLink = ({ title, sub, right, onClick, icon }: { title: string; sub?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
+export const RowLink = ({ title, sub, meta, right, onClick, icon }: { title: string; sub?: string; meta?: string; right?: ReactNode; onClick?: () => void; icon?: ReactNode }) => (
   <button onClick={onClick} className="flex min-h-14 w-full items-center gap-3 py-3 text-left">
     {icon && <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icon}</span>}
-    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{sub && <span className="block truncate text-sm text-muted">{sub}</span>}</span>
+    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{title}</span>{sub && <span className="block truncate text-sm text-muted">{sub}</span>}{meta && <span className="block truncate text-xs text-muted">{meta}</span>}</span>
     {right && <span className="text-sm">{right}</span>}{onClick && <ChevronRight size={16} className="shrink-0 text-muted" />}
   </button>
 )
