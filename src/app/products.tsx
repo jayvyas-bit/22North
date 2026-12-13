@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle } from 'lucide-react'
-import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake } from './store'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS } from './store'
 import { Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
+
+const kindLabel = (k?: string) => { const l = PRODUCT_KINDS.find(x => x.id === k && x.id !== 'other')?.label; return l ? l + ' · ' : '' }
 
 /* Segmented switch that joins the screens of one area. */
 function Switch({ tabs, on }: { tabs: { id: string; label: string; to: string }[]; on: string }) {
@@ -33,7 +35,7 @@ export function ProductsPage({ path }: { path: string }) {
             const cost = materialCost(s, p.itemId) ?? avgCost(s, p.itemId); const can = canMake(s, p.itemId)
             const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
             return <button key={p.id} onClick={() => go('/products/' + p.id)} className="block w-full rounded-3xl border border-line bg-card p-4 text-left">
-              <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
+              <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
                 <span className="text-lg font-semibold tracking-tight">{inr(p.price)}</span></span>
               <span className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-sm">
                 <span><span className="block text-xs text-muted">In stock</span><span className="font-medium">{fmtQty(have)} {unit}</span></span>
@@ -61,7 +63,7 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
       <div className="rounded-3xl border border-line bg-card p-4">
         <div className="text-[13px] text-muted">Selling price, before GST</div>
         <div className="text-3xl font-semibold tracking-tight">{inr(p.price)}</div>
-        <div className="mt-1 text-sm text-muted">GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · counted in {unit}</div>
+        <div className="mt-1 text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · counted in {unit}</div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Stat label="In stock" value={`${fmtQty(stockOf(s, p.itemId))} ${unit}`} tone={item?.reorder != null && stockOf(s, p.itemId) <= item.reorder ? 'text-warn' : ''} />
@@ -91,14 +93,13 @@ type L = { itemId: string; qty: string }
 export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
   const r0 = p ? recipeFor(s, p.itemId) : undefined
-  const unlinked = s.items.filter(i => !i.archived && i.type === 'finished_good' && !s.products.some(x => x.itemId === i.id))
   const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
-  const [item, setItem] = useState('__new'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : '18'); const [hsn, setHsn] = useState(p?.hsn ?? '')
+  const [kind, setKind] = useState(p?.kind ?? 'candle'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : '18'); const [hsn, setHsn] = useState(p?.hsn ?? '')
   const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
   const [err, setErr] = useState('')
   if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
-  const fresh = !p && item === '__new'
+  const fresh = !p
   const setL = (i: number, c: Partial<L>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...c } : l))
   const used0 = lines.filter(l => l.itemId && num(l.qty) > 0)
   const costs = used0.map(l => { const c = avgCost(s, l.itemId); return c == null ? undefined : num(l.qty) * c })
@@ -106,7 +107,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const makeCost = costs.reduce<number>((a, c) => a + (c ?? 0), 0)
   const pr = num(price); const profit = pr - makeCost; const margin = pr > 0 ? profit / pr * 100 : 0
   const save = () => {
-    const nm = (name.trim() || (!fresh && !p ? s.items.find(i => i.id === item)?.name : '') || '').trim()
+    const nm = name.trim()
     if (!nm) return setErr('Enter the product name.')
     if (price === '' || !(num(price) >= 0)) return setErr('Enter the selling price.')
     const used = lines.filter(l => l.itemId || l.qty !== '')
@@ -114,17 +115,17 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     if (new Set(used.map(l => l.itemId)).size !== used.length) return setErr('A material is listed twice. Combine them into one line.')
     const rl = used.map(l => ({ itemId: l.itemId, qty: num(l.qty) }))
     run(async () => {
-      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined }); await setRecipeLines(p.itemId, nm, rl); return }
-      const itemId = fresh ? await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) }) : item
-      if (fresh && num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
-      await addProduct({ name: nm, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined })
+      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined, kind }); await setRecipeLines(p.itemId, nm, rl); return }
+      const itemId = await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) })
+      if (num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
+      await addProduct({ name: nm, itemId, price: num(price), gst: num(gst), hsn: hsn.trim() || undefined, kind })
       await setRecipeLines(itemId, nm, rl)
     }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
   }
   return (
     <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub>
-      {!p && unlinked.length > 0 && <Chips label="Product" value={item} onChange={setItem} options={[...unlinked.map(i => ({ value: i.id, label: i.name })), { value: '__new', label: 'New product' }]} />}
-      <TextField label="Product name" value={name} onChange={setName} placeholder={!p && !fresh ? s.items.find(i => i.id === item)?.name : undefined} />
+      <TextField label="Product name" value={name} onChange={setName} placeholder="Rose candle 200g" />
+      <Chips label="Type" value={kind} onChange={setKind} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
       <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
       <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />

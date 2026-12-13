@@ -22,7 +22,8 @@ export type Recipe = { id: string; name: string; outputItemId: string; lines: { 
 export type Batch = { id: string; code: string; recipeId: string; placeId: string; made: number; wasted: number; unitCost?: number; date: string; note?: string }
 
 export type Business = { name: string; gstin: string; state: string; address: string; prefix: string }
-export type Product = { id: string; name: string; itemId: string; price: number; gst: number; hsn?: string }
+export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'other', label: 'Other' }]
+export type Product = { id: string; name: string; itemId: string; price: number; gst: number; hsn?: string; kind?: string }
 export type Customer = { id: string; name: string; state: string; gstin?: string }
 export type InvLine = { productId: string; desc: string; hsn?: string; qty: number; price: number; gst: number }
 export type Invoice = { id: string; number: string; date: string; customerId: string; supplyState: string; lines: InvLine[]; taxable: number; cgst: number; sgst: number; igst: number; total: number; channelId?: string; cod?: boolean; cancelled?: boolean; cancelReason?: string; by?: string; ts?: string }
@@ -101,7 +102,7 @@ export async function refresh() {
       channels: must<Row[]>(ch).filter(r => r.active).map(r => ({ id: r.id, name: r.name, feePct: +(r.fee_percent ?? 0) })),
       returns: must<Row[]>(rt).map(r => ({ id: r.id, invoiceId: r.invoice_id, productId: r.product_id, qty: +r.qty, restock: !!r.restock, refund: +(r.refund ?? 0), shipping: +(r.shipping_cost ?? 0), reason: r.reason ?? undefined, date: r.on_date })),
       gifts: must<Row[]>(gv).map(r => ({ id: r.id, kind: r.kind, recipient: r.recipient ?? undefined, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, approvedBy: r.approved_by ?? undefined, note: r.note ?? undefined, date: r.on_date })),
-      business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined, by: r.created_by ?? undefined, ts: r.created_at })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined })),
+      business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined, by: r.created_by ?? undefined, ts: r.created_at })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined, kind: r.family && r.family !== 'general' ? r.family : undefined })),
       customers: must<Row[]>(cu).filter(r => r.active).map(r => ({ id: r.id, name: r.name, state: r.state ?? '', gstin: r.gstin ?? undefined })),
       invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total, channelId: r.channel_id ?? undefined, cod: !!r.cod, cancelled: r.status === 'cancelled', cancelReason: r.cancel_reason ?? undefined, by: r.created_by ?? undefined, ts: r.created_at,
         lines: ilines.filter(l => l.invoice_id === r.id).map(l => ({ productId: l.product_id, desc: l.description ?? '', hsn: l.hsn ?? undefined, qty: +l.qty, price: +l.price, gst: +l.gst_percent })) })),
@@ -313,10 +314,10 @@ export async function setRecipeLines(outputItemId: string, name: string, lines: 
     [() => supabase!.from('recipe').update({ name }).eq('id', ex.id), () => supabase!.from('recipe_line').delete().eq('recipe_id', ex.id),
       ins('recipe_line', lines.map(l => ({ recipe_id: ex.id, item_id: l.itemId, qty: l.qty, unit: unitOf(l.itemId) })))])
 }
-export async function editProduct(pid: string, c: { name: string; price: number; gst: number; hsn?: string }) {
+export async function editProduct(pid: string, c: { name: string; price: number; gst: number; hsn?: string; kind?: string }) {
   if (!c.name.trim()) throw new Error('Enter the product name.')
-  await commit({ ...state, products: state.products.map(p => p.id === pid ? { ...p, name: c.name.trim(), price: c.price, gst: c.gst, hsn: c.hsn } : p) },
-    [() => supabase!.from('product').update({ name: c.name.trim(), sell_price: c.price, gst_percent: c.gst, hsn: c.hsn ?? null }).eq('id', pid)])
+  await commit({ ...state, products: state.products.map(p => p.id === pid ? { ...p, name: c.name.trim(), price: c.price, gst: c.gst, hsn: c.hsn, kind: c.kind } : p) },
+    [() => supabase!.from('product').update({ name: c.name.trim(), sell_price: c.price, gst_percent: c.gst, hsn: c.hsn ?? null, family: c.kind ?? 'general' }).eq('id', pid)])
 }
 export async function logBatch(a: { recipeId: string; placeId: string; made: number; wasted: number; date: string; note?: string }) {
   const r = state.recipes.find(x => x.id === a.recipeId); if (!r) throw new Error('Choose a recipe.')
@@ -345,7 +346,7 @@ export async function saveBusiness(b: Business) {
 }
 export async function addProduct(a: Omit<Product, 'id'>) {
   const pid = id()
-  await commit({ ...state, products: [...state.products, { ...a, id: pid }] }, [ins('product', { id: pid, name: a.name, family: 'general', status: 'active', item_id: a.itemId, sell_price: a.price, gst_percent: a.gst, hsn: a.hsn ?? null })])
+  await commit({ ...state, products: [...state.products, { ...a, id: pid }] }, [ins('product', { id: pid, name: a.name, family: a.kind ?? 'general', status: 'active', item_id: a.itemId, sell_price: a.price, gst_percent: a.gst, hsn: a.hsn ?? null })])
 }
 export async function addCustomer(a: Omit<Customer, 'id'>): Promise<string> {
   const cid = id()
