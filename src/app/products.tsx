@@ -95,13 +95,12 @@ type X = { label: string; amount: string }
 /* Materials can be entered in the smaller or larger unit; they are stored in the unit the material is counted in. */
 const SIZES: Record<string, string[]> = { kg: ['kg', 'g'], g: ['g', 'kg'], L: ['L', 'ml'], ml: ['ml', 'L'] }
 const toBase = (qty: number, u: string | undefined, base: string) => !u || u === base ? qty : (base === 'kg' && u === 'g') || (base === 'L' && u === 'ml') ? qty / 1000 : (base === 'g' && u === 'kg') || (base === 'ml' && u === 'L') ? qty * 1000 : qty
-const EXTRA_LABELS = ['Transport', 'Labour', 'Packaging', 'Electricity']
 export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
   const r0 = p ? recipeFor(s, p.itemId) : undefined
   const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
   const [kind, setKind] = useState(p?.kind ?? (p ? 'other' : 'candle')); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
-  const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
+  const unit = 'pcs'; const reorder = ''; const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
   const [wt, setWt] = useState(p?.weightG != null ? String(p.weightG) : '')
   const [extras, setExtras] = useState<X[]>(p?.extras?.map(x => ({ label: x.label, amount: String(x.amount) })) ?? [])
@@ -148,8 +147,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       {kind === 'other' && <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />}
       {(kind === 'other' || !KIND_TAX[kind].hsn) && <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />}
       {fresh && <>
-        <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
-        <div className="grid grid-cols-2 gap-3"><NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} /><NumberField label="Low stock alert" value={reorder} onChange={setReorder} suffix={unit} /></div>
+        <NumberField label="In stock now" value={open} onChange={setOpen} suffix={unit} />
         {num(open) > 0 && s.places.length > 1 && <SelectField label="Kept at" value={where} onChange={setWhere} options={placeOpts(s)} />}
       </>}
       <Section title="Materials for 1 piece">
@@ -172,29 +170,15 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
             <Button onClick={() => { const n = nm.name.trim(); if (!n) return setErr('Enter the material name.'); setErr(''); run(async () => { const iid = await addItem({ name: n, type: 'raw_material', unit: nm.unit }); setLines(ls => [...ls, { itemId: iid, qty: '' }]); setNm(null) }, 'Material added', () => {}, setErr) }}>Add</Button></div>
           <p className="text-sm text-muted">Record its purchase in Stock to get its cost.</p>
         </div>}
-        <p className="text-sm text-muted">What one piece uses. Tap the unit to switch between g and kg, or ml and L.</p>
       </Section>
       <Section title="Other costs per piece">
         {extras.map((x, i) => <div key={i} className="flex items-center gap-2">
-          <div className="flex-1"><TextField hideLabel label="Cost name" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="Name of cost" /></div>
+          <div className="flex-1"><TextField hideLabel label="Cost name" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="e.g. Packaging" /></div>
           <div className="w-28"><NumberField hideLabel label="Cost per piece" prefix="₹" value={x.amount} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, amount: v } : e))} /></div>
           <button aria-label="Remove cost" onClick={() => (x.amount ? ask({ title: 'Remove this cost?', text: (x.label || 'This cost') + ' will be taken out. Nothing is saved until you tap Save.', ok: 'Remove', danger: true }) : Promise.resolve(true)).then(y => { if (y) setExtras(es => es.filter((_, j) => j !== i)) })} className="grid size-12 shrink-0 place-items-center text-muted"><Trash2 size={18} /></button>
         </div>)}
-        <Chips label="Add a cost" value="" onChange={v => setExtras(es => [...es, { label: v === 'Other' ? '' : v, amount: '' }])} options={[...EXTRA_LABELS.filter(l => !extras.some(x => x.label === l)), 'Other'].map(l => ({ value: l, label: l }))} />
-        <p className="text-sm text-muted">Added to the making cost of each piece.</p>
+        <Button kind="ghost" onClick={() => setExtras(es => [...es, { label: '', amount: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add other cost</span></Button>
       </Section>
-      {(used0.length > 0 || extraSum > 0) && <Section title="Cost and profit per piece">
-        <div className="space-y-2 rounded-3xl border border-line bg-card p-4 text-sm">
-          {used0.map((l, i) => <div key={i} className="flex justify-between gap-3"><span className="text-muted">{s.items.find(x => x.id === l.itemId)?.name}</span><span>{costs[i] == null ? 'no cost yet' : inr(costs[i]!)}</span></div>)}
-          {extraList.map((x, i) => <div key={'x' + i} className="flex justify-between gap-3"><span className="text-muted">{x.label}</span><span>{inr(x.amount)}</span></div>)}
-          <div className="flex justify-between gap-3 border-t border-line pt-2 font-medium"><span>Making cost</span><span>{inr(makeCost)}{unknown ? '+' : ''}</span></div>
-          {pr > 0 && <>
-            <div className="flex justify-between gap-3"><span className="text-muted">Selling price</span><span>{inr(pr)}</span></div>
-            <div className="flex justify-between gap-3 text-base font-semibold"><span>Profit per piece</span><span className={unknown ? 'text-muted' : profit < 0 ? 'text-bad' : 'text-ok'}>{unknown ? '-' : inr(profit) + ' · ' + Math.round(margin) + '%'}</span></div>
-          </>}
-          {unknown && <p className="text-warn">Some materials have no purchase yet, so the real cost is higher.</p>}
-        </div>
-      </Section>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save} above={(used0.length > 0 || extraSum > 0) && pr > 0 ? <div className="mb-2 flex items-center justify-between rounded-2xl bg-card px-4 py-2 text-sm"><span className="text-muted">{unknown ? 'Cost not known yet' : 'Cost ' + inr(makeCost)}</span><span className={`font-semibold ${unknown ? 'text-muted' : profit < 0 ? 'text-bad' : 'text-ok'}`}>{unknown ? 'Profit: -' : 'Profit ' + inr(profit) + ' · ' + Math.round(margin) + '%'}</span></div> : undefined}>{p ? 'Save changes' : 'Save product'}</Save>
     </Shell>
