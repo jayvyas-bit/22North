@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle, PackagePlus, SlidersHorizontal, History } from 'lucide-react'
-import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, canMake, productCost, PRODUCT_KINDS, KIND_TAX, archiveProduct } from './store'
 import { ask, Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
 
@@ -32,7 +32,7 @@ export function ProductsPage({ path }: { path: string }) {
             <input aria-label="Search products" value={q} onChange={e => setQ(e.target.value)} placeholder="Search" className="w-full rounded-full bg-line/60 py-3 pr-4 pl-10 text-base placeholder:text-muted" /></div>}
           <div className="space-y-3">{rows.map(p => {
             const have = stockOf(s, p.itemId); const unit = s.items.find(i => i.id === p.itemId)?.unit ?? 'pcs'
-            const cost = materialCost(s, p.itemId) ?? avgCost(s, p.itemId); const can = canMake(s, p.itemId)
+            const cost = productCost(s, p); const can = canMake(s, p.itemId)
             const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
             return <button key={p.id} onClick={() => go('/products/' + p.id)} className="block w-full rounded-3xl border border-line bg-card p-4 text-left">
               <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
@@ -53,7 +53,7 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const p = s.products.find(x => x.id === id)
   if (!p) return <Shell title="Product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
   const item = s.items.find(i => i.id === p.itemId); const unit = item?.unit ?? 'pcs'
-  const r = recipeFor(s, p.itemId); const cost = materialCost(s, p.itemId) ?? avgCost(s, p.itemId); const can = canMake(s, p.itemId)
+  const r = recipeFor(s, p.itemId); const cost = productCost(s, p); const can = canMake(s, p.itemId)
   const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
   const places = s.places.map(pl => ({ pl, n: stockOf(s, p.itemId, pl.id) })).filter(x => x.n !== 0)
   const lines = (r?.lines ?? []).map(l => { const m = s.items.find(i => i.id === l.itemId); const have = stockOf(s, l.itemId); return { l, m, have, enough: l.qty > 0 ? Math.floor(have / l.qty + 1e-9) : 0 } })
@@ -88,7 +88,12 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
   )
 }
 
-type L = { itemId: string; qty: string }
+type L = { itemId: string; qty: string; u?: string }
+type X = { label: string; amount: string }
+/* Materials can be entered in the smaller or larger unit; they are stored in the unit the material is counted in. */
+const SIZES: Record<string, string[]> = { kg: ['kg', 'g'], g: ['g', 'kg'], L: ['L', 'ml'], ml: ['ml', 'L'] }
+const toBase = (qty: number, u: string | undefined, base: string) => !u || u === base ? qty : (base === 'kg' && u === 'g') || (base === 'L' && u === 'ml') ? qty / 1000 : (base === 'g' && u === 'kg') || (base === 'ml' && u === 'L') ? qty * 1000 : qty
+const EXTRA_LABELS = ['Transport', 'Labour', 'Packaging', 'Electricity']
 export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
   const r0 = p ? recipeFor(s, p.itemId) : undefined
@@ -96,14 +101,19 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const [kind, setKind] = useState(p?.kind ?? (p ? 'other' : 'candle')); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
   const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
+  const [extras, setExtras] = useState<X[]>(p?.extras?.map(x => ({ label: x.label, amount: String(x.amount) })) ?? [])
   const [err, setErr] = useState('')
   if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
   const fresh = !p
   const setL = (i: number, c: Partial<L>) => setLines(ls => ls.map((l, j) => j === i ? { ...l, ...c } : l))
+  const baseOf = (id: string) => s.items.find(x => x.id === id)?.unit ?? 'pcs'
+  const qtyBase = (l: L) => toBase(num(l.qty), l.u, baseOf(l.itemId))
   const used0 = lines.filter(l => l.itemId && num(l.qty) > 0)
-  const costs = used0.map(l => { const c = avgCost(s, l.itemId); return c == null ? undefined : num(l.qty) * c })
+  const costs = used0.map(l => { const c = avgCost(s, l.itemId); return c == null ? undefined : qtyBase(l) * c })
+  const extraList = extras.filter(x => num(x.amount) > 0).map(x => ({ label: x.label.trim() || 'Other', amount: num(x.amount) }))
+  const extraSum = extraList.reduce((a, x) => a + x.amount, 0)
   const unknown = costs.some(c => c === undefined)
-  const makeCost = costs.reduce<number>((a, c) => a + (c ?? 0), 0)
+  const makeCost = costs.reduce<number>((a, c) => a + (c ?? 0), 0) + extraSum
   const pr = num(price); const profit = pr - makeCost; const margin = pr > 0 ? profit / pr * 100 : 0
   const save = () => {
     const nm = name.trim()
@@ -113,12 +123,12 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     if (used.some(l => !l.itemId || !(num(l.qty) > 0))) return setErr('Each material needs a name and an amount above 0.')
     if (new Set(used.map(l => l.itemId)).size !== used.length) return setErr('A material is listed twice. Combine them into one line.')
     const gstV = kind === 'other' ? num(gst) : num(KIND_TAX[kind].gst); const hsnV = (KIND_TAX[kind].hsn && kind !== 'other' ? KIND_TAX[kind].hsn : hsn.trim()) || undefined
-    const rl = used.map(l => ({ itemId: l.itemId, qty: num(l.qty) }))
+    const rl = used.map(l => ({ itemId: l.itemId, qty: +qtyBase(l).toFixed(6) }))
     run(async () => {
-      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind }); await setRecipeLines(p.itemId, nm, rl); return }
+      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList.length || p.extras?.length ? extraList : undefined }); await setRecipeLines(p.itemId, nm, rl); return }
       const itemId = await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) })
       if (num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
-      await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind })
+      await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList })
       await setRecipeLines(itemId, nm, rl)
     }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
   }
@@ -140,16 +150,27 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
         {mats.length === 0 && <Banner>No materials yet. Add them in Materials first, or save the product now and come back.</Banner>}
         {lines.map((l, i) => { const m = mats.find(x => x.id === l.itemId)
           return <div key={i} className="space-y-2 rounded-2xl border border-line p-3">
-            <SelectField label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v })} placeholder="Choose" options={mats.map(x => ({ value: x.id, label: x.name }))} />
-            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m?.unit} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(num(l.qty) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
+            <SelectField label="Material" value={l.itemId} onChange={v => setL(i, { itemId: v, u: undefined })} placeholder="Choose" options={mats.map(x => ({ value: x.id, label: x.name }))} />
+            <div className="flex items-end gap-2"><div className="flex-1"><NumberField label="Amount" value={l.qty} onChange={v => setL(i, { qty: v })} suffix={m && !SIZES[m.unit] ? m.unit : undefined} hint={m && num(l.qty) > 0 ? (avgCost(s, m.id) != null ? inr(qtyBase(l) * avgCost(s, m.id)!) + ' per piece' : 'No purchase recorded yet') : undefined} /></div>
               <button aria-label="Remove material" onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button></div>
+            {m && SIZES[m.unit] && <Chips label="Unit" value={l.u ?? m.unit} onChange={v => setL(i, { u: v })} options={SIZES[m.unit].map(u => ({ value: u, label: u }))} />}
           </div> })}
         {mats.length > 0 && <Button kind="ghost" onClick={() => setLines(ls => [...ls, { itemId: '', qty: '' }])}><span className="inline-flex items-center gap-2"><Plus size={16} />Add material</span></Button>}
         <p className="text-sm text-muted">What one piece uses, in the unit each material is counted in. Cost and "can make" come from this.</p>
       </Section>
-      {used0.length > 0 && <Section title="Cost and profit per piece">
+      <Section title="Other costs per piece">
+        {extras.map((x, i) => <div key={i} className="flex items-end gap-2">
+          <div className="flex-1"><TextField label="Cost" value={x.label} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, label: v } : e))} placeholder="Transport" /></div>
+          <div className="w-28"><NumberField label="Per piece" prefix="₹" value={x.amount} onChange={v => setExtras(es => es.map((e, j) => j === i ? { ...e, amount: v } : e))} /></div>
+          <button aria-label="Remove cost" onClick={() => setExtras(es => es.filter((_, j) => j !== i))} className="grid size-12 place-items-center text-muted"><Trash2 size={18} /></button>
+        </div>)}
+        <Chips label="Add a cost" value="" onChange={v => setExtras(es => [...es, { label: v === 'Other' ? '' : v, amount: '' }])} options={[...EXTRA_LABELS.filter(l => !extras.some(x => x.label === l)), 'Other'].map(l => ({ value: l, label: l }))} />
+        <p className="text-sm text-muted">Added to the making cost of each piece.</p>
+      </Section>
+      {(used0.length > 0 || extraSum > 0) && <Section title="Cost and profit per piece">
         <div className="space-y-2 rounded-3xl border border-line bg-card p-4 text-sm">
           {used0.map((l, i) => <div key={i} className="flex justify-between gap-3"><span className="text-muted">{s.items.find(x => x.id === l.itemId)?.name}</span><span>{costs[i] == null ? 'no cost yet' : inr(costs[i]!)}</span></div>)}
+          {extraList.map((x, i) => <div key={'x' + i} className="flex justify-between gap-3"><span className="text-muted">{x.label}</span><span>{inr(x.amount)}</span></div>)}
           <div className="flex justify-between gap-3 border-t border-line pt-2 font-medium"><span>Making cost</span><span>{inr(makeCost)}{unknown ? '+' : ''}</span></div>
           {pr > 0 && <>
             <div className="flex justify-between gap-3"><span className="text-muted">Selling price</span><span>{inr(pr)}</span></div>
