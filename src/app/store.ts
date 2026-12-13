@@ -23,6 +23,13 @@ export type Batch = { id: string; code: string; recipeId: string; placeId: strin
 
 export type Business = { name: string; gstin: string; state: string; address: string; prefix: string }
 export const PRODUCT_KINDS = [{ id: 'candle', label: 'Candle' }, { id: 'incense', label: 'Incense' }, { id: 'decor', label: 'Décor' }, { id: 'other', label: 'Other' }]
+/* Usual GST rate and HSN per type, as per the rates in force from 22 Sep 2025. A starting point, always editable. */
+export const KIND_TAX: Record<string, { gst: string; hsn: string; note: string }> = {
+  candle: { gst: '5', hsn: '3406', note: 'Candles are usually 5% (HSN 3406).' },
+  incense: { gst: '5', hsn: '33074100', note: 'Agarbatti and dhoop are usually 5% (HSN 33074100). Other fragrance sticks and room sprays can be 18%.' },
+  decor: { gst: '5', hsn: '', note: 'Handicraft décor such as glass, ceramic, wood and metal artware is usually 5%. Plastic and other items can be 18%.' },
+  other: { gst: '18', hsn: '', note: '' },
+}
 export type Product = { id: string; name: string; itemId: string; price: number; gst: number; hsn?: string; kind?: string }
 export type Customer = { id: string; name: string; state: string; gstin?: string }
 export type InvLine = { productId: string; desc: string; hsn?: string; qty: number; price: number; gst: number }

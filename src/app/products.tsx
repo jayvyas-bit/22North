@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, Trash2, Boxes, Hammer, AlertTriangle } from 'lucide-react'
-import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS } from './store'
+import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock, addProduct, editProduct, setRecipeLines, recipeFor, materialCost, canMake, PRODUCT_KINDS, KIND_TAX } from './store'
 import { Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
 
@@ -94,7 +94,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const s = useStore(); const p = id ? s.products.find(x => x.id === id) : undefined
   const r0 = p ? recipeFor(s, p.itemId) : undefined
   const mats = s.items.filter(i => !i.archived && i.type !== 'finished_good')
-  const [kind, setKind] = useState(p?.kind ?? 'candle'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : '18'); const [hsn, setHsn] = useState(p?.hsn ?? '')
+  const [kind, setKind] = useState(p?.kind ?? 'candle'); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
   const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
   const [err, setErr] = useState('')
@@ -125,9 +125,10 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   return (
     <Shell title={p ? 'Edit product' : 'Add product'} path={path} sub>
       <TextField label="Product name" value={name} onChange={setName} placeholder="Rose candle 200g" />
-      <Chips label="Type" value={kind} onChange={setKind} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
+      <Chips label="Type" value={kind} onChange={k => { if (!p) { const prev = KIND_TAX[kind]; setGst(KIND_TAX[k].gst); if (!hsn || hsn === prev.hsn) setHsn(KIND_TAX[k].hsn) } setKind(k) }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
-      <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
+      <div><Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
+        {KIND_TAX[kind]?.note && <p className="mt-1 text-sm text-muted">{KIND_TAX[kind].note} Confirm with your CA.</p>}</div>
       <TextField label="HSN code (optional)" value={hsn} onChange={setHsn} />
       {fresh && <>
         <Chips label="Counted in" value={unit} onChange={setUnit} options={['pcs', 'box', 'set', 'kg', 'L'].map(u => ({ value: u, label: u }))} />
