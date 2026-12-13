@@ -35,7 +35,7 @@ export function ProductsPage({ path }: { path: string }) {
             const cost = productCost(s, p); const can = canMake(s, p.itemId)
             const margin = cost != null && p.price > 0 ? (p.price - cost) / p.price * 100 : null
             return <button key={p.id} onClick={() => go('/products/' + p.id)} className="block w-full rounded-3xl border border-line bg-card p-4 text-left">
-              <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
+              <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="block text-sm text-muted">{kindLabel(p.kind)}{p.weightG ? fmtQty(p.weightG) + ' g · ' : ''}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''}</span></span>
                 <span className="text-lg font-semibold tracking-tight">{inr(p.price)}</span></span>
               <span className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-sm">
                 <span><span className="block text-xs text-muted">In stock</span><span className="font-medium">{fmtQty(have)} {unit}</span></span>
@@ -103,10 +103,11 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
   const [kind, setKind] = useState(p?.kind ?? (p ? 'other' : 'candle')); const [name, setName] = useState(p?.name ?? ''); const [price, setPrice] = useState(p ? String(p.price) : ''); const [gst, setGst] = useState(p ? String(p.gst) : KIND_TAX.candle.gst); const [hsn, setHsn] = useState(p?.hsn ?? (p ? '' : KIND_TAX.candle.hsn))
   const [unit, setUnit] = useState('pcs'); const [reorder, setReorder] = useState(''); const [open, setOpen] = useState(''); const [where, setWhere] = useState(s.places.find(x => x.isHub)?.id ?? s.places[0]?.id ?? '')
   const [lines, setLines] = useState<L[]>(r0?.lines.map(l => ({ itemId: l.itemId, qty: String(l.qty) })) ?? [])
+  const [wt, setWt] = useState(p?.weightG != null ? String(p.weightG) : '')
   const [extras, setExtras] = useState<X[]>(p?.extras?.map(x => ({ label: x.label, amount: String(x.amount) })) ?? [])
   const [err, setErr] = useState('')
   const [nm, setNm] = useState<{ name: string; unit: string } | null>(null)
-  const snap = JSON.stringify([name, price, kind, lines, extras]); const first = useRef(snap); const dirty = snap !== first.current
+  const snap = JSON.stringify([name, price, kind, lines, extras, wt]); const first = useRef(snap); const dirty = snap !== first.current
   useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => { e.preventDefault() }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f) }, [dirty])
   if (id && !p) return <Shell title="Edit product" path={path} sub><Empty icon={<Boxes size={28} />} title="Product not found" text="" /></Shell>
   const fresh = !p
@@ -130,10 +131,10 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
     const gstV = kind === 'other' ? num(gst) : num(KIND_TAX[kind].gst); const hsnV = (KIND_TAX[kind].hsn && kind !== 'other' ? KIND_TAX[kind].hsn : hsn.trim()) || undefined
     const rl = used.map(l => ({ itemId: l.itemId, qty: +qtyBase(l).toFixed(6) }))
     run(async () => {
-      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList.length || p.extras?.length ? extraList : undefined }); await setRecipeLines(p.itemId, nm, rl); return }
+      if (p) { await editProduct(p.id, { name: nm, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList.length || p.extras?.length ? extraList : undefined, weightG: num(wt) > 0 ? num(wt) : undefined, hadWeight: p.weightG != null }); await setRecipeLines(p.itemId, nm, rl); return }
       const itemId = await addItem({ name: nm, type: 'finished_good', unit, reorder: reorder === '' ? undefined : num(reorder) })
       if (num(open) > 0 && where) await adjustStock({ itemId, placeId: where, qty: num(open), note: 'Opening stock', date: todayISO() })
-      await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList })
+      await addProduct({ name: nm, itemId, price: num(price), gst: gstV, hsn: hsnV, kind, extras: extraList, weightG: num(wt) > 0 ? num(wt) : undefined })
       await setRecipeLines(itemId, nm, rl)
     }, p ? 'Saved' : 'Product added', () => back('/products'), setErr)
   }
@@ -142,6 +143,7 @@ export function ProductFormPage({ path, id }: { path: string; id?: string }) {
       action={p ? <button aria-label="Remove product" onClick={() => ask({ title: 'Remove this product?', text: 'It is hidden from the lists and invoices. Past invoices and stock history are kept.', ok: 'Remove', danger: true }).then(yes => { if (yes) run(() => archiveProduct(p.id), 'Product removed', () => back('/products'), setErr) })} className="grid size-10 place-items-center rounded-full border border-line bg-card text-bad"><Trash2 size={17} /></button> : undefined}>
       <TextField label="Product name" value={name} onChange={setName} placeholder="Rose candle 200g" />
       <Chips label="Type" value={kind} onChange={k => { setKind(k); if (!p) { setGst(KIND_TAX[k].gst); setHsn(KIND_TAX[k].hsn) } }} options={PRODUCT_KINDS.map(k => ({ value: k.id, label: k.label }))} />
+      <NumberField label="Net weight (optional)" suffix="g" value={wt} onChange={setWt} />
       <NumberField label="Selling price, before GST" prefix="₹" value={price} onChange={setPrice} />
       {kind === 'other'
         ? <Chips label="GST rate" value={gst} onChange={setGst} options={['0', '5', '12', '18', '28'].map(g => ({ value: g, label: g + '%' }))} />
