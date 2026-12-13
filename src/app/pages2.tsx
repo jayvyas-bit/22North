@@ -139,7 +139,7 @@ export function CustomersPage({ path }: { path: string }) {
       <SellSwitch on="customers" />
       {s.customers.length === 0 ? <Empty icon={<Users size={28} />} title="No customers yet" text="Customers are added when you make an invoice."><Button onClick={() => go('/sell/invoice')}>New invoice</Button></Empty>
         : <List>{s.customers.map(c => { const inv = s.invoices.filter(i => i.customerId === c.id && !i.cancelled); const owed = inv.reduce((a, i) => a + balanceOf(s, i), 0); const billed = inv.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0)
-          return <RowLink key={c.id} onClick={() => go('/sell/customers/' + c.id + '/edit')} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} invoices`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
+          return <RowLink key={c.id} onClick={() => go('/sell/customers/' + c.id + '/edit')} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} ${inv.length === 1 ? 'invoice' : 'invoices'}`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}
     </Shell>
   )
 }
@@ -147,7 +147,8 @@ export function CustomersPage({ path }: { path: string }) {
 /* ---------- Profit split ---------- */
 export function SplitPage({ path }: { path: string }) {
   const s = useStore(); const n = s.partners.length
-  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(s.partners.map(p => [p.id, String(s.split[p.id] ?? Math.round(10000 / Math.max(n, 1)) / 100)]))); const [err, setErr] = useState('')
+  const equal = () => Object.fromEntries(s.partners.map((p, i) => [p.id, String(i < n - 1 ? Math.floor(10000 / Math.max(n, 1)) / 100 : Number((100 - Math.floor(10000 / Math.max(n, 1)) / 100 * (n - 1)).toFixed(2)))]))
+  const [v, setV] = useState<Record<string, string>>(() => { const e = equal(); return Object.fromEntries(s.partners.map(p => [p.id, String(s.split[p.id] ?? e[p.id])])) }); const [err, setErr] = useState('')
   const total = s.partners.reduce((a, p) => a + (num(v[p.id] ?? '') || 0), 0)
   return (
     <Shell title="Profit split" path={path} sub>
@@ -156,7 +157,7 @@ export function SplitPage({ path }: { path: string }) {
       <div className={`flex justify-between text-sm ${Math.abs(total - 100) < 0.01 ? 'text-ok' : 'text-bad'}`}><span><Percent size={14} className="mr-1 inline" />Total</span><span>{Number(total.toFixed(2))}%</span></div>
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={() => run(() => saveSplit(Object.fromEntries(s.partners.map(p => [p.id, num(v[p.id] ?? '') || 0]))), 'Split saved', () => back('/report'), setErr)}>Save split</Save>
-      <Button kind="ghost" onClick={() => { const e = Object.fromEntries(s.partners.map(p => [p.id, String(Math.round(10000 / Math.max(n, 1)) / 100)])); setV(e) }}>Make it equal</Button>
+      <Button kind="ghost" onClick={() => setV(equal())}>Make it equal</Button>
     </Shell>
   )
 }

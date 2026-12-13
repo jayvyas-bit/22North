@@ -45,7 +45,7 @@ export function HomePage({ path }: { path: string }) {
         ))}
       </div>
       {(owed > 0 || billsTotal > 0 || low.length > 0) && <Section title="Needs attention"><List>
-        {owed > 0 && <RowLink title="Customers owe you" sub={`${s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length} invoices unpaid`} right={<span className="font-medium text-warn">{inr(owed)}</span>} onClick={() => go('/owed')} icon={<Receipt size={16} />} />}
+        {owed > 0 && <RowLink title="Customers owe you" sub={(n => `${n} ${n === 1 ? 'invoice' : 'invoices'} unpaid`)(s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length)} right={<span className="font-medium text-warn">{inr(owed)}</span>} onClick={() => go('/owed')} icon={<Receipt size={16} />} />}
         {billsTotal > 0 && <RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} icon={<Wallet size={16} />} />}
         {low.length > 0 && <RowLink title="Running low" sub={low.slice(0, 3).map(i => i.name).join(', ') + (low.length > 3 ? ` and ${low.length - 3} more` : '')} right={<span className="font-medium text-warn">{low.length}</span>} onClick={() => go('/stock')} icon={<AlertTriangle size={16} />} />}
       </List></Section>}

@@ -464,8 +464,8 @@ export async function cancelInvoice(iid: string, reason: string) {
   const inv = state.invoices.find(i => i.id === iid); if (!inv) throw new Error('Invoice not found.')
   if (inv.cancelled) throw new Error('This invoice is already cancelled.')
   if (!reason.trim()) throw new Error('Say why it is being cancelled.')
-  if (state.payments.some(p => p.invoiceId === iid)) throw new Error('A payment was recorded on this invoice, so it cannot be cancelled.')
-  if (state.returns.some(r => r.invoiceId === iid)) throw new Error('Items were returned on this invoice, so it cannot be cancelled.')
+  if (state.payments.some(p => p.invoiceId === iid)) throw new Error('A payment was recorded on this invoice, so it cannot be cancelled. If the customer sent the goods back, use Customer returned goods instead.')
+  if (state.returns.some(r => r.invoiceId === iid)) throw new Error('Items were returned on this invoice, so it cannot be cancelled. Record any other items that came back under Customer returned goods.')
   const backs: Movement[] = state.movements.filter(m => m.kind === 'dispatch' && m.note === inv.number).map(m => ({ id: id(), itemId: m.itemId, placeId: m.placeId, qty: -m.qty, unitCost: m.unitCost, kind: 'return' as const, note: 'Cancelled ' + inv.number, at: today() }))
   const ops: Op[] = []
   if (backs.length) ops.push(ins('stock_movement', backs.map(m => ({ ...moveRow(m), ref_type: 'invoice', ref_id: iid }))))
