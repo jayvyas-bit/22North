@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
 import { useAccount } from '../auth'
-import { payerOpts } from './pages'
 import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, go, back, num } from './ui'
-import { fmtDate, run, qs, itemOpts, placeOpts, NeedSetup } from './pages'
+import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './pages'
 
 /* ---------- Returns ---------- */
 export function ReturnPage({ path }: { path: string }) {
