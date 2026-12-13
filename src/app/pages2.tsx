@@ -70,7 +70,7 @@ export function GiftPage({ path }: { path: string }) {
       <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
       <SelectField label="Taken from" value={place} onChange={setPlace} options={placeOpts(s)} />
       <NumberField label="Quantity" value={qty} onChange={setQty} />
-      <SelectField label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <Chips label="Approved by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'No one' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
@@ -96,7 +96,7 @@ export function PayBillPage({ path, id }: { path: string; id: string }) {
   return (
     <Shell title="Pay bill" path={path} sub>
       <div className="text-sm"><div className="font-medium">{b.category}{b.vendor ? ' · ' + b.vendor : ''}</div><div className="text-muted">{inr(b.amount)} · due {b.dueOn ? fmtDate(b.dueOn) : ''}</div></div>
-      <SelectField label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} hint="If a partner paid, it is added to what they have put in." />
+      <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       <TextField label="Date paid" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={() => run(() => payBill(id, { paidBy: by || undefined, date }), 'Marked as paid', () => back('/bills'), setErr)}>Mark as paid</Button>

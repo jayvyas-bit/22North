@@ -132,7 +132,7 @@ export function ReceivePage({ path }: { path: string }) {
       <NumberField label={`Price for one ${unit || 'unit'}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? `Bill total ${inr(total)}` : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
       <TextField label="Supplier (optional)" value={sup} onChange={setSup} />
-      <SelectField label="Paid by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Paid from business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} hint="If a partner paid, it is added to what they have put in." />
+      <Chips label="Paid by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Paid from business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
@@ -204,7 +204,7 @@ export function AddPlacePage({ path }: { path: string }) {
     <Shell title="Add place" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Main store room" />
       <TextField label="City" value={city} onChange={setCity} /><TextField label="State" value={state} onChange={setState} />
-      <SelectField label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      <Chips label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
       {s.places.length > 0 && <Chips label="Main place that ships online orders" value={hub} onChange={setHub} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} />}
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save place</Button>
@@ -251,7 +251,7 @@ export function PartnerPage({ path, id }: { path: string; id: string }) {
   )
 }
 export function AddMoneyPage({ path }: { path: string }) {
-  const s = useStore(); const [who, setWho] = useState(''); const [kind, setKind] = useState('money_in'); const [amt, setAmt] = useState(''); const [as, setAs] = useState('capital'); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const acct = useAccount(); const [who, setWho] = useState(acct && s.partners.some(p => p.id === acct.id) ? acct.id : ''); const [kind, setKind] = useState('money_in'); const [amt, setAmt] = useState(''); const [as, setAs] = useState('capital'); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const save = () => {
     if (!who) return setErr('Choose the partner.')
     if (!(num(amt) > 0)) return setErr('Enter the amount.')
@@ -259,7 +259,7 @@ export function AddMoneyPage({ path }: { path: string }) {
   }
   return (
     <Shell title="Add money" path={path} sub>
-      <SelectField label="Partner" value={who} onChange={setWho} options={s.partners.map(p => ({ value: p.id, label: p.name }))} />
+      <Chips label="Partner" value={who} onChange={setWho} options={s.partners.map(p => ({ value: p.id, label: p.name }))} />
       <Chips label="What happened" value={kind} onChange={setKind} options={[{ value: 'money_in', label: 'Put money in' }, { value: 'money_out', label: 'Took money out' }, { value: 'stock_or_equipment', label: 'Gave stock or equipment' }]} />
       <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
       <Chips label="Counts as" value={as} onChange={setAs} options={[{ value: 'capital', label: 'Capital' }, { value: 'loan', label: 'Loan to the business' }]} />
@@ -637,7 +637,7 @@ export function AddCostPage({ path }: { path: string }) {
       <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
       <Chips label="Paid?" value={unpaid} onChange={setUnpaid} options={[{ value: 'no', label: 'Already paid' }, { value: 'yes', label: 'Not paid yet' }]} />
       {unpaid === 'yes' ? <TextField label="Pay by" type="date" value={due} onChange={setDue} hint="It shows under Bills to pay until you pay it." />
-        : <SelectField label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} hint="If a partner paid, it is added to what they have put in." />}
+        : <Chips label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />}
       <Chips label="Repeats" value={rep} onChange={setRep} options={[{ value: 'no', label: 'Just this once' }, { value: 'yes', label: 'Every month' }]} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />

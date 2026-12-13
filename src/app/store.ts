@@ -91,7 +91,7 @@ export async function refresh() {
       recipes: must<Row[]>(rc).filter(r => r.output_item_id).map(r => ({ id: r.id, name: r.name, outputItemId: r.output_item_id, lines: lines.filter(l => l.recipe_id === r.id).map(l => ({ itemId: l.item_id, qty: +l.qty })) })),
       batches: must<Row[]>(bt).map(r => ({ id: r.id, code: r.code, recipeId: r.recipe_id, placeId: r.place_id, made: +(r.qty_made ?? 0), wasted: +r.qty_planned - +(r.qty_made ?? 0), unitCost: r.unit_cost == null ? undefined : +r.unit_cost, date: r.made_on, note: r.note ?? undefined })),
       invites: must<Row[]>(inv).map(r => r.email),
-      partners: must<Row[]>(mem).map(r => ({ id: r.id, name: r.name || r.email })),
+      partners: must<Row[]>(mem).map(r => ({ id: r.id, name: r.name || String(r.email).split('@')[0] })),
       places: must<Row[]>(pl).map(r => ({ id: r.id, name: r.name, heldBy: r.held_by ?? undefined, city: r.city ?? '', state: r.state ?? '', isHub: r.is_main_hub })),
       items, suppliers: must<Row[]>(su).map(r => ({ id: r.id, name: r.name })),
       movements: must<Row[]>(mv).map(r => ({ id: r.id, itemId: r.item_id, placeId: r.place_id, qty: +r.qty, unitCost: r.unit_cost == null ? undefined : +r.unit_cost, kind: r.kind, note: r.note ?? undefined, at: String(r.at).slice(0, 10) })),
