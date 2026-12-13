@@ -62,13 +62,13 @@ export function ProductPage({ path, id }: { path: string; id: string }) {
       <div className="rounded-3xl border border-line bg-card p-4">
         <div className="text-[13px] text-muted">Selling price, before GST</div>
         <div className="text-3xl font-semibold tracking-tight">{inr(p.price)}</div>
-        <div className="mt-1 text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · counted in {unit}</div>
+        <div className="mt-1 text-sm text-muted">{kindLabel(p.kind)}GST {p.gst}%{p.hsn ? ' · HSN ' + p.hsn : ''} · {fmtQty(stockOf(s, p.itemId))} {unit} in stock</div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="In stock" value={`${fmtQty(stockOf(s, p.itemId))} ${unit}`} tone={item?.reorder != null && stockOf(s, p.itemId) <= item.reorder ? 'text-warn' : ''} />
-        {r ? <Stat label="Can make now" value={can != null ? fmtQty(can) : '-'} tone={can === 0 ? 'text-warn' : ''} /> : <Stat label="Profit each" value={cost != null ? inr(p.price - cost) : '-'} tone={cost != null && p.price < cost ? 'text-bad' : ''} />}
-        <Stat label="Cost each" value={cost != null ? inr(cost) : '-'} />
+        <Stat label="Profit each" value={cost != null ? inr(p.price - cost) : '-'} tone={cost != null && p.price < cost ? 'text-bad' : cost != null ? 'text-ok' : ''} />
         <Stat label="Margin" value={margin != null ? pct(margin) : '-'} tone={margin != null && margin < 0 ? 'text-bad' : ''} />
+        <Stat label="Cost each" value={cost != null ? inr(cost) : '-'} />
+        {r ? <Stat label="Can make now" value={can != null ? fmtQty(can) : '-'} tone={can === 0 ? 'text-warn' : ''} /> : <Stat label="In stock" value={`${fmtQty(stockOf(s, p.itemId))} ${unit}`} tone={item?.reorder != null && stockOf(s, p.itemId) <= item.reorder ? 'text-warn' : ''} />}
       </div>
       <div className="grid grid-cols-3 gap-2">
         {[...(r ? [{ t: 'Make', i: Hammer, to: '/make/batch?recipe=' + r.id }] : []), ...(r ? [] : [{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock&item=' + p.itemId }]), { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust?item=' + p.itemId }, { t: 'History', i: History, to: '/item/' + p.itemId }].slice(0, 3).map(a =>
