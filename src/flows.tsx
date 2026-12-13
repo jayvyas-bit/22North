@@ -1,20 +1,59 @@
 import { useId, type ReactNode } from 'react'
 import { Shell, Card, List, type Tab } from './screens'
-import { AlertTriangle, CheckCircle2, WifiOff, Lock, ChevronRight, Plus, Inbox, ShieldCheck, Clock, RefreshCw, FileWarning, Gift, Settings2, Package, Users, ScrollText, DatabaseBackup, Search as SearchIcon, Hammer, Receipt } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, WifiOff, Lock, ChevronRight, Plus, Inbox, ShieldCheck, Clock, RefreshCw, FileWarning, Gift, Settings2, Package, Users, ScrollText, DatabaseBackup, Search as SearchIcon, Hammer, Receipt, ChevronDown } from 'lucide-react'
 
 export const Btn = ({ children, kind = 'primary', disabled }: { children: ReactNode; kind?: 'primary' | 'ghost'; disabled?: boolean }) => (
   <button disabled={disabled} className={`w-full font-medium ${kind === 'primary' ? 'rounded-2xl bg-brand py-4 text-on-brand' : 'rounded-xl border border-line bg-card py-3 text-ink'} ${disabled ? 'opacity-40' : ''}`}>{children}</button>
 )
-export const Field = ({ label, value, hint, error }: { label: string; value?: string; hint?: string; error?: string }) => {
+type FieldProps = {
+  label: string; value?: string; hint?: string; error?: string
+  kind?: 'text' | 'number' | 'money' | 'percent' | 'select' | 'date' | 'email' | 'tel' | 'password' | 'note'
+  unit?: string; options?: string[]; placeholder?: string
+}
+const box = (error?: string) => `min-h-11 w-full rounded-xl border bg-card px-4 py-3 text-sm text-ink placeholder:text-muted ${error ? 'border-bad' : 'border-line'}`
+export const Field = ({ label, value, hint, error, kind = 'text', unit, options, placeholder }: FieldProps) => {
   const id = useId()
+  const common = { id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? `${id}-note` : undefined }
+  let control: ReactNode
+  if (kind === 'select') {
+    control = (
+      <div className="relative">
+        <select {...common} defaultValue={options?.includes(value ?? '') ? value : ''} className={`${box(error)} appearance-none pr-10`}>
+          <option value="" disabled>{placeholder ?? 'Choose'}</option>
+          {options?.map(o => <option key={o}>{o}</option>)}
+        </select>
+        <ChevronDown aria-hidden size={16} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted" />
+      </div>
+    )
+  } else if (kind === 'note') {
+    control = <textarea {...common} rows={3} defaultValue={value} placeholder={placeholder ?? 'Optional'} className={box(error)} />
+  } else {
+    const numeric = kind === 'number' || kind === 'money' || kind === 'percent'
+    const suffix = kind === 'percent' ? '%' : unit
+    control = (
+      <div className="relative">
+        {kind === 'money' && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-sm text-muted">₹</span>}
+        <input {...common} defaultValue={value}
+          type={kind === 'date' ? 'date' : kind === 'email' ? 'email' : kind === 'tel' ? 'tel' : kind === 'password' ? 'password' : 'text'}
+          inputMode={numeric ? 'decimal' : kind === 'tel' ? 'tel' : undefined}
+          autoComplete={kind === 'email' ? 'email' : kind === 'password' ? 'current-password' : 'off'}
+          placeholder={placeholder ?? (numeric ? '0' : kind === 'date' ? undefined : 'Enter')}
+          className={`${box(error)} ${kind === 'money' ? 'pl-9' : ''} ${suffix ? 'pr-14' : ''}`} />
+        {suffix && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-sm text-muted">{suffix}</span>}
+      </div>
+    )
+  }
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm text-muted">{label}</label>
-      <input id={id} defaultValue={value} placeholder="Enter" aria-invalid={!!error} aria-describedby={error || hint ? `${id}-note` : undefined} className={`min-h-11 w-full rounded-xl border bg-card px-4 py-3 text-sm text-ink placeholder:text-muted ${error ? 'border-bad' : 'border-line'}`} />
+      {control}
       {(error || hint) && <div id={`${id}-note`} role={error ? 'alert' : undefined} className={`mt-1 text-sm ${error ? 'text-bad' : 'text-muted'}`}>{error || hint}</div>}
     </div>
   )
 }
+export const UNITS = ['kg', 'g', 'pcs', 'sticks', 'boxes', 'ml', 'L']
+export const GST = ['0%', '5%', '12%', '18%', '28%']
+export const STATES = ['Gujarat', 'Maharashtra', 'Rajasthan', 'Delhi', 'Karnataka', 'Tamil Nadu', 'Other state']
 export const Banner = ({ tone, icon, children }: { tone: 'warn' | 'bad' | 'ok' | 'info'; icon: ReactNode; children: ReactNode }) => {
   const c = { warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad', ok: 'bg-ok-soft text-ok', info: 'bg-brand-soft text-brand' }[tone]
   return <div className={`flex gap-3 rounded-2xl p-4 text-sm ${c}`}><span className="mt-0.5 shrink-0">{icon}</span><div>{children}</div></div>
@@ -61,16 +100,17 @@ export const BatchDetail = () => (
 /* ---------- RECEIVE STOCK ---------- */
 export const ReceiveForm = () => (
   <F tab="stock" title="Receive stock" nav={false}>
-    <Field label="Supplier" value="Choose supplier" /><Field label="Item" value="Paraffin wax" />
-    <div className="grid grid-cols-2 gap-3"><Field label="Quantity" value="25" /><Field label="Unit" value="kg" /></div>
-    <div className="grid grid-cols-2 gap-3"><Field label="Price per kg (excl. GST)" /><Field label="GST %" hint="From item default" /></div>
-    <Field label="Supplier lot / batch no." hint="Optional but needed for recalls" /><Field label="Expiry or best-before" hint="Optional" />
+    <Field label="Supplier" kind="select" options={['Wax supplier', 'Fragrance supplier', 'Jar supplier']} placeholder="Choose supplier" /><Field label="Item" kind="select" value="Paraffin wax" options={['Soy wax', 'Paraffin wax', 'Fragrance oil', 'Glass jar 150 g']} />
+    <div className="grid grid-cols-2 gap-3"><Field label="Quantity" kind="number" value="25" /><Field label="Unit" kind="select" value="kg" options={UNITS} /></div>
+    <div className="grid grid-cols-2 gap-3"><Field label="Price per kg (excl. GST)" kind="money" /><Field label="GST %" kind="select" value="18%" options={GST} hint="From item default" /></div>
+    <Field label="Paid by" kind="select" value="Business account" options={['Business account', 'Partner 1 (own pocket)', 'Partner 2 (own pocket)', 'Partner 3 (own pocket)', 'Partner 4 (own pocket)', 'Partner 5 (own pocket)']} hint="Own pocket counts as that partner's money in" /><Field label="Supplier lot / batch no." hint="Optional but needed for recalls" /><Field label="Expiry or best-before" kind="date" hint="Optional" />
     <Btn>Save receipt</Btn>
+    <Btn kind="ghost">Quoted per pack or as a bill total?</Btn>
   </F>
 )
 export const ReceiveError = () => (
   <F tab="stock" title="Receive stock" nav={false}>
-    <Field label="Item" value="Paraffin wax" /><Field label="Quantity" value="0" error="Quantity must be more than 0" /><Field label="Price per kg" error="Enter the price so cost stays accurate" />
+    <Field label="Item" kind="select" value="Paraffin wax" options={['Soy wax', 'Paraffin wax']} /><Field label="Quantity" kind="number" value="0" unit="kg" error="Quantity must be more than 0" /><Field label="Price per kg" kind="money" error="Enter the price so cost stays accurate" />
     <Banner tone="warn" icon={<AlertTriangle size={18} />}>Price is 38% above the last purchase. Check it before saving.</Banner>
     <Btn disabled>Save receipt</Btn>
   </F>
@@ -87,7 +127,7 @@ export const StockCount = () => (
   <F tab="stock" title="Stock count" nav={false}>
     <Banner tone="info" icon={<ShieldCheck size={18} />}>Count what is physically on the shelf. Differences are saved as adjustments with a reason.</Banner>
     <List><Row k="Soy wax: system 12.4 kg" v="Counted 12.1" /><Row k="Variance" v="-0.3 kg" tone="text-bad" /></List>
-    <Field label="Reason for variance" value="Spillage" /><Btn>Post adjustment</Btn>
+    <Field label="Reason for variance" kind="select" value="Spillage" options={['Spillage', 'Damaged', 'Expired', 'Count correction', 'Other']} /><Btn>Post adjustment</Btn>
   </F>
 )
 export const LotRecall = () => (
@@ -147,7 +187,7 @@ export const GiveawayList = () => (
 )
 export const GiveawayApproval = () => (
   <F tab="more" title="New give-away" nav={false}>
-    <Field label="Item" value="Sandal incense × 50" /><Field label="Given to" value="Influencer" /><Field label="Reason" value="Launch review" />
+    <Field label="Item" kind="select" value="Sandal incense" options={['Sandal incense', 'Standard candle', 'Table décor']} /><Field label="Quantity" kind="number" value="50" unit="pcs" /><Field label="Given to" kind="select" value="Influencer" options={['Store sample', 'Influencer', 'Corporate gift', 'Team use', 'Photoshoot']} /><Field label="Reason" kind="note" value="Launch review" />
     <Banner tone="warn" icon={<Clock size={18} />}><b>Needs a second partner to approve.</b> Cost is over your approval limit.</Banner>
     <Btn>Send for approval</Btn>
   </F>
@@ -164,7 +204,7 @@ const MenuRow = ({ icon, t }: { icon: ReactNode; t: string }) => <button classNa
 export const MoreMenu = () => (
   <F tab="more" title="More">
     <List>
-      <MenuRow icon={<Settings2 size={18} />} t="Prices, GST and fees" /><MenuRow icon={<Package size={18} />} t="Products and fields" /><MenuRow icon={<Clock size={18} />} t="GST credit" /><MenuRow icon={<ShieldCheck size={18} />} t="Costing method" /><MenuRow icon={<Gift size={18} />} t="Samples and gifts" /><MenuRow icon={<Users size={18} />} t="Suppliers and customers" />
+      <MenuRow icon={<Settings2 size={18} />} t="Prices, GST and fees" /><MenuRow icon={<Package size={18} />} t="Products and fields" /><MenuRow icon={<Users size={18} />} t="Partners and capital" /><MenuRow icon={<Package size={18} />} t="Places and who holds stock" /><MenuRow icon={<Users size={18} />} t="Channels and deals" /><MenuRow icon={<Settings2 size={18} />} t="Price lists" /><MenuRow icon={<Clock size={18} />} t="GST credit" /><MenuRow icon={<ShieldCheck size={18} />} t="Costing method" /><MenuRow icon={<Gift size={18} />} t="Samples and gifts" /><MenuRow icon={<Users size={18} />} t="Suppliers and customers" />
       <MenuRow icon={<ScrollText size={18} />} t="Activity log" /><MenuRow icon={<DatabaseBackup size={18} />} t="Backup and security" />
     </List>
   </F>
@@ -177,7 +217,7 @@ export const SettingsGst = () => (
 )
 export const ItemEditor = () => (
   <F tab="stock" title="Edit item" nav={false}>
-    <Field label="Name" value="Paraffin wax" /><Field label="Unit" value="kg" /><Field label="Reorder level" value="5" /><Field label="Shelf life (days)" />
+    <Field label="Name" value="Paraffin wax" /><Field label="Unit" kind="select" value="kg" options={UNITS} /><Field label="Reorder level" kind="number" value="5" unit="kg" /><Field label="Shelf life" kind="number" unit="days" />
     <Card><div className="mb-1 text-sm font-medium">Custom fields</div><Row k="Colour" v="Text" /><button className="mt-1 flex items-center gap-1 text-sm text-brand"><Plus size={14} /> Add field</button></Card>
     <Btn>Save</Btn><Btn kind="ghost">Archive item</Btn>
   </F>
@@ -193,13 +233,13 @@ export const RecipeEditor = () => (
 export const FirstRun = () => (
   <F tab="home" title="Set up">
     <Card><div className="mb-2 font-medium">Get ready to sell</div>
-      {['Business details and GSTIN', 'Invoice series and logo', 'GST rates and HSN', 'Add materials and suppliers', 'Create your recipe', 'Enter prices'].map((t, i) => <Row key={t} k={`${i + 1}. ${t}`} v={i === 0 ? 'Next' : ''} tone="text-brand" />)}
+      {['Business details and GSTIN', 'Partners and what each put in', 'Invoice series and logo', 'GST rates and HSN', 'Add materials and suppliers', 'Create your recipe', 'Enter prices'].map((t, i) => <button key={t} className="flex min-h-11 w-full justify-between border-t border-line py-2 text-left text-sm first:border-0"><span className={i === 1 ? 'font-medium' : 'text-muted'}>{i + 1}. {t}</span><span className="text-brand">{i === 0 ? 'Next' : ''}</span></button>)}
     </Card>
   </F>
 )
 export const Login = () => (
   <F tab="home" title="Sign in" nav={false}>
-    <Field label="Email" value="partner@brand" /><Field label="Password" value="••••••••" /><Field label="6-digit code" error="Code expired. Open your authenticator and try again." />
+    <Field label="Email" kind="email" value="partner@brand" /><Field label="Password" kind="password" value="••••••••" /><Field label="6-digit code" kind="number" error="Code expired. Open your authenticator and try again." />
     <Btn>Sign in</Btn><div className="text-center text-sm text-muted">Invite-only. Ask a partner to add you.</div>
   </F>
 )

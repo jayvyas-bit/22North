@@ -1,5 +1,5 @@
 import { Card, List } from './screens'
-import { Btn, Field, Banner, Row, Empty, F } from './flows'
+import { Btn, Field, Banner, Row, Empty, F, STATES } from './flows'
 import { AlertTriangle, Clock, Truck, Building2, ScrollText, Users, CheckCircle2 } from 'lucide-react'
 
 export const ProductDetail = () => (
@@ -39,13 +39,13 @@ export const SupplierDetail = () => (
 )
 export const CustomerForm = () => (
   <F tab="sell" title="New customer" nav={false}>
-    <Field label="Name" /><Field label="GSTIN" hint="Optional. Fills state and checks format" /><Field label="State" value="Maharashtra" hint="Decides CGST+SGST or IGST" /><Field label="Type" value="Store" />
+    <Field label="Name" /><Field label="GSTIN" hint="Optional. Fills state and checks format" /><Field label="State" kind="select" value="Maharashtra" options={STATES} hint="Decides CGST+SGST or IGST" /><Field label="Type" kind="select" value="Store" options={['Store', 'Corporate', 'Individual']} />
     <Btn>Save customer</Btn>
   </F>
 )
 export const PurchaseBill = () => (
   <F tab="stock" title="Purchase bill" nav={false}>
-    <Field label="Supplier invoice no." /><Field label="Invoice date" /><List><Row k="Taxable value" v="Enter" /><Row k="GST paid" v="Enter" /><Row k="Credit claimable by" v="180 days from date" /></List><Btn>Save bill</Btn>
+    <Field label="Supplier invoice no." /><Field label="Invoice date" kind="date" /><List><Row k="Taxable value" v="Enter" /><Row k="GST paid" v="Enter" /><Row k="Credit claimable by" v="180 days from date" /></List><Btn>Save bill</Btn>
   </F>
 )
 export const ItcClock = () => (
@@ -85,7 +85,7 @@ export const Challan = () => (
 )
 export const IncenseReceive = () => (
   <F tab="stock" title="Receive incense" nav={false}>
-    <Field label="Manufacturer" value="Incense maker" /><Field label="Product" value="Sandal sticks" /><div className="grid grid-cols-2 gap-3"><Field label="Received" value="5,000 sticks" /><Field label="Rejected" value="0" /></div><Field label="Maker batch no." /><Btn>Save receipt</Btn>
+    <Field label="Manufacturer" kind="select" value="Incense maker" options={['Incense maker', 'Other maker']} /><Field label="Product" kind="select" value="Sandal sticks" options={['Sandal sticks', 'Rose sticks']} /><div className="grid grid-cols-2 gap-3"><Field label="Received" kind="number" value="5000" unit="sticks" /><Field label="Rejected" kind="number" value="0" unit="sticks" /></div><Field label="Maker batch no." /><Btn>Save receipt</Btn>
   </F>
 )
 export const IncensePack = () => (

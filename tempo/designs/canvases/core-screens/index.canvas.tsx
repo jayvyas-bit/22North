@@ -1,3 +1,6 @@
+import { ChannelsList, ChannelEditor, AddFeeRule, PriceLists, DealTerms, PurchaseEntry, SupplierPrices } from "../../../../src/flows4";
+import { PartnersCapital, AddContribution, PartnerLedger, ProfitSplit } from "../../../../src/flows5";
+import { Places, AddPlace, MoveStock, InTransit, StockByPlace, OfflineSale, SalesByState } from "../../../../src/flows6";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import Home2 from "./Home";
 import Stock2 from "./Stock";
@@ -106,6 +109,24 @@ export default function CoreScreensCanvas() {
       <Storyboard id="DarkLogin" component={DarkLogin} layout={{ x: 2200, y: 10320 }} />
       <Storyboard id="Notifications" component={Notifications} layout={{ x: 0, y: 11180 }} />
       <Storyboard id="SearchScreen" component={SearchScreen} layout={{ x: 440, y: 11180 }} />
+      <Storyboard id="ChannelsList" component={ChannelsList} layout={{ x: 0, y: 12040 }} />
+      <Storyboard id="ChannelEditor" component={ChannelEditor} layout={{ x: 440, y: 12040 }} />
+      <Storyboard id="AddFeeRule" component={AddFeeRule} layout={{ x: 880, y: 12040 }} />
+      <Storyboard id="PriceLists" component={PriceLists} layout={{ x: 1320, y: 12040 }} />
+      <Storyboard id="DealTerms" component={DealTerms} layout={{ x: 1760, y: 12040 }} />
+      <Storyboard id="PurchaseEntry" component={PurchaseEntry} layout={{ x: 2200, y: 12040 }} />
+      <Storyboard id="SupplierPrices" component={SupplierPrices} layout={{ x: 2640, y: 12040 }} />
+      <Storyboard id="PartnersCapital" component={PartnersCapital} layout={{ x: 0, y: 12900 }} />
+      <Storyboard id="AddContribution" component={AddContribution} layout={{ x: 440, y: 12900 }} />
+      <Storyboard id="PartnerLedger" component={PartnerLedger} layout={{ x: 880, y: 12900 }} />
+      <Storyboard id="ProfitSplit" component={ProfitSplit} layout={{ x: 1320, y: 12900 }} />
+      <Storyboard id="Places" component={Places} layout={{ x: 0, y: 13760 }} />
+      <Storyboard id="AddPlace" component={AddPlace} layout={{ x: 440, y: 13760 }} />
+      <Storyboard id="MoveStock" component={MoveStock} layout={{ x: 880, y: 13760 }} />
+      <Storyboard id="InTransit" component={InTransit} layout={{ x: 1320, y: 13760 }} />
+      <Storyboard id="StockByPlace" component={StockByPlace} layout={{ x: 1760, y: 13760 }} />
+      <Storyboard id="OfflineSale" component={OfflineSale} layout={{ x: 2200, y: 13760 }} />
+      <Storyboard id="SalesByState" component={SalesByState} layout={{ x: 2640, y: 13760 }} />
     </Canvas>
   );
 }

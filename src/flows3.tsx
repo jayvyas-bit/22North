@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Card, List } from './screens'
-import { Btn, Field, Banner, Row, Empty, F } from './flows'
+import { Btn, Field, Banner, Row, Empty, F, GST } from './flows'
 import { Flame, Wind, Sofa, Shapes, ChevronRight, Plus, Package, AlertTriangle, Copy, Archive, Info } from 'lucide-react'
 
 const Choice = ({ icon, t, d, on }: { icon: ReactNode; t: string; d: string; on?: boolean }) => (
@@ -38,7 +38,7 @@ export const NewProductType = () => (
 export const NewProductBasics = () => (
   <F tab="stock" title="Basics" nav={false}>
     <Field label="Product name" value="Cedar candle" /><Field label="Short code (SKU)" value="CND-CED" hint="Auto-suggested, editable" />
-    <div className="grid grid-cols-2 gap-3"><Field label="HSN code" hint="Ask your CA if unsure" /><Field label="GST %" /></div>
+    <div className="grid grid-cols-2 gap-3"><Field label="HSN code" hint="Ask your CA if unsure" /><Field label="GST %" kind="select" options={GST} placeholder="Choose" /></div>
     <Field label="Barcode / EAN" hint="Optional. Scan with camera" />
     <Card><div className="mb-1 text-sm font-medium">Variants</div><div className="flex flex-wrap gap-2"><Chip t="150 g" on /><Chip t="+ Add size or scent" /></div></Card>
     <Btn>Next: costing</Btn>
@@ -60,9 +60,9 @@ export const CostBuilderEmpty = () => (
 )
 export const AddCostSheet = () => (
   <F tab="stock" title="Add cost" nav={false}>
-    <Field label="Type" value="Packaging" /><Field label="Name" value="Printed box" />
-    <Field label="Linked to stock item?" value="Printed box (auto-uses latest cost)" hint="Or type a fixed price instead" />
-    <div className="grid grid-cols-2 gap-3"><Field label="Quantity per unit" value="1" /><Field label="Price each" hint="Taken from stock if linked" /></div>
+    <Field label="Type" kind="select" value="Packaging" options={['Raw material', 'Packaging', 'Finished', 'Consumable']} /><Field label="Name" value="Printed box" />
+    <Field label="Linked to stock item?" kind="select" value="Printed box" options={['Printed box', 'Glass jar 150 g', 'None, type a price']} hint="Linked items use the latest cost. Or type a fixed price instead" />
+    <div className="grid grid-cols-2 gap-3"><Field label="Quantity per unit" kind="number" value="1" /><Field label="Price each" kind="money" hint="Taken from stock if linked" /></div>
     <Btn>Add to cost</Btn>
   </F>
 )

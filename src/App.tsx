@@ -4,6 +4,9 @@ import { Shell, HomeBody, StockBody, MakeBody, SellBody } from './screens'
 import * as flows from './flows'
 import * as flows2 from './flows2'
 import * as flows3 from './flows3'
+import * as flows4 from './flows4'
+import * as flows5 from './flows5'
+import * as flows6 from './flows6'
 
 const base: Record<string, () => ReactNode> = {
   Home: () => <Shell active="home" title="Home"><HomeBody /></Shell>,
@@ -12,24 +15,42 @@ const base: Record<string, () => ReactNode> = {
   Sell: () => <Shell active="sell" title="Sell"><SellBody /></Shell>,
 }
 const registry: Record<string, () => ReactNode> = { ...base }
-for (const m of [flows, flows2, flows3] as Record<string, unknown>[]) {
+for (const m of [flows, flows2, flows3, flows4, flows5, flows6] as Record<string, unknown>[]) {
   for (const [k, v] of Object.entries(m)) if (/^[A-Z]/.test(k) && typeof v === 'function' && !['Btn', 'Field', 'Banner', 'Row', 'Empty', 'F', 'MenuRow'].includes(k)) registry[k] = v as () => ReactNode
 }
 
 // button label -> next screen, per screen. '*' applies everywhere.
 const go: Record<string, Record<string, string>> = {
   '*': { Home: 'Home', Stock: 'Stock', Make: 'Make', Sell: 'Sell', More: 'MoreMenu', Notifications: 'Notifications', Search: 'SearchScreen', Account: 'MoreMenu' },
-  Home: { 'Log a batch': 'Make', 'New invoice': 'InvoiceFilled', 'Quick add': 'NewProductType' },
+  Home: { 'Partners have put in₹0': 'PartnersCapital', 'Log a batch': 'Make', 'New invoice': 'InvoiceFilled', 'Quick add': 'NewProductType' },
   Stock: { 'Receive stock': 'ReceiveForm', Products: 'ProductsList', 'Quick add': 'ReceiveForm' },
   Make: { 'Log batch': 'MakeDone', 'Try 40 candles (short on stock)': 'MakeBlocked', 'Quick add': 'MakeNoRecipes' },
-  Sell: { 'Generate invoice': 'InvoicePreview', 'Quick add': 'SellEmpty' },
+  Sell: { 'Offline sale at a stall or store': 'OfflineSale', 'Generate invoice': 'InvoicePreview', 'Quick add': 'SellEmpty' },
   MakeNoRecipes: { 'Create recipe': 'RecipeEditor' },
   RecipeEditor: { 'Save new version': 'Make' },
   MakeBlocked: { 'Make 27 instead (max possible)': 'MakeDone', 'Record a purchase': 'ReceiveForm' },
   MakeDone: { 'Record wastage or QC note': 'BatchDetail', 'Undo batch (within 24 h)': 'Make' },
   BatchDetail: { 'Mark cured and move to finished': 'Stock' },
   StockEmpty: { 'Add first item': 'NewProductType' },
-  ReceiveForm: { 'Save receipt': 'ReceiveDone' },
+  ReceiveForm: { 'Save receipt': 'ReceiveDone', 'Quoted per pack or as a bill total?': 'PurchaseEntry' },
+  PurchaseEntry: { 'Save receipt': 'ReceiveDone', 'Compare suppliers': 'SupplierPrices' },
+  SupplierPrices: { Save: 'PurchaseEntry' },
+  FirstRun: { '2. Partners and what each put in': 'PartnersCapital', 'Partners and what each put in': 'PartnersCapital' },
+  OfflineSale: { 'Sales by state': 'SalesByState' },
+  Places: { 'Add a place': 'AddPlace', 'Move stock between places': 'MoveStock' },
+  AddPlace: { 'Save place': 'Places' },
+  MoveStock: { Send: 'InTransit' },
+  InTransit: { 'Move stock between places': 'MoveStock' },
+  StockByPlace: { 'Move this item': 'MoveStock' },
+  PartnersCapital: { 'Add money in or out': 'AddContribution', 'How profit is shared': 'ProfitSplit', 'Partner 1': 'PartnerLedger' },
+  AddContribution: { 'Save entry': 'PartnersCapital' },
+  PartnerLedger: { 'Add entry for Partner 1': 'AddContribution' },
+  ProfitSplit: { Save: 'PartnersCapital' },
+  ChannelsList: { 'Add channel': 'ChannelEditor', 'Customer deals': 'DealTerms' },
+  ChannelEditor: { 'Add fee rule': 'AddFeeRule', 'Save channel': 'ChannelsList' },
+  AddFeeRule: { 'Add rule': 'ChannelEditor' },
+  PriceLists: { 'New price list': 'ChannelPricing', 'New customer deal': 'DealTerms' },
+  DealTerms: { 'Save deal': 'PriceLists' },
   ReceiveDone: { 'Receive another': 'ReceiveForm', Done: 'Stock' },
   StockCount: { 'Post adjustment': 'Stock' },
   SellEmpty: { 'New invoice': 'InvoiceFilled' },
@@ -38,7 +59,7 @@ const go: Record<string, Record<string, string>> = {
   InvoiceIssued: { 'Create credit note': 'CreditNote', 'Mark as paid': 'Sell' },
   EwayBanner: { 'Continue without': 'InvoicePreview' },
   CreditNote: { 'Issue credit note': 'Sell' },
-  MoreMenu: { 'Prices, GST and fees': 'SettingsGst', 'Products and fields': 'CustomFieldsSetup', 'GST credit': 'ItcClock', 'Costing method': 'CostMethod', 'Samples and gifts': 'GiveawayList', 'Suppliers and customers': 'SuppliersEmpty', 'Activity log': 'ActivityLog', 'Backup and security': 'BackupStatus' },
+  MoreMenu: { 'Places and who holds stock': 'Places', 'Partners and capital': 'PartnersCapital', 'Channels and deals': 'ChannelsList', 'Price lists': 'PriceLists', 'Prices, GST and fees': 'SettingsGst', 'Products and fields': 'CustomFieldsSetup', 'GST credit': 'ItcClock', 'Costing method': 'CostMethod', 'Samples and gifts': 'GiveawayList', 'Suppliers and customers': 'SuppliersEmpty', 'Activity log': 'ActivityLog', 'Backup and security': 'BackupStatus' },
   SettingsGst: { 'Add rate': 'MoreMenu' },
   CostMethod: { 'Use weighted average': 'MoreMenu' },
   SuppliersEmpty: { 'Add supplier': 'SupplierDetail' },

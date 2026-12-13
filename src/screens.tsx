@@ -64,6 +64,10 @@ export function HomeBody() {
       <div className="mt-1 text-3xl font-semibold">₹0</div>
       <div className="text-sm text-muted">No sales yet. Add your first sale to see margin.</div>
     </Card>
+    <button className="flex min-h-11 w-full items-center justify-between rounded-xl border border-line bg-card p-4 text-left">
+      <span><span className="block text-sm text-muted">Partners have put in</span><span className="block text-lg font-semibold">₹0</span></span>
+      <ChevronRight size={16} className="text-muted" />
+    </button>
     <Card>
       <div className="mb-2 flex items-center gap-2 font-medium"><AlertTriangle size={16} className="text-warn" /> Low stock</div>
       {items.filter(i => i.low).map(i => (
@@ -138,5 +142,6 @@ export function SellBody() {
       <div className="mt-2 text-sm text-muted">Gujarat buyer: CGST + SGST. Other state: IGST.</div>
     </Card>
     <button className="w-full rounded-2xl bg-brand py-4 font-medium text-on-brand">Generate invoice</button>
+    <button className="w-full rounded-xl border border-line bg-card py-3 text-sm">Offline sale at a stall or store</button>
   </>)
 }
