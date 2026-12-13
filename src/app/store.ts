@@ -89,7 +89,7 @@ export async function refresh() {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           let b: any = supabase!.from(t).select('*')
           for (const [k, a] of calls) b = b[k](...a)
-          const { data, error } = await b.order('id').range(from, from + 999)
+          const { data, error } = await b.order(t === 'invite' ? 'email' : 'id').range(from, from + 999)
           if (error) return { data: null, error }
           out.push(...(data as Row[])); if ((data as Row[]).length < 1000) break
         }
