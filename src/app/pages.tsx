@@ -36,7 +36,7 @@ export function HomePage({ path }: { path: string }) {
         <Stat label="Sales this month" value={inr(sales)} onClick={() => go('/sell')} />
         <Stat label="Expenses this month" value={inr(costs)} onClick={() => go('/costs')} />
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
-        <Stat label="Capital invested" value={inr(putIn(s))} onClick={() => go('/partners')} />
+        <Stat label="Paid by partners" value={inr(putIn(s))} onClick={() => go('/partners')} />
       </div>
       {billsTotal > 0 && <List><RowLink title="Bills to pay" sub={`${bills.length} waiting`} right={<span className="font-medium text-warn">{inr(billsTotal)}</span>} onClick={() => go('/bills')} /></List>}
       {low.length > 0 && (
@@ -229,12 +229,12 @@ export function AddPlacePage({ path }: { path: string }) {
 export function PartnersPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Partners and capital" path={path} sub>
-      <Stat label="Total capital" value={inr(putIn(s))} />
-      {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so money they put in is tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
+    <Shell title="Partners" path={path} sub>
+      <Stat label="Total paid by partners" value={inr(putIn(s))} />
+      {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so the costs each one pays are tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
         : <><List>{s.partners.map(p => <RowLink key={p.id} title={p.name} sub={p.email} right={inr(putIn(s, p.id))} onClick={() => go('/partners/' + p.id)} />)}</List>
           {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={s.inviteNames[e] || e} sub={s.inviteNames[e] ? e : undefined} />)}</List></Section>}
-          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/partners/money')}>Add capital</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
+          <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/costs/add')}>Add expense</Button><Button kind="ghost" onClick={() => go('/partners/add')}>{remote ? 'Add a partner' : 'Add partner'}</Button></div></>}
     </Shell>
   )
 }
@@ -267,27 +267,26 @@ export function PartnerPage({ path, id }: { path: string; id: string }) {
   return (
     <Shell title={p.name} path={path} sub>
       {p.email && <p className="text-sm text-muted">{p.email}</p>}
-      <Stat label="Capital" value={inr(putIn(s, id))} />
+      <Stat label="Paid so far" value={inr(putIn(s, id))} /><Button kind="ghost" onClick={() => go('/partners/money?who=' + id)}>Paid back to {p.name}</Button>
       <RenameBox id={id} current={p.name} />
-      <List>{rows.length ? rows.map(l => <RowLink key={l.id} title={l.kind === 'bill_paid' ? 'Paid a bill' : l.kind === 'money_in' ? 'Capital added' : l.kind === 'money_out' ? 'Withdrawn' : 'Stock or equipment'} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} meta={trace(s, l.by, l.ts)} />) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
+      <List>{rows.length ? rows.map(l => <RowLink key={l.id} title={l.kind === 'bill_paid' ? 'Paid a cost' : l.kind === 'money_in' ? 'Money added' : l.kind === 'money_out' ? 'Paid back' : 'Stock or equipment'} sub={`${fmtDate(l.date)}${l.note ? ' · ' + l.note : ''}`} right={(l.kind === 'money_out' ? '-' : '') + inr(l.amount)} meta={trace(s, l.by, l.ts)} />) : <p className="py-4 text-sm text-muted">No entries yet.</p>}</List>
       {err && <Banner tone="bad">{err}</Banner>}
       {!remote && <Button kind="danger" onClick={() => { if (confirm('Remove this partner?')) run(() => removePartner(id), 'Removed', () => go('/partners'), setErr) }}>Remove partner</Button>}
     </Shell>
   )
 }
 export function AddMoneyPage({ path }: { path: string }) {
-  const s = useStore(); const acct = useAccount(); const [who, setWho] = useState(acct && s.partners.some(p => p.id === acct.id) ? acct.id : ''); const [kind, setKind] = useState('money_in'); const [amt, setAmt] = useState(''); const [as, setAs] = useState('capital'); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const [who, setWho] = useState(qs().get('who') ?? ''); const [amt, setAmt] = useState(''); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const save = () => {
     if (!who) return setErr('Choose the partner.')
     if (!(num(amt) > 0)) return setErr('Enter the amount.')
-    run(() => addLedger({ partnerId: who, kind: kind as 'money_in', amount: num(amt), countsAs: as as 'capital', note: note.trim() || undefined, date: todayISO() }), 'Saved', () => back('/partners'), setErr)
+    run(() => addLedger({ partnerId: who, kind: 'money_out', amount: num(amt), countsAs: 'capital', note: note.trim() || undefined, date: todayISO() }), 'Saved', () => back('/partners'), setErr)
   }
   return (
-    <Shell title="Add capital" path={path} sub>
-      <Chips label="Partner" value={who} onChange={setWho} options={s.partners.map(p => ({ value: p.id, label: p.name }))} />
-      <Chips label="What happened" value={kind} onChange={setKind} options={[{ value: 'money_in', label: 'Capital added' }, { value: 'money_out', label: 'Withdrawn' }, { value: 'stock_or_equipment', label: 'Gave stock or equipment' }]} />
+    <Shell title="Pay back a partner" path={path} sub>
+      <Banner>Use this when the business returns money to a partner for costs they paid. New costs go in Add expense.</Banner>
+      <Chips label="Paid back to" value={who} onChange={setWho} options={s.partners.map(p => ({ value: p.id, label: p.name }))} />
       <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
-      <Chips label="Counts as" value={as} onChange={setAs} options={[{ value: 'capital', label: 'Capital' }, { value: 'loan', label: 'Loan to the business' }]} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Save</Button>
@@ -329,7 +328,7 @@ export function MorePage({ path }: { path: string }) {
   return (
     <Shell title="More" path={path}>
       <List>
-        <RowLink title="Partners and capital" onClick={() => go('/partners')} icon={<Users size={16} />} />
+        <RowLink title="Partners" onClick={() => go('/partners')} icon={<Users size={16} />} />
         <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
         <RowLink title="Profit and loss" onClick={() => go('/report')} icon={<Wallet size={16} />} />
         <RowLink title="Expenses" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
