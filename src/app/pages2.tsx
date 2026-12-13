@@ -3,6 +3,7 @@ import { Undo2, Receipt, Check, Users, Percent } from 'lucide-react'
 import { useAccount } from '../auth'
 import { useStore, inr, fmtQty, todayISO, addReturn, addGift, payBill, isBill, addChannel, saveSplit, balanceOf, returnedQty, refundedOn, cancelInvoice } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, Save, go, back, num } from './ui'
+import { SellSwitch } from './products'
 import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './pages'
 
 /* ---------- Returns ---------- */
@@ -128,7 +129,8 @@ export function ChannelsPage({ path }: { path: string }) {
 export function CustomersPage({ path }: { path: string }) {
   const s = useStore()
   return (
-    <Shell title="Customers" path={path} sub>
+    <Shell title="Sell" path={path}>
+      <SellSwitch on="customers" />
       {s.customers.length === 0 ? <Empty icon={<Users size={28} />} title="No customers yet" text="Customers are added when you make an invoice."><Button onClick={() => go('/sell/invoice')}>New invoice</Button></Empty>
         : <List>{s.customers.map(c => { const inv = s.invoices.filter(i => i.customerId === c.id && !i.cancelled); const owed = inv.reduce((a, i) => a + balanceOf(s, i), 0); const billed = inv.reduce((a, i) => a + i.total - refundedOn(s, i.id), 0)
           return <RowLink key={c.id} title={c.name} sub={`${c.state}${c.gstin ? ' · ' + c.gstin : ''} · ${inv.length} invoices`} right={<span className="text-right"><span className="block">{inr(billed)}</span>{owed > 0 && <span className="block text-xs text-warn">owes {inr(owed)}</span>}</span>} /> })}</List>}

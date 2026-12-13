@@ -4,12 +4,15 @@ import { useStore, stockOf, avgCost, inr, fmtQty, todayISO, addItem, adjustStock
 import { Shell, Button, Banner, Section, Stat, TextField, NumberField, SelectField, Chips, Save, HeaderBtn, Empty, go, back, num } from './ui'
 import { run, placeOpts } from './pages'
 
-/* One switch for the two linked areas: what we sell, and what it is made from. */
-export function AreaSwitch({ on }: { on: 'products' | 'materials' }) {
-  const b = (id: 'products' | 'materials', label: string, to: string) =>
-    <button key={id} onClick={() => on !== id && go(to)} aria-pressed={on === id} className={`min-h-10 flex-1 rounded-full text-sm font-medium ${on === id ? 'bg-ink text-canvas' : 'text-muted'}`}>{label}</button>
-  return <div className="flex gap-1 rounded-full bg-line/60 p-1">{b('products', 'Products', '/products')}{b('materials', 'Materials', '/stock')}</div>
+/* Segmented switch that joins the screens of one area. */
+function Switch({ tabs, on }: { tabs: { id: string; label: string; to: string }[]; on: string }) {
+  return <div className="flex gap-1 rounded-full bg-line/60 p-1">{tabs.map(t =>
+    <button key={t.id} onClick={() => on !== t.id && go(t.to)} aria-pressed={on === t.id} className={`min-h-10 flex-1 rounded-full text-sm font-medium ${on === t.id ? 'bg-ink text-canvas' : 'text-muted'}`}>{t.label}</button>)}</div>
 }
+export const AreaSwitch = ({ on }: { on: 'products' | 'materials' | 'batches' }) =>
+  <Switch on={on} tabs={[{ id: 'products', label: 'Products', to: '/products' }, { id: 'materials', label: 'Materials', to: '/stock' }, { id: 'batches', label: 'Batches', to: '/make' }]} />
+export const SellSwitch = ({ on }: { on: 'sales' | 'customers' }) =>
+  <Switch on={on} tabs={[{ id: 'sales', label: 'Sales', to: '/sell' }, { id: 'customers', label: 'Customers', to: '/sell/customers' }]} />
 
 const pct = (n: number) => `${Math.round(n)}%`
 
