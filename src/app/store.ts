@@ -374,7 +374,7 @@ export async function cancelInvoice(iid: string, reason: string) {
   await commit({ ...state, invoices: state.invoices.map(i => i.id === iid ? { ...i, cancelled: true, cancelReason: reason.trim() } : i), movements: [...state.movements, ...backs] }, ops)
 }
 export const returnedQty = (st: State, invoiceId: string, productId: string) => st.returns.filter(r => r.invoiceId === invoiceId && r.productId === productId).reduce((a, r) => a + r.qty, 0)
-export async function addReturn(a: { invoiceId: string; productId: string; qty: number; restock: boolean; refund?: number; shipping?: number; reason?: string; date: string }) {
+export async function addReturn(a: { invoiceId: string; productId: string; qty: number; restock: boolean; refund?: number; shipping?: number; reason?: string; date: string; placeId?: string }) {
   const inv = state.invoices.find(i => i.id === a.invoiceId); if (!inv) throw new Error('Invoice not found.')
   if (inv.cancelled) throw new Error('This invoice is cancelled.')
   const line = inv.lines.find(l => l.productId === a.productId); if (!line) throw new Error('That product is not on this invoice.')
@@ -386,8 +386,9 @@ export async function addReturn(a: { invoiceId: string; productId: string; qty: 
   ops.push(ins('sale_return', { id: rid, invoice_id: a.invoiceId, what_happened: 'return', product_id: a.productId, qty: a.qty, reason: a.reason ?? null, restock: a.restock, shipping_cost: shipping, refund, on_date: a.date }))
   if (a.restock) {
     const out = state.movements.find(m => m.kind === 'dispatch' && m.note === inv.number && m.itemId === state.products.find(p => p.id === a.productId)?.itemId)
-    if (!out) throw new Error('Could not find where this was shipped from.')
-    const m: Movement = { id: id(), itemId: out.itemId, placeId: out.placeId, qty: a.qty, unitCost: out.unitCost, kind: 'return', note: 'Return of ' + inv.number, at: a.date }
+    const itemId = state.products.find(p => p.id === a.productId)?.itemId
+    if (!out && (!itemId || !a.placeId)) throw new Error('Choose where the returned stock goes back to.')
+    const m: Movement = { id: id(), itemId: (out?.itemId ?? itemId)!, placeId: (out?.placeId ?? a.placeId)!, qty: a.qty, unitCost: out ? out.unitCost : avgCost(state, itemId!), kind: 'return', note: 'Return of ' + inv.number, at: a.date }
     movements = [...movements, m]; ops.push(ins('stock_movement', { ...moveRow(m), ref_type: 'sale_return', ref_id: rid }))
   }
   if (shipping > 0) { const e: Expense = { id: id(), category: 'Return shipping', amount: shipping, date: a.date, note: inv.number }; expenses = [...expenses, e]; ops.push(ins('expense', expenseRow(e.id, e))) }

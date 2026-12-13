@@ -8,16 +8,17 @@ import { fmtDate, run, qs, itemOpts, placeOpts, payerOpts, NeedSetup } from './p
 /* ---------- Returns ---------- */
 export function ReturnPage({ path }: { path: string }) {
   const s = useStore(); const iid = qs().get('i') ?? ''; const inv = s.invoices.find(i => i.id === iid)
-  const [pid, setPid] = useState(''); const [qty, setQty] = useState('1'); const [restock, setRestock] = useState('yes'); const [refund, setRefund] = useState(''); const [ship, setShip] = useState(''); const [why, setWhy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  const [pid, setPid] = useState(''); const [qty, setQty] = useState('1'); const [restock, setRestock] = useState('yes'); const [refund, setRefund] = useState(''); const [ship, setShip] = useState(''); const [why, setWhy] = useState(''); const [date, setDate] = useState(todayISO()); const [back_, setBack] = useState(''); const [err, setErr] = useState('')
   if (!inv) return <Shell title="Return" path={path} sub><Empty icon={<Undo2 size={28} />} title="Open an invoice first" text="Returns are recorded against the invoice they came from."><Button onClick={() => go('/sell')}>Go to invoices</Button></Empty></Shell>
   const line = inv.lines.find(l => l.productId === pid)
+  const shippedFrom = line ? s.movements.some(m => m.kind === 'dispatch' && m.note === inv.number && m.itemId === s.products.find(p => p.id === pid)?.itemId) : true
   const left = line ? line.qty - returnedQty(s, iid, pid) : 0
   const auto = line && num(qty) > 0 ? Math.round(num(qty) * line.price * (1 + line.gst / 100) * 100) / 100 : 0
   const pick = (v: string) => { setPid(v); const l = inv.lines.find(x => x.productId === v); setQty('1'); setRefund(l ? String(Math.round(l.price * (1 + l.gst / 100) * 100) / 100) : '') }
   const changeQty = (v: string) => { setQty(v); if (line && num(v) > 0) setRefund(String(Math.round(num(v) * line.price * (1 + line.gst / 100) * 100) / 100)) }
   const save = () => {
     if (!pid) return setErr('Choose what came back.')
-    run(() => addReturn({ invoiceId: iid, productId: pid, qty: num(qty), restock: restock === 'yes', refund: refund === '' ? auto : num(refund), shipping: ship === '' ? 0 : num(ship), reason: why.trim() || undefined, date }), 'Return recorded', () => go('/sell/invoice/' + iid), setErr)
+    run(() => addReturn({ invoiceId: iid, productId: pid, qty: num(qty), restock: restock === 'yes', placeId: back_ || undefined, refund: refund === '' ? auto : num(refund), shipping: ship === '' ? 0 : num(ship), reason: why.trim() || undefined, date }), 'Return recorded', () => go('/sell/invoice/' + iid), setErr)
   }
   return (
     <Shell title="Return items" path={path} sub>
@@ -26,6 +27,7 @@ export function ReturnPage({ path }: { path: string }) {
       {line && <>
         <NumberField label="How many" value={qty} onChange={changeQty} hint={`Up to ${fmtQty(left)} can still be returned.`} />
         <Chips label="Is it fit to sell again?" value={restock} onChange={setRestock} options={[{ value: 'yes', label: 'Yes, put back in stock' }, { value: 'no', label: 'No, damaged' }]} />
+        {restock === 'yes' && !shippedFrom && <SelectField label="Put back at" value={back_} onChange={setBack} options={placeOpts(s)} hint="No shipping record was found for this sale, so say where the stock goes." />}
         <NumberField label="Refund to customer (with GST)" prefix="₹" value={refund} onChange={setRefund} hint="Filled in from the invoice. Change it for a part refund." />
         <NumberField label="Return shipping cost (optional)" prefix="₹" value={ship} onChange={setShip} hint="Added to your running costs." />
         <TextField label="Reason (optional)" value={why} onChange={setWhy} />
