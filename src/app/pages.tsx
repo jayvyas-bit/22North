@@ -104,7 +104,7 @@ export function StockPage({ path }: { path: string }) {
   return (
     <Shell title="Stock" path={path} action={<HeaderBtn onClick={() => go('/stock/add')}>Material</HeaderBtn>}>
       <AreaSwitch on="materials" />
-      <div className="grid grid-cols-4 gap-2">{[{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock' }, { t: 'Move', i: ArrowLeftRight, to: '/stock/move' }, { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust' }, { t: 'Gift', i: Receipt, to: '/stock/gift' }].map(a => (
+      <div className={`grid gap-2 ${s.places.length > 1 ? 'grid-cols-4' : 'grid-cols-3'}`}>{[{ t: 'Buy', i: PackagePlus, to: '/costs/add?for=stock' }, ...(s.places.length > 1 ? [{ t: 'Move', i: ArrowLeftRight, to: '/stock/move' }] : []), { t: 'Adjust', i: SlidersHorizontal, to: '/stock/adjust' }, { t: 'Gift', i: Receipt, to: '/stock/gift' }].map(a => (
         <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-card px-1 py-2.5 text-xs font-medium"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><a.i size={17} /></span>{a.t}</button>))}</div>
       {live.length === 0
         ? <Empty icon={<Boxes size={28} />} title="No materials yet" text="Add the wax, wicks, jars and boxes you buy, then record what you have bought."><Button onClick={() => go('/stock/add')}>Add material</Button></Empty>
@@ -185,8 +185,8 @@ export function ItemPage({ path, id }: { path: string; id: string }) {
           <div><p className="text-sm opacity-60">Stock value</p><p className="text-lg font-semibold">{value != null ? inr(value) : 'Not known'}</p></div>
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        {[{ l: 'Buy', i: <PackagePlus size={20} />, to: '/costs/add?for=stock&item=' + id }, { l: 'Move', i: <ArrowLeftRight size={20} />, to: '/stock/move?item=' + id }, { l: 'Adjust', i: <SlidersHorizontal size={20} />, to: '/stock/adjust?item=' + id }].map(a =>
+      <div className={`grid gap-3 ${s.places.length > 1 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {[{ l: 'Buy', i: <PackagePlus size={20} />, to: '/costs/add?for=stock&item=' + id }, ...(s.places.length > 1 ? [{ l: 'Move', i: <ArrowLeftRight size={20} />, to: '/stock/move?item=' + id }] : []), { l: 'Adjust', i: <SlidersHorizontal size={20} />, to: '/stock/adjust?item=' + id }].map(a =>
           <button key={a.l} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card py-4 text-sm font-medium"><span className="grid size-10 place-items-center rounded-2xl bg-brand-soft text-brand">{a.i}</span>{a.l}</button>)}
       </div>
       {series.length > 1 && (
