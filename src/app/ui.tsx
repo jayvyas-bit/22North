@@ -146,8 +146,8 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
             {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 flex-1 rounded-xl px-2 text-sm font-medium leading-tight ${value === o.value ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}
           </div>
         : pills
-        ? <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full border px-4 text-sm font-medium ${value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card text-ink'}`}>{o.label}</button>)}
+        ? <div role="radiogroup" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium ${value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card text-ink'}`}>{o.label}</button>)}
           </div>
         : <div role="radiogroup" aria-label={label} className="overflow-hidden rounded-2xl border border-line bg-card">
             {options.map((o, i) => {
