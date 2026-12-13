@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useRoute } from './app/ui'
 import { useStatus, refresh, remote } from './app/store'
 import { Toaster, go } from './app/ui'
-import { HomePage, StockPage, AddItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, ProductsPage, AddProductPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage } from './app/pages'
+import { HomePage, StockPage, AddItemPage, ItemPage, ReceivePage, AdjustPage, MovePage, PlacesPage, AddPlacePage, PartnersPage, AddPartnerPage, PartnerPage, AddMoneyPage, MorePage, MakePage, AddRecipePage, LogBatchPage, SellPage, ProductsPage, AddProductPage, NewInvoicePage, InvoicePage, OfflineSalePage, BusinessPage, CostsPage, AddCostPage, OwedPage, PayPage } from './app/pages'
 import Prototype from './Prototype'
 
 export default function App() {
@@ -37,6 +37,10 @@ export default function App() {
   else if (seg[0] === 'sell' && seg[1] === 'invoice' && seg[2]) page = <InvoicePage path={path} id={seg[2]} />
   else if (path === '/sell/offline') page = <OfflineSalePage path={path} />
   else if (path === '/more/business') page = <BusinessPage path={path} />
+  else if (path === '/costs') page = <CostsPage path={path} />
+  else if (path === '/costs/add') page = <AddCostPage path={path} />
+  else if (path === '/owed') page = <OwedPage path={path} />
+  else if (seg[0] === 'owed' && seg[1] === 'pay' && seg[2]) page = <PayPage path={path} id={seg[2]} />
   else if (path === '/more') page = <MorePage path={path} />
   else page = <HomePage path="/" />
   return <>{page}<Toaster /></>

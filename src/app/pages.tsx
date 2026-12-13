@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, Circle } from 'lucide-react'
-import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, remote, exportBackup, importBackup, type ItemType } from './store'
+import { useStore, stockOf, putIn, avgCost, inr, fmtQty, todayISO, ITEM_TYPES, addPartner, removePartner, addPlace, addItem, archiveItem, receiveStock, adjustStock, moveStock, addLedger, addRecipe, logBatch, planBatch, invoiceTotals, saveBusiness, addProduct, addCustomer, createInvoice, addOfflineSale, addExpense, recordPayment, balanceOf, paidOn, remote, exportBackup, importBackup, type ItemType } from './store'
 import { Shell, Button, Banner, Section, List, RowLink, Empty, Stat, TextField, NumberField, SelectField, Chips, toast, go, back, num } from './ui'
 
 const typeLabel = (t: ItemType) => ITEM_TYPES.find(x => x.id === t)?.label ?? t
@@ -12,7 +12,10 @@ export function HomePage({ path }: { path: string }) {
   const s = useStore()
   const active = s.items.filter(i => !i.archived)
   const low = active.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder)
-  const spent = s.movements.filter(m => m.kind === 'receipt').reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0)
+  const mo = todayISO().slice(0, 7)
+  const sales = s.invoices.filter(i => i.date.startsWith(mo)).reduce((a, i) => a + i.taxable, 0) + s.offlineSales.filter(o => o.date.startsWith(mo)).reduce((a, o) => a + o.qty * o.price, 0)
+  const costs = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + e.amount, 0)
+  const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const steps = [
     ...(remote ? [] : [{ done: s.partners.length > 0, label: 'Add your partners', to: '/partners/add' }]),
     { done: s.places.length > 0, label: 'Add where stock is kept', to: '/places/add' },
@@ -28,7 +31,9 @@ export function HomePage({ path }: { path: string }) {
         </Section>
       )}
       <div className="grid grid-cols-2 gap-4">
-        <Stat label="Stock bought" value={inr(spent)} />
+        <Stat label="Sales this month" value={inr(sales)} />
+        <Stat label="Costs this month" value={inr(costs)} />
+        <Stat label="Still to collect" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} />
         <Stat label="Partners put in" value={inr(putIn(s))} />
       </div>
       {low.length > 0 && (
@@ -284,6 +289,8 @@ export function MorePage({ path }: { path: string }) {
       <List>
         <RowLink title="Partners and capital" onClick={() => go('/partners')} icon={<Users size={16} />} />
         <RowLink title="Places" onClick={() => go('/places')} icon={<MapPin size={16} />} />
+        <RowLink title="Running costs" onClick={() => go('/costs')} icon={<Wallet size={16} />} />
+        <RowLink title="Money owed to us" onClick={() => go('/owed')} icon={<Receipt size={16} />} />
         <RowLink title="Products and prices" onClick={() => go('/sell/products')} icon={<Receipt size={16} />} />
         <RowLink title="Business details (for invoices)" onClick={() => go('/more/business')} icon={<Wallet size={16} />} />
         <RowLink title="Adjust stock" onClick={() => go('/stock/adjust')} icon={<SlidersHorizontal size={16} />} />
@@ -464,6 +471,7 @@ export function SellPage({ path }: { path: string }) {
       <div className="grid grid-cols-2 gap-3"><Button onClick={() => go('/sell/invoice')}>New invoice</Button><Button kind="ghost" onClick={() => go('/sell/offline')}>Offline sale</Button></div>
       <Section title="Invoices"><List>{s.invoices.length ? s.invoices.slice().reverse().map(i => <RowLink key={i.id} title={i.number} sub={`${cust(i.customerId)} · ${fmtDate(i.date)}`} right={inr(i.total)} onClick={() => go('/sell/invoice/' + i.id)} />) : <p className="py-4 text-sm text-muted">No invoices yet.</p>}</List></Section>
       {s.offlineSales.length > 0 && <Section title="Offline sales"><List>{s.offlineSales.slice().reverse().map(o => <RowLink key={o.id} title={`${s.products.find(p => p.id === o.productId)?.name ?? ''} × ${fmtQty(o.qty)}`} sub={`${o.whereSold} · ${fmtDate(o.date)}`} right={inr(o.qty * o.price)} />)}</List></Section>}
+      <RowLink title="Money owed to us" onClick={() => go('/owed')} />
       <RowLink title="Products and prices" onClick={() => go('/sell/products')} />
     </Shell>
   )
@@ -529,7 +537,10 @@ export function InvoicePage({ path, id }: { path: string; id: string }) {
           <div className="flex justify-between text-muted"><span>Taxable value</span><span>{inr(inv.taxable)}</span></div>
           {inv.igst > 0 ? <div className="flex justify-between text-muted"><span>IGST</span><span>{inr(inv.igst)}</span></div> : <><div className="flex justify-between text-muted"><span>CGST</span><span>{inr(inv.cgst)}</span></div><div className="flex justify-between text-muted"><span>SGST</span><span>{inr(inv.sgst)}</span></div></>}
           <div className="flex justify-between border-t border-line pt-2 text-base font-semibold"><span>Total</span><span>{inr(inv.total)}</span></div>
+          <div className="flex justify-between text-muted"><span>Received</span><span>{inr(paidOn(s, inv.id))}</span></div>
+          <div className="flex justify-between font-medium"><span>Balance</span><span>{inr(balanceOf(s, inv))}</span></div>
         </div>
+        {balanceOf(s, inv) > 0 && <div className="print:hidden"><Button onClick={() => go('/owed/pay/' + inv.id)}>Record payment</Button></div>}
       </div>
     </Shell>
   )
@@ -551,6 +562,73 @@ export function OfflineSalePage({ path }: { path: string }) {
       <div className="grid grid-cols-2 gap-3"><NumberField label="Quantity" value={qty} onChange={setQty} /><NumberField label="Price each" prefix="₹" value={price} onChange={setPrice} /></div>
       {err && <Banner tone="bad">{err}</Banner>}
       <Button onClick={save}>Record sale</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Running costs ---------- */
+const CATS = ['Rent', 'Courier', 'Marketing', 'Packaging', 'Tools', 'Fees', 'Other']
+export function CostsPage({ path }: { path: string }) {
+  const s = useStore(); const mo = todayISO().slice(0, 7)
+  const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + e.amount, 0)
+  const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business money'
+  return (
+    <Shell title="Running costs" path={path} sub>
+      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No costs yet" text="Add rent, courier, ads and other costs. Stock you buy is recorded under Stock, not here."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+        : <><Stat label="This month" value={inr(month)} />
+          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${who(e.paidBy)}`} right={inr(e.amount)} />)}</List>
+          <Button onClick={() => go('/costs/add')}>Add a cost</Button></>}
+    </Shell>
+  )
+}
+export function AddCostPage({ path }: { path: string }) {
+  const s = useStore(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const save = () => {
+    if (!cat.trim()) return setErr('Choose or type a category.')
+    if (!(num(amt) > 0)) return setErr('Enter the amount.')
+    run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined }), 'Cost added', () => back('/costs'), setErr)
+  }
+  return (
+    <Shell title="Add a cost" path={path} sub>
+      <Chips label="Category" value={CATS.includes(cat) ? cat : ''} onChange={setCat} options={CATS.map(c => ({ value: c, label: c }))} />
+      <TextField label="Or type your own" value={CATS.includes(cat) ? '' : cat} onChange={setCat} />
+      <NumberField label="Amount" prefix="₹" value={amt} onChange={setAmt} />
+      <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
+      <SelectField label="Paid by" value={by} onChange={setBy} options={[{ value: '', label: 'Business money' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} hint="If a partner paid, it is added to what they have put in." />
+      <TextField label="Date" type="date" value={date} onChange={setDate} />
+      <TextField label="Note (optional)" value={note} onChange={setNote} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={save}>Save</Button>
+    </Shell>
+  )
+}
+
+/* ---------- Money owed to us ---------- */
+export function OwedPage({ path }: { path: string }) {
+  const s = useStore()
+  const open = s.invoices.filter(i => balanceOf(s, i) > 0).sort((a, b) => a.date.localeCompare(b.date))
+  const cust = (id: string) => s.customers.find(c => c.id === id)?.name ?? ''
+  const days = (d: string) => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86400000))
+  return (
+    <Shell title="Money owed to us" path={path} sub>
+      {open.length === 0 ? <Empty icon={<Check size={28} />} title="Nothing owed" text="Unpaid invoices show here until you record the payment." />
+        : <><Stat label="Still to collect" value={inr(open.reduce((a, i) => a + balanceOf(s, i), 0))} />
+          <List>{open.map(i => <RowLink key={i.id} title={`${cust(i.customerId)} · ${i.number}`} sub={`${days(i.date)} days old`} right={<span className="font-medium text-warn">{inr(balanceOf(s, i))}</span>} onClick={() => go('/owed/pay/' + i.id)} />)}</List></>}
+    </Shell>
+  )
+}
+export function PayPage({ path, id }: { path: string; id: string }) {
+  const s = useStore(); const inv = s.invoices.find(i => i.id === id)
+  const [amt, setAmt] = useState(inv ? String(balanceOf(s, inv)) : ''); const [method, setMethod] = useState('upi'); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
+  if (!inv) return <Shell title="Payment" path={path} sub><Empty icon={<Receipt size={28} />} title="Invoice not found" text="" /></Shell>
+  return (
+    <Shell title="Record payment" path={path} sub>
+      <div className="text-sm"><div className="font-medium">{inv.number}</div><div className="text-muted">{s.customers.find(c => c.id === inv.customerId)?.name} · balance {inr(balanceOf(s, inv))}</div></div>
+      <NumberField label="Amount received" prefix="₹" value={amt} onChange={setAmt} />
+      <Chips label="How" value={method} onChange={setMethod} options={[{ value: 'upi', label: 'UPI' }, { value: 'cash', label: 'Cash' }, { value: 'bank', label: 'Bank transfer' }, { value: 'cheque', label: 'Cheque' }]} />
+      <TextField label="Date" type="date" value={date} onChange={setDate} />
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Button onClick={() => run(() => recordPayment({ invoiceId: id, amount: num(amt), date, method }), 'Payment recorded', () => back('/owed'), setErr)}>Save payment</Button>
     </Shell>
   )
 }

@@ -28,14 +28,17 @@ export type InvLine = { productId: string; desc: string; hsn?: string; qty: numb
 export type Invoice = { id: string; number: string; date: string; customerId: string; supplyState: string; lines: InvLine[]; taxable: number; cgst: number; sgst: number; igst: number; total: number }
 export type OfflineSale = { id: string; placeId: string; whereSold: string; productId: string; qty: number; price: number; date: string }
 
+export type Payment = { id: string; invoiceId: string; amount: number; date: string; method?: string }
+
 export type State = {
+  payments: Payment[]
   business?: Business; products: Product[]; customers: Customer[]; invoices: Invoice[]; offlineSales: OfflineSale[]
   recipes: Recipe[]; batches: Batch[]
   invites: string[]
   partners: Partner[]; places: Place[]; items: Item[]; suppliers: Supplier[]
   movements: Movement[]; ledger: Ledger[]; expenses: Expense[]
 }
-const empty: State = { products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
+const empty: State = { payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const KEY = 'brand-app-v1'
 
 function load(): State {
@@ -66,13 +69,13 @@ export async function refresh() {
   if (!supabase) return
   try {
     const q = (t: string) => supabase!.from(t).select('*')
-    const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, bz] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1)])
+    const [mem, inv, pl, it, su, mv, lg, ex, rc, rl, bt, pr, cu, iv, il, os, pm, bz] = await Promise.all([q('member').eq('active', true), q('invite'), q('place').eq('active', true), q('item').eq('active', true), q('supplier'), q('stock_movement').order('at'), q('partner_ledger').order('on_date'), q('expense').order('on_date'), q('recipe'), q('recipe_line'), q('batch').order('created_at'), q('product'), q('customer'), q('invoice').order('created_at'), q('invoice_line'), q('offline_sale').order('on_date'), q('payment').eq('direction', 'received'), supabase!.from('setting').select('*').eq('key', 'business').order('created_at', { ascending: false }).limit(1)])
     const unit = new Map<string, string>()
     const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level } as Item })
     const lines = must<Row[]>(rl)
     const ilines = must<Row[]>(il); const bzr = must<Row[]>(bz)[0]
     state = {
-      business: bzr?.value, products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined })),
+      business: bzr?.value, payments: must<Row[]>(pm).filter(r => r.invoice_id).map(r => ({ id: r.id, invoiceId: r.invoice_id, amount: +r.amount, date: r.on_date, method: r.method ?? undefined })), products: must<Row[]>(pr).filter(r => r.item_id && r.active).map(r => ({ id: r.id, name: r.name, itemId: r.item_id, price: +(r.sell_price ?? 0), gst: +(r.gst_percent ?? 0), hsn: r.hsn ?? undefined })),
       customers: must<Row[]>(cu).filter(r => r.active).map(r => ({ id: r.id, name: r.name, state: r.state ?? '', gstin: r.gstin ?? undefined })),
       invoices: must<Row[]>(iv).map(r => ({ id: r.id, number: r.number, date: r.on_date, customerId: r.customer_id, supplyState: r.place_of_supply ?? '', taxable: +r.taxable, cgst: +r.cgst, sgst: +r.sgst, igst: +r.igst, total: +r.total,
         lines: ilines.filter(l => l.invoice_id === r.id).map(l => ({ productId: l.product_id, desc: l.description ?? '', hsn: l.hsn ?? undefined, qty: +l.qty, price: +l.price, gst: +l.gst_percent })) })),
@@ -263,6 +266,17 @@ export async function addOfflineSale(a: Omit<OfflineSale, 'id'>) {
   const sid = id(); const m: Movement = { id: id(), itemId: p.itemId, placeId: a.placeId, qty: -a.qty, unitCost: avgCost(state, p.itemId), kind: 'offline_sale', note: a.whereSold, at: a.date }
   await commit({ ...state, offlineSales: [...state.offlineSales, { ...a, id: sid }], movements: [...state.movements, m] },
     [ins('offline_sale', { id: sid, place_id: a.placeId, where_sold: a.whereSold, product_id: a.productId, qty: a.qty, price: a.price, on_date: a.date }), ins('stock_movement', { ...moveRow(m), ref_type: 'offline_sale', ref_id: sid })])
+}
+
+/* ---------- money owed ---------- */
+export const paidOn = (st: State, invoiceId: string) => r2(st.payments.filter(p => p.invoiceId === invoiceId).reduce((a, p) => a + p.amount, 0))
+export const balanceOf = (st: State, inv: Invoice) => r2(inv.total - paidOn(st, inv.id))
+export async function recordPayment(a: { invoiceId: string; amount: number; date: string; method?: string }) {
+  const inv = state.invoices.find(i => i.id === a.invoiceId); if (!inv) throw new Error('Invoice not found.')
+  if (!(a.amount > 0)) throw new Error('Enter the amount received.')
+  if (a.amount > balanceOf(state, inv) + 0.005) throw new Error(`Only ${inr(balanceOf(state, inv))} is still owed on this invoice.`)
+  const pid = id()
+  await commit({ ...state, payments: [...state.payments, { ...a, id: pid }] }, [ins('payment', { id: pid, direction: 'received', customer_id: inv.customerId, invoice_id: a.invoiceId, amount: a.amount, on_date: a.date, method: a.method ?? null })])
 }
 
 /* ---------- backup ---------- */
