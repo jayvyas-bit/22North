@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
 import { type Expense, cancelPurchase, stockRows, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
@@ -130,17 +130,18 @@ export function StockPage({ path }: { path: string }) {
 }
 
 export function AddItemPage({ path }: { path: string }) {
-  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [err, setErr] = useState('')
+  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [rate, setRate] = useState(''); const [err, setErr] = useState('')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
     let iid = ''
-    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder) }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate) }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.filter(t => t.id !== 'finished_good').map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
+      <NumberField label={`Market price per ${unit}`} hint="Optional. What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
       <Save onClick={save}>Save item</Save>
     </Shell>
@@ -149,14 +150,15 @@ export function AddItemPage({ path }: { path: string }) {
 
 export function EditItemPage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const item = s.items.find(i => i.id === id)
-  const [name, setName] = useState(item?.name ?? ''); const [type, setType] = useState<ItemType>(item?.type ?? 'raw_material'); const [reorder, setReorder] = useState(item?.reorder != null ? String(item.reorder) : ''); const [err, setErr] = useState('')
+  const [name, setName] = useState(item?.name ?? ''); const [type, setType] = useState<ItemType>(item?.type ?? 'raw_material'); const [reorder, setReorder] = useState(item?.reorder != null ? String(item.reorder) : ''); const [rate, setRate] = useState(item?.rate != null ? String(item.rate) : ''); const [err, setErr] = useState('')
   if (!item) return <Shell title="Edit item" path={path} sub><Empty icon={<Boxes size={28} />} title="Item not found" text="" /></Shell>
   return (
     <Shell title="Edit item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
+      <NumberField label={`Market price per ${item.unit}`} hint="Optional. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
-      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
+      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
     </Shell>
   )
 }
@@ -262,6 +264,8 @@ function PurchaseForm() {
   const [per, setPer] = useState<'unit' | 'total'>('unit'); const [more, setMore] = useState(false)
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   const gst = useGstFields()
+  const rateOf = s.items.find(i => i.id === item)?.rate
+  useEffect(() => { if (rateOf != null && cost === '') { setPer('unit'); setCost(String(rateOf)) } }, [item]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!s.items.some(i => !i.archived) || !s.places.length) {
     const noItem = !s.items.some(i => !i.archived)
     return <Banner tone="warn">Add {noItem && !s.places.length ? 'an item and a place' : noItem ? 'an item' : 'a place'} first, then you come back here.
