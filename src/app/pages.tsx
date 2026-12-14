@@ -732,7 +732,7 @@ export function CostsPage({ path }: { path: string }) {
   )
 }
 function ExpenseForm() {
-  const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [custom, setCustom] = useState(false); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO()); const [rep, setRep] = useState('no')
   const gst = useGstFields()
   const save = () => {
@@ -742,8 +742,8 @@ function ExpenseForm() {
   }
   return (
     <>
-      <Chips label="Category" value={CATS.includes(cat) ? cat : ''} onChange={setCat} options={CATS.map(c => ({ value: c, label: c }))} />
-      <TextField label="Or type your own" value={CATS.includes(cat) ? '' : cat} onChange={setCat} />
+      <Chips label="Category" value={custom ? 'Other' : cat} onChange={v => { if (v === 'Other') { setCustom(true); setCat('') } else { setCustom(false); setCat(v) } }} options={CATS.map(c => ({ value: c, label: c }))} />
+      {custom && <TextField label="Type the category" value={cat} onChange={setCat} />}
       <NumberField label={gst.rate > 0 ? 'Bill total (with GST)' : 'Amount'} prefix="₹" value={amt} onChange={setAmt} hint={gst.rate > 0 && num(amt) > 0 ? `GST ${inr(splitGst(num(amt), gst.rate).tax)} included, ${inr(splitGst(num(amt), gst.rate).taxable)} before GST` : undefined} />
       {gst.node}
       <TextField label="Paid to (optional)" value={vendor} onChange={setVendor} />
