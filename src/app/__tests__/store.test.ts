@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { payees, vendorCosts, orderShort, inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
+import { payees, stockBought, stockRows, vendorCosts, orderShort, inr, fmtQty, avgCost, stockOf, materialCost, productCost, canMake, planBatch, invoiceTotals, shares, balanceOf, rupeesInWords, fyOf, fyMonths, monthReport, todayISO, nice, splitGst, expenseCost, gstPosition, shopSale, giftReversal, creditAtRisk, hsnSummary, salesRegister, salesBy, partnerSpend, restockBlocked, type State, type Movement, type Invoice } from '../store'
 
 const base: State = { orders: [], inputTax: [], archivedProducts: [], channels: [], returns: [], gifts: [], split: {}, payments: [], products: [], customers: [], invoices: [], offlineSales: [], recipes: [], batches: [], invites: [], inviteNames: {}, partners: [], places: [], items: [], suppliers: [], movements: [], ledger: [], expenses: [] }
 const mv = (o: Partial<Movement>): Movement => ({ id: Math.random().toString(), itemId: 'a', placeId: 'p', qty: 0, kind: 'receipt', at: '2026-01-01', ...o })
@@ -189,5 +189,16 @@ describe('reports and smart alert', () => {
   it('vendors on costs join suppliers by name', () => {
     const s2 = { ...st, suppliers: [{ id: 's1', name: 'Wax Co' }], expenses: [{ id: 'e1', category: 'Freight', amount: 100, date: '2026-05-02', vendor: ' wax  co ' }, { id: 'e2', category: 'Rent', amount: 50, date: '2026-05-03', vendor: 'Landlord Ravi' }] } as unknown as State
     expect(payees(s2).map(p => p.name)).toEqual(['Wax Co', 'Landlord Ravi']); expect(vendorCosts(s2, 'Wax Co').length).toBe(1)
+  })
+})
+
+describe('cancelled purchases', () => {
+  it('drop out of spending, the list and the average cost', () => {
+    const rcpt: Movement = { id: 'r1', itemId: 'i1', placeId: 'p1', qty: 2, unitCost: 100, kind: 'receipt', at: '2026-12-14' }
+    const rev: Movement = { id: 'x1', itemId: 'i1', placeId: 'p1', qty: -2, kind: 'adjustment', note: 'void:r1', at: '2026-12-14' }
+    const live = { ...base, movements: [rcpt] }; const gone = { ...base, movements: [rcpt, rev] }
+    expect(stockBought(live, '2026-12')).toBe(200); expect(stockRows(live)).toHaveLength(1)
+    expect(stockBought(gone, '2026-12')).toBe(0); expect(stockRows(gone)).toHaveLength(0)
+    expect(avgCost(gone, 'i1')).toBeUndefined(); expect(stockOf(gone, 'i1')).toBe(0)
   })
 })

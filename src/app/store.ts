@@ -159,8 +159,11 @@ export const stockOf = (s: State, itemId: string, placeId?: string) =>
 export const putIn = (s: State, partnerId?: string) =>
   s.ledger.filter(l => (!partnerId || l.partnerId === partnerId)).reduce((a, l) => a + (l.kind === 'money_out' ? -l.amount : l.amount), 0)
 /* Weighted average cost of what is on hand, from receipts. */
+/* A purchase cancelled by mistake stays in the history, but a reversing line marks it void. */
+export const voidedIds = (s: State) => new Set(s.movements.filter(m => m.note?.startsWith('void:')).map(m => m.note!.slice(5)))
 export const avgCost = (s: State, itemId: string) => {
-  const r = s.movements.filter(m => m.itemId === itemId && (m.kind === 'receipt' || m.kind === 'batch_output') && m.unitCost != null)
+  const dead = voidedIds(s)
+  const r = s.movements.filter(m => m.itemId === itemId && (m.kind === 'receipt' || m.kind === 'batch_output') && m.unitCost != null && !dead.has(m.id))
   const q = r.reduce((a, m) => a + m.qty, 0)
   return q ? r.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0) / q : undefined
 }
@@ -426,6 +429,17 @@ export async function cancelExpense(eid: string) {
   const ops: Op[] = [...back.map(l => ins('partner_ledger', ledgerRow(l))), () => supabase!.from('input_tax').delete().eq('ref_id', eid), () => supabase!.from('expense').delete().eq('id', eid)]
   await commit({ ...state, expenses: state.expenses.filter(x => x.id !== eid), inputTax: state.inputTax.filter(x => x.refId !== eid), ledger: [...state.ledger, ...back] }, ops)
 }
+/* Cancel a stock purchase entered by mistake: the stock comes back out, the GST row goes, the partner who paid gets an opposite line. Enter it again correctly afterwards. */
+export async function cancelPurchase(mid: string) {
+  const m = state.movements.find(x => x.id === mid && x.kind === 'receipt'); if (!m) throw new Error('Purchase not found.')
+  if (voidedIds(state).has(mid)) throw new Error('Already cancelled.')
+  if (stockOf(state, m.itemId, m.placeId) < m.qty) throw new Error('Some of this stock is already used or moved, so it cannot be cancelled. Adjust the stock instead.')
+  const rev: Movement = { id: id(), itemId: m.itemId, placeId: m.placeId, qty: -m.qty, kind: 'adjustment', note: 'void:' + mid, at: todayISO() }
+  const paid = state.ledger.filter(l => l.ref === mid && l.kind === 'bill_paid' && !isUndone(state, l))
+  const back: Ledger[] = paid.map(l => ({ id: id(), partnerId: l.partnerId, kind: 'money_out', amount: l.amount, countsAs: l.countsAs, note: 'Undo: purchase cancelled', date: todayISO(), ref: l.id }))
+  const ops: Op[] = [ins('stock_movement', moveRow(rev)), ...back.map(l => ins('partner_ledger', ledgerRow(l))), () => supabase!.from('input_tax').delete().eq('ref_id', mid)]
+  await commit({ ...state, movements: [...state.movements, rev], inputTax: state.inputTax.filter(x => x.refId !== mid), ledger: [...state.ledger, ...back] }, ops)
+}
 export async function payBill(eid: string, a: { paidBy?: string; date: string }) {
   const e = state.expenses.find(x => x.id === eid); if (!e) throw new Error('Bill not found.')
   const ops: Op[] = [() => supabase!.from('expense').update({ paid_on: a.date, paid_by: a.paidBy ?? null }).eq('id', eid)]
@@ -668,9 +682,9 @@ export async function addGift(a: { kind: string; recipient?: string; itemId: str
 /* ---------- profit and loss ---------- */
 const returnTaxable = (st: State, r: Return) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return l ? r2(r.qty * l.price) : 0 }
 /* Stock bought on a date (what was paid, before any GST you claim back). */
-export const stockBought = (st: State, ym: string) => r2(st.movements.filter(m => m.kind === 'receipt' && m.at.startsWith(ym)).reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0))
+export const stockBought = (st: State, ym: string) => r2(st.movements.filter(m => m.kind === 'receipt' && !voidedIds(st).has(m.id) && m.at.startsWith(ym)).reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0))
 /* Stock purchases shaped like expenses, so every rupee paid out reads as one list. */
-export const stockRows = (st: State): (Expense & { stock: true })[] => st.movements.filter(m => m.kind === 'receipt' && m.unitCost != null).map(m => ({ id: m.id, stock: true as const, category: 'Bought ' + (st.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: st.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: r2(m.qty * (m.unitCost ?? 0)), paidBy: st.ledger.find(l => l.ref === m.id)?.partnerId, by: m.by, ts: m.ts }))
+export const stockRows = (st: State): (Expense & { stock: true })[] => st.movements.filter(m => m.kind === 'receipt' && m.unitCost != null && !voidedIds(st).has(m.id)).map(m => ({ id: m.id, stock: true as const, category: 'Bought ' + (st.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: st.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: r2(m.qty * (m.unitCost ?? 0)), paidBy: st.ledger.find(l => l.ref === m.id)?.partnerId, by: m.by, ts: m.ts }))
 export function monthReport(st: State, ym: string) {
   const live = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
   const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + shopSale(st, o).taxable, 0))
