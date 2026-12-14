@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { type Expense, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
+import { type Expense, stockRows, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -689,8 +689,7 @@ export function MoneyPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
-  const bought = s.movements.filter(m => m.kind === 'receipt' && m.unitCost != null).map(m => ({ id: m.id, category: 'Bought ' + (s.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: s.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: Math.round(m.qty * (m.unitCost ?? 0) * 100) / 100, paidBy: s.ledger.find(l => l.ref === m.id)?.partnerId } as Expense))
-  const recent = [...s.expenses, ...bought].sort((a, b) => b.date.localeCompare(a.date))
+  const recent = [...s.expenses, ...stockRows(s)].sort((a, b) => b.date.localeCompare(a.date))
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   return (
     <Shell title="Money" path={path} action={<HeaderBtn onClick={() => go('/costs/add')}>Cost</HeaderBtn>}>
@@ -718,16 +717,17 @@ export function MoneyPage({ path }: { path: string }) {
 
 export function CostsPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7)
-  const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + expenseCost(s, e), 0)
+  const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + expenseCost(s, e), 0) + stockBought(s, mo)
+  const all = [...s.expenses, ...stockRows(s)].sort((a, b) => b.date.localeCompare(a.date))
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   const due = repeatsDue(s); const [err, setErr] = useState('')
   return (
-    <Shell title="Expenses" path={path} sub action={s.expenses.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
+    <Shell title="Expenses" path={path} sub action={all.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
       {due.length > 0 && <Banner tone="warn">{due.length} repeating {due.length === 1 ? 'expense is' : 'expenses are'} due ({[...new Set(due.map(d => d.template.category))].join(', ')}).<div className="mt-2 max-w-48"><Button kind="ghost" onClick={() => run(() => addRepeats(), 'Added', () => setErr(''), setErr)}>Add them now</Button></div></Banner>}
       {err && <Banner tone="bad">{err}</Banner>}
-      {s.expenses.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+      {all.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <><Stat label="This month" value={inr(month)} />
-          <List>{s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}${e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={() => ask({ title: 'Cancel this cost?', text: `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: 'Cancel cost', danger: true }).then(y => { if (y) run(() => cancelExpense(e.id), 'Cost cancelled', () => setErr(''), setErr) })} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost to cancel it, then add it again.</p></>}
+          <List>{all.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e as Expense) ? 'Not paid yet' : who(e.paidBy)}${'repeat' in e && e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={'stock' in e ? () => go('/stock') : () => ask({ title: 'Cancel this cost?', text: `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: 'Cancel cost', danger: true }).then(y => { if (y) run(() => cancelExpense(e.id), 'Cost cancelled', () => setErr(''), setErr) })} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost to cancel it, then add it again.</p></>}
     </Shell>
   )
 }

@@ -669,6 +669,8 @@ export async function addGift(a: { kind: string; recipient?: string; itemId: str
 const returnTaxable = (st: State, r: Return) => { const l = st.invoices.find(i => i.id === r.invoiceId)?.lines.find(x => x.productId === r.productId); return l ? r2(r.qty * l.price) : 0 }
 /* Stock bought on a date (what was paid, before any GST you claim back). */
 export const stockBought = (st: State, ym: string) => r2(st.movements.filter(m => m.kind === 'receipt' && m.at.startsWith(ym)).reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0))
+/* Stock purchases shaped like expenses, so every rupee paid out reads as one list. */
+export const stockRows = (st: State): (Expense & { stock: true })[] => st.movements.filter(m => m.kind === 'receipt' && m.unitCost != null).map(m => ({ id: m.id, stock: true as const, category: 'Bought ' + (st.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: st.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: r2(m.qty * (m.unitCost ?? 0)), paidBy: st.ledger.find(l => l.ref === m.id)?.partnerId, by: m.by, ts: m.ts }))
 export function monthReport(st: State, ym: string) {
   const live = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
   const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + shopSale(st, o).taxable, 0))
