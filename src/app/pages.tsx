@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
+import { type Expense, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -24,7 +24,7 @@ export function HomePage({ path }: { path: string }) {
   const active = s.items.filter(i => !i.archived)
   const low = active.filter(i => i.reorder != null && stockOf(s, i.id) <= i.reorder)
   const mo = todayISO().slice(0, 7)
-  const rep = monthReport(s, mo); const sales = rep.sales - rep.returned; const costs = rep.costs
+  const rep = monthReport(s, mo); const sales = rep.sales - rep.returned; const costs = rep.costs + stockBought(s, mo)
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const prevK = (() => { const d = new Date(mo + '-01T00:00:00'); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') })()
@@ -68,7 +68,7 @@ export function HomePage({ path }: { path: string }) {
           {hasPrev ? <span className={`mb-1 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${delta >= 0 ? 'bg-white/15 text-[#86efac]' : 'bg-white/15 text-[#fca5a5]'}`}>{delta >= 0 ? '▲' : '▼'} {inr(Math.abs(delta))}</span> : null}
         </div>
         <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden><div className="rounded-full bg-brand" style={{ width: sales > 0 ? Math.min(100, Math.max(0, costs / sales * 100)) + '%' : costs > 0 ? '100%' : '0%' }} /></div>
-        <div className="mt-2.5 flex justify-between text-sm"><span><span className="opacity-60">Sales </span><span className="font-medium">{inr(sales)}</span></span><span><span className="opacity-60">Expenses </span><span className="font-medium">{inr(costs)}</span></span></div>
+        <div className="mt-2.5 flex justify-between text-sm"><span><span className="opacity-60">Sales </span><span className="font-medium">{inr(sales)}</span></span><span><span className="opacity-60">Spent </span><span className="font-medium">{inr(costs)}</span></span></div>
       </button>
       {s.partners.length > 0 && (() => { const sp = partnerSpend(s, 'all'); return sp.some(x => x.total > 0) && (
         <Section title="Paid by each partner"><List>{sp.map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={[x.bought > 0 && `Materials ${inr(x.bought)}`, x.costs > 0 && `Costs ${inr(x.costs)}`].filter(Boolean).join(' · ') || 'Nothing paid yet'} right={<span className="font-medium">{inr(x.total)}</span>} onClick={() => go('/partners')} />)}</List></Section>) })()}
@@ -366,15 +366,14 @@ export function EditPlacePage({ path, id }: { path: string; id: string }) {
 
 /* ---------- Partners ---------- */
 export function PartnersPage({ path }: { path: string }) {
-  const s = useStore(); const spend = partnerSpend(s, 'all'); const fair = s.partners.length ? putIn(s) / s.partners.length : 0
+  const s = useStore(); const spend = partnerSpend(s, 'all')
   return (
     <Shell title="Partners" path={path} sub action={s.partners.length ? <HeaderBtn onClick={() => go('/partners/add')}>Add</HeaderBtn> : undefined}>
       <Stat label="Total paid by partners" value={inr(putIn(s))} />
       {s.partners.length === 0 ? <Empty icon={<Users size={28} />} title="No partners yet" text="Add each partner so the costs each one pays are tracked."><Button onClick={() => go('/partners/add')}>Add partner</Button></Empty>
-        : <><List>{s.partners.map(p => { const sp = spend.find(x => x.partner.id === p.id)!; const net = putIn(s, p.id); const back = Math.round((sp.total - net) * 100) / 100; const diff = Math.round((net - fair) * 100) / 100
-            const bits = [sp.bought > 0 && `Materials ${inr(sp.bought)}`, sp.costs > 0 && `Costs ${inr(sp.costs)}`, back > 0.5 && `Paid back ${inr(back)}`].filter(Boolean).join(' · ')
-            const eq = s.partners.length > 1 && Math.abs(diff) >= 1 ? `${inr(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'} equal share` : ''
-            return <RowLink key={p.id} title={p.name} sub={[bits, eq].filter(Boolean).join(' · ') || p.email} right={inr(net)} onClick={() => go('/partners/' + p.id)} /> })}</List>
+        : <><List>{s.partners.map(p => { const sp = spend.find(x => x.partner.id === p.id)!; const net = putIn(s, p.id)
+            const bits = [sp.bought > 0 && `Materials ${inr(sp.bought)}`, sp.costs > 0 && `Costs ${inr(sp.costs)}`].filter(Boolean).join(' · ')
+            return <RowLink key={p.id} title={p.name} sub={bits || p.email} right={inr(net)} onClick={() => go('/partners/' + p.id)} /> })}</List>
           {s.invites.length > 0 && <Section title="Allowed, no login yet"><List>{s.invites.map(e => <RowLink key={e} title={s.inviteNames[e] || e} sub={s.inviteNames[e] ? e : undefined} />)}</List></Section>}</>}
     </Shell>
   )
@@ -690,14 +689,15 @@ export function MoneyPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
-  const recent = s.expenses.slice().sort((a, b) => b.date.localeCompare(a.date))
+  const bought = s.movements.filter(m => m.kind === 'receipt' && m.unitCost != null).map(m => ({ id: m.id, category: 'Bought ' + (s.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: s.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: Math.round(m.qty * (m.unitCost ?? 0) * 100) / 100, paidBy: s.ledger.find(l => l.ref === m.id)?.partnerId } as Expense))
+  const recent = [...s.expenses, ...bought].sort((a, b) => b.date.localeCompare(a.date))
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   return (
     <Shell title="Money" path={path} action={<HeaderBtn onClick={() => go('/costs/add')}>Cost</HeaderBtn>}>
       <div className="grid grid-cols-2 gap-3">
         <Stat label="To receive" value={inr(owed)} tone={owed > 0 ? 'text-warn' : ''} onClick={() => go('/owed')} />
         <Stat label="Bills to pay" value={inr(billsTotal)} tone={billsTotal > 0 ? 'text-warn' : ''} onClick={() => go('/bills')} />
-        <Stat label="Spent this month" value={inr(rep.costs)} onClick={() => go('/costs')} />
+        <Stat label="Spent this month" value={inr(rep.costs + stockBought(s, mo))} onClick={() => go('/costs')} />
         <Stat label="Profit this month" value={inr(rep.net)} tone={rep.net < 0 ? 'text-bad' : 'text-ok'} onClick={() => go('/report')} />
       </div>
       <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap + to add one.</p>}</List></Section>
