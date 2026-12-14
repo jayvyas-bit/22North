@@ -436,10 +436,13 @@ export async function cancelPurchase(mid: string) {
   const itemGone = !state.items.some(i => i.id === m.itemId && !i.archived)
   if (!itemGone && stockOf(state, m.itemId, m.placeId) < m.qty) throw new Error('Some of this stock is already used or moved, so it cannot be cancelled. Adjust the stock instead.')
   const rev: Movement = { id: id(), itemId: m.itemId, placeId: m.placeId, qty: -m.qty, kind: 'adjustment', note: 'void:' + mid, at: todayISO() }
+  /* If that stock is already gone (item removed or written off), the stock cannot go below zero. Put it back and take it out in one go, so stock stays as it is and the purchase is still marked cancelled. */
+  const short = stockOf(state, m.itemId, m.placeId) < m.qty
+  const fix: Movement[] = short ? [{ id: id(), itemId: m.itemId, placeId: m.placeId, qty: m.qty, kind: 'adjustment', note: 'Purchase cancelled, stock already gone', at: todayISO() }] : []
   const paid = state.ledger.filter(l => l.ref === mid && l.kind === 'bill_paid' && !isUndone(state, l))
   const back: Ledger[] = paid.map(l => ({ id: id(), partnerId: l.partnerId, kind: 'money_out', amount: l.amount, countsAs: l.countsAs, note: 'Undo: purchase cancelled', date: todayISO(), ref: l.id }))
-  const ops: Op[] = [ins('stock_movement', moveRow(rev)), ...back.map(l => ins('partner_ledger', ledgerRow(l))), () => supabase!.from('input_tax').delete().eq('ref_id', mid)]
-  await commit({ ...state, movements: [...state.movements, rev], inputTax: state.inputTax.filter(x => x.refId !== mid), ledger: [...state.ledger, ...back] }, ops)
+  const ops: Op[] = [ins('stock_movement', [...fix, rev].map(moveRow)), ...back.map(l => ins('partner_ledger', ledgerRow(l))), () => supabase!.from('input_tax').delete().eq('ref_id', mid)]
+  await commit({ ...state, movements: [...state.movements, ...fix, rev], inputTax: state.inputTax.filter(x => x.refId !== mid), ledger: [...state.ledger, ...back] }, ops)
 }
 export async function payBill(eid: string, a: { paidBy?: string; date: string }) {
   const e = state.expenses.find(x => x.id === eid); if (!e) throw new Error('Bill not found.')
