@@ -728,12 +728,12 @@ export function CostsPage({ path }: { path: string }) {
 }
 function ExpenseForm() {
   const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [custom, setCustom] = useState(false); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
-  const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO()); const [rep, setRep] = useState('no')
+  const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO())
   const gst = useGstFields()
   const save = () => {
     if (!cat.trim()) return setErr('Choose or type a category.')
     if (!(num(amt) > 0)) return setErr('Enter the amount.')
-    run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: unpaid === 'yes' ? undefined : by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined, dueOn: unpaid === 'yes' ? due : undefined, repeat: rep === 'yes' }, gst.value), 'Cost added', () => back('/costs'), setErr)
+    run(() => addExpense({ category: cat.trim(), amount: num(amt), date, paidBy: unpaid === 'yes' ? undefined : by || undefined, vendor: vendor.trim() || undefined, note: note.trim() || undefined, dueOn: unpaid === 'yes' ? due : undefined }, gst.value), 'Cost added', () => back('/costs'), setErr)
   }
   return (
     <>
@@ -745,7 +745,6 @@ function ExpenseForm() {
       <Chips label="Paid?" value={unpaid} onChange={setUnpaid} options={[{ value: 'no', label: 'Already paid' }, { value: 'yes', label: 'Not paid yet' }]} />
       {unpaid === 'yes' ? <TextField label="Pay by" type="date" value={due} onChange={setDue} hint="It shows under Bills to pay until you pay it." />
         : <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />}
-      <Chips label="Repeats" value={rep} onChange={setRep} options={[{ value: 'no', label: 'Just this once' }, { value: 'yes', label: 'Every month' }]} />
       <TextField label="Date" type="date" value={date} onChange={setDate} />
       <TextField label="Note (optional)" value={note} onChange={setNote} />
       {err && <Banner tone="bad">{err}</Banner>}
