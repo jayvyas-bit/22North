@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { NotificationBell } from './alerts'
 import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Pencil, Check, AlertTriangle, Info } from 'lucide-react'
@@ -57,11 +57,16 @@ export function Shell({ title, path, sub = false, children, action, onBack }: { 
 export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
   <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-12 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-3 text-on-brand' : kind === 'danger' ? 'rounded-full border border-bad py-2.5 text-bad' : 'rounded-full border border-line bg-card py-2.5 text-ink'}`}>{children}</button>
 )
-export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
-  <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
-    <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
-  </div>
-)
+export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null)
+  // An error must never sit unseen below the fold: bring it into view.
+  useEffect(() => { if (tone === 'bad') ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [tone, children])
+  return (
+    <div ref={ref} role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
+      <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
+    </div>
+  )
+}
 export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
   <section className="space-y-2">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
 )
