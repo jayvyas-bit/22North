@@ -70,6 +70,8 @@ export function HomePage({ path }: { path: string }) {
         <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden><div className="rounded-full bg-brand" style={{ width: sales > 0 ? Math.min(100, Math.max(0, costs / sales * 100)) + '%' : costs > 0 ? '100%' : '0%' }} /></div>
         <div className="mt-2.5 flex justify-between text-sm"><span><span className="opacity-60">Sales </span><span className="font-medium">{inr(sales)}</span></span><span><span className="opacity-60">Expenses </span><span className="font-medium">{inr(costs)}</span></span></div>
       </button>
+      {s.partners.length > 0 && (() => { const sp = partnerSpend(s, 'all'); return sp.some(x => x.total > 0) && (
+        <Section title="Paid by each partner"><List>{sp.map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={[x.bought > 0 && `Materials ${inr(x.bought)}`, x.costs > 0 && `Costs ${inr(x.costs)}`].filter(Boolean).join(' · ') || 'Nothing paid yet'} right={<span className="font-medium">{inr(x.total)}</span>} onClick={() => go('/partners')} />)}</List></Section>) })()}
       {recent.length > 0 && <Section title="Recent activity"><List>{recent.map((r, i) => <RowLink key={i} title={r.t} sub={`${fmtDate(r.d)}${r.sub ? ' · ' + r.sub : ''}`} right={<span className={r.plus ? 'text-ok' : ''}>{r.plus ? '+' : '-'}{inr(r.v)}</span>} />)}</List></Section>}
     </Shell>
   )
