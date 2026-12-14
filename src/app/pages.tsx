@@ -133,15 +133,16 @@ export function AddItemPage({ path }: { path: string }) {
   const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [rate, setRate] = useState(''); const [gst, setGst] = useState('0'); const [err, setErr] = useState('')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
+    if (!(num(rate) > 0)) return setErr('Enter the market price.')
     let iid = ''
-    run(async () => { iid = await addItem({ name: name.trim(), type, unit, rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, rate: num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.filter(t => t.id !== 'finished_good').map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
-      <NumberField label={`Market price per ${unit}`} hint="Optional. What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
+      <NumberField label={`Market price per ${unit}`} hint="What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
       <Save onClick={save}>Save item</Save>
     </Shell>
@@ -156,10 +157,10 @@ export function EditItemPage({ path, id }: { path: string; id: string }) {
     <Shell title="Edit item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
-      <NumberField label={`Market price per ${item.unit}`} hint="Optional. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
+      <NumberField label={`Market price per ${item.unit}`} hint="It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
       <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
-      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
+      <Save onClick={() => !(num(rate) > 0) ? setErr('Enter the market price.') : run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: num(rate), gst: +gst > 0 ? +gst : undefined }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
     </Shell>
   )
 }
