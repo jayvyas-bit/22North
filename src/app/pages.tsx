@@ -142,8 +142,8 @@ export function AddItemPage({ path }: { path: string }) {
       <TextField label="Name" value={name} onChange={setName} placeholder="Soy wax" error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.filter(t => t.id !== 'finished_good').map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
-      <NumberField label={`Market price per ${unit}`} hint="What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
+      <NumberField label={`Market price per ${unit}${+gst > 0 ? ' (with GST)' : ''}`} hint="What you pay in the market, with GST. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Save onClick={save}>Save item</Save>
     </Shell>
   )
@@ -157,8 +157,8 @@ export function EditItemPage({ path, id }: { path: string; id: string }) {
     <Shell title="Edit item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
-      <NumberField label={`Market price per ${item.unit}`} hint="It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
+      <NumberField label={`Market price per ${item.unit}${+gst > 0 ? ' (with GST)' : ''}`} hint="What you pay in the market, with GST. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
       <Save onClick={() => !(num(rate) > 0) ? setErr('Enter the market price.') : run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: num(rate), gst: +gst > 0 ? +gst : undefined }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
     </Shell>
@@ -276,7 +276,9 @@ function PurchaseForm() {
   }
   const unit = s.items.find(i => i.id === item)?.unit ?? ''
   const q = num(qty); const entered = num(cost)
-  const unitCost = per === 'unit' ? entered : q > 0 ? entered / q : 0
+  /* The price is what the partner pays, GST included. The GST is split out for the books. */
+  const paidEach = per === 'unit' ? entered : q > 0 ? entered / q : 0
+  const unitCost = gst.rate > 0 ? paidEach / (1 + gst.rate / 100) : paidEach
   const total = per === 'unit' ? q * entered : entered
   const save = () => {
     if (!item || !place) return setErr('Choose the material and where it goes.')
@@ -289,10 +291,10 @@ function PurchaseForm() {
       <SelectField sheet label="Material" value={item} onChange={setItem} options={itemOpts(s)} />
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       <Chips label="Cost" value={per} onChange={v => setPer(v as 'unit' | 'total')} options={[{ value: 'unit', label: `Per ${unit || 'unit'}` }, { value: 'total', label: 'Total' }]} />
-      <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(unitCost)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? `${total > 0 ? ' · ' : ''}bill total ${inr(total * (1 + gst.rate / 100))}` : '') : undefined} />
+      <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (with GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (with GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(paidEach)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? ` · GST ${inr(splitGst(total, gst.rate).tax)} included` : '') : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
       <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
-      {total > 0 && <div className="rounded-2xl border border-line bg-card p-4"><div className="flex items-baseline justify-between"><span className="text-sm text-muted">{fmtQty(q)} {unit} at {inr(unitCost)}</span><span className="text-xl font-semibold">{inr(total)}</span></div><p className="mt-1 text-sm text-muted">{by ? `${s.partners.find(x => x.id === by)?.name ?? 'The partner'} paid this. It is added to their account.` : 'Paid from business funds. It is not added to any partner.'}</p></div>}
+      {total > 0 && <div className="rounded-2xl border border-line bg-card p-4"><div className="flex items-baseline justify-between"><span className="text-sm text-muted">{fmtQty(q)} {unit} at {inr(paidEach)}</span><span className="text-xl font-semibold">{inr(total)}</span></div><p className="mt-1 text-sm text-muted">{by ? `${s.partners.find(x => x.id === by)?.name ?? 'The partner'} paid this. It is added to their account.` : 'Paid from business funds. It is not added to any partner.'}</p></div>}
       <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className="flex min-h-11 w-full items-center justify-between text-sm font-medium text-brand"><span>GST, supplier and date{!more && (gst.rate > 0 || sup.trim()) ? ' (filled)' : ''}</span><ChevronDown size={18} className={more ? 'rotate-180' : ''} /></button>
       {more && <div className="space-y-4 rounded-xl border border-line p-3">
         <TextField label="Supplier (optional)" value={sup} onChange={setSup} />

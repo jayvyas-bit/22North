@@ -165,7 +165,7 @@ export const avgCost = (s: State, itemId: string) => {
   const dead = voidedIds(s)
   const r = s.movements.filter(m => m.itemId === itemId && (m.kind === 'receipt' || m.kind === 'batch_output') && m.unitCost != null && !dead.has(m.id))
   const q = r.reduce((a, m) => a + m.qty, 0)
-  return q ? r.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0) / q : s.items.find(i => i.id === itemId)?.rate
+  return q ? r.reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0) / q : (it => it?.rate == null ? undefined : it.rate / (1 + (it.gst ?? 0) / 100))(s.items.find(i => i.id === itemId))
 }
 export const inr = (n: number) => { const r = Math.round(n * 100) / 100; const neg = r < 0; return (neg ? '-' : '') + '₹' + Math.abs(r).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 }) }
 export const fmtQty = (n: number) => Number(n.toFixed(3)).toLocaleString('en-IN')
