@@ -207,6 +207,11 @@ export async function editPlace(pid: string, c: { name: string; city: string; st
   await commit({ ...state, places: state.places.map(x => x.id === pid ? { ...x, ...c, name: c.name.trim() } : x) },
     [() => supabase!.from('place').update({ name: c.name.trim(), city: c.city, state: c.state, held_by: c.heldBy ?? null }).eq('id', pid)])
 }
+export async function setMainPlace(pid: string) {
+  if (!state.places.some(x => x.id === pid)) return
+  await commit({ ...state, places: state.places.map(x => ({ ...x, isHub: x.id === pid })) },
+    [() => supabase!.from('place').update({ is_main_hub: false }).eq('is_main_hub', true), () => supabase!.from('place').update({ is_main_hub: true }).eq('id', pid)])
+}
 /* Hidden from every list; stock history keeps pointing at it. */
 export async function archivePlace(pid: string) {
   const pl = state.places.find(x => x.id === pid); if (!pl) return

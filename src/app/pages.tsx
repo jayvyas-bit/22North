@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
+import { partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, setMainPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -348,15 +348,16 @@ export function EditPlacePage({ path, id }: { path: string; id: string }) {
   if (!pl) return <Shell title="Edit place" path={path} sub><Empty icon={<MapPin size={28} />} title="Place not found" text="" /></Shell>
   const taken = (n: string) => s.places.some(x => x.id !== pl.id && x.name.toLowerCase() === n.toLowerCase())
   const save = () => {
-    const f = FIXED_PLACES.find(x => x.name === pick); if (!f) return setErr('Choose which place this is.')
-    run(() => editPlace(pl.id, { ...f, heldBy: by || undefined }), 'Saved', () => back('/places'), setErr)
+    const f = FIXED_PLACES.find(x => x.name === pick) ?? pl
+    run(() => editPlace(pl.id, { name: f.name, city: f.city, state: f.state, heldBy: by || undefined }), 'Saved', () => back('/places'), setErr)
   }
   const remove = () => ask({ title: 'Remove this place?', text: 'It is hidden from the lists. Its stock history is kept. This only works when no stock is left here.', ok: 'Remove', danger: true })
     .then(yes => { if (yes) run(() => archivePlace(pl.id), 'Place removed', () => back('/places'), setErr) })
   return (
     <Shell title="Edit place" path={path} sub>
-      <Chips label="Place" value={pick} onChange={setPick} options={FIXED_PLACES.filter(f => !taken(f.name)).map(f => ({ value: f.name, label: f.name }))} />
-      <Chips label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      {FIXED_PLACES.some(f => !taken(f.name)) && <SelectField sheet label="Place" value={pick || pl.name} onChange={setPick} options={FIXED_PLACES.filter(f => !taken(f.name) || f.name === pl.name).map(f => ({ value: f.name, label: f.name }))} />}
+      <SelectField sheet label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
+      {!pl.isHub && <button onClick={() => run(() => setMainPlace(pl.id), 'Now the main place', () => back('/places'), setErr)} className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-line bg-card text-sm font-medium">Make this the main place</button>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save changes</Save>
       {!pl.isHub && <button onClick={remove} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove place</button>}
