@@ -130,11 +130,11 @@ export function StockPage({ path }: { path: string }) {
 }
 
 export function AddItemPage({ path }: { path: string }) {
-  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [rate, setRate] = useState(''); const [gst, setGst] = useState('0'); const [err, setErr] = useState('')
+  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [rate, setRate] = useState(''); const [gst, setGst] = useState('0'); const [err, setErr] = useState('')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
     let iid = ''
-    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
@@ -143,7 +143,6 @@ export function AddItemPage({ path }: { path: string }) {
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
       <NumberField label={`Market price per ${unit}`} hint="Optional. What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
       <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
-      <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
       <Save onClick={save}>Save item</Save>
     </Shell>
   )
