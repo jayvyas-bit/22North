@@ -244,12 +244,13 @@ export const NeedSetup = ({ path, title }: { path: string; title: string }) => {
 }
 
 /* GST paid on a bill: rate, whether it can be claimed back, and the supplier's details. */
-function useGstFields() {
+function useGstFields(fromItem?: number) {
   const [rate, setRate] = useState('0'); const [claim, setClaim] = useState('yes'); const [gstin, setGstin] = useState(''); const [billNo, setBillNo] = useState('')
   const value: GstIn | undefined = +rate > 0 ? { rate: +rate, eligible: claim === 'yes', gstin: gstin.trim() || undefined, billNo: billNo.trim() || undefined } : undefined
   const node = (
     <>
-      <Chips label="GST on the bill" value={rate} onChange={setRate} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
+      {fromItem ? <p className="text-sm text-muted">GST {fromItem}% comes from the material. Change it on the material if it is wrong.</p>
+        : <Chips label="GST on the bill" value={rate} onChange={setRate} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />}
       {+rate > 0 && <>
         <Chips label="Claim the GST back?" value={claim} onChange={setClaim} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} />
         <p className="-mt-2 text-sm text-muted">{claim === 'yes' ? 'You can claim it only with a tax invoice that shows the supplier GSTIN. It is then not counted as a cost.' : 'Not claimable, so the GST is counted as part of the cost.'}</p>
@@ -265,8 +266,8 @@ function PurchaseForm() {
   const s = useStore(); const acct = useAccount(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
   const [per, setPer] = useState<'unit' | 'total'>('unit'); const [more, setMore] = useState(false)
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
-  const gst = useGstFields()
   const picked = s.items.find(i => i.id === item); const rateOf = picked?.rate
+  const gst = useGstFields(picked?.gst)
   useEffect(() => { if (rateOf != null && cost === '') { setPer('unit'); setCost(String(rateOf)) }; gst.setRate(String(picked?.gst ?? 0)) }, [item]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!s.items.some(i => !i.archived) || !s.places.length) {
     const noItem = !s.items.some(i => !i.archived)
