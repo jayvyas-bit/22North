@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, Pencil } from 'lucide-react'
+import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, Download, Upload, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
 import { completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, exportBackup, importBackup, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
@@ -266,6 +266,7 @@ function useGstFields() {
 
 function PurchaseForm() {
   const s = useStore(); const acct = useAccount(); const [item, setItem] = useState(qs().get('item') ?? (s.items.filter(i => !i.archived).length === 1 ? s.items.find(i => !i.archived)!.id : '')); const [place, setPlace] = useState(s.places.find(p => p.isHub)?.id ?? (s.places.length === 1 ? s.places[0].id : ''))
+  const [per, setPer] = useState<'unit' | 'total'>('unit'); const [more, setMore] = useState(false)
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   const gst = useGstFields()
   if (!s.items.some(i => !i.archived) || !s.places.length) {
@@ -274,24 +275,30 @@ function PurchaseForm() {
       <div className="mt-2 flex gap-2">{noItem && <Button kind="ghost" onClick={() => go('/stock/add')}>Add item</Button>}{!s.places.length && <Button kind="ghost" onClick={() => go('/places')}>Set up places</Button>}</div></Banner>
   }
   const unit = s.items.find(i => i.id === item)?.unit ?? ''
-  const total = num(qty) * num(cost)
+  const q = num(qty); const entered = num(cost)
+  const unitCost = per === 'unit' ? entered : q > 0 ? entered / q : 0
+  const total = per === 'unit' ? q * entered : entered
   const save = () => {
-    if (!item || !place) return setErr('Choose the item and where it goes.')
-    if (!(num(qty) > 0)) return setErr('Enter how much you received.')
-    if (!(num(cost) >= 0)) return setErr('Enter the price for one ' + (unit || 'unit') + '.')
-    run(() => receiveStock({ itemId: item, placeId: place, qty: num(qty), unitCost: num(cost), supplierName: sup, paidBy: by || undefined, date, gst: gst.value }), 'Purchase saved', () => back('/stock'), setErr)
+    if (!item || !place) return setErr('Choose the material and where it goes.')
+    if (!(q > 0)) return setErr('Enter how much you received.')
+    if (!(entered >= 0) || cost.trim() === '') return setErr('Enter the cost.')
+    run(() => receiveStock({ itemId: item, placeId: place, qty: q, unitCost: unitCost, supplierName: sup, paidBy: by || undefined, date, gst: gst.value }), 'Purchase saved', () => back('/stock'), setErr)
   }
   return (
     <>
-      <SelectField label="Item" value={item} onChange={setItem} options={itemOpts(s)} />
-      <button type="button" onClick={() => go('/stock/add?from=cost')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">New item? Add it first</button>
+      <SelectField label="Material" value={item} onChange={setItem} options={itemOpts(s)} />
+      <button type="button" onClick={() => go('/stock/add?from=cost')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">New material? Add it first</button>
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
-      <NumberField label={`Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (gst.rate > 0 ? `Bill total ${inr(total * (1 + gst.rate / 100))}, GST ${inr(total * gst.rate / 100)}` : `Bill total ${inr(total)}`) : undefined} />
-      {gst.node}
+      <Chips label="Cost" value={per} onChange={v => setPer(v as 'unit' | 'total')} options={[{ value: 'unit', label: `Per ${unit || 'unit'}` }, { value: 'total', label: 'Total' }]} />
+      <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(unitCost)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? `${total > 0 ? ' · ' : ''}bill total ${inr(total * (1 + gst.rate / 100))}` : '') : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
-      <TextField label="Supplier (optional)" value={sup} onChange={setSup} />
-      <Chips label="Paid by (optional)" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
-      <TextField label="Date" type="date" value={date} onChange={setDate} />
+      <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
+      <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className="flex min-h-11 w-full items-center justify-between text-sm font-medium text-brand"><span>GST, supplier and date{!more && (gst.rate > 0 || sup.trim()) ? ' (filled)' : ''}</span><ChevronDown size={18} className={more ? 'rotate-180' : ''} /></button>
+      {more && <div className="space-y-4 rounded-xl border border-line p-3">
+        <TextField label="Supplier (optional)" value={sup} onChange={setSup} />
+        {gst.node}
+        <TextField label="Date" type="date" value={date} onChange={setDate} />
+      </div>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save</Save>
     </>
@@ -757,8 +764,7 @@ export function AddCostPage({ path }: { path: string }) {
   const [what, setWhat] = useState(path.startsWith('/stock') || qs().get('for') === 'stock' || qs().get('item') ? 'stock' : 'running')
   return (
     <Shell title="Add a cost" path={path} sub>
-      <Chips label="What was it for?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Stock or materials' }, { value: 'running', label: 'Running expense' }]} />
-      <p className="-mt-2 text-sm text-muted">{what === 'stock' ? 'Wax, wicks, jars, incense and anything else you keep in stock. Counted as a cost when it is sold.' : 'Rent, courier, marketing and other spending. Counted as a cost straight away.'}</p>
+      <Chips label="What did you buy?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Material or stock' }, { value: 'running', label: 'Rent, courier, other' }]} />
       {what === 'stock' ? <PurchaseForm /> : <ExpenseForm />}
     </Shell>
   )
