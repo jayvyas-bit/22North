@@ -818,7 +818,7 @@ export function ReportPage({ path }: { path: string }) {
   return (
     <Shell title="Profit and loss" path={path} sub>
       <div className="print:hidden space-y-4">
-        <Chips label="Report for" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'Financial year' }]} />
+        <Chips label="" value={mode} onChange={v => setMode(v as 'month' | 'year')} options={[{ value: 'month', label: 'A month' }, { value: 'year', label: 'Financial year' }]} />
         {mode === 'month'
           ? months.length < 2 ? null : <SelectField label="Month" value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: label(m) }))} />
           : <SelectField label="Financial year (Apr to Mar)" value={yr} onChange={setYr} options={years.map(y => ({ value: y, label: fyLabel(+y) }))} />}

@@ -146,7 +146,7 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
   const segmented = (options.length <= 3 && longest <= 12) || (options.length === 2 && longest <= 28)
   const pills = !segmented && options.length <= 10 && longest <= 22
   return (
-    <div><div className="mb-2 px-1 text-[13px] font-medium text-muted">{label}</div>
+    <div>{label && <div className="mb-2 px-1 text-[13px] font-medium text-muted">{label}</div>}
       {segmented
         ? <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl border border-line bg-card p-1">
             {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 flex-1 rounded-xl px-2 text-sm font-medium leading-tight ${value === o.value ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}
