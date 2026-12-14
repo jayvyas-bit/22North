@@ -107,12 +107,12 @@ export const NumberField = (p: Common & { value: string; onChange: (v: string) =
   </Wrap>
 )
 /* Few choices show as chips, one choice is picked for you, many open a bottom sheet. */
-export function SelectField(p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string }) {
+export function SelectField(p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string; sheet?: boolean }) {
   const [open, setOpen] = useState(false)
   const only = p.options.length === 1 ? p.options[0].value : ''
   useEffect(() => { if (only && p.value !== only) p.onChange(only) }, [only, p.value]) // eslint-disable-line react-hooks/exhaustive-deps
   const short = p.options.every(o => o.label.length <= 14) && p.options.reduce((a, o) => a + o.label.length, 0) <= 44
-  if (p.options.length <= 5 && short) {
+  if (!p.sheet && p.options.length <= 5 && short) {
     return <Wrap {...p}><div role="radiogroup" aria-label={p.label} className="flex flex-wrap gap-2">
       {p.options.map(o => <button key={o.value} type="button" role="radio" aria-checked={p.value === o.value} onClick={() => p.onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm ${p.value === o.value ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}
       {p.options.length === 0 && <span className="text-sm text-muted">Nothing to choose yet.</span>}

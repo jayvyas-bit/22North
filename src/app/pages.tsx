@@ -286,7 +286,7 @@ function PurchaseForm() {
   }
   return (
     <>
-      <SelectField label="Material" value={item} onChange={setItem} options={itemOpts(s)} />
+      <SelectField sheet label="Material" value={item} onChange={setItem} options={itemOpts(s)} />
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       <Chips label="Cost" value={per} onChange={v => setPer(v as 'unit' | 'total')} options={[{ value: 'unit', label: `Per ${unit || 'unit'}` }, { value: 'total', label: 'Total' }]} />
       <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(unitCost)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? `${total > 0 ? ' · ' : ''}bill total ${inr(total * (1 + gst.rate / 100))}` : '') : undefined} />
