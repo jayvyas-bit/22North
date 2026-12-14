@@ -433,7 +433,8 @@ export async function cancelExpense(eid: string) {
 export async function cancelPurchase(mid: string) {
   const m = state.movements.find(x => x.id === mid && x.kind === 'receipt'); if (!m) throw new Error('Purchase not found.')
   if (voidedIds(state).has(mid)) throw new Error('Already cancelled.')
-  if (stockOf(state, m.itemId, m.placeId) < m.qty) throw new Error('Some of this stock is already used or moved, so it cannot be cancelled. Adjust the stock instead.')
+  const itemGone = !state.items.some(i => i.id === m.itemId && !i.archived)
+  if (!itemGone && stockOf(state, m.itemId, m.placeId) < m.qty) throw new Error('Some of this stock is already used or moved, so it cannot be cancelled. Adjust the stock instead.')
   const rev: Movement = { id: id(), itemId: m.itemId, placeId: m.placeId, qty: -m.qty, kind: 'adjustment', note: 'void:' + mid, at: todayISO() }
   const paid = state.ledger.filter(l => l.ref === mid && l.kind === 'bill_paid' && !isUndone(state, l))
   const back: Ledger[] = paid.map(l => ({ id: id(), partnerId: l.partnerId, kind: 'money_out', amount: l.amount, countsAs: l.countsAs, note: 'Undo: purchase cancelled', date: todayISO(), ref: l.id }))
@@ -684,7 +685,7 @@ const returnTaxable = (st: State, r: Return) => { const l = st.invoices.find(i =
 /* Stock bought on a date (what was paid, before any GST you claim back). */
 export const stockBought = (st: State, ym: string) => r2(st.movements.filter(m => m.kind === 'receipt' && !voidedIds(st).has(m.id) && m.at.startsWith(ym)).reduce((a, m) => a + m.qty * (m.unitCost ?? 0), 0))
 /* Stock purchases shaped like expenses, so every rupee paid out reads as one list. */
-export const stockRows = (st: State): (Expense & { stock: true })[] => st.movements.filter(m => m.kind === 'receipt' && m.unitCost != null && !voidedIds(st).has(m.id)).map(m => ({ id: m.id, stock: true as const, category: 'Bought ' + (st.items.find(i => i.id === m.itemId)?.name ?? 'stock'), vendor: st.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: r2(m.qty * (m.unitCost ?? 0)), paidBy: st.ledger.find(l => l.ref === m.id)?.partnerId, by: m.by, ts: m.ts }))
+export const stockRows = (st: State): (Expense & { stock: true })[] => st.movements.filter(m => m.kind === 'receipt' && m.unitCost != null && !voidedIds(st).has(m.id)).map(m => ({ id: m.id, stock: true as const, category: 'Bought ' + (st.items.find(i => i.id === m.itemId)?.name ?? 'a removed item'), vendor: st.suppliers.find(x => x.id === m.supplierId)?.name, date: m.at, amount: r2(m.qty * (m.unitCost ?? 0)), paidBy: st.ledger.find(l => l.ref === m.id)?.partnerId, by: m.by, ts: m.ts }))
 export function monthReport(st: State, ym: string) {
   const live = st.invoices.filter(i => !i.cancelled && i.date.startsWith(ym))
   const sales = r2(live.reduce((a, i) => a + i.taxable, 0) + st.offlineSales.filter(o => o.date.startsWith(ym)).reduce((a, o) => a + shopSale(st, o).taxable, 0))
