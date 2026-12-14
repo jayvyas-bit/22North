@@ -287,7 +287,6 @@ function PurchaseForm() {
   return (
     <>
       <SelectField label="Material" value={item} onChange={setItem} options={itemOpts(s)} />
-      <button type="button" onClick={() => go('/stock/add?from=cost')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">New material? Add it first</button>
       <NumberField label="Quantity" value={qty} onChange={setQty} suffix={unit} />
       <Chips label="Cost" value={per} onChange={v => setPer(v as 'unit' | 'total')} options={[{ value: 'unit', label: `Per ${unit || 'unit'}` }, { value: 'total', label: 'Total' }]} />
       <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(unitCost)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? `${total > 0 ? ' · ' : ''}bill total ${inr(total * (1 + gst.rate / 100))}` : '') : undefined} />
@@ -764,7 +763,7 @@ function ExpenseForm() {
 export function AddCostPage({ path }: { path: string }) {
   const [what, setWhat] = useState(path.startsWith('/stock') || qs().get('for') === 'stock' || qs().get('item') ? 'stock' : 'running')
   return (
-    <Shell title="Add a cost" path={path} sub>
+    <Shell title="Add a cost" path={path} sub action={what === 'stock' ? <HeaderBtn onClick={() => go('/stock/add?from=cost')}>Material</HeaderBtn> : undefined}>
       <Chips label="What did you buy?" value={what} onChange={setWhat} options={[{ value: 'stock', label: 'Material or stock' }, { value: 'running', label: 'Rent, courier, other' }]} />
       {what === 'stock' ? <PurchaseForm /> : <ExpenseForm />}
     </Shell>
