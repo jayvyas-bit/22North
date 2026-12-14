@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, setMainPlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
+import { partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -336,7 +336,7 @@ export function PlacesPage({ path }: { path: string }) {
   return (
     <Shell title="Places" path={path} sub>
       {s.places.length === 0 ? <Empty icon={<MapPin size={28} />} title="No places yet" text="Stock is kept in three places: Ahmedabad, Jodhpur and Mumbai.">{setUp}</Empty>
-        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} right={p.isHub ? 'Main' : ''} onClick={() => go('/places/' + p.id + '/edit')} />)}</List>
+        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} onClick={() => go('/places/' + p.id + '/edit')} />)}</List>
           {miss.length > 0 && <div className="mt-4">{setUp}</div>}</>}
       {err && <Banner tone="bad">{err}</Banner>}
     </Shell>
@@ -357,10 +357,9 @@ export function EditPlacePage({ path, id }: { path: string; id: string }) {
     <Shell title="Edit place" path={path} sub>
       {FIXED_PLACES.some(f => !taken(f.name)) && <SelectField sheet label="Place" value={pick || pl.name} onChange={setPick} options={FIXED_PLACES.filter(f => !taken(f.name) || f.name === pl.name).map(f => ({ value: f.name, label: f.name }))} />}
       <SelectField sheet label="Kept by (optional)" value={by} onChange={setBy} options={[{ value: '', label: 'Nobody in particular' }, ...s.partners.map(p => ({ value: p.id, label: p.name }))]} />
-      {!pl.isHub && <button onClick={() => run(() => setMainPlace(pl.id), 'Now the main place', () => back('/places'), setErr)} className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-line bg-card text-sm font-medium">Make this the main place</button>}
       {err && <Banner tone="bad">{err}</Banner>}
       <Save onClick={save}>Save changes</Save>
-      {!pl.isHub && <button onClick={remove} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove place</button>}
+      {<button onClick={remove} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-bad/30 text-sm font-medium text-bad"><Trash2 size={16} />Remove place</button>}
     </Shell>
   )
 }
