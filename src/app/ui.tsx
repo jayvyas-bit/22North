@@ -33,7 +33,7 @@ export function Shell({ title, path, sub = false, children, action, onBack }: { 
           <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
         ))}
       </aside>
-      <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
+      <div className={`mx-auto w-full max-w-xl flex-1 ${has ? 'pb-44 md:pb-44' : 'pb-24 md:pb-10'}`}>
         <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex h-16 items-center gap-2 border-b border-line bg-card px-4">
           {sub ? <button aria-label="Back" onClick={() => onBack ? onBack() : back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
@@ -41,7 +41,7 @@ export function Shell({ title, path, sub = false, children, action, onBack }: { 
         </header>
         <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
-      <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-line bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
+      <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl md:left-56 border-t border-line bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
       {!has && <nav style={{ viewTransitionName: 'vt-nav' }} className={`print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden`}>
         {tabs.map(t => {
           const on = t.match(path)
