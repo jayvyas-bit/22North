@@ -674,6 +674,7 @@ export function OfflineSalePage({ path }: { path: string }) {
 /* ---------- Expenses ---------- */
 const CATS = ['Rent', 'Courier', 'Marketing', 'Packaging', 'Tools', 'Fees', 'Other']
 export function MoneyPage({ path }: { path: string }) {
+  const [err, setErr] = useState('')
   const s = useStore(); const mo = todayISO().slice(0, 7); const rep = monthReport(s, mo)
   const owed = s.invoices.reduce((a, i) => a + balanceOf(s, i), 0)
   const bills = s.expenses.filter(isBill); const billsTotal = bills.reduce((a, b) => a + b.amount, 0)
@@ -698,11 +699,20 @@ export function MoneyPage({ path }: { path: string }) {
         const rows = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]); const tot = rows.reduce((a, [, v]) => a + v, 0)
         return rows.length > 0 && <Section title="Where the money went this month"><List>{rows.map(([k, v]) => <RowLink key={k} title={k} sub={Math.round(v / tot * 100) + '% of spending'} right={<span className="font-medium">{inr(v)}</span>} />)}</List></Section> })()}
       <MoneyInsights />
-      <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} onClick={() => go('/costs')} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap + to add one.</p>}</List></Section>
+      {err && <Banner tone="bad">{err}</Banner>}
+      <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} onClick={() => askCancel(e, setErr)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap + to add one.</p>}</List></Section>
     </Shell>
   )
 }
 
+/* Tap an expense or a purchase: confirm, then cancel it. Used by the Expenses list and the Money tab. */
+function askCancel(e: Expense & { stock?: true }, setErr: (m: string) => void) {
+  const stock = 'stock' in e
+  ask({ title: stock ? 'Cancel this purchase?' : 'Cancel this cost?', text: stock
+    ? `${e.category} ${inr(e.amount)} is removed from your spending and the stock it added is taken out. If a partner paid it, an opposite line is added to their account. Add the purchase again with the right details.`
+    : `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: stock ? 'Cancel purchase' : 'Cancel cost', danger: true })
+    .then(y => { if (y) run(() => stock ? cancelPurchase(e.id) : cancelExpense(e.id), stock ? 'Purchase cancelled' : 'Cost cancelled', () => setErr(''), setErr) })
+}
 export function CostsPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7)
   const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + expenseCost(s, e), 0) + stockBought(s, mo)
@@ -721,7 +731,7 @@ export function CostsPage({ path }: { path: string }) {
       {every.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
         : <>{pf === 'all' && <Stat label="This month" value={inr(month)} />}
           {all.length === 0 && <Empty icon={<Wallet size={28} />} title="Nothing here" text="No expenses for this payer." />}
-          <List>{all.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e as Expense) ? 'Not paid yet' : who(e.paidBy)}${'repeat' in e && e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={'stock' in e ? () => ask({ title: 'Cancel this purchase?', text: `${e.category} ${inr(e.amount)} is removed from your spending and the stock it added is taken out. If a partner paid it, an opposite line is added to their account. Add the purchase again with the right details.`, ok: 'Cancel purchase', danger: true }).then(y => { if (y) run(() => cancelPurchase(e.id), 'Purchase cancelled', () => setErr(''), setErr) }) : () => ask({ title: 'Cancel this cost?', text: `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: 'Cancel cost', danger: true }).then(y => { if (y) run(() => cancelExpense(e.id), 'Cost cancelled', () => setErr(''), setErr) })} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost or purchase to cancel it, then add it again.</p></>}
+          <List>{all.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e as Expense) ? 'Not paid yet' : who(e.paidBy)}${'repeat' in e && e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={() => askCancel(e, setErr)} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost or purchase to cancel it, then add it again.</p></>}
     </Shell>
   )
 }
