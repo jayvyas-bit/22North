@@ -143,7 +143,7 @@ export async function refresh() {
 type Op = () => PromiseLike<{ error: { message: string } | null }>
 /* Save to the shared database first (when connected), then show the change here. */
 async function commit(next: State, ops: Op[] = []) {
-  if (supabase) for (const op of ops) { const { error } = await op(); if (error) throw new Error(friendly(error.message)) }
+  if (supabase) { let done = 0; for (const op of ops) { const { error } = await op(); if (error) { if (done > 0) await refresh().catch(() => {}); throw new Error(friendly(error.message)) } done++ } }
   set(next)
   if (supabase && ops.length) void refresh()
 }
