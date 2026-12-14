@@ -70,7 +70,7 @@ export function HomePage({ path }: { path: string }) {
         <div className="mt-4 flex h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden><div className="rounded-full bg-brand" style={{ width: sales > 0 ? Math.min(100, Math.max(0, costs / sales * 100)) + '%' : costs > 0 ? '100%' : '0%' }} /></div>
         <div className="mt-2.5 flex justify-between text-sm"><span><span className="opacity-60">Sales </span><span className="font-medium">{inr(sales)}</span></span><span><span className="opacity-60">Spent </span><span className="font-medium">{inr(costs)}</span></span></div>
       </button>
-      {s.partners.length > 0 && (() => { const sp = partnerSpend(s, 'all'); return sp.some(x => x.total > 0) && (
+      {s.partners.length > 0 && (() => { const sp = partnerSpend(s, 'all'); return (
         <Section title="Paid by each partner"><List>{sp.map(x => <RowLink key={x.partner.id} title={x.partner.name} sub={[x.bought > 0 && `Materials ${inr(x.bought)}`, x.costs > 0 && `Costs ${inr(x.costs)}`].filter(Boolean).join(' · ') || 'Nothing paid yet'} right={<span className="font-medium">{inr(x.total)}</span>} onClick={() => go('/partners')} />)}</List></Section>) })()}
       {recent.length > 0 && <Section title="Recent activity"><List>{recent.map((r, i) => <RowLink key={i} title={r.t} sub={`${fmtDate(r.d)}${r.sub ? ' · ' + r.sub : ''}`} right={<span className={r.plus ? 'text-ok' : ''}>{r.plus ? '+' : '-'}{inr(r.v)}</span>} />)}</List></Section>}
     </Shell>
@@ -715,15 +715,21 @@ export function MoneyPage({ path }: { path: string }) {
 export function CostsPage({ path }: { path: string }) {
   const s = useStore(); const mo = todayISO().slice(0, 7)
   const month = s.expenses.filter(e => e.date.startsWith(mo)).reduce((a, e) => a + expenseCost(s, e), 0) + stockBought(s, mo)
-  const all = [...s.expenses, ...stockRows(s)].sort((a, b) => b.date.localeCompare(a.date))
+  const every = [...s.expenses, ...stockRows(s)].sort((a, b) => b.date.localeCompare(a.date))
+  const [pf, setPf] = useState('all')
+  const paid = (e: Expense) => !isBill(e)
+  const sumBy = (k: string) => every.filter(e => paid(e as Expense) && (k === 'all' || (k === 'biz' ? !e.paidBy : e.paidBy === k))).reduce((a, e) => a + e.amount, 0)
+  const all = pf === 'all' ? every : every.filter(e => pf === 'biz' ? !e.paidBy : e.paidBy === pf)
   const who = (id?: string) => id ? s.partners.find(p => p.id === id)?.name ?? '' : 'Business funds'
   const due = repeatsDue(s); const [err, setErr] = useState('')
   return (
-    <Shell title="Expenses" path={path} sub action={all.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
+    <Shell title="Expenses" path={path} sub action={every.length ? <HeaderBtn onClick={() => go('/costs/add')}>Add</HeaderBtn> : undefined}>
       {due.length > 0 && <Banner tone="warn">{due.length} repeating {due.length === 1 ? 'expense is' : 'expenses are'} due ({[...new Set(due.map(d => d.template.category))].join(', ')}).<div className="mt-2 max-w-48"><Button kind="ghost" onClick={() => run(() => addRepeats(), 'Added', () => setErr(''), setErr)}>Add them now</Button></div></Banner>}
       {err && <Banner tone="bad">{err}</Banner>}
-      {all.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
-        : <><Stat label="This month" value={inr(month)} />
+      {every.length > 0 && <Chips label="" value={pf} onChange={setPf} options={[{ value: 'all', label: 'All ' + inr(sumBy('all')) }, ...s.partners.map(p => ({ value: p.id, label: p.name + ' ' + inr(sumBy(p.id)) })), ...(sumBy('biz') > 0 ? [{ value: 'biz', label: 'Business ' + inr(sumBy('biz')) }] : [])]} />}
+      {every.length === 0 ? <Empty icon={<Wallet size={28} />} title="No expenses yet" text="Add rent, courier, ads and other spending."><Button onClick={() => go('/costs/add')}>Add a cost</Button></Empty>
+        : <>{pf === 'all' && <Stat label="This month" value={inr(month)} />}
+          {all.length === 0 && <Empty icon={<Wallet size={28} />} title="Nothing here" text="No expenses for this payer." />}
           <List>{all.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e as Expense) ? 'Not paid yet' : who(e.paidBy)}${'repeat' in e && e.repeat ? ' · repeats monthly' : ''}`} right={inr(e.amount)} meta={trace(s, e.by, e.ts)} onClick={'stock' in e ? () => ask({ title: 'Cancel this purchase?', text: `${e.category} ${inr(e.amount)} is removed from your spending and the stock it added is taken out. If a partner paid it, an opposite line is added to their account. Add the purchase again with the right details.`, ok: 'Cancel purchase', danger: true }).then(y => { if (y) run(() => cancelPurchase(e.id), 'Purchase cancelled', () => setErr(''), setErr) }) : () => ask({ title: 'Cancel this cost?', text: `${e.category} ${inr(e.amount)} will be removed from your costs and profit. If a partner paid it, an opposite line is added to their account. Add the cost again with the right details.`, ok: 'Cancel cost', danger: true }).then(y => { if (y) run(() => cancelExpense(e.id), 'Cost cancelled', () => setErr(''), setErr) })} />)}</List><p className="text-center text-xs text-muted">Made a mistake? Tap a cost or purchase to cancel it, then add it again.</p></>}
     </Shell>
   )
