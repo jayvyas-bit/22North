@@ -38,14 +38,6 @@ export function HomePage({ path }: { path: string }) {
   const me = acct ? s.partners.find(x => x.id === acct.id)?.name : undefined
   const first = (me && me !== acct?.email ? me : acct?.email.split('@')[0] ?? '').split(/[ .]/)[0]
   const gstAlerts = useAlerts().filter(a => a.id.startsWith('risk:') || a.id.startsWith('gstin:'))
-  const steps = [
-    { done: !!s.business?.state, t: 'Add your business details', sub: 'Name, GSTIN and state, for invoices', to: '/more/business' },
-    { done: s.places.length > 0, t: 'Set up your places', sub: 'Where stock is kept', to: '/places' },
-    { done: s.items.length > 0, t: 'Add your materials and items', sub: 'Wax, jars, wicks and so on', to: '/stock/add' },
-    { done: s.products.length > 0, t: 'Add a product you sell', sub: 'Price, GST and what it needs', to: '/products/add' },
-    { done: s.invoices.length + s.offlineSales.length > 0, t: 'Make your first sale', sub: 'An invoice or a shop sale', to: '/sell/invoice' },
-  ]
-  const nextStep = steps.find(x => !x.done)
   const hello = first ? `Hi, ${first[0].toUpperCase()}${first.slice(1)}` : 'Home'
   return (
     <Shell title={hello} path={path}>
@@ -54,7 +46,6 @@ export function HomePage({ path }: { path: string }) {
           <button key={a.t} onClick={() => go(a.to)} className="flex flex-col items-center gap-2 rounded-3xl border border-line bg-card px-1 py-3 text-center text-xs font-medium transition-transform active:scale-[.97]"><span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand"><a.i size={20} /></span>{a.t}</button>
         ))}
       </div>
-      {nextStep && <Section title={`Getting started, ${steps.filter(x => x.done).length} of ${steps.length} done`}><List><RowLink title={nextStep.t} sub={nextStep.sub} onClick={() => go(nextStep.to)} icon={<Plus size={16} />} /></List></Section>}
       {(owed > 0 || billsTotal > 0 || low.length > 0 || gstAlerts.length > 0) && <Section title="Needs attention"><List>
         {gstAlerts.map(a => <RowLink key={a.id} title={a.title} sub={a.sub} onClick={() => go(a.to)} icon={<a.icon size={16} />} />)}
         {owed > 0 && <RowLink title="Customers owe you" sub={(n => `${n} ${n === 1 ? 'invoice' : 'invoices'} unpaid`)(s.invoices.filter(i => !i.cancelled && balanceOf(s, i) > 0).length)} right={<span className="font-medium text-warn">{inr(owed)}</span>} onClick={() => go('/owed')} icon={<Receipt size={16} />} />}
