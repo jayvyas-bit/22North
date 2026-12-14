@@ -135,7 +135,7 @@ export function AddItemPage({ path }: { path: string }) {
     if (!name.trim()) return setErr('Give the item a name.')
     if (!(num(rate) > 0)) return setErr('Enter the market price.')
     let iid = ''
-    run(async () => { iid = await addItem({ name: name.trim(), type, unit, rate: num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, rate: num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => qs().get('from') === 'cost' ? location.replace('#/costs/add?for=stock&item=' + iid) : back('/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
