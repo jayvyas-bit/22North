@@ -700,6 +700,10 @@ export function MoneyPage({ path }: { path: string }) {
         <Stat label="Spent this month" value={inr(rep.costs + stockBought(s, mo))} onClick={() => go('/costs')} />
         <Stat label="Profit this month" value={inr(rep.net)} tone={rep.net < 0 ? 'text-bad' : 'text-ok'} onClick={() => go('/report')} />
       </div>
+      {(() => { const by: Record<string, number> = {}; const add = (k: string, v: number) => { by[k] = (by[k] ?? 0) + v }
+        s.expenses.filter(e => e.date.startsWith(mo)).forEach(e => add(e.category, expenseCost(s, e))); add('Materials and stock', stockBought(s, mo))
+        const rows = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]); const tot = rows.reduce((a, [, v]) => a + v, 0)
+        return rows.length > 0 && <Section title="Where the money went this month"><List>{rows.map(([k, v]) => <RowLink key={k} title={k} sub={Math.round(v / tot * 100) + '% of spending'} right={<span className="font-medium">{inr(v)}</span>} />)}</List></Section> })()}
       <Section title="Recent expenses"><List>{recent.length ? <><Fold n={5} label="Show more" items={recent.map(e => <RowLink key={e.id} title={e.category + (e.vendor ? ' · ' + e.vendor : '')} sub={`${fmtDate(e.date)} · ${isBill(e) ? 'Not paid yet' : who(e.paidBy)}`} right={inr(e.amount)} />)} /><RowLink title="All expenses" onClick={() => go('/costs')} /></> : <p className="py-4 text-sm text-muted">No expenses yet. Tap + to add one.</p>}</List></Section>
       <MoneyInsights />
       <Section title="Reports and partners"><List>
