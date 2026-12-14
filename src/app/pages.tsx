@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Percent, Receipt, Printer, Hammer, Trash2, Boxes, Plus, MapPin, Users, AlertTriangle, PackagePlus, ArrowLeftRight, SlidersHorizontal, Wallet, Search, Check, ChevronRight, ChevronDown, Pencil } from 'lucide-react'
 import { useAlerts } from './alerts'
-import { type Expense, cancelPurchase, stockRows, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, missingPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
+import { type Expense, cancelPurchase, stockRows, stockBought, partnerSpend, completeOrder, useStore, GST_RATES, splitGst, expenseCost, type GstIn, refundedOn, stockOf, putIn, avgCost, inr, fmtQty, nice, todayISO, ITEM_TYPES, addPartner, removePartner, setUpPlaces, FIXED_PLACES, editPlace, archivePlace, addItem, editItem, deleteItem, itemIsUnused, receiveStock, moveStock, addLedger, logBatch, planBatch, invoiceTotals, saveBusiness, addCustomer, createInvoice, addOfflineSale, addExpense, cancelExpense, recordPayment, balanceOf, paidOn, monthReport, monthsWithData, fyOf, fyLabel, fyMonths, fyReport, rupeesInWords, shares, isBill, repeatsDue, addRepeats, remote, renamePartner, undoLedger, isUndo, isUndone, type ItemType } from './store'
 import { CancelInvoiceBox } from './pages2'
 import { AreaSwitch, SellSwitch } from './products'
 import { useAccount } from '../auth'
@@ -331,13 +331,12 @@ export function MovePage({ path }: { path: string }) {
 
 /* ---------- Places ---------- */
 export function PlacesPage({ path }: { path: string }) {
-  const s = useStore(); const [err, setErr] = useState(''); const miss = missingPlaces(s)
-  const setUp = <Button onClick={() => run(setUpPlaces, 'Places set up', () => {}, setErr)}>{s.places.length ? 'Add ' + miss.map(m => m.name).join(' and ') : 'Set up Ahmedabad, Jodhpur and Mumbai'}</Button>
+  const s = useStore(); const [err, setErr] = useState('')
+  const setUp = <Button onClick={() => run(setUpPlaces, 'Places set up', () => {}, setErr)}>Set up Ahmedabad, Jodhpur and Mumbai</Button>
   return (
     <Shell title="Places" path={path} sub>
       {s.places.length === 0 ? <Empty icon={<MapPin size={28} />} title="No places yet" text="Stock is kept in three places: Ahmedabad, Jodhpur and Mumbai.">{setUp}</Empty>
-        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} onClick={() => go('/places/' + p.id + '/edit')} />)}</List>
-          {miss.length > 0 && <div className="mt-4">{setUp}</div>}</>}
+        : <><List>{s.places.map(p => <RowLink key={p.id} title={p.name} sub={`${p.city}, ${p.state}${p.heldBy ? ' · ' + (s.partners.find(x => x.id === p.heldBy)?.name ?? '') : ''}`} onClick={() => go('/places/' + p.id + '/edit')} />)}</List></>}
       {err && <Banner tone="bad">{err}</Banner>}
     </Shell>
   )
