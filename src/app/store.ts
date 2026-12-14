@@ -10,7 +10,7 @@ export const ITEM_TYPES: { id: ItemType; label: string }[] = [
 ]
 export type Partner = { id: string; name: string; email?: string }
 export type Place = { id: string; name: string; heldBy?: string; city: string; state: string; isHub: boolean }
-export type Item = { id: string; name: string; type: ItemType; unit: string; reorder?: number; rate?: number; archived?: boolean }
+export type Item = { id: string; name: string; type: ItemType; unit: string; reorder?: number; rate?: number; gst?: number; archived?: boolean }
 export type Supplier = { id: string; name: string }
 export type MoveKind = 'receipt' | 'adjustment' | 'transfer_out' | 'transfer_in' | 'issue_to_batch' | 'batch_output' | 'dispatch' | 'offline_sale' | 'giveaway' | 'return'
 export type Movement = { id: string; itemId: string; placeId: string; qty: number; unitCost?: number; kind: MoveKind; note?: string; supplierId?: string; at: string; by?: string; ts?: string }
@@ -111,7 +111,7 @@ export async function refresh() {
     const itx: InputTax[] = itxr.error ? [] : (itxr.data as Row[]).map(r => ({ id: r.id, source: r.source, refId: r.ref_id, date: r.on_date, label: r.label ?? '', rate: +r.gst_percent, taxable: +r.taxable, tax: +r.tax, eligible: !!r.eligible, gstin: r.supplier_gstin ?? undefined, billNo: r.bill_no ?? undefined }))
     const ordr = await q('sales_order').order('created_at') // older databases may not have this table yet
     const ords: Order[] = ordr.error ? [] : (ordr.data as Row[]).map(r => ({ id: r.id, customerId: r.customer_id, due: r.due_date ?? undefined, note: r.note ?? undefined, lines: Array.isArray(r.lines) ? r.lines.map((l: Row) => ({ productId: l.productId, qty: +l.qty, price: +l.price })) : [], done: !!r.done }))
-    const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level, rate: r.market_rate == null ? undefined : +r.market_rate } as Item })
+    const items = must<Row[]>(it).map(r => { unit.set(r.id, r.base_unit); return { id: r.id, name: r.name, type: r.type, unit: r.base_unit, reorder: r.reorder_level == null ? undefined : +r.reorder_level, rate: r.market_rate == null ? undefined : +r.market_rate, gst: r.gst_rate == null || +r.gst_rate === 0 ? undefined : +r.gst_rate } as Item })
     const lines = must<Row[]>(rl)
     const ilines = must<Row[]>(il); const bzr = must<Row[]>(bz)[0]
     state = {
@@ -234,13 +234,13 @@ export async function archiveCustomer(cid: string) {
 }
 export async function addItem(i: Omit<Item, 'id'>): Promise<string> {
   const iid = id()
-  await commit({ ...state, items: [...state.items, { ...i, id: iid }] }, [ins('item', { id: iid, name: i.name, type: i.type, base_unit: i.unit, reorder_level: i.reorder ?? null, market_rate: i.rate ?? null })])
+  await commit({ ...state, items: [...state.items, { ...i, id: iid }] }, [ins('item', { id: iid, name: i.name, type: i.type, base_unit: i.unit, reorder_level: i.reorder ?? null, market_rate: i.rate ?? null, gst_rate: i.gst ?? null })])
   return iid
 }
-export async function editItem(iid: string, c: { name: string; type: ItemType; reorder?: number; rate?: number }) {
+export async function editItem(iid: string, c: { name: string; type: ItemType; reorder?: number; rate?: number; gst?: number }) {
   if (!c.name.trim()) throw new Error('Give the item a name.')
-  await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, name: c.name.trim(), type: c.type, reorder: c.reorder, rate: c.rate } : i) },
-    [() => supabase!.from('item').update({ name: c.name.trim(), type: c.type, reorder_level: c.reorder ?? null, market_rate: c.rate ?? null }).eq('id', iid)])
+  await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, name: c.name.trim(), type: c.type, reorder: c.reorder, rate: c.rate, gst: c.gst } : i) },
+    [() => supabase!.from('item').update({ name: c.name.trim(), type: c.type, reorder_level: c.reorder ?? null, market_rate: c.rate ?? null, gst_rate: c.gst ?? null }).eq('id', iid)])
 }
 export async function archiveItem(iid: string) {
   await commit({ ...state, items: state.items.map(i => i.id === iid ? { ...i, archived: true } : i) }, [() => supabase!.from('item').update({ active: false }).eq('id', iid)])

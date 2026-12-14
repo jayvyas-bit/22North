@@ -130,11 +130,11 @@ export function StockPage({ path }: { path: string }) {
 }
 
 export function AddItemPage({ path }: { path: string }) {
-  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [rate, setRate] = useState(''); const [err, setErr] = useState('')
+  const [name, setName] = useState(''); const [type, setType] = useState<ItemType>('raw_material'); const [unit, setUnit] = useState('kg'); const [reorder, setReorder] = useState(''); const [rate, setRate] = useState(''); const [gst, setGst] = useState('0'); const [err, setErr] = useState('')
   const save = () => {
     if (!name.trim()) return setErr('Give the item a name.')
     let iid = ''
-    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate) }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
+    run(async () => { iid = await addItem({ name: name.trim(), type, unit, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }) }, 'Item added', () => back(qs().get('from') === 'cost' ? '/costs/add?for=stock&item=' + iid : '/stock'), setErr)
   }
   return (
     <Shell title="Add item" path={path} sub>
@@ -142,6 +142,7 @@ export function AddItemPage({ path }: { path: string }) {
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.filter(t => t.id !== 'finished_good').map(t => ({ value: t.id, label: t.label }))} />
       <Chips label="Counted in" value={unit} onChange={setUnit} options={['kg', 'g', 'L', 'ml', 'pcs', 'box'].map(u => ({ value: u, label: u }))} />
       <NumberField label={`Market price per ${unit}`} hint="Optional. What it costs in the market. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
+      <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
       <NumberField label="Tell me when it falls to" hint="Optional. Shows a low stock flag." value={reorder} onChange={setReorder} suffix={unit} />
       <Save onClick={save}>Save item</Save>
     </Shell>
@@ -150,15 +151,16 @@ export function AddItemPage({ path }: { path: string }) {
 
 export function EditItemPage({ path, id }: { path: string; id: string }) {
   const s = useStore(); const item = s.items.find(i => i.id === id)
-  const [name, setName] = useState(item?.name ?? ''); const [type, setType] = useState<ItemType>(item?.type ?? 'raw_material'); const [reorder, setReorder] = useState(item?.reorder != null ? String(item.reorder) : ''); const [rate, setRate] = useState(item?.rate != null ? String(item.rate) : ''); const [err, setErr] = useState('')
+  const [name, setName] = useState(item?.name ?? ''); const [type, setType] = useState<ItemType>(item?.type ?? 'raw_material'); const [reorder, setReorder] = useState(item?.reorder != null ? String(item.reorder) : ''); const [rate, setRate] = useState(item?.rate != null ? String(item.rate) : ''); const [gst, setGst] = useState(String(item?.gst ?? 0)); const [err, setErr] = useState('')
   if (!item) return <Shell title="Edit item" path={path} sub><Empty icon={<Boxes size={28} />} title="Item not found" text="" /></Shell>
   return (
     <Shell title="Edit item" path={path} sub>
       <TextField label="Name" value={name} onChange={setName} error={err} />
       <Chips label="Type" value={type} onChange={v => setType(v as ItemType)} options={ITEM_TYPES.map(t => ({ value: t.id, label: t.label }))} />
       <NumberField label={`Market price per ${item.unit}`} hint="Optional. It fills in the price when you buy." prefix="₹" value={rate} onChange={setRate} />
+      <Chips label="GST on this material" value={gst} onChange={setGst} options={GST_RATES.map(r => ({ value: String(r), label: r === 0 ? 'None' : r + '%' }))} />
       <NumberField label="Tell me when it falls to" hint={`Optional. Counted in ${item.unit}, which cannot change once stock is recorded.`} value={reorder} onChange={setReorder} suffix={item.unit} />
-      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate) }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
+      <Save onClick={() => run(() => editItem(id, { name, type, reorder: reorder === '' ? undefined : num(reorder), rate: rate === '' ? undefined : num(rate), gst: +gst > 0 ? +gst : undefined }), 'Saved', () => back('/item/' + id), setErr)}>Save changes</Save>
     </Shell>
   )
 }
@@ -256,7 +258,7 @@ function useGstFields() {
       </>}
     </>
   )
-  return { rate: +rate, value, node }
+  return { rate: +rate, setRate, value, node }
 }
 
 function PurchaseForm() {
@@ -264,8 +266,8 @@ function PurchaseForm() {
   const [per, setPer] = useState<'unit' | 'total'>('unit'); const [more, setMore] = useState(false)
   const [qty, setQty] = useState(''); const [cost, setCost] = useState(''); const [sup, setSup] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [err, setErr] = useState('')
   const gst = useGstFields()
-  const rateOf = s.items.find(i => i.id === item)?.rate
-  useEffect(() => { if (rateOf != null && cost === '') { setPer('unit'); setCost(String(rateOf)) } }, [item]) // eslint-disable-line react-hooks/exhaustive-deps
+  const picked = s.items.find(i => i.id === item); const rateOf = picked?.rate
+  useEffect(() => { if (rateOf != null && cost === '') { setPer('unit'); setCost(String(rateOf)) }; gst.setRate(String(picked?.gst ?? 0)) }, [item]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!s.items.some(i => !i.archived) || !s.places.length) {
     const noItem = !s.items.some(i => !i.archived)
     return <Banner tone="warn">Add {noItem && !s.places.length ? 'an item and a place' : noItem ? 'an item' : 'a place'} first, then you come back here.
