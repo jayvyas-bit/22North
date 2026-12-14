@@ -291,7 +291,6 @@ function PurchaseForm() {
       <Chips label="Cost" value={per} onChange={v => setPer(v as 'unit' | 'total')} options={[{ value: 'unit', label: `Per ${unit || 'unit'}` }, { value: 'total', label: 'Total' }]} />
       <NumberField label={per === 'unit' ? `Price for one ${unit || 'unit'}${gst.rate > 0 ? ' (before GST)' : ''}` : `Total paid${gst.rate > 0 ? ' (before GST)' : ''}`} value={cost} onChange={setCost} prefix="₹" hint={total > 0 ? (per === 'unit' ? `${fmtQty(q)} ${unit} = ${inr(total)}` : q > 0 ? `${inr(unitCost)} per ${unit || 'unit'}` : undefined) + (gst.rate > 0 ? `${total > 0 ? ' · ' : ''}bill total ${inr(total * (1 + gst.rate / 100))}` : '') : undefined} />
       <SelectField label="Goes to" value={place} onChange={setPlace} options={placeOpts(s)} />
-      <button type="button" onClick={() => go('/places')} className="-mt-2 min-h-11 text-left text-sm font-medium text-brand">Place missing? Add it</button>
       <Chips label="Paid by" value={by} onChange={setBy} options={payerOpts(s, acct?.id)} />
       <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more} className="flex min-h-11 w-full items-center justify-between text-sm font-medium text-brand"><span>GST, supplier and date{!more && (gst.rate > 0 || sup.trim()) ? ' (filled)' : ''}</span><ChevronDown size={18} className={more ? 'rotate-180' : ''} /></button>
       {more && <div className="space-y-4 rounded-xl border border-line p-3">
