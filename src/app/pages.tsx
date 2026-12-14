@@ -732,7 +732,7 @@ export function CostsPage({ path }: { path: string }) {
   )
 }
 function ExpenseForm() {
-  const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState('Courier'); const [custom, setCustom] = useState(false); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
+  const s = useStore(); const acct = useAccount(); const [cat, setCat] = useState(''); const [custom, setCustom] = useState(false); const [amt, setAmt] = useState(''); const [vendor, setVendor] = useState(''); const [by, setBy] = useState(''); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState(''); const [err, setErr] = useState('')
   const [unpaid, setUnpaid] = useState('no'); const [due, setDue] = useState(todayISO())
   const gst = useGstFields()
   const save = () => {
