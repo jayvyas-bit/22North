@@ -20,6 +20,13 @@ export default function Navbar({ className, style, defaultSearching = false, def
     window.setTimeout(() => { setOpenState(false); setLeaving(false); }, 220);
   };
   const [searching, setSearching] = useState(defaultSearching);
+  const [sOut, setSOut] = useState(false);
+  const closeSearch = () => {
+    if (sOut) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setSearching(false); return; }
+    sfx.breath(); setSOut(true);
+    window.setTimeout(() => { setSearching(false); setSOut(false); }, 340);
+  };
   const [sound, setSound] = useSound();
   const [lights, setLights] = useState(true);
 
@@ -39,7 +46,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
           </button>
         )}
       {searching && (
-        <div className="nb-sw">
+        <div className={`nb-sw${sOut ? " nb-sw-out" : ""}`}>
           <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
             <defs>
               <filter id="nb-goo" colorInterpolationFilters="sRGB">
@@ -54,7 +61,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
             <span className="nb-goo-field" />
           </div>
           <div className="nb-sbar">
-            <button type="button" className="nb-sx" aria-label="Close search" onClick={() => setSearching(false)}>
+            <button type="button" className="nb-sx" aria-label="Close search" onClick={closeSearch}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
             <input
@@ -63,7 +70,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               autoFocus
               placeholder="What are you looking for?"
               aria-label="Search the shop"
-              onKeyDown={(e) => e.key === "Escape" && setSearching(false)}
+              onKeyDown={(e) => e.key === "Escape" && closeSearch()}
             />
           </div>
         </div>

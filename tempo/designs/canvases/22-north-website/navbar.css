@@ -171,3 +171,12 @@
   .nb-goo-bridge { left: 40px; top: 8px; width: 20px; height: 28px; }
   .nb .nb-field { font-size: 16px; padding: 0 14px; }
 }
+
+/* closing mirrors opening: the field wipes back into the X, the bridge lets go, the X turns away */
+@keyframes nbClose { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes nbSpinOut { from { transform: none; opacity: 1; } to { transform: rotate(90deg) scale(0.6); opacity: 0; } }
+.nb-sw.nb-sw-out .nb-goo-field, .nb-sw.nb-sw-out .nb-sbar .nb-field { animation: nbClose 0.34s cubic-bezier(0.55, 0, 0.3, 1) both; }
+.nb-sw.nb-sw-out .nb-goo-bridge { animation: nbFadeOut 0.18s ease-in both; }
+.nb-sw.nb-sw-out .nb-sx svg { animation: nbSpinOut 0.3s cubic-bezier(0.55, 0, 0.3, 1) both; }
+@keyframes nbFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nb-sw.nb-sw-out * { animation: none !important; } }
