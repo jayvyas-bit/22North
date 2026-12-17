@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Shell from "./Shell";
+import Intro from "../site/Intro";
 import "../ui/tokens.css";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#F9F4E8" }}>
+        <Intro />
         <Shell>{children}</Shell>
       </body>
     </html>

@@ -1,5 +1,7 @@
 import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
+import Intro from "./Intro";
+const IntroPreview = () => <div style={{ position: "relative", width: 1000, height: 640, overflow: "hidden" }}><Intro preview /></div>;
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,
   FooterLight, FooterDark, FooterTabletLight, FooterTabletDark,
@@ -30,6 +32,7 @@ import Labeladminorders from "./Labeladminorders";
 export default function NorthWebsiteCanvas() {
   return (
     <Canvas name="22 North Website" backgroundColor="#232323">
+      <Storyboard id="intro" name="Intro screen" component={IntroPreview} layout={{ x: -1100, y: 300 }} />
       <Storyboard id="home-light" name="Home · Light" component={HomeLight} layout={{ x: 0, y: 300 }} />
       <Storyboard id="home-dark" name="Home · Dark" component={HomeDark} layout={{ x: 1560, y: 300 }} />
       <Storyboard id="home-mobile" name="Home · Mobile" component={HomeMobile} layout={{ x: 3120, y: 300 }} />
