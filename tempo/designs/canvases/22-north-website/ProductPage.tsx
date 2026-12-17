@@ -21,7 +21,7 @@ const TONES: Record<number, { panel: string; glow: [string, string, string] }> =
   0: { panel: "#5E4328", glow: ["#F6DDB8", "#DDB27A", "#B98B5A"] },
   1: { panel: "#283268", glow: ["#E4E8F6", "#AEB8DE", "#7B88BF"] },
   2: { panel: "#3B2A20", glow: ["#D9C2A3", "#9A7A58", "#5A4636"] },
-  3: { panel: "#6E5A12", glow: ["#FFF0B0", "#F7D063", "#EBB02F"] },
+  3: { panel: "#5B2F26", glow: ["#F6E4C9", "#E8935A", "#B9552F"] },
   4: { panel: "#3F4A38", glow: ["#DCE2CB", "#AAB58F", "#7C8466"] },
 };
 // Line icon of what each fragrance is made from (24px, same stroke family as the rest of the site).
