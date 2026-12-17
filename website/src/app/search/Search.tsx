@@ -14,13 +14,18 @@ export default function Search() {
   const pages = terms.length ? INFO.filter((i) => hit(`${i.title} ${i.intro}`)) : [];
   return (
     <PageChrome>
-      
-      <h1>{q ? `“${q}”` : "Search"}</h1>
-      {!q && <p className="cx-lede">Type in the search box at the top, then press Enter.</p>}
-      {q && products.length + pages.length === 0 && <><p className="cx-lede">Nothing matched. Try “sandal”, “candle” or “dhoop”, or take the quiz.</p><Link to="/find" label="Find" className="cx-btn">Find my scent</Link></>}
-      <div>
-        {products.map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type} · {inr(d.price)}</small></span></Link>)}
-        {pages.map((i) => <Link key={i.slug} to={`/${i.slug}`} label={i.title} className="cx-res"><span><b>{i.title}</b><small>{i.intro}</small></span></Link>)}
+      <div className="cx-search">
+        <div className="cx-sq">
+          <h1>{q ? `“${q}”` : "Search"}</h1>
+          {q && products.length + pages.length > 0 && <p className="cx-count">{products.length + pages.length} {products.length + pages.length === 1 ? "result" : "results"}</p>}
+          {!q && <p className="cx-lede">Type in the search box at the top, then press Enter.</p>}
+          {q && products.length + pages.length === 0 && <><p className="cx-lede">Nothing matched. Try “sandal”, “candle” or “dhoop”, or take the quiz.</p><Link to="/find" label="Find" className="cx-btn">Find my scent</Link></>}
+          {q && products.length + pages.length > 0 && <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>}
+        </div>
+        <div className="cx-sr">
+          {products.map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type} · {inr(d.price)}</small></span></Link>)}
+          {pages.map((i) => <Link key={i.slug} to={`/${i.slug}`} label={i.title} className="cx-res"><span><b>{i.title}</b><small>{i.intro}</small></span></Link>)}
+        </div>
       </div>
     </PageChrome>
   );

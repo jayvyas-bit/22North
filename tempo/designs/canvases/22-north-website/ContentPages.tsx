@@ -64,11 +64,17 @@ const TrackBody = () => (<>
 </>);
 
 const Res = ({ img, name, sub }: { img: string | { src: string }; name: string; sub: string }) => <a href="#" className="cx-res"><img src={typeof img === "string" ? img : img.src} alt="" /><span><b>{name}</b><small>{sub}</small></span></a>;
-const SearchBody = () => (<>
-  <h1>“sandal”</h1>
-  <Res img={incenseLit} name="Morning Sandal" sub="Incense · ₹450" />
-  <Res img={terracotta} name="Temple Dhoop" sub="Dhoop · ₹540" />
-</>);
+const SearchBody = () => (<div className="cx-search">
+  <div className="cx-sq">
+    <h1>“sandal”</h1>
+    <p className="cx-count">2 results</p>
+    <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>
+  </div>
+  <div className="cx-sr">
+    <Res img={incenseLit} name="Morning Sandal" sub="Incense · ₹450" />
+    <Res img={terracotta} name="Temple Dhoop" sub="Dhoop · ₹540" />
+  </div>
+</div>);
 
 const FindBody = () => (<div className="cx-ritual"><div className="cx-center">
   <p className="cx-stepno">Your light</p>
