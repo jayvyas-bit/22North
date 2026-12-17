@@ -17,9 +17,19 @@ let waiting = 0;
 let on = false;
 const listeners = new Set<() => void>();
 
-try { on = localStorage.getItem(KEY) === "1"; } catch { /* storage blocked */ }
+// Sound always starts off on every page load: browsers block audio before a click anyway, and on the canvas every storyboard
+// shares this one engine, so a remembered "on" would start the bed from any frame. The choice is still saved (see setSound).
 
 const emit = () => listeners.forEach((l) => l());
+
+// When this file is hot-reloaded the old engine would keep playing with nobody holding its switch. Close it.
+const hot = (import.meta as any).hot;
+if (typeof window !== "undefined") {
+  const w = window as any;
+  try { w.__22nStop?.(); } catch { /* already closed */ }
+  w.__22nStop = () => { try { ctx?.close(); } catch { /* closed */ } };
+}
+hot?.dispose?.(() => { try { ctx?.close(); } catch { /* closed */ } });
 
 // ---- real recordings ----
 // Drop files into ./assets/sounds/ named: strike, snuff, tap, tick, slide-open, slide-close, breath, bell,
@@ -65,7 +75,13 @@ function ensure(): AudioContext | null {
     ctx = new AC();
     master = ctx.createGain();
     master.gain.value = 0;
-    master.connect(ctx.destination);
+    // warm bus: gentle high-cut, plus a small generated "room" so every sound has air around it
+    const warm = ctx.createBiquadFilter(); warm.type = "lowpass"; warm.frequency.value = 5200; warm.Q.value = 0.4;
+    master.connect(warm); warm.connect(ctx.destination);
+    const room = ctx.createConvolver(); const rl = Math.floor(ctx.sampleRate * 1.8); const ir = ctx.createBuffer(2, rl, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 3.2); }
+    room.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.22;
+    master.connect(room); room.connect(wet); wet.connect(warm);
     preload(ctx);
     const len = ctx.sampleRate * 2;
     noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -172,25 +188,29 @@ function stopAmbience() {
 
 // ---- the sounds ----
 export const sfx = {
-  /** soft ceramic tap: add to cart */
-  tap() { if (sample("tap", 0.8)) return; tone(880, 0.05, 0.14); tone(1320, 0.022, 0.1); tone(190, 0.045, 0.09, { glideTo: 120 }); burst({ type: "highpass", freq: 4000, peak: 0.03, decay: 0.02 }); },
-  /** faint tick: chips, sizes, ritual buttons. `n` shifts pitch a little so scents feel different */
-  tick(n = 0) { if (sample("tick", 0.6, { rate: 1 + n * 0.04 })) return; tone(1500 + n * 140, 0.05, 0.05, { type: "triangle" }); },
+  /** soft ceramic tap: add to cart. A struck glaze: a few inharmonic partials, each dying at its own speed */
+  tap() {
+    if (sample("tap", 0.8)) return;
+    [[620, 0.05, 0.22], [1711, 0.028, 0.14], [3350, 0.012, 0.08], [215, 0.04, 0.1]].forEach(([f, p, d]) => tone(f, p, d));
+    burst({ type: "bandpass", freq: 2600, q: 1.2, peak: 0.012, decay: 0.012 });
+  },
+  /** faint tick: chips, sizes, ritual buttons. Steps up a pentatonic scale so scents feel different */
+  tick(n = 0) { if (sample("tick", 0.6, { rate: 1 + n * 0.04 })) return; const sc = [1, 1.125, 1.25, 1.5, 1.667, 2]; tone(1320 * sc[n % sc.length], 0.05, 0.07); tone(2640 * sc[n % sc.length], 0.008, 0.04); },
   /** paper or wood slide: menu open (true) / close (false) */
-  slide(open = true) { if (sample(open ? "slide-open" : "slide-close", 0.6)) return; burst({ type: "bandpass", freq: open ? 700 : 2200, sweepTo: open ? 2200 : 700, q: 0.8, peak: 0.07, attack: 0.05, decay: 0.28 }); },
+  slide(open = true) { if (sample(open ? "slide-open" : "slide-close", 0.6)) return; burst({ type: "bandpass", freq: open ? 500 : 1500, sweepTo: open ? 1500 : 500, q: 0.6, peak: 0.075, attack: 0.07, decay: 0.34 }); },
   /** breath: search opens */
-  breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 900, q: 0.5, peak: 0.045, attack: 0.15, decay: 0.5 }); },
+  breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 800, q: 0.5, peak: 0.11, attack: 0.18, decay: 0.6 }); },
   /** match strike: sound switched on */
   strike() {
     if (sample("strike", 0.8)) return;
-    burst({ type: "highpass", freq: 2500, peak: 0.1, decay: 0.12 });
-    burst({ type: "lowpass", freq: 3500, peak: 0.05, attack: 0.08, decay: 0.6, delay: 0.1 });
-    tone(95, 0.1, 0.22, { delay: 0.12, glideTo: 60 });
+    burst({ type: "bandpass", freq: 3000, q: 0.7, peak: 0.05, decay: 0.1 });
+    burst({ type: "lowpass", freq: 2200, peak: 0.03, attack: 0.1, decay: 0.7, delay: 0.1 });
+    tone(110, 0.05, 0.3, { delay: 0.12, glideTo: 70 });
   },
   /** snuff: soft out */
-  snuff() { if (sample("snuff", 0.7)) return; burst({ type: "lowpass", freq: 1800, sweepTo: 200, peak: 0.07, decay: 0.35 }); },
-  /** one quiet bell: free shipping unlocked */
-  bell() { if (sample("bell", 0.5)) return; [[660, 0.06, 1.8], [1822, 0.025, 1.1], [3560, 0.012, 0.7]].forEach(([f, p, d]) => tone(f, p, d)); },
+  snuff() { if (sample("snuff", 0.7)) return; burst({ type: "lowpass", freq: 1500, sweepTo: 180, peak: 0.05, decay: 0.4 }); },
+  /** one quiet singing-bowl note: free shipping unlocked */
+  bell() { if (sample("bell", 0.5)) return; [[392, 0.035, 3.2], [1058, 0.014, 2.2], [2040, 0.006, 1.4]].forEach(([f, p, d]) => tone(f, p, d)); },
   /** while hovering a product photo: "ember" crackle, "flame" hush or "paper" rustle. Returns a stop function. */
   hover(kind: "ember" | "flame" | "paper"): () => void {
     // Disabled: looping hover textures read as gimmicky, not luxury. Remove this line to bring them back.
