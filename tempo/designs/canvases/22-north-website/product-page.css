@@ -54,7 +54,8 @@
 .pp .pp-add { all: unset; box-sizing: border-box; width: 100%; height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--navy); border-radius: 3px; background: var(--navy); color: var(--pc); font-size: var(--text-md, 16px); cursor: pointer; transition: background-color .2s, color .2s, transform .2s; }
 .pp .pp-add:hover, .pp .pp-added { background: color-mix(in srgb, var(--navy) 88%, var(--pc)); color: var(--pc); }
 .pp .pp-add:active { transform: scale(.985); }
-.pp .pp-specs { margin-top: 56px; max-width: 560px; padding-bottom: 48px; }
+.pp .pp-specs { margin-top: auto; padding-top: 56px; max-width: 560px; padding-bottom: 48px; }
+.pp .pp-hero-r { min-height: min(100vh, 960px); }
 .pp .pp-h3 { margin: 0 0 14px; font-weight: 400; font-size: clamp(26px, 2.6cqw, 36px); line-height: 1.1; letter-spacing: -.01em; }
 .pp .pp-specs dl { margin: 0; }
 .pp .pp-specs dl div { display: grid; grid-template-columns: 1fr 1.4fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
@@ -98,7 +99,8 @@
   .pp .pp-hero-l { aspect-ratio: 4 / 5; }
   .pp .pp-hero-r { padding: 32px 20px 40px; }
   .pp .pp-name { font-size: clamp(56px, 16cqw, 96px); }
-  .pp .pp-specs { margin-top: 36px; padding-bottom: 0; }
+  .pp .pp-hero-r { min-height: 0; }
+  .pp .pp-specs { margin-top: 36px; padding-top: 0; padding-bottom: 0; }
   .pp .pp-detail { display: none; }
   .pp .pp-story { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
   .pp .pp-edit { width: 100%; aspect-ratio: 4 / 5; }
