@@ -283,3 +283,12 @@
 .cp .cp-bar { padding: 28px 0 8px; }
 .cp .cp-grid { padding-top: 16px; }
 @media (max-width: 700px) { .cp .cp-bar { padding: 22px 0 6px; } .cp .cp-grid { padding-top: 14px; } }
+
+/* a touch more room between the toolbar and the first row */
+.cp .cp-bar { padding-bottom: 16px; }
+.cp .cp-grid { padding-top: 24px; }
+@media (max-width: 700px) { .cp .cp-bar { padding-bottom: 12px; } .cp .cp-grid { padding-top: 20px; } }
+
+/* even rhythm between cards: 24px across, 48px down (the text block sits inside the row) */
+.cp .cp-grid { gap: 48px 24px; }
+@media (max-width: 700px) { .cp .cp-grid { gap: 40px; } }
