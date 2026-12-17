@@ -18,13 +18,17 @@ const fcss = `.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); } .fm linea
 const navDark = { "--navy": "#F3E9D6", "--bg": "#241C17", "--on": "#241C17", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
 const src = (i: string | { src: string }) => (typeof i === "string" ? i : i.src);
 
-const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: boolean; children: ReactNode; count?: number }) => (
-  <div className={`cx${night ? " cx-night" : ""}`} style={{ ...(night ? dark : light), width }}>
-    <Navbar style={{ ...(night ? navDark : {}), width }} cartCount={count} />
+const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: boolean; children: ReactNode; count?: number }) => {
+  const [open, setOpen] = useState(false);
+  return (
+  <div className={`cx${night ? " cx-night" : ""}`} style={{ ...(night ? dark : light), width, position: "relative" }}>
+    <Navbar style={{ ...(night ? navDark : {}), width }} cartCount={count} onCart={() => setOpen((o) => !o)} />
+    <CartDrawer embedded open={open} lines={[]} freeAt={599} onClose={() => setOpen(false)} onQty={() => {}} onRemove={() => {}} />
     <div className="cx-body">{children}</div>
     <div className="fm" style={{ width }}><style>{fcss}</style><Footer style={{ ...(night ? fDark : fLight), width }} /></div>
   </div>
-);
+  );
+};
 const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <a href="#" className={`cx-btn${ghost ? " ghost" : ""}`}>{children}</a>;
 const mk = (Body: () => React.ReactElement, width: number, night = false, count = 0) => () => <Chrome width={width} night={night} count={count}><Body /></Chrome>;
 
