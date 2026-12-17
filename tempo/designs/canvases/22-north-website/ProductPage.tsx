@@ -195,7 +195,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 )}
                 {soldOut && (
                   <form onSubmit={(e) => e.preventDefault()} style={{ display: "flex", gap: 8, margin: "12px 0 0", flexWrap: "wrap" }}>
-                    <input type="email" aria-label="Email for restock notice" placeholder="Email me when it is back" defaultValue="asha@example.com" style={{ flex: "1 1 200px", minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
+                    <input type="email" aria-label="Email for restock notice" placeholder="Email me when it is back" defaultValue="asha@example.com" style={{ flex: "1 1 0", minWidth: 0, minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
                     <button type="submit" style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
                   </form>
                 )}

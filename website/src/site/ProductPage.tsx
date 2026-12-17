@@ -64,7 +64,7 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
   if (state === "done") return <p role="status" style={{ margin: "10px 0 0", fontSize: 14 }}>Noted. We will write when it is back.</p>;
   return (
     <form onSubmit={submit} style={{ display: "flex", gap: 8, margin: "12px 0 0", flexWrap: "wrap" }}>
-      <input type="email" required aria-label="Email for restock notice" placeholder="Email me when it is back" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: "1 1 200px", minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
+      <input type="email" required aria-label="Email for restock notice" placeholder="Email me when it is back" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: "1 1 0", minWidth: 0, minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
       <button type="submit" disabled={state === "busy"} style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
       {state === "bad" && <p role="alert" style={{ flexBasis: "100%", margin: 0, fontSize: 13 }}>That did not work. Please check the email and try again.</p>}
     </form>
