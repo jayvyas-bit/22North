@@ -78,11 +78,11 @@
 .pp .pp-edit { margin: 0; height: 100%; width: 62cqw; position: relative; }
 .pp .pp-edit img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* 3 · products: heading, then two rows of outlined squares */
-.pp .pp-prods { display: flex; align-items: center; gap: 56px; padding: 0 56px 0 72px; }
-.pp .pp-prods-h { flex: 0 0 280px; font-size: clamp(32px, 3.2cqw, 48px); letter-spacing: -.02em; margin: 0; }
-.pp .pp-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 32px 20px; }
-.pp .pp-card { width: 330px; display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+/* 4 · products: a cream section below the sideways story */
+.pp .pp-prods { padding: 96px 72px 112px; background: var(--bg); color: var(--navy); }
+.pp .pp-prods-h { font-size: clamp(32px, 3.2cqw, 48px); letter-spacing: -.02em; margin: 0 0 40px; }
+.pp .pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px 20px; }
+.pp .pp-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
 .pp .pp-box { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); display: grid; place-items: center; overflow: hidden; transition: background-color .3s, border-color .3s; }
 .pp .pp-box img { width: 74%; height: 74%; object-fit: cover; border-radius: 50%; filter: drop-shadow(0 12px 14px rgba(36,28,23,.22)); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .pp .pp-box img.pp-contain { border-radius: 0; padding: 0; object-fit: contain !important; }
@@ -105,10 +105,9 @@
   .pp .pp-detail { display: none; }
   .pp .pp-story { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
   .pp .pp-edit { width: 100%; aspect-ratio: 4 / 5; }
-  .pp .pp-prods { flex-direction: column; align-items: stretch; gap: 20px; padding: 56px 20px; }
-  .pp .pp-prods-h { flex: none; }
+  .pp .pp-prods { padding: 56px 20px 72px; }
+  .pp .pp-prods-h { margin-bottom: 24px; }
   .pp .pp-grid { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; gap: 20px 12px; }
-  .pp .pp-card { width: auto; }
   .pp .pp-cap { flex-direction: column; gap: 0; font-size: var(--text-sm, 14px); }
 }
 @media (prefers-reduced-motion: reduce) { .pp .pp-shot { animation: none; } .pp .pp-box img { transition: none; } }
@@ -340,11 +339,34 @@
 .pp-bagico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 12px; }
 
-/* delivery estimate */
-
-.pp-dlv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 420px; }
-.pp-dlv label { font-size: var(--text-sm, 14px); opacity: .8; }
-.pp-dlv input { height: 40px; padding: 0 14px; border: 1px solid var(--line, rgba(36,28,23,.3)); border-radius: var(--radius-sm, 4px); background: transparent; color: inherit; font: inherit; }
-.pp-dlv p { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm, 14px); }
+/* delivery: one quiet line under Add to cart, then a map slide at the end of the track */
+.pp .pp-dlv { margin: 14px 0 0; max-width: 460px; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
+.pp .pp-dlv button { all: unset; cursor: pointer; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.pp .pp-dlv button:hover { text-decoration-thickness: 2px; }
+.pp .pp-dlv button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.pp .pp-map { flex: none; width: 100cqw; display: grid; grid-template-columns: minmax(280px, 0.8fr) 1.2fr; gap: 64px; align-items: center; padding: 0 72px; }
+.pp .pp-map-h { margin: 0 0 40px; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(36px, 3.6cqw, 56px); line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; max-width: 12ch; }
+.pp .pp-map-f { display: block; max-width: 320px; }
+.pp .pp-map-f span { display: block; font-size: var(--text-sm, 14px); color: var(--soft); margin-bottom: 6px; }
+.pp .pp-map-f input { width: 100%; height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--navy); border-radius: 0; background: transparent; color: var(--navy); font: inherit; font-size: 32px; letter-spacing: .08em; outline: none; }
+.pp .pp-map-f input::placeholder { color: var(--soft); opacity: .5; }
+.pp .pp-map-f input:focus-visible { border-bottom-width: 2px; }
+.pp .pp-map-r { margin-top: 28px; min-height: 84px; }
+.pp .pp-map-r p { margin: 0; }
+.pp .pp-map-place { font-size: var(--text-lg, 18px); }
+.pp .pp-map-date { margin-top: 4px !important; color: var(--soft); font-size: var(--text-md, 16px); max-width: 34ch; }
+.pp .pp-map-place + .pp-map-date { color: var(--navy); }
+.pp .pp-map-svg { width: 100%; max-height: 740px; height: auto; display: block; fill: none; }
+.pp .pp-map-dots { stroke: color-mix(in srgb, var(--navy) 42%, transparent); stroke-width: 4.2; stroke-linecap: round; }
+.pp .pp-map-pin .core { fill: var(--navy); stroke: none; transform-box: fill-box; transform-origin: center; animation: ppPinIn .5s cubic-bezier(.2,.7,.2,1) both; }
+.pp .pp-map-pin .ring { stroke: var(--navy); stroke-width: 1; animation: ppPinRing .7s .1s ease-out both; }
+@keyframes ppPinIn { from { opacity: 0; transform: scale(.2); } }
+@keyframes ppPinRing { from { opacity: 0; } to { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .pp .pp-map-pin .core, .pp .pp-map-pin .ring { animation: none; } }
+@container pp (max-width: 900px) {
+  .pp .pp-map { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
+  .pp .pp-map-h { margin-bottom: 28px; }
+  .pp .pp-map-svg { max-width: 520px; margin: 0 auto; }
+}
 
 .pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }

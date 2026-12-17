@@ -1,5 +1,5 @@
 "use client";
-import DeliveryCheck from "./DeliveryCheck";
+import { useDelivery, DeliveryLine, DeliveryMap } from "./DeliveryCheck";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -147,6 +147,16 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const qtyOf = (id: number) => lines.find((x) => x.key === `${P.id}-${id}-0`)?.qty ?? 0;
   const here = qtyOf(scent);
   const bump = (d: number) => { sfx.tap(); const key = `${P.id}-${scent}-0`; setLines((ls) => ls.flatMap((x) => x.key !== key ? [x] : x.qty + d <= 0 ? [] : [{ ...x, qty: Math.min(x.qty + d, 20) }])); };
+  const dlv = useDelivery();
+  const pinRef = useRef<HTMLInputElement>(null);
+  // "Check your pincode" / "Change": slide the track to the map and put the cursor in the field.
+  const openMap = () => {
+    const el = track.current, m = el?.querySelector<HTMLElement>("#pp-delivery");
+    if (!el || !m) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches, behavior = reduce ? "auto" : "smooth";
+    if (el.scrollWidth > el.clientWidth + 1) el.scrollTo({ left: m.offsetLeft, behavior }); else m.scrollIntoView({ behavior, block: "center" });
+    window.setTimeout(() => pinRef.current?.focus({ preventScroll: true }), reduce ? 0 : 650);
+  };
   const heroL = useRef<HTMLDivElement>(null);
   const curSide = useRef(1);
   // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
@@ -211,7 +221,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
                 )}
                 <p className="pp-cost">{PRICE >= FREE_SHIPPING ? "Free delivery on this order." : `Delivery ₹49. Free above ₹${FREE_SHIPPING}.`} Cash on delivery adds ₹40. Prices include GST.</p>
-                <DeliveryCheck />
+                <DeliveryLine d={dlv} onOpen={openMap} />
                 {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {!soldOut && left !== undefined && left <= 3 && (
                   <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>
@@ -248,23 +258,26 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
           {/* 3 · full-bleed editorial photo */}
           <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
 
-          {/* 4 · products from the range */}
-          <section className="pp-prods" aria-labelledby="pp-mt">
-            <h2 id="pp-mt" className="pp-h3 pp-prods-h">From the same hands</h2>
-            <div className="pp-grid">
-              {DETAILS.filter((m) => m.id !== P.id).map((m) => (
-                <a className="pp-card" href={`/products/${m.slug}`} key={m.id} onClick={(e) => { if (onOpenProduct) { e.preventDefault(); onOpenProduct(m.slug); } }} aria-label={`${m.name}, ${inr(m.price)}`}>
-                  <span className="pp-box">
-                    <img className={m.cartContain ? "pp-contain" : ""} src={m.cartImg} alt="" loading="lazy" decoding="async" />
-                    <svg className="pp-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
-                  </span>
-                  <span className="pp-cap"><span>{m.name}</span><span>{inr(m.price)}</span></span>
-                </a>
-              ))}
-            </div>
-          </section>
+          {/* 4 · delivery map */}
+          <DeliveryMap d={dlv} inputRef={pinRef} />
         </div>
       </div>
+
+      {/* products from the range, on cream below the sideways story */}
+      <section className="pp-prods" aria-labelledby="pp-mt">
+        <h2 id="pp-mt" className="pp-h3 pp-prods-h">From the same hands</h2>
+        <div className="pp-grid">
+          {DETAILS.filter((m) => m.id !== P.id).map((m) => (
+            <a className="pp-card" href={`/products/${m.slug}`} key={m.id} onClick={(e) => { if (onOpenProduct) { e.preventDefault(); onOpenProduct(m.slug); } }} aria-label={`${m.name}, ${inr(m.price)}`}>
+              <span className="pp-box">
+                <img className={m.cartContain ? "pp-contain" : ""} src={m.cartImg} alt="" loading="lazy" decoding="async" />
+                <svg className="pp-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
+              </span>
+              <span className="pp-cap"><span>{m.name}</span><span>{inr(m.price)}</span></span>
+            </a>
+          ))}
+        </div>
+      </section>
 
       {width <= 900 && typeof document !== "undefined" && createPortal(
         <div style={lights ? undefined : NIGHT_PAGE} className={`pp-sticky${buyOut ? " on" : ""}`} aria-hidden={!buyOut}>
