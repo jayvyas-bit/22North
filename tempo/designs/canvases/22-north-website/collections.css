@@ -1,5 +1,6 @@
 /* every rule is scoped to .cp */
 .cp {
+  position: relative;
   --navy: #241C17;
   --bg: #F9F4E8;
   --tint: color-mix(in srgb, var(--navy) 6%, var(--bg));
@@ -237,4 +238,30 @@
 }
 
 /* the bar stays in view so the cart is always there to fly to */
-.cp > .nb { position: sticky; top: 0; z-index: 40; }
+.cp > .cp-navwrap { position: sticky; top: 0; z-index: 40; }
+
+/* generous, gallery-like rhythm: air above the headline, between headline and toolbar, and before the grid */
+.cp .cp-head { padding: clamp(72px, 9vw, 144px) clamp(24px, 3vw, 48px) clamp(48px, 5vw, 88px); }
+.cp .cp-head-l { align-items: end; }
+.cp .cp-intro { line-height: 1.7; padding-bottom: 18px; }
+.cp .cp-bar { margin: 0 clamp(24px, 3vw, 48px); padding: 24px 0; }
+.cp .cp-grid { padding: clamp(32px, 4vw, 56px) clamp(24px, 3vw, 48px) clamp(80px, 9vw, 144px); gap: clamp(56px, 6vw, 88px) clamp(16px, 1.6vw, 24px); }
+@media (max-width: 700px) {
+  .cp .cp-head { padding: 48px 16px 40px; }
+  .cp .cp-bar { margin: 0 16px; padding: 18px 0; }
+  .cp .cp-grid { padding: 28px 16px 72px; gap: 48px; }
+}
+
+/* product already in the cart: a quiet badge on its photo so it is never a surprise */
+.cp .cp-incart { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; animation: cpIn .35s cubic-bezier(.22,1,.36,1) both; }
+.cp .cp-incart svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes cpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cp .cp-incart { animation: none; } }
+
+/* navbar gutters follow the page gutters so the logo and the content share one left edge */
+@media (min-width: 701px) { .cp .nb { padding-left: clamp(24px, 3vw, 48px); padding-right: clamp(16px, 2.6vw, 40px); } }
+
+/* in-cart cues: badge moves to the top right (the quick-add panel covers the bottom), chips show how many of that exact choice are in the cart */
+.cp .cp-incart { left: auto; right: 12px; bottom: auto; top: 12px; }
+.cp .cp-chip-n { margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.cp .cp-chip[aria-pressed="true"] .cp-chip-n { background: var(--bg); color: var(--navy); }
