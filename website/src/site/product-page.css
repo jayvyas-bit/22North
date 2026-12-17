@@ -386,3 +386,14 @@
 @media (prefers-reduced-motion: reduce) {
   .pp .pp-acc details::details-content, .pp .pp-acc summary, .pp .pp-acc summary::after { transition: none; }
 }
+
+/* half-width details slide after the editorial photo */
+.pp .pp-more { width: 50cqw; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 40px; padding: 0 72px; box-sizing: border-box; }
+.pp .pp-more .pp-h3 { margin: 0 0 12px; }
+.pp .pp-more dl { margin: 0; }
+.pp .pp-more dl div { display: grid; grid-template-columns: 1fr 1.4fr; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
+.pp .pp-more dl div:last-child { border-bottom: 0; }
+.pp .pp-more dt { color: var(--soft); }
+.pp .pp-more dd { margin: 0; }
+.pp .pp-more p { margin: 0; max-width: 52ch; color: var(--soft); font-size: var(--text-sm, 14px); line-height: 1.6; }
+@container pp (max-width: 900px) { .pp .pp-more { width: 100%; padding: 48px 20px; } }
