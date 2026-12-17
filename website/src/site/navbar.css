@@ -22,7 +22,7 @@
   align-items: center;
   background: var(--bg);
   color: var(--navy);
-  border-bottom: 1px solid color-mix(in srgb, var(--navy) 14%, transparent);
+  border-bottom: 0;
   font-family: "transat", "Helvetica Neue", sans-serif;
   container: nb / inline-size;
 }
@@ -46,6 +46,7 @@
 .nb-search:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
 .nb-search:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .nb-search svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.nb-logo, .nb-logo:focus, .nb-logo:focus-visible { outline: none; }
 .nb-logo {
   font-family: "Redmarsh", serif;
   font-size: 36px;
@@ -70,7 +71,7 @@
   transition: background-color 0.2s, color 0.2s;
 }
 .nb-center button:hover { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
-.nb-center button:focus-visible, .nb-menu:focus-visible, .nb-logo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.nb-center button:focus-visible, .nb-menu:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .nb .nb-center .nb-grid { width: 40px; border-radius: 3px; }
 .nb .nb-grid svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .nb .nb-center .nb-exp { width: 128px; margin-left: -1px; border-radius: 3px; font-size: 15px; font-weight: 400; }
@@ -93,7 +94,7 @@
 .nb .nb-link:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .nb .nb-link i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 @keyframes nbLinksOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(12px); } }
-@keyframes nbIcon { from { opacity: 0; transform: rotate(-45deg) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes nbIcon { from { transform: rotate(-45deg) scale(0.7); } to { transform: none; } }
 @keyframes nbLinks { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .nb-links > .nb-link, .nb-links.nb-links-out > .nb-link, .nb-menu path { animation: none !important; } .nb-menu { transition: none !important; } }
 .nb-menu {
@@ -112,7 +113,9 @@
 }
 .nb-menu:hover { opacity: 0.88; }
 .nb-menu:active { transform: scale(0.94); }
-.nb-menu path { animation: nbIcon 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: 12px 12px; }
+.nb-menu path { animation: nbIcon 0.3s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 12px 12px; }
+/* pages that set a button colour (e.g. .cp button) must not recolour the icon */
+.nb .nb-menu { color: var(--on); }
 .nb .nb-link:active { transform: scale(0.97); }
 .nb .nb-menu.nb-menu-x { border-radius: 50%; }
 .nb-menu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

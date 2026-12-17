@@ -32,8 +32,8 @@ export default function FiltersTiles({ className, style, defaultOpen = true, def
     if (!inline || !open) return;
     const away = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, [inline, open]);
   return (
     <section ref={root} className={`ft${inline ? " ft-inline" : ""} ${className ?? ""}`} style={style}>

@@ -33,7 +33,7 @@ function App() {
   const width = useWidth();
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
-      <CollectionsPage
+      <CollectionsPage persist
         width={width}
         footer={
           <div className="fm" style={{ width }}>

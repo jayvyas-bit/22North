@@ -2,14 +2,14 @@ import { useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
 
-type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number };
+type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void };
 
 const LINKS = [{ label: "collections", active: true }, { label: "about" }, { label: "contact" }];
 
 // Slim top bar: wordmark left, cart centred, menu right.
 // Search (as on Floema): the logo and the right-hand controls stay; the search icon becomes a white X pill
 // and a white field pill grows out of it, joined by a small bridge.
-export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0 }: Props) {
+export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart }: Props) {
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
@@ -71,13 +71,13 @@ export default function Navbar({ className, style, defaultSearching = false, def
       </div>
 
       <div className="nb-center" role="group" aria-label="Cart">
-        <button type="button" className="nb-grid" aria-label="Cart">
+        <button type="button" className="nb-grid" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5.5 8.5h13l-1 11.5h-11z" />
             <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
           </svg>
         </button>
-        <button type="button" className="nb-exp">
+        <button type="button" className="nb-exp" onClick={onCart}>
           cart{cartCount > 0 ? ` · ${cartCount}` : ""}
         </button>
       </div>

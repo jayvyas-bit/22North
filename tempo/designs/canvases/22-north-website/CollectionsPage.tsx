@@ -1,8 +1,9 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./collections.css";
 import Navbar from "./Navbar";
 import FiltersTiles from "./Filters";
 import { sfx } from "./sound";
+import CartDrawer, { type CartLine } from "./CartDrawer";
 import candle from "./assets/candle-22n.png";
 import cone from "./assets/cone-holder-22n.png";
 import incenseLit from "./assets/incense-lit.jpg";
@@ -12,7 +13,7 @@ import bamboo from "./assets/bamboo.jpg";
 import potter from "./assets/potter.jpg";
 import shelves from "./assets/clay-shelves.jpg";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean };
 
 const SCENTS = [
   { name: "Sandalwood", color: "#B98B5A" },
@@ -37,7 +38,7 @@ const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 const FREE_SHIPPING = 599;
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
-function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
+function Tile({ p, onAdd }: { p: Product; onAdd: (line: Omit<CartLine, "qty">) => void }) {
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -52,7 +53,7 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
   const hoverOff = () => { stopHover.current?.(); stopHover.current = null; };
   const add = () => {
     sfx.tap();
-    onAdd(price);
+    onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + " · " + p.sizes[size], price, img: p.img, contain: p.contain });
     setAdded(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 1800);
@@ -61,7 +62,7 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
   return (
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage">
-        <a className="cp-media" href="#" aria-label={p.name} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
+        <a className="cp-media" href="#" aria-label={p.name} onClick={(e) => e.preventDefault()} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
           <img className={`cp-img${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           <img className="cp-img cp-alt" src={p.alt} alt="" />
           {p.tag && <span className="cp-tag">{p.tag}</span>}
@@ -123,10 +124,23 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
 }
 
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
-export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0 }: Props) {
+export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false }: Props) {
   const [ritual, setRitual] = useState(defaultRitual);
-  const [count, setCount] = useState(defaultAdded);
-  const [total, setTotal] = useState(defaultAdded * 650);
+  const [lines, setLines] = useState<CartLine[]>(() => {
+    try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
+    return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : [];
+  });
+  const [cartOpen, setCartOpen] = useState(false);
+  useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
+  const count = lines.reduce((n, l) => n + l.qty, 0);
+  const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
+  const addLine = (l: Omit<CartLine, "qty">) => {
+    if (total < FREE_SHIPPING && total + l.price >= FREE_SHIPPING) window.setTimeout(sfx.bell, 300);
+    setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
+    setCartOpen(true);
+  };
+  const setQty = (key: string, q: number) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x));
+  const removeLine = (key: string) => setLines((ls) => ls.filter((x) => x.key !== key));
   const [picked, setPicked] = useState<string[]>([]);
   const typesPicked = picked.filter((x) => PRODUCTS.some((p) => p.type === x));
   const scentsPicked = SCENTS.map((sc, i) => (picked.includes(sc.name) ? i : -1)).filter((i) => i >= 0);
@@ -134,11 +148,11 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const left = FREE_SHIPPING - total;
   return (
     <div className="cp" style={{ ...style, width }}>
-      <Navbar style={{ ...style, width }} cartCount={count} />
+      <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(true); setCartOpen(true); }} />
       <header className="cp-head">
         <div className="cp-head-l">
-          <h1 className="cp-title">Made to be lit</h1>
-          <p className="cp-intro">Sandalwood, rose, oud and jasmine, rolled and poured by hand in India. Light one, and the room slows down.</p>
+          <h1 className="cp-title">Light, slowly.</h1>
+          <p className="cp-intro">Incense and dhoop, rolled by hand. Candles, poured one at a time. Made in India in small batches, in sandalwood, rose, oud and jasmine, for the hour when the day lets go.</p>
         </div>
       </header>
 
@@ -153,16 +167,20 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       </div>
 
       <section className="cp-grid" aria-label="Products">
+        {shown.length === 0 && (
+          <div className="cp-empty" role="status">
+            <p className="cp-empty-t">Nothing matches that yet.</p>
+            <p className="cp-empty-s">Try fewer filters, or start again.</p>
+            <button type="button" className="cp-empty-b" onClick={() => { setPicked([]); setRitual("All"); }}>Clear filters</button>
+          </div>
+        )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} onAdd={(amt) => { if (total < FREE_SHIPPING && total + amt >= FREE_SHIPPING) window.setTimeout(sfx.bell, 300); setCount((c) => c + 1); setTotal((t) => t + amt); }} />
+          <Tile key={p.id} p={p} onAdd={addLine} />
         ))}
       </section>
 
-      <div className="cp-nudge" data-on={count > 0}>
-        {count > 0 ? "Add one more piece and we will gift-wrap your order, complimentary." : ""}
-      </div>
-
       {footer}
+      <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
     </div>
   );
 }
