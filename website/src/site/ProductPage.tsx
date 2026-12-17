@@ -219,6 +219,14 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 )}
               </div>
 
+              <div className="pp-specs">
+                <h2 className="pp-h3">Specifications</h2>
+                <dl>
+                {P.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                {P.scents.length > 0 && <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>}
+                </dl>
+              </div>
+
               <div className="pp-detail"><img src={clayWhite} alt="" loading="lazy" decoding="async" /></div>
             </div>
           </section>
@@ -244,13 +252,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
           {/* 3 · details, half width */}
           <section className="pp-more" aria-label="Product details">
-            <div>
-              <h2 className="pp-h3">Specifications</h2>
-              <dl>
-                {P.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                {P.scents.length > 0 && <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>}
-                </dl>
-            </div>
             <div>
               <h2 className="pp-h3">Delivery and returns</h2>
               <p>Orders of ₹599 or more ship free, otherwise ₹49. We dispatch within 2 to 3 working days and email tracking. If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it. Burnt or used items cannot be returned.</p>

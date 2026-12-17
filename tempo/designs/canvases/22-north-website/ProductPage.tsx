@@ -203,6 +203,17 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 {!soldOut && left !== undefined && left <= 3 && <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>}
               </div>
 
+              <div className="pp-specs">
+                <h2 className="pp-h3">Specifications</h2>
+                <dl>
+                <div><dt>Burn time</dt><dd>30 hours</dd></div>
+                <div><dt>Weight</dt><dd>150 g</dd></div>
+                <div><dt>Wax</dt><dd>Soy and beeswax</dd></div>
+                <div><dt>Vessel</dt><dd>Hand-poured stone, reusable</dd></div>
+                <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>
+                </dl>
+              </div>
+
               <div className="pp-detail"><img src={clayWhite} alt="" loading="lazy" decoding="async" /></div>
             </div>
           </section>
@@ -228,16 +239,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
           {/* 3 · details, half width */}
           <section className="pp-more" aria-label="Product details">
-            <div>
-              <h2 className="pp-h3">Specifications</h2>
-              <dl>
-                <div><dt>Burn time</dt><dd>30 hours</dd></div>
-                <div><dt>Weight</dt><dd>150 g</dd></div>
-                <div><dt>Wax</dt><dd>Soy and beeswax</dd></div>
-                <div><dt>Vessel</dt><dd>Hand-poured stone, reusable</dd></div>
-                <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>
-                </dl>
-            </div>
             <div>
               <h2 className="pp-h3">Delivery and returns</h2>
               <p>Orders of ₹599 or more ship free, otherwise ₹49. We dispatch within 2 to 3 working days and email tracking. If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it. Burnt or used items cannot be returned.</p>

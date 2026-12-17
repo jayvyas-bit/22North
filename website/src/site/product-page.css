@@ -397,3 +397,6 @@
 .pp .pp-more dd { margin: 0; }
 .pp .pp-more p { margin: 0; max-width: 52ch; color: var(--soft); font-size: var(--text-sm, 14px); line-height: 1.6; }
 @container pp (max-width: 900px) { .pp .pp-more { width: 100%; padding: 48px 20px; } }
+
+/* specs rows slightly tighter so the table fits the first slide on 900px-high screens */
+@container pp (min-width: 901px) { .pp .pp-specs dl div { padding: 10px 0; } .pp .pp-specs { padding-top: 20px; } }
