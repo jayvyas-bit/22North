@@ -1,4 +1,4 @@
-import { useDelivery, DeliveryLine, DeliveryMap } from "./DeliveryCheck";
+import DeliveryCheck from "./DeliveryCheck";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./product-page.css";
@@ -128,16 +128,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const qtyOf = (id: number) => lines.find((x) => x.key === `p1-${id}-0`)?.qty ?? 0;
   const here = qtyOf(scent);
   const bump = (d: number) => { sfx.tap(); const key = `p1-${scent}-0`; setLines((ls) => ls.flatMap((x) => x.key !== key ? [x] : x.qty + d <= 0 ? [] : [{ ...x, qty: Math.min(x.qty + d, 20) }])); };
-  const dlv = useDelivery("401107");
-  const pinRef = useRef<HTMLInputElement>(null);
-  // "Check your pincode" / "Change": slide the track to the map and put the cursor in the field.
-  const openMap = () => {
-    const el = track.current, m = el?.querySelector<HTMLElement>("#pp-delivery");
-    if (!el || !m) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches, behavior = reduce ? "auto" : "smooth";
-    if (el.scrollWidth > el.clientWidth + 1) el.scrollTo({ left: m.offsetLeft, behavior }); else m.scrollIntoView({ behavior, block: "center" });
-    window.setTimeout(() => pinRef.current?.focus({ preventScroll: true }), reduce ? 0 : 650);
-  };
   const heroL = useRef<HTMLDivElement>(null);
   const curSide = useRef(1);
   // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
@@ -207,7 +197,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     <button type="submit" style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
                   </form>
                 )}
-                <DeliveryLine d={dlv} onOpen={openMap} />
+                <DeliveryCheck preview="401107" />
                 {!soldOut && left !== undefined && left <= 3 && <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>}
               </div>
 
@@ -244,8 +234,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
           {/* 3 · full-bleed editorial photo */}
           <figure className="pp-edit"><img src={flowers} alt="Stone Candle lit beside flowers on an altar" /></figure>
 
-          {/* 4 · delivery map */}
-          <DeliveryMap d={dlv} inputRef={pinRef} />
         </div>
       </div>
 
