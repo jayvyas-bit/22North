@@ -50,9 +50,9 @@ const FREE_SHIPPING = 599;
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 const GALLERY = [
-  { src: candle, alt: "Stone Candle, front", contain: true },
-  { src: clayWhite, alt: "The stone vessel on a shelf" },
-  { src: flowers, alt: "Stone Candle lit beside flowers" },
+  { src: candle, alt: "Stone Candle, front", label: "The vessel", contain: true },
+  { src: clayWhite, alt: "The stone vessel on a shelf", label: "On the shelf" },
+  { src: flowers, alt: "Stone Candle lit beside flowers", label: "Lit" },
 ];
 
 const MORE = [
@@ -90,6 +90,16 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
+  // Scroll reveals: panels and cards fade up as they enter view (horizontally in the track, vertically when stacked).
+  useEffect(() => {
+    const el = track.current;
+    if (!el || typeof IntersectionObserver === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const targets = Array.from(el.querySelectorAll<HTMLElement>(".pp-story-main, .pp-story-d > div, .pp-edit, .pp-prods-h, .pp-card"));
+    targets.forEach((t, i) => { t.dataset.rv = ""; t.style.setProperty("--rv-d", `${(i % 4) * 90}ms`); });
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { (en.target as HTMLElement).dataset.in = ""; io.unobserve(en.target); } }), { threshold: 0.15 });
+    targets.forEach((t) => io.observe(t));
+    return () => { io.disconnect(); targets.forEach((t) => { delete t.dataset.rv; delete t.dataset.in; }); };
+  }, []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
 
   const add = () => {
@@ -102,6 +112,18 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     window.setTimeout(() => setCartOpen(true), 300);
   };
   const here = lines.find((x) => x.key === `p1-${scent}-0`)?.qty ?? 0;
+  const heroL = useRef<HTMLDivElement>(null);
+  const curSide = useRef(1);
+  // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
+  const moveCur = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = heroL.current; if (!el) return;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const side = x > r.width / 2 ? 1 : -1;
+    const over = (e.target as HTMLElement).closest(".pp-gal");
+    if (curSide.current !== side) { curSide.current = side; el.querySelector(".pp-cur")!.textContent = side > 0 ? "Next" : "Prev"; }
+    el.style.setProperty("--cx", x + "px"); el.style.setProperty("--cy", y + "px");
+    if (over) el.removeAttribute("data-cur"); else el.setAttribute("data-cur", "1");
+  };
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
@@ -115,14 +137,15 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
         <div className="pp-track" ref={track} tabIndex={0} role="region" aria-label="Stone Candle. Scroll sideways for more">
           {/* 1 · hero split */}
           <section className="pp-hero" aria-label="Stone Candle">
-            <div className="pp-hero-l">
+            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal")) step(curSide.current); }}>
               <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+              <span className="pp-cur" aria-hidden="true">{curSide.current > 0 ? "Next" : "Prev"}</span>
               <div className="pp-gal" role="group" aria-label="Product photos">
-                <span className="pp-dashes" role="img" aria-live="polite" aria-label={`Photo ${shot + 1} of ${GALLERY.length}`}>
-                  {GALLERY.map((_, i) => <i key={i} className={i === shot ? "on" : ""} />)}
-                </span>
-                <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M8.5 7.5 3.5 12l5 4.5" /></svg></button>
-                <button type="button" aria-label="Next photo" onClick={() => step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M15.5 7.5l5 4.5-5 4.5" /></svg></button>
+                {GALLERY.map((g, i) => (
+                  <button key={g.label} type="button" className={i === shot ? "on" : ""} aria-pressed={i === shot} onClick={() => { sfx.tick(i > shot ? 2 : 1); setShot(i); }}>
+                    <i aria-hidden="true" /><span>{g.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
             <div className="pp-hero-r">
