@@ -122,31 +122,6 @@ export const AboutLight = mk(AboutBody, 1440);
 export const AboutDark = mk(AboutBody, 1440, true);
 export const AboutMobile = mk(AboutBody, 390);
 
-/* ---------- Sold out ---------- */
-const SoldBody = () => (
-  <div className="cx-cols" style={{ alignItems: "start" }}>
-    <img src={src(candle)} alt="" style={{ width: "100%", borderRadius: 6, aspectRatio: "1", objectFit: "contain", background: "rgba(36,28,23,.06)" }} />
-    <div>
-      <h1>Stone Candle</h1>
-      <p className="cx-lede">₹950 · The White Hour · 150 g</p>
-      <p className="cx-msg cx-bad">Sold out for now.</p>
-      <form className="cx-form" style={{ marginTop: 16 }}>
-        <div className="cx-f"><label>Tell me when it is back</label><input defaultValue="asha@example.com" /></div>
-        <button type="button" className="cx-btn">Notify me</button>
-      </form>
-      <p className="cx-msg" style={{ marginTop: 16 }}>Only one email, when it is back. Nothing else.</p>
-    </div>
-  </div>
-);
-const LowBody = () => (
-  <div className="cx-cols" style={{ alignItems: "start" }}>
-    <img src={src(candle)} alt="" style={{ width: "100%", borderRadius: 6, aspectRatio: "1", objectFit: "contain", background: "rgba(36,28,23,.06)" }} />
-    <div><h1>Stone Candle</h1><p className="cx-lede">₹950 · The White Hour · 150 g</p><p className="cx-msg">Only 3 left.</p><div style={{ marginTop: 16 }}><Btn>Add to cart</Btn></div></div>
-  </div>
-);
-export const SoldOutLight = mk(SoldBody, 1440);
-export const SoldOutMobile = mk(SoldBody, 390);
-export const LowStockLight = mk(LowBody, 1440);
 
 /* ---------- Admin ---------- */
 const ROWS = [
@@ -191,7 +166,7 @@ const WaitBody = () => (
 );
 export const WaitingLight = mk(WaitBody, 1440);
 export const WaitingMobile = mk(WaitBody, 390);
-const NFBody = () => <div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 auto 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div>;
+const NFBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 auto 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
 export const NotFoundMobile = mk(NFBody, 390);
 export const NotFoundDark = mk(NFBody, 1440, true);
 const GiftBody = () => (<>

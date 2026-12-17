@@ -90,7 +90,7 @@ const PlacedBody = () => (
     <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
   </div></div>
 );
-const NotFoundBody = () => <div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div>;
+const NotFoundBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
 const InfoBody = () => (<>
   <h1>Shipping and returns</h1>
   <p className="cx-lede">We ship across India. Rates and times are confirmed once our courier is signed.</p>
