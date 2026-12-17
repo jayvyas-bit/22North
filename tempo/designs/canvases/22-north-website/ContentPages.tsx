@@ -33,17 +33,19 @@ const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <
 const ContactBody = () => (<>
   <div className="cx-search"><div className="cx-sq">
   <h1>Write to us.</h1>
-  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p></div>
-  <div className="cx-sr cx-sr-form cx-sr-stack">
-    <form className="cx-form">
-      <div className="cx-f"><label>Your name</label><input /></div>
-      <div className="cx-f"><label>Message</label><textarea /></div>
+  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
+  <ul className="cx-routes">
+    <li><span>Where is my order?</span><a>Track an order</a></li>
+    <li><span>Weddings, festivals, corporate</span><a>How gifting works</a></li>
+  </ul></div>
+  <div className="cx-sr cx-sr-form">
+    <form className="cx-letter">
+      <p className="cx-l-salut">Dear 22° North,</p>
+      <label className="cx-l-lab">Your message</label>
+      <textarea rows={6} />
+      <div className="cx-l-sign"><span>Yours,</span><label className="cx-l-lab">Your name</label><input /></div>
       <button type="button" className="cx-btn">Open in my mail app</button>
     </form>
-    <div className="cx-stack">
-      <div className="cx-card"><h3>Where is my order?</h3><p>Look it up with your order number and email.</p><Btn ghost>Track an order</Btn></div>
-      <div className="cx-card"><h3>Gifting</h3><p>Weddings, festivals and corporate gifts: gifts@22north.in.</p><Btn ghost>How gifting works</Btn></div>
-    </div>
   </div></div>
 </>);
 
