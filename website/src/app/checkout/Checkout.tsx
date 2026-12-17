@@ -1,6 +1,6 @@
 "use client";
 import { inr } from "../../lib/money";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
@@ -33,6 +33,28 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
   const key = useMemo(() => crypto.randomUUID(), []);
+  const [more, setMore] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const auto = useRef({ city: true, state: true }); // only fill what the customer has not typed themselves
+
+  // Six digits is enough to know the city and state: fill them so the customer types less.
+  useEffect(() => {
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) return;
+    const ctl = new AbortController();
+    setLooking(true);
+    fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        const po = d?.[0]?.PostOffice?.[0];
+        if (!po) return;
+        const st = STATES.find((s) => s.toLowerCase() === String(po.State).toLowerCase().replace(" & ", " and ")) || "Other";
+        setF((x) => ({ ...x, city: auto.current.city ? po.District : x.city, state: auto.current.state ? st : x.state }));
+        setErr((x) => ({ ...x, pincode: "", ...(auto.current.city ? { city: "" } : {}), ...(auto.current.state ? { state: "" } : {}) }));
+      })
+      .catch(() => { /* offline or blocked: they can type it */ })
+      .finally(() => setLooking(false));
+    return () => ctl.abort();
+  }, [f.pincode]);
 
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const ship = sub >= FREE_AT ? 0 : SHIP;
@@ -41,6 +63,7 @@ export default function Checkout() {
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const v = k === "phone" || k === "pincode" ? e.target.value.replace(/\D/g, "") : e.target.value;
+    if (k === "city" || k === "state") auto.current[k] = false;
     setF((x) => ({ ...x, [k]: v }));
     if (err[k]) setErr((x) => ({ ...x, [k]: rules[k](v) }));
   };
@@ -71,7 +94,7 @@ export default function Checkout() {
   }
 
   const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className={`co-f${err[k] ? " bad" : ""}`}>
+    <div className={`co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
       <label htmlFor={`co-${k}`}>{label}</label>
       <input id={`co-${k}`} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} {...props} />
       {err[k] && <small id={`co-${k}-e`} role="alert">{err[k]}</small>}
@@ -92,31 +115,37 @@ export default function Checkout() {
             <h1>Checkout</h1>
             <p className="co-guest">No account needed. We only use your details to deliver this order.</p>
             <fieldset><legend>Contact</legend>
-              {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
-              {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10 })}
+              <div className="co-row2">
+                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
+                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10 })}
+              </div>
             </fieldset>
-            <fieldset><legend>Delivery address</legend>
+            <fieldset><legend>Delivery</legend>
               {field("name", "Full name", { autoComplete: "name" })}
               {field("line1", "Address", { autoComplete: "address-line1" })}
-              {field("line2", "Apartment, landmark (optional)", { autoComplete: "address-line2" })}
-              <div className="co-row">
-                {field("pincode", "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+              {more || f.line2
+                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
+                : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
+              <div className="co-row3">
+                {field("pincode", looking ? "Pincode · finding city" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {field("city", "City", { autoComplete: "address-level2" })}
+                <div className={`co-f${err.state ? " bad" : ""}`}>
+                  <label htmlFor="co-state">State</label>
+                  <select id="co-state" value={f.state} onChange={set("state")} onBlur={blur("state")} aria-invalid={!!err.state} autoComplete="address-level1">
+                    <option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                  {err.state && <small role="alert">{err.state}</small>}
+                </div>
               </div>
-              <div className={`co-f${err.state ? " bad" : ""}`}>
-                <label htmlFor="co-state">State</label>
-                <select id="co-state" value={f.state} onChange={set("state")} onBlur={blur("state")} aria-invalid={!!err.state} autoComplete="address-level1">
-                  <option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}
-                </select>
-                {err.state && <small role="alert">{err.state}</small>}
-              </div>
-              <p className="co-note">We deliver across India.</p>
             </fieldset>
             <fieldset><legend>Payment</legend>
-              <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><span><b>UPI, cards, netbanking</b><small>You pay on a secure page from our payment provider.</small></span></label>
-              <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
+              <div className="co-pays">
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span></label>
+                <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
+              </div>
             </fieldset>
             {fail && <p className="co-fail" role="alert">{fail}</p>}
+            <button type="submit" className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
           </div>
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
@@ -128,7 +157,7 @@ export default function Checkout() {
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <button type="submit" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <button type="submit" className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
         </form>

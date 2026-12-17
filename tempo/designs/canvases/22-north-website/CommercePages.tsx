@@ -32,7 +32,7 @@ const mk = (Body: () => React.ReactElement, width: number, night = false, count 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const ITEMS = [{ n: "Stone Candle", o: "The White Hour · 150 g", q: 1, p: 950 }, { n: "Morning Sandal", o: "Incense · 20 sticks", q: 2, p: 450 }];
 const F = ({ label, v = "", bad }: { label: string; v?: string; bad?: string }) => (
-  <div className={`co-f${bad ? " bad" : ""}`}><label>{label}</label><input defaultValue={v} />{bad && <small>{bad}</small>}</div>
+  <div className={`co-f${bad ? " bad" : v ? " ok" : ""}`}><label>{label}</label><input defaultValue={v} />{bad && <small>{bad}</small>}</div>
 );
 const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: number; cod?: boolean; fail?: string; errors?: boolean }) => {
   const sub = ITEMS.reduce((s, i) => s + i.p * i.q, 0), ship = sub >= 599 ? 0 : 49, fee = cod ? 40 : 0, total = sub + ship + fee;
@@ -44,20 +44,27 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
           <h1>Checkout</h1>
           <p className="co-guest">No account needed. We only use your details to deliver this order.</p>
           <fieldset><legend>Contact</legend>
-            <F label="Email" v={errors ? "asha@" : "asha@example.com"} bad={errors ? "Enter a valid email" : undefined} />
-            <F label="Mobile number" v={errors ? "" : "9876543210"} bad={errors ? "Enter a 10 digit mobile number" : undefined} />
+            <div className="co-row2" style={width < 900 ? { gridTemplateColumns: "1fr", gap: 0 } : undefined}>
+              <F label="Email" v={errors ? "asha@" : "asha@example.com"} bad={errors ? "Enter a valid email" : undefined} />
+              <F label="Mobile number" v={errors ? "" : "9876543210"} bad={errors ? "Enter a 10-digit mobile number" : undefined} />
+            </div>
           </fieldset>
-          <fieldset><legend>Delivery address</legend>
-            <F label="Full name" v="Asha Mehta" /><F label="Address" v="12 Riverside Apartments, Ashram Road" /><F label="Apartment, landmark (optional)" />
-            <div className="co-row" style={width < 900 ? { gridTemplateColumns: "1fr", gap: 0 } : { gridTemplateColumns: "1fr 2fr", gap: 12 }}><F label="Pincode" v="380009" /><F label="City" v="Ahmedabad" /></div>
-            <div className="co-f"><label>State</label><select defaultValue="Gujarat"><option>Gujarat</option></select></div>
-            <p className="co-note">We deliver across India.</p>
+          <fieldset><legend>Delivery</legend>
+            <F label="Full name" v="Asha Mehta" /><F label="Address" v="12 Riverside Apartments, Ashram Road" />
+            <button type="button" className="co-add">+ Add apartment or landmark</button>
+            <div className="co-row3" style={width < 900 ? { gridTemplateColumns: "1fr 1fr", gap: "0 12px" } : undefined}>
+              <div style={width < 900 ? { gridColumn: "1 / -1" } : undefined}><F label="Pincode" v="380009" /></div><F label="City" v="Ahmedabad" />
+              <div className="co-f"><label>State</label><select defaultValue="Gujarat"><option>Gujarat</option></select></div>
+            </div>
           </fieldset>
           <fieldset><legend>Payment</legend>
-            <label className={`co-pay${cod ? "" : " on"}`}><input type="radio" readOnly checked={!cod} /><span><b>UPI, cards, netbanking</b><small>You pay on a secure page from our payment provider.</small></span></label>
-            <label className={`co-pay${cod ? " on" : ""}`}><input type="radio" readOnly checked={cod} /><span><b>Cash on delivery</b><small>₹40 extra, paid to the courier.</small></span></label>
+            <div className="co-pays" style={width < 900 ? { gridTemplateColumns: "1fr" } : undefined}>
+              <label className={`co-pay${cod ? "" : " on"}`}><input type="radio" readOnly checked={!cod} /><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span></label>
+              <label className={`co-pay${cod ? " on" : ""}`}><input type="radio" readOnly checked={cod} /><span><b>Cash on delivery</b><small>₹40 extra, paid to the courier.</small></span></label>
+            </div>
           </fieldset>
           {fail && <p className="co-fail" role="alert">{fail}</p>}
+          {width < 900 && <button type="button" className="co-paybar" style={{ display: "block" }}>{cod ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>}
         </div>
         <aside className="co-sum" style={width < 900 ? { position: "static", order: -1 } : { position: "sticky", top: 24, order: 0 }}>
           <h2>Your order</h2>
@@ -67,7 +74,7 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
             {fee > 0 && <div><dt>Cash on delivery</dt><dd>{inr(fee)}</dd></div>}
             <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
           </dl>
-          <button type="button">{cod ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+          <button type="button" style={width < 900 ? { display: "none" } : undefined}>{cod ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
           <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
         </aside>
       </form>
