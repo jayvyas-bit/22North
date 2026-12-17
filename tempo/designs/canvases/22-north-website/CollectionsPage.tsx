@@ -38,22 +38,61 @@ const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 const FREE_SHIPPING = 599;
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
-function Tile({ p, onAdd }: { p: Product; onAdd: (line: Omit<CartLine, "qty">) => void }) {
+
+// Premium add-to-cart: a small copy of the product lifts off the tile, arcs up to the cart button, and the button answers.
+function flyToCart(root: HTMLElement | null, from: DOMRect, img: string, contain: boolean | undefined, onLand: () => void, live = true) {
+  const target = root?.querySelector<HTMLElement>(".nb-grid");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!root || !target || still || !live || typeof Element.prototype.animate !== "function") { onLand(); return; }
+  const t = target.getBoundingClientRect();
+  const w = 96, h = 120;
+  const sx = from.left + from.width / 2 - w / 2, sy = from.top + from.height / 2 - h / 2;
+  const dx = t.left + t.width / 2 - (sx + w / 2), dy = t.top + t.height / 2 - (sy + h / 2);
+  const outer = document.createElement("div");
+  const inner = document.createElement("div");
+  outer.setAttribute("aria-hidden", "true");
+  Object.assign(outer.style, { position: "fixed", left: sx + "px", top: sy + "px", width: w + "px", height: h + "px", zIndex: "200", pointerEvents: "none" });
+  Object.assign(inner.style, { width: "100%", height: "100%", borderRadius: "6px", overflow: "hidden", background: "#EDE7DA", boxShadow: "0 18px 40px rgba(36,28,23,.28)", willChange: "transform" });
+  const im = document.createElement("img");
+  im.src = img; im.alt = "";
+  Object.assign(im.style, { width: "100%", height: "100%", objectFit: contain ? "contain" : "cover", display: "block" });
+  inner.appendChild(im); outer.appendChild(inner); document.body.appendChild(outer);
+  const ms = 820;
+  // x eases evenly while y lingers then dives, which draws an arc without any path maths
+  outer.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: ms, easing: "cubic-bezier(.45,.05,.25,1)", fill: "forwards" });
+  const lift = Math.min(90, Math.abs(dy) * 0.25);
+  const move = inner.animate([
+    { transform: "translateY(0) scale(1) rotate(0deg)", opacity: 1, offset: 0 },
+    { transform: `translateY(${lift}px) scale(1.08) rotate(-3deg)`, opacity: 1, offset: 0.22 },
+    { transform: `translateY(${dy}px) scale(.12) rotate(6deg)`, opacity: 0.9, offset: 1 },
+  ], { duration: ms, easing: "cubic-bezier(.5,0,.35,1)", fill: "forwards" });
+  move.onfinish = () => {
+    outer.remove();
+    onLand();
+    const pill = target.parentElement;
+    pill?.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(.97)" }, { transform: "scale(1)" }], { duration: 520, easing: "cubic-bezier(.3,1.4,.5,1)" });
+  };
+}
+
+function Tile({ p, onAdd, inCart = 0, qtyOf = () => 0 }: { p: Product; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
   const [added, setAdded] = useState(false);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const price = Math.round(p.price * 1);
+  const stage = useRef<HTMLDivElement>(null);
   const stopHover = useRef<(() => void) | null>(null);
   const hoverOn = () => {
     stopHover.current?.();
     stopHover.current = sfx.hover(p.type === "Candles" ? "flame" : p.type === "Home decor" ? "paper" : "ember");
   };
   const hoverOff = () => { stopHover.current?.(); stopHover.current = null; };
+  const keyFor = (sc: number, sz: number) => `${p.id}-${p.scents.length ? sc : 0}-${sz}`;
+  const here = qtyOf(keyFor(scent, size));
   const add = () => {
     sfx.tap();
-    onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + " · " + p.sizes[size], price, img: p.img, contain: p.contain });
+    onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + " · " + p.sizes[size], price, img: p.img, contain: p.contain }, (stage.current ?? document.body).getBoundingClientRect());
     setAdded(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 1800);
@@ -61,11 +100,12 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (line: Omit<CartLine, "qty">) =
   const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + " · " + p.sizes.join(" / ");
   return (
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-      <div className="cp-stage">
+      <div className="cp-stage" ref={stage}>
         <a className="cp-media" href="#" aria-label={p.name} onClick={(e) => e.preventDefault()} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
           <img className={`cp-img${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           <img className="cp-img cp-alt" src={p.alt} alt="" />
           {p.tag && <span className="cp-tag">{p.tag}</span>}
+          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>In cart · {inCart}</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
         <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
@@ -78,7 +118,7 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (line: Omit<CartLine, "qty">) =
               <div className="cp-chips" role="group" aria-label="Fragrance">
                 {p.scents.map((i) => (
                   <button type="button" key={i} className="cp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                    <i style={{ background: SCENTS[i].color }} aria-hidden="true" />{SCENTS[i].name}
+                    <i style={{ background: SCENTS[i].color }} aria-hidden="true" />{SCENTS[i].name}{qtyOf(keyFor(i, size)) > 0 && <b className="cp-chip-n" aria-label={`${qtyOf(keyFor(i, size))} in cart`}>{qtyOf(keyFor(i, size))}</b>}
                   </button>
                 ))}
               </div>
@@ -105,7 +145,7 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (line: Omit<CartLine, "qty">) =
             </div>
           )}
           <button type="button" className={`cp-add${added ? " cp-added" : ""}`} onClick={add}>
-            <span className="cp-add-a">Add to cart<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
+            <span className="cp-add-a">{here > 0 ? `Add another · ${here} in cart` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
           </button>
         </div>
@@ -134,10 +174,13 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
-  const addLine = (l: Omit<CartLine, "qty">) => {
-    if (total < FREE_SHIPPING && total + l.price >= FREE_SHIPPING) window.setTimeout(sfx.bell, 300);
-    setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
-    setCartOpen(true);
+  const root = useRef<HTMLDivElement>(null);
+  const addLine = (l: Omit<CartLine, "qty">, from: DOMRect) => {
+    flyToCart(root.current, from, l.img, l.contain, () => {
+      if (total < FREE_SHIPPING && total + l.price >= FREE_SHIPPING) window.setTimeout(sfx.bell, 250);
+      setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
+      window.setTimeout(() => setCartOpen(true), 380);
+    }, persist);
   };
   const setQty = (key: string, q: number) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x));
   const removeLine = (key: string) => setLines((ls) => ls.filter((x) => x.key !== key));
@@ -147,8 +190,11 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const shown = PRODUCTS.filter((p) => (ritual === "All" || p.rituals.includes(ritual)) && (typesPicked.length === 0 || typesPicked.includes(p.type)) && (scentsPicked.length === 0 || scentsPicked.some((i) => p.scents.includes(i))));
   const left = FREE_SHIPPING - total;
   return (
-    <div className="cp" style={{ ...style, width }}>
-      <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(true); setCartOpen(true); }} />
+    <div className="cp" ref={root} style={{ ...style, width }}>
+      <div className="cp-navwrap">
+      <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
+      <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
+      </div>
       <header className="cp-head">
         <div className="cp-head-l">
           <h1 className="cp-title">Light, slowly.</h1>
@@ -175,12 +221,11 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           </div>
         )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} onAdd={addLine} />
+          <Tile key={p.id} p={p} onAdd={addLine} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 
       {footer}
-      <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
     </div>
   );
 }

@@ -52,3 +52,40 @@
 .cd .cd-empty .cd-solid { padding: 0 28px; }
 
 @media (prefers-reduced-motion: reduce) { .cd .cd-scrim, .cd .cd-panel, .cd .cd-bar i { transition: none !important; } }
+
+/* Canvas preview: the page is a tall frame, so pin the drawer to the top of the frame instead of the viewport */
+.cd.cd-embed { position: absolute; }
+.cd.cd-embed .cd-panel { bottom: auto; height: min(100%, 900px); }
+
+/* squared controls, same 3px radius as the page: no pill steppers or round buttons that read as sliders */
+.cd .cd-qty { border-radius: 3px; height: 40px; border-color: color-mix(in srgb, var(--navy) 50%, transparent); }
+.cd .cd-qty button { border-radius: 0; width: 40px; }
+.cd .cd-qty button:first-child { border-right: 1px solid var(--line); }
+.cd .cd-qty button:last-child { border-left: 1px solid var(--line); }
+.cd .cd-qty span { min-width: 44px; }
+.cd .cd-x { border-radius: 3px; width: 40px; height: 40px; border-color: color-mix(in srgb, var(--navy) 50%, transparent); }
+/* the free-shipping progress bar read as a slider: keep the sentence, drop the bar */
+.cd .cd-bar { display: none; }
+.cd .cd-ship p { margin: 0; font-size: 15px; opacity: .85; }
+
+/* canvas preview: a compact cart card under the navbar that sizes to its contents, not a half-height drawer */
+.cd.cd-embed .cd-panel { top: 76px; right: 24px; bottom: auto; height: auto; max-height: 640px; width: min(420px, calc(100% - 32px)); border-radius: 6px; border: 1px solid var(--line); box-shadow: 0 24px 64px rgba(36, 28, 23, 0.22); overflow: hidden; }
+.cd.cd-embed .cd-list { flex: 0 1 auto; }
+.cd.cd-embed .cd-empty { flex: 0 0 auto; padding-bottom: 32px; }
+
+/* cart as a dropdown under the cart button, same family as the filter panel (cream, 6px, hairline, soft shadow) */
+.cd, .cd.cd-embed { position: absolute; inset: auto; top: 0; left: 50%; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.cd .cd-panel, .cd.cd-embed .cd-panel { position: absolute; top: 64px; right: auto; bottom: auto; left: 0; width: min(400px, calc(100vw - 32px)); height: auto; max-height: min(640px, calc(100vh - 96px)); border-radius: 6px; border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent); background: color-mix(in srgb, var(--navy) 3%, var(--bg)); box-shadow: 0 18px 48px rgba(36, 28, 23, 0.14); overflow: hidden; transform: translate(-50%, -6px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1), visibility 0s .28s; }
+.cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1); }
+.cd .cd-head { padding: 16px 20px; }
+.cd .cd-title { font-size: 20px; }
+.cd .cd-list { padding: 0 20px; flex: 0 1 auto; }
+.cd .cd-line { grid-template-columns: 64px 1fr auto; gap: 14px; padding: 16px 0; }
+.cd .cd-thumb { width: 64px; height: 80px; }
+.cd .cd-name { font-size: 17px; }
+.cd .cd-foot { padding: 16px 20px 20px; }
+.cd .cd-x { width: 36px; height: 36px; }
+.cd .cd-foot { background: transparent; gap: 10px; }
+.cd .cd-soon { min-height: 0; }
+.cd .cd-soon:empty { display: none; }
+.cd .cd-note { font-size: 12.5px; }

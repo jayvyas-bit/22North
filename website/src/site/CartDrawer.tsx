@@ -7,6 +7,7 @@ export type CartLine = { key: string; name: string; type: string; option: string
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 type Props = {
+  embedded?: boolean;
   open: boolean;
   lines: CartLine[];
   freeAt: number;
@@ -16,7 +17,7 @@ type Props = {
 };
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
-export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemove }: Props) {
+export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemove, embedded }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [soon, setSoon] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -28,14 +29,14 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
     const prev = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); prev?.focus?.(); };
+    const away = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest?.(".cd-panel") && !t.closest?.(".nb-center")) onClose(); };
+    window.addEventListener("keydown", onKey); document.addEventListener("pointerdown", away);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", away); prev?.focus?.(); };
   }, [open]);
 
   return (
-    <div className="cd" data-open={open} aria-hidden={!open}>
-      <div className="cd-scrim" onClick={onClose} />
-      <aside className="cd-panel" role="dialog" aria-modal="true" aria-label="Your cart" inert={!open}>
+    <div className={`cd${embedded ? " cd-embed" : ""}`} data-open={open} aria-hidden={!open}>
+            <aside className="cd-panel" role="dialog" aria-label="Your cart" inert={!open}>
         <header className="cd-head">
           <h2 className="cd-title">Your cart{count > 0 && <span> · {count}</span>}</h2>
           <button ref={closeRef} type="button" className="cd-x" aria-label="Close cart" onClick={onClose}>

@@ -121,7 +121,7 @@
 .nb-menu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 /* search open: logo and right controls stay; X pill + field pill (joined) take the middle */
-.nb.nb-searching { background: var(--page); border-bottom-color: transparent; }
+.nb.nb-searching { background: var(--bg); border-bottom-color: transparent; }
 .nb.nb-searching .nb-left { justify-self: stretch; padding-right: 24px; gap: 24px; }
 .nb-sw { position: relative; flex: 1; height: 56px; min-width: 0; }
 .nb-goo, .nb-sbar { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; }
