@@ -12,6 +12,7 @@ const CATS: [string, string][] = [
   ["Candles", "Poured into stone"],
   ["Decor", "Thrown in clay"],
 ];
+const TYPE_OF: Record<string, string> = { Cones: "Dhoop cones", Decor: "Home decor" };
 const HOURS: { name: string; when: string; line: string; pick: string; price: string; slug: string; img: keyof HomeImg }[] = [
   { name: "Morning", when: "Before the day starts", line: "Sandal and light woods, burned while the house is still asleep.", pick: "Morning Sandal", price: "₹450", slug: "morning-sandal", img: "flowers" },
   { name: "Evening", when: "When the house slows down", line: "Dense resins and warm smoke, for the hour you finally sit down.", pick: "Temple Dhoop", price: "₹540", slug: "temple-dhoop", img: "dhoop" },
@@ -66,7 +67,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <h2>Everything<br />we make.</h2>
         <ul>
           {CATS.map(([n, d]) => (
-            <li key={n}><Link to="/collections" label="Collections" className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span></Link></li>
+            <li key={n}><Link to={`/collections?type=${encodeURIComponent(TYPE_OF[n] ?? n)}`} label={n} className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span></Link></li>
           ))}
         </ul>
       </section>

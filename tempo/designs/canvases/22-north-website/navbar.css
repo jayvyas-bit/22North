@@ -208,3 +208,9 @@
 /* Design rule: never leave a single word alone on the last line (an orphan). */
 h1, h2, h3, h4, blockquote { text-wrap: balance; }
 p, li, dd, figcaption, small, label { text-wrap: pretty; }
+
+/* search suggestions */
+.nb .nb-sug { position: absolute; left: 0; right: 0; top: calc(100% + 8px); margin: 0; padding: 6px; list-style: none; background: var(--bg); border: 1px solid var(--line, rgba(36,28,23,.2)); border-radius: var(--radius-md, 6px); box-shadow: 0 18px 40px -20px rgba(36,28,23,.4); z-index: 5; }
+.nb .nb-sug a { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; color: var(--navy); text-decoration: none; border-radius: var(--radius-sm, 4px); }
+.nb .nb-sug a:hover, .nb .nb-sug a:focus-visible { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.nb .nb-sug small { opacity: .7; }

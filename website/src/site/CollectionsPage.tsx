@@ -153,6 +153,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const setQty = (key: string, q: number) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x));
   const removeLine = (key: string) => setLines((ls) => ls.filter((x) => x.key !== key));
   const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => { if (!persist) return; try { const t = new URLSearchParams(window.location.search).get("type"); if (t && PRODUCTS.some((p) => p.type === t)) setPicked([t]); } catch { /* no window */ } }, [persist]);
   const typesPicked = picked.filter((x) => PRODUCTS.some((p) => p.type === x));
   const scentsPicked = SCENTS.map((sc, i) => (picked.includes(sc.name) ? i : -1)).filter((i) => i >= 0);
   const shown = PRODUCTS.filter((p) => (ritual === "All" || p.rituals.includes(ritual)) && (typesPicked.length === 0 || typesPicked.includes(p.type)) && (scentsPicked.length === 0 || scentsPicked.some((i) => p.scents.includes(i))));

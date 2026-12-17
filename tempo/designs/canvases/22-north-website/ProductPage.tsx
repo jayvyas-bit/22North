@@ -1,3 +1,4 @@
+import DeliveryCheck from "./DeliveryCheck";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./product-page.css";
@@ -196,6 +197,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     <button type="submit" style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
                   </form>
                 )}
+                <DeliveryCheck preview="400001" />
                 {!soldOut && left !== undefined && left <= 3 && <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>}
               </div>
 

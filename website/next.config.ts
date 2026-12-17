@@ -18,6 +18,10 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
+  async redirects() {
+    const to = (a: string, b: string) => ({ source: a, destination: b, permanent: true });
+    return [to("/care", "/care-and-safety"), to("/shipping", "/shipping-and-returns"), to("/privacy", "/privacy-policy"), to("/returns", "/shipping-and-returns"), to("/gifting", "/contact"), to("/signin", "/account"), to("/sign-in", "/account")];
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key: "Content-Security-Policy", value: csp },

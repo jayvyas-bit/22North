@@ -4,7 +4,12 @@ import Shell from "./Shell";
 import Intro from "../site/Intro";
 import "../ui/tokens.css";
 
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://22north-website.vercel.app";
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: "22° North", locale: "en_IN", title: "22° North", description: "Hand-poured candles, incense, dhoop and decor, made in India.", images: ["/assets/incense-lit.jpg"] },
+  twitter: { card: "summary_large_image" },
   title: { default: "22° North", template: "%s | 22° North" },
   description: "Hand-poured candles, incense, dhoop and decor, made in India.",
 };

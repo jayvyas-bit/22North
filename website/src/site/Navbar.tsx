@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
 import { useNav } from "./navctx";
+import { suggest } from "./search-index";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void; active?: string };
 
@@ -36,6 +37,7 @@ const Roll = ({ text }: { text: string }) => (
 // and a white field pill grows out of it, joined by a small bridge.
 export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome, active = "collections" }: Props) {
   const nav = useNav();
+  const [sq, setSq] = useState("");
   const goTo = (e: React.MouseEvent, label: string, to: string) => {
     if (!nav) return; // canvas / standalone: leave the link inert
     e.preventDefault(); nav.go(label, to);
@@ -106,6 +108,8 @@ export default function Navbar({ className, style, defaultSearching = false, def
               autoFocus
               placeholder="What are you looking for?"
               aria-label="Search the shop"
+              value={sq}
+              onChange={(e) => setSq(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") closeSearch();
                 if (e.key === "Enter") {
@@ -114,6 +118,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
                 }
               }}
             />
+            {suggest(sq).length > 0 && <ul className="nb-sug" aria-label="Suggestions">{suggest(sq).map((x) => <li key={x.slug}><a href={`/products/${x.slug}`} onClick={(e) => { if (nav) { e.preventDefault(); nav.go(x.name, `/products/${x.slug}`); } }}><span>{x.name}</span><small>{x.type}, ₹{x.price}</small></a></li>)}</ul>}
           </div>
         </div>
       )}

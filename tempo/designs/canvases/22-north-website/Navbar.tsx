@@ -99,8 +99,11 @@ export default function Navbar({ className, style, defaultSearching = false, def
               autoFocus
               placeholder="What are you looking for?"
               aria-label="Search the shop"
+              value={sq}
+              onChange={(e) => setSq(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && closeSearch()}
             />
+            {suggest(sq).length > 0 && <ul className="nb-sug" aria-label="Suggestions">{suggest(sq).map((x) => <li key={x.slug}><a href={`/products/${x.slug}`} onClick={(e) => { if (nav) { e.preventDefault(); nav.go(x.name, `/products/${x.slug}`); } }}><span>{x.name}</span><small>{x.type}, ₹{x.price}</small></a></li>)}</ul>}
           </div>
         </div>
       )}

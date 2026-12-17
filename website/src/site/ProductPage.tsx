@@ -1,4 +1,5 @@
 "use client";
+import DeliveryCheck from "./DeliveryCheck";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -209,6 +210,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
                 )}
+                <DeliveryCheck />
                 {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {!soldOut && left !== undefined && left <= 3 && (
                   <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>

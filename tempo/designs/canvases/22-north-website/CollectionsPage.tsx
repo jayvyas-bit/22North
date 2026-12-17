@@ -42,7 +42,7 @@ const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 
 
-function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+function Tile({ stock = {}, p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { stock?: Record<string, number>; p: Product; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -72,7 +72,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
         <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
           <img className="cp-img cp-alt" src={p.alt} alt="" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
-          {p.tag && <span className="cp-tag">{p.tag}</span>}
+          {(() => { const ks = Object.keys(stock).filter((k) => k.startsWith(p.id + "-")); const min = ks.length ? Math.min(...ks.map((k) => stock[k])) : undefined; const all0 = ks.length > 0 && ks.every((k) => stock[k] === 0); const cue = all0 ? "Sold out" : min !== undefined && min <= 3 ? "Low stock" : p.tag; return cue ? <span className="cp-tag">{cue}</span> : null; })()}
           {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
@@ -154,6 +154,8 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   };
   const setQty = (key: string, q: number) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x));
   const removeLine = (key: string) => setLines((ls) => ls.filter((x) => x.key !== key));
+  const [stock, setStock] = useState<Record<string, number>>({});
+  useEffect(() => { if (persist) fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, [persist]);
   const [picked, setPicked] = useState<string[]>([]);
   const typesPicked = picked.filter((x) => PRODUCTS.some((p) => p.type === x));
   const scentsPicked = SCENTS.map((sc, i) => (picked.includes(sc.name) ? i : -1)).filter((i) => i >= 0);
@@ -192,7 +194,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           </div>
         )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
+          <Tile key={p.id} stock={stock} p={p} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 

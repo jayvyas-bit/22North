@@ -22,7 +22,8 @@
 .cx-f input:focus, .cx-f textarea:focus, .cx-f select:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 .cx-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border: 0; border-radius: var(--radius-sm); background: var(--navy); color: var(--bg); font: inherit; font-size: var(--text-xl, 20px); letter-spacing: 0; text-transform: none; cursor: pointer; text-decoration: none; }
 .cx-btn:disabled { opacity: .55; cursor: progress; }
-.cx-btn.ghost { background: transparent; color: var(--navy); border: 1px solid var(--navy); }
+.cx-btn.ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--navy); }
+.cx-btn.ghost:hover { background: var(--navy); color: var(--bg); }
 .cx-msg { padding: 12px 14px; border-radius: var(--radius-sm, 4px); background: color-mix(in srgb, var(--ember) 22%, var(--bg)); font-size: var(--text-sm, 14px); margin: 0; }
 .cx-bad { background: #F6DDD6; color: #6E1F10; }
 .cx-list { list-style: none; margin: 0; padding: 0; }
