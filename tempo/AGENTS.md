@@ -13,6 +13,8 @@
 - Show the full price early: delivery cost, COD fee and GST sit under Add to cart and in the cart. Never write "worked out at checkout".
 - Guest checkout first: never require an account. Say "No account needed" in the cart and at checkout; start checkout with email and mobile only.
 - The 404 page is a small candle game and always keeps a clear way back to the collection.
+- One CTA colour sitewide: every primary button is solid navy with the same hover (a slight darkening). No ember, outline or other colour for a primary action.
+- One main action per page: a single solid button; every other action on the page is outlined (ghost) or a text link. No homepage slider.
 
 ### Layout, speed and consistency
 - One spacing scale: gaps use only 4, 8, 12, 16, 24, 32, 48, 72px. Two fonts only (Redmarsh, transat). One button style per role.
