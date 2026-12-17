@@ -107,11 +107,13 @@ const NotFoundBody = () => <div className="cx-ritual"><div className="cx-center"
 const InfoBody = () => (<>
   <h1>Shipping and returns</h1>
   <p className="cx-lede">We ship across India. Rates and times are confirmed once our courier is signed.</p>
+  <dl className="cx-facts">{[["₹599", "ships free"], ["₹49", "below that"], ["2–3 days", "to dispatch"], ["7 days", "to return"]].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
   <div className="cx-prose">
     <section><h2>Shipping</h2><p>Orders of ₹599 or more ship free. Below that, shipping is ₹49. We dispatch within 2 to 3 working days and send tracking by email.</p></section>
     <section><h2>Pay on delivery</h2><p>Cash on delivery is available with an extra handling fee, shown at checkout before you place the order.</p></section>
     <section><h2>Returns</h2><p>If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it.</p></section>
   </div>
+  <p className="cx-closing">Questions? Write to <a href="mailto:hello@22north.in">hello@22north.in</a></p>
 </>);
 const AccountBody = () => (<>
   <h1>Your orders.</h1>

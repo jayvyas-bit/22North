@@ -177,10 +177,12 @@ const GiftBody = () => (<>
 </>);
 export const GiftingLight = mk(GiftBody, 1440);
 export const GiftingMobile = mk(GiftBody, 390);
-const mkInfo = (title: string, intro: string, secs: [string, string][]) => () => (<>
+const mkInfo = (title: string, intro: string, secs: [string, string][], facts?: [string, string][]) => () => (<>
   <h1>{title}</h1><p className="cx-lede">{intro}</p>
+  {facts && <dl className="cx-facts">{facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
   <div className="cx-prose">{secs.map(([h, p]) => <section key={h}><h2>{h}</h2><p>{p}</p></section>)}</div>
+  <p className="cx-closing">Questions? Write to <a href="mailto:hello@22north.in">hello@22north.in</a></p>
 </>);
-export const CareLight = mk(mkInfo("Care and safety", "Burn it well and it will burn evenly.", [["Candles", "Trim the wick to 5 mm. Burn for up to four hours at a time. Keep away from drafts and children."], ["Incense and dhoop", "Use a holder or dish that can take heat. Never leave it burning unattended."]]), 1440);
+export const CareLight = mk(mkInfo("Care and safety", "Burn it well and it will burn evenly.", [["Candles", "Trim the wick to 5 mm. Burn for up to four hours at a time. Keep away from drafts and children."], ["Incense and dhoop", "Use a holder or dish that can take heat. Never leave it burning unattended."], ["Clay decor", "Wipe with a dry cloth and keep it away from standing water."]], [["5 mm", "wick trim"], ["4 hours", "longest burn"], ["Never", "unattended"]]), 1440);
 export const PrivacyLight = mk(mkInfo("Privacy", "Draft. To be reviewed before launch.", [["What we collect", "Your name, address, phone and email, only to deliver your order."], ["Who sees it", "Our courier and our payment provider, only as needed."]]), 1440);
 export const ShippingMobile = mk(mkInfo("Shipping and returns", "We ship across India.", [["Shipping", "Orders of ₹599 or more ship free. Below that, shipping is ₹49."], ["Returns", "Write to us within 7 days with a photo and we will replace or refund it."]]), 390);

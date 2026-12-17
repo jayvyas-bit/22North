@@ -1,16 +1,18 @@
 // Plain-language page copy. Items marked DRAFT need owner/legal review before launch.
-export type Info = { slug: string; title: string; intro: string; sections: { h: string; p: string[] }[] };
+export type Info = { slug: string; title: string; intro: string; sections: { h: string; p: string[] }[]; facts?: [string, string][] };
 
 export const INFO: Info[] = [
   { slug: "gifting", title: "Gifting", intro: "Weddings, festivals and corporate gifts, made to order.",
     sections: [{ h: "How it works", p: ["Write to gifts@22north.in with what you have in mind, the quantity and the date you need it by. We reply within two working days with options and a quote."] }] },
   { slug: "care-and-safety", title: "Care and safety", intro: "A few habits keep every piece lasting longer and burning safely.",
+    facts: [["5 mm", "wick trim"], ["4 hours", "longest burn"], ["Never", "unattended"]],
     sections: [
       { h: "Candles", p: ["Trim the wick to 5 mm before each burn. Burn long enough for the wax to melt to the edge, about one hour per 2.5 cm of width. Never leave a flame unattended."] },
       { h: "Incense, dhoop and cones", p: ["Burn on a heatproof holder, away from curtains, paper and children. Keep the room ventilated. Let the ash cool fully before disposing of it."] },
       { h: "Clay decor", p: ["Wipe with a dry cloth. Unglazed clay can mark when wet, so keep it away from standing water."] },
     ] },
   { slug: "shipping-and-returns", title: "Shipping and returns", intro: "We ship across India. DRAFT: rates and times are confirmed once our courier is signed.",
+    facts: [["₹599", "ships free"], ["₹49", "below that"], ["2–3 days", "to dispatch"], ["7 days", "to return"]],
     sections: [
       { h: "Shipping", p: ["Orders of ₹599 or more ship free. Below that, shipping is ₹49. We dispatch within 2 to 3 working days and send tracking by email."] },
       { h: "Pay on delivery", p: ["Cash on delivery is available with an extra handling fee, shown at checkout before you place the order."] },

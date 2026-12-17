@@ -8,9 +8,11 @@ export default function InfoView({ info }: { info: Info }) {
       
       <h1>{info.title}</h1>
       <p className="cx-lede">{info.intro}</p>
+      {info.facts && <dl className="cx-facts">{info.facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
       <div className="cx-prose">
         {info.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p.map((t) => <p key={t}>{t}</p>)}</section>)}
       </div>
+      <p className="cx-closing">Questions? Write to <a href="mailto:hello@22north.in">hello@22north.in</a></p>
     </PageChrome>
   );
 }
