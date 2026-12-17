@@ -176,7 +176,7 @@
 @keyframes pp-numin { from { opacity: 0; } to { opacity: 1; } }
 /* hero fills the viewport: sticky 72px navbar + track = 100vh */
 @container pp (min-width: 901px) {
-  .pp .pp-track { height: max(640px, calc(100svh - 72px)); }
+  .pp .pp-track { height: 828px; } /* canvas frames are tall: pin the viewport-height hero to a 900px screen */
 }
 /* gallery: dashes + hairline arrows over a soft scrim */
 .pp .pp-hero-l::after { content: ""; position: absolute; inset: auto 0 0 0; height: 150px; pointer-events: none; background: linear-gradient(to top, rgba(36,28,23,.32), rgba(36,28,23,0)); z-index: 1; }
@@ -356,7 +356,7 @@
 .pp .pp-map-place { font-size: var(--text-lg, 18px); }
 .pp .pp-map-date { margin-top: 4px !important; color: var(--soft); font-size: var(--text-md, 16px); max-width: 34ch; }
 .pp .pp-map-place + .pp-map-date { color: var(--navy); }
-.pp .pp-map-svg { width: 100%; max-height: 740px; display: block; color: var(--navy); }
+.pp .pp-map-svg { width: 100%; max-width: 700px; justify-self: center; height: auto; display: block; color: var(--navy); }
 .pp .pp-map-got { display: flex; flex-direction: column; gap: 4px; }
 .pp .pp-map-got .pp-map-date { margin-top: 0 !important; color: var(--navy); animation: ppDate .6s 1.5s ease-out both; }
 @keyframes ppDate { from { opacity: 0; transform: translateY(6px); } }

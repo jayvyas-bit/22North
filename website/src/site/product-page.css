@@ -368,7 +368,7 @@
 .pp .pp-map-place { font-size: var(--text-lg, 18px); }
 .pp .pp-map-date { margin-top: 4px !important; color: var(--soft); font-size: var(--text-md, 16px); max-width: 34ch; }
 .pp .pp-map-place + .pp-map-date { color: var(--navy); }
-.pp .pp-map-svg { width: 100%; max-height: 740px; display: block; color: var(--navy); }
+.pp .pp-map-svg { width: 100%; max-width: 700px; justify-self: center; height: auto; display: block; color: var(--navy); }
 .pp .pp-map-got { display: flex; flex-direction: column; gap: 4px; }
 .pp .pp-map-got .pp-map-date { margin-top: 0 !important; color: var(--navy); animation: ppDate .6s 1.5s ease-out both; }
 @keyframes ppDate { from { opacity: 0; transform: translateY(6px); } }
