@@ -207,8 +207,10 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     </div>
                     <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag ({count})</button>
                   </div>
+                ) : soldOut ? (
+                  <p role="status" style={{ margin: 0, fontSize: 18 }}>Sold out. Leave your email and we will write when it is back.</p>
                 ) : (
-                  <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
+                  <button type="button" className="pp-add" key="add" onClick={add}>Add to cart</button>
                 )}
                 <DeliveryCheck />
                 {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
