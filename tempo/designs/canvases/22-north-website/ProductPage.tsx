@@ -118,9 +118,8 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             <div className="pp-hero-l">
               <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
               <div className="pp-gal" role="group" aria-label="Product photos">
-                <span className="pp-count" aria-live="polite" aria-label={`Photo ${shot + 1} of ${GALLERY.length}`}>
-                  <span className="pp-num" key={shot}>{String(shot + 1).padStart(2, "0")} — {String(GALLERY.length).padStart(2, "0")}</span>
-                  <i className="pp-bar" aria-hidden="true"><b style={{ width: `${100 / GALLERY.length}%`, transform: `translateX(${shot * 100}%)` }} /></i>
+                <span className="pp-dashes" role="img" aria-live="polite" aria-label={`Photo ${shot + 1} of ${GALLERY.length}`}>
+                  {GALLERY.map((_, i) => <i key={i} className={i === shot ? "on" : ""} />)}
                 </span>
                 <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M8.5 7.5 3.5 12l5 4.5" /></svg></button>
                 <button type="button" aria-label="Next photo" onClick={() => step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M15.5 7.5l5 4.5-5 4.5" /></svg></button>
