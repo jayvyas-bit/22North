@@ -356,13 +356,15 @@
 .pp .pp-map-place { font-size: var(--text-lg, 18px); }
 .pp .pp-map-date { margin-top: 4px !important; color: var(--soft); font-size: var(--text-md, 16px); max-width: 34ch; }
 .pp .pp-map-place + .pp-map-date { color: var(--navy); }
-.pp .pp-map-svg { width: 100%; max-height: 740px; height: auto; display: block; fill: none; }
-.pp .pp-map-dots { stroke: color-mix(in srgb, var(--navy) 42%, transparent); stroke-width: 4.2; stroke-linecap: round; }
-.pp .pp-map-pin .core { fill: var(--navy); stroke: none; transform-box: fill-box; transform-origin: center; animation: ppPinIn .5s cubic-bezier(.2,.7,.2,1) both; }
-.pp .pp-map-pin .ring { stroke: var(--navy); stroke-width: 1; animation: ppPinRing .7s .1s ease-out both; }
-@keyframes ppPinIn { from { opacity: 0; transform: scale(.2); } }
-@keyframes ppPinRing { from { opacity: 0; } to { opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .pp .pp-map-pin .core, .pp .pp-map-pin .ring { animation: none; } }
+.pp .pp-map-svg { width: 100%; max-height: 740px; display: block; color: var(--navy); }
+.pp .pp-map-got { display: flex; flex-direction: column; gap: 4px; }
+.pp .pp-map-got .pp-map-date { margin-top: 0 !important; color: var(--navy); animation: ppDate .6s 1.5s ease-out both; }
+@keyframes ppDate { from { opacity: 0; transform: translateY(6px); } }
+.pp .pp-map-terms { margin: 36px 0 0; max-width: 320px; }
+.pp .pp-map-terms div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid color-mix(in srgb, var(--navy) 22%, transparent); font-size: var(--text-sm, 14px); }
+.pp .pp-map-terms dt { color: var(--soft); }
+.pp .pp-map-terms dd { margin: 0; color: var(--navy); text-align: right; }
+@media (prefers-reduced-motion: reduce) { .pp .pp-map-got .pp-map-date { animation: none; } }
 @container pp (max-width: 900px) {
   .pp .pp-map { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
   .pp .pp-map-h { margin-bottom: 28px; }

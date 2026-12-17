@@ -28,14 +28,17 @@ const inside = (x: number, y: number) => {
   return c;
 };
 
-/** One SVG path: a zero-length segment per dot, drawn with round caps. */
-export const DOTS_PATH = (() => {
-  let d = "";
+/** Every dot of the map, in SVG units. */
+export const DOTS: [number, number][] = (() => {
+  const out: [number, number][] = [];
   for (let lat = LAT1; lat >= LAT0; lat -= STEP)
     for (let lon = LON0; lon <= LON1; lon += STEP)
-      if (inside(lon, lat)) { const [x, y] = project(lon, lat); d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`; }
-  return d;
+      if (inside(lon, lat)) out.push(project(lon, lat));
+  return out;
 })();
+/** Where parcels leave from: a point on the 22° N line, middle of the country. Not a named place. */
+export const ORIGIN = project(78.5, 22);
+export const LINE_22 = project(LON0, 22)[1];
 
 // Where a pincode lands. Big cities by the first three digits, otherwise the middle of the state.
 const CITY: Record<string, [number, number]> = {
