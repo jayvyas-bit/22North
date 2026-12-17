@@ -151,7 +151,7 @@
 @container pp (min-width: 901px) {
   .pp .pp-name { font-size: clamp(56px, 6.4cqw, 96px); line-height: 1; letter-spacing: -.025em; }
   .pp .pp-tag { margin-top: 14px; font-size: clamp(16px, 1.3cqw, 22px); line-height: 1.35; max-width: none; white-space: nowrap; opacity: .94; }
-  .pp .pp-buy { margin-top: 48px; gap: 20px; max-width: 520px; width: 100%; }
+  .pp .pp-buy { margin-top: 32px; gap: 20px; max-width: 520px; width: 100%; }
   .pp .pp-price { font-size: var(--text-3xl, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
   .pp .pp-price span { font-size: var(--text-xs, 12px); letter-spacing: .06em; opacity: .72; margin-left: 6px; }
   .pp .pp-lbl { margin: 8px 0 -8px; font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; }
@@ -354,12 +354,14 @@
 .pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 12px; }
 
 /* delivery: one quiet line under Add to cart, then a map slide at the end of the track */
-.pp .pp-dlv { margin: 14px 0 0; max-width: 460px; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
-.pp .pp-dlv label { display: inline; margin-right: 8px; }
-.pp .pp-dlv input { width: 9ch; padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: transparent; color: var(--navy); font: inherit; letter-spacing: .06em; outline: none; }
-.pp .pp-dlv input::placeholder { color: var(--soft); opacity: .6; letter-spacing: 0; }
-.pp .pp-dlv input:focus-visible { border-bottom: 2px solid var(--navy); }
-.pp .pp-dlv p { margin: 6px 0 0; color: var(--navy); }
+.pp .pp-dlv { margin: 16px 0 0; max-width: none; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
+.pp .pp-dlv { position: relative; width: 100%; }
+.pp .pp-dlv label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pp .pp-dlv input { box-sizing: border-box; width: 100%; padding: 11px 14px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; background: transparent; color: var(--navy); font: inherit; font-size: var(--text-md, 16px); letter-spacing: .08em; outline: none; transition: border-color .25s, background-color .25s; }
+.pp .pp-dlv input:hover { border-color: color-mix(in srgb, var(--navy) 60%, transparent); }
+.pp .pp-dlv input::placeholder { color: var(--soft); opacity: .7; letter-spacing: 0; }
+.pp .pp-dlv input:focus-visible { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, transparent); }
+.pp .pp-dlv p { position: absolute; right: 14px; top: 0; bottom: 0; margin: 0; display: flex; align-items: center; color: var(--navy); font-size: var(--text-sm, 14px); pointer-events: none; animation: ppRise .5s cubic-bezier(.2,.7,.2,1) backwards; }
 
 .pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }
 .pp .pp-acc { margin-top: 20px; border-top: 1px solid var(--line); }
@@ -400,3 +402,7 @@
 
 /* specs rows slightly tighter so the table fits the first slide on 900px-high screens */
 @container pp (min-width: 901px) { .pp .pp-specs dl div { padding: 10px 0; } .pp .pp-specs { padding-top: 20px; } }
+
+/* details slide: same ruled-table language as Specifications */
+.pp .pp-more dl div { grid-template-columns: 1fr 2fr; }
+.pp .pp-more dd { color: var(--navy); }
