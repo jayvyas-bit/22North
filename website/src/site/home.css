@@ -14,7 +14,8 @@
 .hm-niche.b img { object-fit: contain; padding: 8%; box-sizing: border-box; }
 .hm-niches figcaption { position: absolute; left: 0; bottom: -40px; font-size: var(--text-sm, 14px); opacity: .65; letter-spacing: .02em; }
 
-.hm-hours { display: grid; grid-template-columns: 39% minmax(0, 1fr); padding: clamp(40px, 6vw, 80px) 0; border-top: 1px solid var(--line, rgba(36,28,23,.2)); }
+.hm-hours { --navy: #F3E9D6; --bg: #241C17; --line: rgba(243,233,214,.22); position: relative; display: grid; grid-template-columns: 39% minmax(0, 1fr); margin-top: -28px; padding: calc(clamp(40px, 6vw, 80px) + 28px) clamp(16px, 4cqw, 64px) clamp(40px, 6vw, 80px); background: var(--bg); color: var(--navy);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'><path d='M0 28V14l12-5 9 7 14-10 11 8 15-6 10 9 17-11 13 7 12-4 14 9 16-10 10 6 15-7 12 9 17-8 11 5 14-9 13 8 16-6 12 7 18-10 10 8 14-5 15 9 12-7 16 6 13-9 15 8 12-4 17 7V28Z'/></svg>") top / 400px 28px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 27px) no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'><path d='M0 28V14l12-5 9 7 14-10 11 8 15-6 10 9 17-11 13 7 12-4 14 9 16-10 10 6 15-7 12 9 17-8 11 5 14-9 13 8 16-6 12 7 18-10 10 8 14-5 15 9 12-7 16 6 13-9 15 8 12-4 17 7V28Z'/></svg>") top / 400px 28px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 27px) no-repeat; }
 .hm-hours h2 { margin: 0 0 clamp(24px, 3vw, 48px); font-size: clamp(32px, 3.6cqw, 56px); line-height: 1.05; }
 .hm-hours ul { list-style: none; margin: 0; padding: 0; }
 .hm-hours li button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px auto 1fr; align-items: baseline; gap: 0 10px; width: 100%; padding: 16px 24px 16px 0; border-top: 1px solid var(--line, rgba(36,28,23,.2)); cursor: pointer; opacity: .55; transition: opacity .3s; }
@@ -67,3 +68,9 @@
   .hm-hours-l, .hm-index h2, .hm-craft-l { margin-bottom: 28px; }
   .hm-row { grid-template-columns: 1fr auto; } .hm-row-d { grid-column: 1; grid-row: 2; }
   }
+
+/* The paper edge lifts the hero away as you scroll. Browsers without scroll timelines keep it still. */
+@supports (animation-timeline: view()) {
+  .hm-hero-text { animation: hmLift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  @keyframes hmLift { to { transform: translateY(-36px); } }
+}
