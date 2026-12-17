@@ -268,3 +268,18 @@
 
 /* in-cart count on a fragrance chip: solid, readable, same on selected and unselected chips */
 .cp .cp-chip-n, .cp .cp-chip[aria-pressed="true"] .cp-chip-n { margin-left: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1; }
+
+/* more air around the filter bar */
+.cp .cp-head { padding-bottom: clamp(72px, 8vw, 128px); }
+.cp .cp-bar { padding: clamp(28px, 2.6vw, 40px) 0; }
+.cp .cp-grid { padding-top: clamp(48px, 5vw, 80px); }
+@media (max-width: 700px) { .cp .cp-head { padding-bottom: 56px; } .cp .cp-bar { padding: 24px 0; } .cp .cp-grid { padding-top: 36px; } }
+
+/* filter bar to first row: a little tighter */
+.cp .cp-grid { padding-top: clamp(24px, 2.6vw, 40px); }
+@media (max-width: 700px) { .cp .cp-grid { padding-top: 24px; } }
+
+/* proximity: the toolbar belongs to the grid it controls (24px apart), and sits further from the headline above */
+.cp .cp-bar { padding: 28px 0 8px; }
+.cp .cp-grid { padding-top: 16px; }
+@media (max-width: 700px) { .cp .cp-bar { padding: 22px 0 6px; } .cp .cp-grid { padding-top: 14px; } }
