@@ -1,0 +1,63 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import "./loader.css";
+
+/** Loading screen: the wordmark splits, a photo opens in the gap as the percent climbs, the gap shuts to a bar and the screen lifts away. Once per visit; skipped for reduced motion. */
+export default function Loader({ preview = false, image = "/assets/candle-22n.png" }: { preview?: boolean; image?: string }) {
+  const [phase, setPhase] = useState<"on" | "shut" | "out" | "off">("on");
+  const [p, setP] = useState(preview ? 0.62 : 0);
+  const ready = useRef(false);
+
+  useEffect(() => {
+    if (preview) return;
+    let seen = false;
+    try { seen = !!sessionStorage.getItem("22n-loaded"); sessionStorage.setItem("22n-loaded", "1"); } catch { /* storage blocked */ }
+    const replay = new URLSearchParams(window.location.search).has("loader");
+    if ((seen && !replay) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("off"); return; }
+
+    const im = new Image();
+    im.src = image;
+    Promise.all([
+      im.decode().catch(() => undefined),
+      document.readyState === "complete" ? Promise.resolve() : new Promise<void>((r) => window.addEventListener("load", () => r(), { once: true })),
+    ]).then(() => { ready.current = true; });
+
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - t0) / 1500);
+      const ramp = 1 - Math.pow(1 - t, 3);
+      const next = ready.current ? ramp : Math.min(ramp, 0.9);
+      setP((v) => Math.max(v, next));
+      if (next >= 1) { setPhase("shut"); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [preview, image]);
+
+  useEffect(() => {
+    if (phase === "shut") { const a = window.setTimeout(() => setPhase("out"), 380); return () => clearTimeout(a); }
+    if (phase === "out") { const a = window.setTimeout(() => setPhase("off"), 750); return () => clearTimeout(a); }
+  }, [phase]);
+
+  useEffect(() => {
+    if (preview || phase === "off") return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [phase, preview]);
+
+  if (phase === "off") return null;
+  const pct = Math.round(p * 100);
+  return (
+    <div className={`ld${phase === "shut" ? " ld-shut" : ""}${phase === "out" ? " ld-shut ld-out" : ""}${preview ? " ld-preview" : ""}`} style={{ "--p": p } as React.CSSProperties} role="status" aria-label={`Loading ${pct}%`}>
+      <div className="ld-mark" aria-hidden="true">
+        <span className="ld-a">22°</span>
+        <span className="ld-gap"><img src={image} alt="" /></span>
+        <span className="ld-b">North</span>
+      </div>
+      <p className="ld-l" aria-hidden="true">(Loading)</p>
+      <p className="ld-r" aria-hidden="true">{pct}%</p>
+    </div>
+  );
+}

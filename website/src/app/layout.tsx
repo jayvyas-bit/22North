@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Shell from "./Shell";
+import Loader from "../site/Loader";
 import "../ui/tokens.css";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://22north-website.vercel.app";
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#F9F4E8" }}>
+        <Loader />
         <Shell>{children}</Shell>
       </body>
     </html>

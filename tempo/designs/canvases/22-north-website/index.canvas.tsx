@@ -1,5 +1,8 @@
 import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
+import Loader from "../../../../website/src/site/Loader";
+import loaderImg from "./assets/candle-22n.png";
+const LoaderPreview = () => <div style={{ position: "relative", width: 1000, height: 640, overflow: "hidden" }}><Loader preview image={typeof loaderImg === "string" ? loaderImg : (loaderImg as { src: string }).src} /></div>;
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,
   FooterLight, FooterDark, FooterTabletLight, FooterTabletDark,
@@ -30,6 +33,7 @@ import Labeladminorders from "./Labeladminorders";
 export default function NorthWebsiteCanvas() {
   return (
     <Canvas name="22 North Website" backgroundColor="#232323">
+      <Storyboard id="loader" name="Loading screen" component={LoaderPreview} layout={{ x: -1160, y: 300 }} />
       <Storyboard id="home-light" name="Home · Light" component={HomeLight} layout={{ x: 0, y: 300 }} />
       <Storyboard id="home-dark" name="Home · Dark" component={HomeDark} layout={{ x: 1560, y: 300 }} />
       <Storyboard id="home-mobile" name="Home · Mobile" component={HomeMobile} layout={{ x: 3120, y: 300 }} />
