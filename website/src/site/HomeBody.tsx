@@ -37,7 +37,6 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <div className="hm-niches">
           <figure className="hm-niche a"><img src={img.hero} alt="Incense burning on a clay holder" /></figure>
           <figure className="hm-niche b"><img src={img.candle} alt="A hand-poured stone candle" /></figure>
-          <figcaption>22° N, 72.6° E, Ahmedabad</figcaption>
         </div>
       </section>
 
