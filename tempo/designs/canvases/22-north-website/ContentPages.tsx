@@ -96,12 +96,14 @@ const CraftBody = () => (<>
 </>);
 
 const PlacedBody = () => (
-  <div className="cx-ritual"><div className="cx-center">
-    <h1 style={{ fontSize: "clamp(36px,9cqw,64px)" }}>Order placed</h1>
-    <p className="cx-lede" style={{ margin: "0 0 24px" }}>Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
+  <div className="cx-search"><div className="cx-sq">
+    <h1>Order placed</h1>
+    <p className="cx-lede">Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
+  </div>
+  <div className="cx-sr cx-sr-form cx-placed">
     <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
-    <div style={{ display: "flex", gap: 12, justifyContent: "flex-start", flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
-    <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
+    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
+    <p className="cx-msg" style={{ marginTop: 28 }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
   </div></div>
 );
 const NotFoundBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
