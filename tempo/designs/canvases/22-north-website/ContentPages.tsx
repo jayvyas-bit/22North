@@ -31,9 +31,10 @@ const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: 
 const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <a href="#" className={`cx-btn${ghost ? " ghost" : ""}`}>{children}</a>;
 
 const ContactBody = () => (<>
+  <div className="cx-search"><div className="cx-sq">
   <h1>Write to us.</h1>
-  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
-  <div className="cx-cols">
+  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p></div>
+  <div className="cx-sr cx-sr-form cx-sr-stack">
     <form className="cx-form">
       <div className="cx-f"><label>Your name</label><input /></div>
       <div className="cx-f"><label>Message</label><textarea /></div>
@@ -43,14 +44,15 @@ const ContactBody = () => (<>
       <div className="cx-card"><h3>Where is my order?</h3><p>Look it up with your order number and email.</p><Btn ghost>Track an order</Btn></div>
       <div className="cx-card"><h3>Gifting</h3><p>Weddings, festivals and corporate gifts: gifts@22north.in.</p><Btn ghost>How gifting works</Btn></div>
     </div>
-  </div>
+  </div></div>
 </>);
 
 const FLOW = ["Order placed", "Packed", "Shipped", "Delivered"];
 const TrackBody = () => (<>
+  <div className="cx-search"><div className="cx-sq">
   <h1>Where is it?</h1>
-  <p className="cx-lede">No account needed. Use the order number from your confirmation.</p>
-  <div className="cx-cols">
+  <p className="cx-lede">No account needed. Use the order number from your confirmation.</p></div>
+  <div className="cx-sr cx-sr-form cx-sr-stack">
     <form className="cx-form">
       <div className="cx-f"><label>Order number</label><input defaultValue="22N-4F9A21C7" /></div>
       <div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div>
@@ -60,7 +62,7 @@ const TrackBody = () => (<>
       <ol className="cx-list" style={{ margin: "10px 0" }}>{FLOW.map((f, i) => <li key={f} style={{ opacity: i <= 2 ? 1 : .4 }}><span>{f}</span><span>{i <= 2 ? "●" : "○"}</span></li>)}</ol>
       <p>Tracking: <b>DL123456789IN</b></p>
       <ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li><li><span>Morning Sandal</span><span>× 2</span></li></ul></div>
-  </div>
+  </div></div>
 </>);
 
 const Res = ({ img, name, sub }: { img: string | { src: string }; name: string; sub: string }) => <a href="#" className="cx-res"><img src={typeof img === "string" ? img : img.src} alt="" /><span><b>{name}</b><small>{sub}</small></span></a>;

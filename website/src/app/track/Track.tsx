@@ -19,9 +19,12 @@ export default function Track() {
   return (
     <PageChrome>
       
+      <div className="cx-search">
+      <div className="cx-sq">
       <h1>Where is it?</h1>
       <p className="cx-lede">No account needed. Use the order number from your confirmation.</p>
-      <div className="cx-cols">
+      </div>
+      <div className="cx-sr cx-sr-form cx-sr-stack">
         <form className="cx-form" onSubmit={look}>
           <TextField label="Order number" id="t-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="22N-XXXXXXXX" required />
           <TextField label="Email" id="t-em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -38,6 +41,7 @@ export default function Track() {
             <ul className="cx-list">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
           </div>
         )}
+      </div>
       </div>
     </PageChrome>
   );

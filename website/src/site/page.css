@@ -1,7 +1,7 @@
 /* Shared look for every content page: cream paper, Redmarsh headings, soft candle glow. */
 .cx { --navy: #241C17; --bg: #F9F4E8; --line: rgba(36,28,23,.2); --ember: #E0A010; width: 100%; background: var(--bg); color: var(--navy); font-family: "transat", "Helvetica Neue", sans-serif; container: cx / inline-size; }
 .cx-night { --navy: #F3E9D6; --bg: #241C17; --line: rgba(243,233,214,.22); }
-.cx-body { box-sizing: border-box; padding: clamp(32px, 6vw, 88px) var(--gutter) clamp(48px, 8vw, 96px); max-width: none; margin: 0; min-height: 40vh; }
+.cx-body { box-sizing: border-box; padding: clamp(32px, 6vw, 88px) var(--gutter) clamp(48px, 8vw, 96px); max-width: none; margin: 0; min-height: 0; }
 .cx h1 { font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(44px, 8cqw, 96px); line-height: .95; margin: 0 0 20px; }
 .cx h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(26px, 3.4cqw, 40px); margin: 0 0 10px; }
 .cx-lede { font-size: clamp(16px, 1.6cqw, 20px); line-height: 1.55; max-width: 60ch; opacity: .85; margin: 0 0 40px; }
@@ -108,3 +108,7 @@ a.cx-card:hover { border-top-color: var(--navy); }
 @media (max-width: 760px){ .cx-search { grid-template-columns: 1fr; gap: 24px; } .cx-search .cx-sq { padding-right: 0; } }
 @container cx (max-width: 760px){ .cx-search { grid-template-columns: 1fr; gap: 24px; } .cx-search .cx-sq { padding-right: 0; } }
 .cx-search .cx-sr-form { border-top: 0; padding-top: 8px; max-width: 520px; }
+
+.cx-search .cx-sr-stack { display: grid; gap: 32px; max-width: none; padding-top: 0; }
+.cx-search .cx-sr-stack .cx-form { max-width: 520px; }
+.cx-search .cx-sr-stack .cx-stack { display: grid; gap: 24px; }
