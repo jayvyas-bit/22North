@@ -201,7 +201,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
                 )}
-                <p className="pp-cost">{PRICE >= FREE_SHIPPING ? "Free delivery on this order." : `Delivery ₹49. Free above ₹${FREE_SHIPPING}.`} Cash on delivery adds ₹40. Prices include GST.</p>
                 {soldOut && (
                   <form onSubmit={(e) => e.preventDefault()} style={{ display: "flex", gap: 8, margin: "12px 0 0", flexWrap: "wrap" }}>
                     <input type="email" aria-label="Email for restock notice" placeholder="Email me when it is back" defaultValue="asha@example.com" style={{ flex: "1 1 200px", minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />

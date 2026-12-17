@@ -220,7 +220,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
                 )}
-                <p className="pp-cost">{PRICE >= FREE_SHIPPING ? "Free delivery on this order." : `Delivery ₹49. Free above ₹${FREE_SHIPPING}.`} Cash on delivery adds ₹40. Prices include GST.</p>
                 <DeliveryLine d={dlv} onOpen={openMap} />
                 {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {!soldOut && left !== undefined && left <= 3 && (
