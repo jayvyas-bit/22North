@@ -11,6 +11,7 @@ import bamboo from "./assets/bamboo.jpg";
 import potter from "./assets/potter.jpg";
 import flowers from "./assets/flowers-ritual.jpg";
 import shelves from "./assets/clay-shelves.jpg";
+import LostBody from "../../../../website/src/site/LostBody";
 import HomeBody from "../../../../website/src/site/HomeBody";
 
 // Static boards of the content pages (contact, track, search, find, craft, order placed, 404, info).
@@ -111,7 +112,7 @@ const PlacedBody = () => (
     <p className="cx-msg" style={{ marginTop: 28 }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
   </div></div>
 );
-const NotFoundBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
+const NotFoundBody = () => <LostBody preview />;
 const InfoBody = () => (<>
   <h1>Shipping and returns</h1>
   <p className="cx-lede">We ship across India. Rates and times are confirmed once our courier is signed.</p>

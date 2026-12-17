@@ -1,3 +1,4 @@
+import LostBody from "../../../../website/src/site/LostBody";
 import { useState, type ReactNode } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Storyboard1";
@@ -177,7 +178,7 @@ const WaitBody = () => (
 );
 export const WaitingLight = mk(WaitBody, 1440);
 export const WaitingMobile = mk(WaitBody, 390);
-const NFBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 auto 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
+const NFBody = () => <LostBody preview />;
 export const NotFoundMobile = mk(NFBody, 390);
 export const NotFoundDark = mk(NFBody, 1440, true);
 const mkInfo = (title: string, intro: string, secs: [string, string][], facts?: [string, string][]) => () => (<>
