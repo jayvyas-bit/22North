@@ -176,6 +176,7 @@
 @keyframes pp-numin { from { opacity: 0; } to { opacity: 1; } }
 /* hero fills the viewport: sticky 72px navbar + track = 100vh */
 @container pp (min-width: 901px) {
+  .pp .pp-hero-l { height: 828px; } .pp .pp-hero-r { min-height: 828px; }
   .pp .pp-track { height: 828px; } /* canvas frames are tall: pin the viewport-height hero to a 900px screen */
 }
 /* gallery: dashes + hairline arrows over a soft scrim */
@@ -348,3 +349,16 @@
 .pp .pp-dlv p { margin: 6px 0 0; color: var(--navy); }
 
 .pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }
+.pp .pp-acc { margin-top: 20px; border-top: 1px solid var(--line); }
+.pp .pp-acc details { border-bottom: 1px solid var(--line); }
+.pp .pp-acc summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 14px 0; font-size: var(--text-md, 16px); }
+.pp .pp-acc summary::-webkit-details-marker { display: none; }
+.pp .pp-acc summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--soft); }
+.pp .pp-acc details[open] summary::after { content: "\2212"; }
+.pp .pp-acc summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.pp .pp-acc p { margin: 0 0 16px; max-width: 52ch; color: var(--soft); font-size: var(--text-sm, 14px); line-height: 1.6; }
+.pp .pp-specs.pp-acc { margin-top: auto; padding-top: 24px; }
+.pp .pp-acc details dl { margin: 0 0 16px; }
+.pp .pp-acc details dl div { padding: 10px 0; font-size: var(--text-sm, 14px); }
+.pp .pp-acc details dl { margin: 0 0 16px; }
+.pp .pp-acc details dl div { padding: 10px 0; font-size: var(--text-sm, 14px); }

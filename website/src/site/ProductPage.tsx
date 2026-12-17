@@ -220,11 +220,23 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               </div>
 
               <div className="pp-specs">
-                <h2 className="pp-h3">Specifications</h2>
-                <dl>
+                <div className="pp-acc">
+                  <details>
+                    <summary>Specifications</summary>
+                  <dl>
                   {P.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                   {P.scents.length > 0 && <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>}
                 </dl>
+                  </details>
+                  <details>
+                    <summary>Delivery and returns</summary>
+                    <p>Orders of ₹599 or more ship free, otherwise ₹49. We dispatch within 2 to 3 working days and email tracking. If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it. Burnt or used items cannot be returned.</p>
+                  </details>
+                  <details>
+                    <summary>Burning and care</summary>
+                    <p>Trim the wick to 5 mm. Let the first burn run 2 to 3 hours so the wax melts edge to edge. Never burn for more than 4 hours at a time, and keep away from drafts and children.</p>
+                  </details>
+                </div>
               </div>
               <div className="pp-detail"><img src={clayWhite} alt="" loading="lazy" decoding="async" /></div>
             </div>
