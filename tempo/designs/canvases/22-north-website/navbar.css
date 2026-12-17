@@ -70,7 +70,6 @@
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 }
-.nb-center button:hover { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
 .nb-center button:focus-visible, .nb-menu:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .nb .nb-center .nb-grid { width: 40px; border-radius: 3px; }
 .nb .nb-grid svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -197,3 +196,8 @@
 .nb .nb-center .nb-exp:focus-visible .nb-rc-in { animation: nbRoll .5s cubic-bezier(.83, 0, .17, 1) calc(var(--i) * 10ms) both; }
 @keyframes nbRoll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 @media (prefers-reduced-motion: reduce) { .nb .nb-center .nb-exp:hover .nb-rc-in, .nb .nb-center .nb-exp:focus-visible .nb-rc-in { animation: none; } }
+
+/* cart button nudges when something is added */
+.nb .nb-center.nb-pulse { animation: nbPulse .7s cubic-bezier(.2,.7,.2,1); }
+@keyframes nbPulse { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .nb .nb-center.nb-pulse { animation: none; } }

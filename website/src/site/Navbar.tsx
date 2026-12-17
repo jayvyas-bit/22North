@@ -1,5 +1,5 @@
 import { useLights, NIGHT_NAV } from "./lights";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
 
@@ -50,6 +50,12 @@ export default function Navbar({ className, style, defaultSearching = false, def
     sfx.breath(); setSOut(true);
     window.setTimeout(() => { setSearching(false); setSOut(false); }, 340);
   };
+  const [pulse, setPulse] = useState(false);
+  const prevCount = useRef(cartCount);
+  useEffect(() => {
+    if (cartCount > prevCount.current) { setPulse(true); const t = window.setTimeout(() => setPulse(false), 700); prevCount.current = cartCount; return () => window.clearTimeout(t); }
+    prevCount.current = cartCount;
+  }, [cartCount]);
   const [sound, setSound] = useSound();
   const [lights, setLights] = useLights();
 
@@ -100,7 +106,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
       )}
       </div>
 
-      <div className="nb-center" role="group" aria-label="Cart">
+      <div className={`nb-center${pulse ? " nb-pulse" : ""}`} role="group" aria-label="Cart">
         <button type="button" className="nb-grid" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5.5 8.5h13l-1 11.5h-11z" />
@@ -108,7 +114,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
           </svg>
         </button>
         <button type="button" className="nb-exp" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
-          <Roll text={`cart${cartCount > 0 ? ` · ${cartCount}` : ""}`} />
+          <Roll text={`Cart${cartCount > 0 ? ` · ${cartCount}` : ""}`} />
         </button>
       </div>
 

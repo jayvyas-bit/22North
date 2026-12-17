@@ -324,3 +324,19 @@
   .pp .pp-edit[data-rv]:not([data-in]) img,
   .pp .pp-edit[data-rv][data-in] img { width: 120%; max-width: none; height: 100%; object-fit: cover; transform: translate3d(calc(-20% * (1 - var(--ep, 1))), 0, 0); will-change: transform; transition: none; }
 }
+
+/* in the bag: quantity stepper + view bag, replacing the add button */
+.pp .pp-bag { width: 100%; display: flex; gap: 8px; height: 48px; animation: ppSwap .45s cubic-bezier(.22, 1, .36, 1) both; }
+.pp .pp-qty { flex: 1; display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; border: 1px solid var(--navy); border-radius: 3px; background: var(--navy); color: var(--pc); }
+.pp .pp-qty button { all: unset; box-sizing: border-box; height: 100%; display: grid; place-items: center; font-size: 22px; cursor: pointer; transition: background-color .2s; }
+.pp .pp-qty button:hover:not(:disabled) { background: color-mix(in srgb, var(--pc) 12%, transparent); }
+.pp .pp-qty button:disabled { opacity: .35; cursor: default; }
+.pp .pp-qty span { text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pp .pp-view { all: unset; box-sizing: border-box; flex: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--navy); border-radius: 3px; color: var(--navy); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background-color .25s, color .25s; }
+.pp .pp-view:hover { background: var(--navy); color: var(--pc); }
+.pp .pp-qty button:focus-visible, .pp .pp-view:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.pp .pp-cnt { margin-left: auto; align-self: flex-start; min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: 3px; background: var(--navy); color: var(--pc); font-size: 12px; }
+.pp .pp .pp-chip[aria-pressed="true"] .pp-cnt { background: var(--pc); color: var(--navy); }
+@keyframes ppSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) { .pp .pp-bag { height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .pp .pp-bag { animation: none; } }

@@ -1,6 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import "./cart.css";
 import { sfx } from "./sound";
+import candle from "./assets/candle-22n.png";
+import cone from "./assets/cone-holder-22n.png";
+import incenseLit from "./assets/incense-lit.jpg";
+import terracotta from "./assets/terracotta.jpg";
+import clayWhite from "./assets/clay-white.jpg";
+import shelves from "./assets/clay-shelves.jpg";
+
+// A saved cart keeps image URLs from an older build, which can go stale. Thumbnails come from the product id instead.
+const THUMBS: Record<string, { src: string; contain?: boolean }> = {
+  p1: { src: candle, contain: true }, p2: { src: incenseLit }, p3: { src: terracotta },
+  p4: { src: cone, contain: true }, p5: { src: clayWhite }, p6: { src: shelves },
+};
+const thumbOf = (l: { key: string; img: string; contain?: boolean }) => THUMBS[l.key.split("-")[0]] ?? { src: l.img, contain: l.contain };
+
+export type AddedNote = { id: number; text: string } | null;
+// Quiet confirmation under the cart button, in place of throwing the whole cart open on every add.
+export function AddedToast({ note, onView, onDone }: { note: AddedNote; onView: () => void; onDone: () => void }) {
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(onDone, 4000);
+    return () => window.clearTimeout(t);
+  }, [note?.id]);
+  if (!note) return null;
+  return (
+    <div className="cd-toast" role="status" key={note.id}>
+      <span className="cd-toast-t">{note.text}</span>
+      <button type="button" className="cd-toast-b" onClick={onView}>View cart</button>
+    </div>
+  );
+}
 
 export type CartLine = { key: string; name: string; type: string; option: string; price: number; qty: number; img: string; contain?: boolean };
 
@@ -55,7 +85,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
             <ul className="cd-list">
               {lines.map((l) => (
                 <li className="cd-line" key={l.key}>
-                  <div className={`cd-thumb${l.contain ? " cd-contain" : ""}`}><img src={l.img} alt="" /></div>
+                  <div className={`cd-thumb${thumbOf(l).contain ? " cd-contain" : ""}`}><img src={thumbOf(l).src} alt="" /></div>
                   <div className="cd-info">
                     <span className="cd-type">{l.type}</span>
                     <span className="cd-name">{l.name}</span>

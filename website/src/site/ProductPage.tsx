@@ -2,8 +2,9 @@ import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./product-page.css";
 import Navbar from "./Navbar";
-import CartDrawer, { type CartLine } from "./CartDrawer";
+import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
 import { sfx } from "./sound";
+import { flyToCart } from "./fly";
 import candle from "./assets/candle-22n.png";
 import cone from "./assets/cone-holder-22n.png";
 import incenseLit from "./assets/incense-lit.jpg";
@@ -70,12 +71,11 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const [lines, setLines] = useState<CartLine[]>(() => { try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {} return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: PRICE, qty: defaultAdded, img: candle, contain: true }] : []; });
   useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [note, setNote] = useState<AddedNote>(null);
   const [scent, setScent] = useState(SCENT_IDS[0]);
   const [shot, setShot] = useState(0);
-  const [added, setAdded] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
   const track = useRef<HTMLDivElement>(null);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const page = useRef<HTMLDivElement>(null);
   // Vertical wheel scrolls the story sideways; at either end it hands back to the page.
   useEffect(() => {
     const el = track.current;
@@ -144,12 +144,12 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     sfx.tap();
     const key = `p1-${scent}-0`;
     setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { key, name: "Stone Candle", type: "Candles", option: SCENTS[scent].name + " · 150 g", price: PRICE, qty: 1, img: candle, contain: true }]);
-    setAdded(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setAdded(false), 1800);
-    window.setTimeout(() => setCartOpen(true), 300);
+    const from = heroL.current?.querySelector(".pp-shot.on, .pp-shot")?.getBoundingClientRect() ?? heroL.current?.getBoundingClientRect();
+    flyToCart(page.current, from ?? new DOMRect(300, 300, 200, 200), candle, true, () => setNote({ id: Date.now(), text: `Added · Stone Candle, ${SCENTS[scent].name}` }), persist);
   };
-  const here = lines.find((x) => x.key === `p1-${scent}-0`)?.qty ?? 0;
+  const qtyOf = (id: number) => lines.find((x) => x.key === `p1-${id}-0`)?.qty ?? 0;
+  const here = qtyOf(scent);
+  const bump = (d: number) => { sfx.tap(); const key = `p1-${scent}-0`; setLines((ls) => ls.flatMap((x) => x.key !== key ? [x] : x.qty + d <= 0 ? [] : [{ ...x, qty: Math.min(x.qty + d, 20) }])); };
   const heroL = useRef<HTMLDivElement>(null);
   const curSide = useRef(1);
   // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
@@ -165,9 +165,10 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
-    <div className="pp" style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
+    <div className="pp" ref={page} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
+        <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
         <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
       </div>
 
@@ -196,11 +197,22 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
                     <button type="button" key={i} className="pp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
+                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>{qtyOf(i) > 0 && <span className="pp-cnt" aria-label={`${qtyOf(i)} in cart`}>{qtyOf(i)}</span>}
                     </button>
                   ))}
                 </div>
-                <button type="button" className={`pp-add${added ? " pp-added" : ""}`} onClick={add}>{added ? "Added" : here > 0 ? `Add another · ${here} in cart` : "Add to cart"}</button>
+                {here > 0 ? (
+                  <div className="pp-bag" key="bag">
+                    <div className="pp-qty" role="group" aria-label={`Quantity of ${SCENTS[scent].name}`}>
+                      <button type="button" aria-label={here === 1 ? "Remove from cart" : "Remove one"} onClick={() => bump(-1)}>−</button>
+                      <span aria-live="polite">{here}</span>
+                      <button type="button" aria-label="Add one" disabled={here >= 20} onClick={() => bump(1)}>+</button>
+                    </div>
+                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}>View bag · {count}</button>
+                  </div>
+                ) : (
+                  <button type="button" className="pp-add" key="add" onClick={add}>Add to cart</button>
+                )}
               </div>
 
               <div className="pp-specs">
