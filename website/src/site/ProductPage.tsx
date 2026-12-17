@@ -242,9 +242,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             </div>
           </section>
 
-          {/* 2 · full-bleed editorial photo */}
-          <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
-
           {/* 2 · story and details */}
           <section className="pp-story" aria-labelledby="pp-st">
             <div className="pp-story-main">
@@ -261,6 +258,8 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             </dl>
           </section>
 
+          {/* 3 · full-bleed editorial photo */}
+          <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
 
         </div>
       </div>

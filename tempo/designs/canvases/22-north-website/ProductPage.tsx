@@ -229,9 +229,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             </div>
           </section>
 
-          {/* 2 · full-bleed editorial photo */}
-          <figure className="pp-edit"><img src={flowers} alt="Stone Candle lit beside flowers on an altar" /></figure>
-
           {/* 2 · story and details */}
           <section className="pp-story" aria-labelledby="pp-st">
             <div className="pp-story-main">
@@ -248,6 +245,8 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             </dl>
           </section>
 
+          {/* 3 · full-bleed editorial photo */}
+          <figure className="pp-edit"><img src={flowers} alt="Stone Candle lit beside flowers on an altar" /></figure>
 
         </div>
       </div>
