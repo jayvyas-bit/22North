@@ -1,8 +1,7 @@
 .ps { position: fixed; inset: 0; z-index: 1000; display: flex; pointer-events: none; }
-.ps-col { position: relative; flex: 1; height: 100%; overflow: hidden; background: var(--ps-bg); border-right: 1px solid color-mix(in srgb, var(--ps-ink) 14%, transparent); }
+.ps-col { position: relative; flex: 1; height: 100%; overflow: hidden; background: var(--ps-bg); border-right: 1px solid color-mix(in srgb, var(--ps-ink) 9%, transparent); }
 .ps-col:last-child { border-right: 0; }
-.ps-word { position: absolute; top: 0; bottom: 0; width: 100vw; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: var(--ps-font); font-size: clamp(56px, 13vw, 220px); line-height: 1; letter-spacing: -.03em; color: var(--ps-ink); }
-.ps-idx { position: absolute; left: 14px; top: 18px; font-size: 12px; letter-spacing: .14em; color: color-mix(in srgb, var(--ps-ink) 55%, transparent); font-variant-numeric: tabular-nums; }
+.ps-word { position: absolute; top: 0; bottom: 0; width: 100vw; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(56px, 13vw, 220px); line-height: 1; letter-spacing: -.03em; color: var(--ps-ink); }
 @keyframes ps-down { from { transform: translateY(-101%); } to { transform: translateY(0); } }
 @keyframes ps-up { from { transform: translateY(0); } to { transform: translateY(-101%); } }
-@media (max-width: 700px) { .ps-idx { left: 8px; top: 12px; font-size: 10px; } }
+@media (max-width: 700px) { 
