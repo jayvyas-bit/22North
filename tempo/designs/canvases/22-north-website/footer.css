@@ -6,9 +6,9 @@
 }
 
 .nf {
-  --cream: #ffffff;
-  --navy: #283268;
-  --ember: #e2762d;
+  --cream: var(--white, #FFFDF7);
+  --navy: var(--indigo-700, #283268);
+  --ember: var(--ember-600, #e2762d);
   box-sizing: border-box;
   width: 1440px;
   background: var(--cream);
@@ -25,7 +25,7 @@
 .nf-info a { text-decoration-color: rgba(40,50,104,.4); }
 .nf-info a:hover { text-decoration-color: var(--navy); }
 .nf-social a { text-decoration: none; }
-.nf a:focus-visible, .nf input:focus-visible, .nf button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+.nf a:focus-visible, .nf input:focus-visible, .nf button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: var(--radius-sm, 4px); }
 .nf-social a:focus-visible { outline-offset: 4px; border-radius: 50%; }
 .nf h2, .nf p { margin: 0; }
 .nf address { font-style: normal; }
@@ -37,12 +37,12 @@
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
 .nf-left img { display: block; width: 100%; height: auto; margin-bottom: -156px; }
-.nf-letter h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: 30px; line-height: 1.05; margin-bottom: 12px; }
-.nf-letter p { font-size: 15px; line-height: 1.55; max-width: 340px; margin-bottom: 18px; }
+.nf-letter h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-3xl, 32px); line-height: 1.05; margin-bottom: 12px; }
+.nf-letter p { font-size: var(--text-md, 16px); line-height: 1.55; max-width: 340px; margin-bottom: 18px; }
 .nf-form { display: flex; max-width: 380px; border-bottom: 1.5px solid var(--navy); }
-.nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: 15px; color: var(--navy); }
+.nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: var(--text-md, 16px); color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
-.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 4px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 18px; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
+.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: var(--radius-sm, 4px); padding: 0 22px; margin: 6px 0; font: inherit; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
 .nf-form button:hover { background: var(--ember); }
 
 .nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
@@ -56,7 +56,7 @@
 .nf-band.b { height: 230px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.c { height: 300px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.d p { margin: 0; }
-.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 60px; font-size: 15px; }
+.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 60px; font-size: var(--text-md, 16px); }
 
 .nf-art { position: absolute; bottom: -1px; fill: none; stroke: var(--navy); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .nf-art .ember { stroke: var(--ember); }
@@ -64,19 +64,19 @@
 .nf-art.tall .ember { fill: none; }
 
 .nf-info { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); display: flex; gap: 44px; }
-.nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: 26px; margin-bottom: 10px; }
-.nf-info p { font-size: 15px; line-height: 1.6; }
+.nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-2xl, 24px); margin-bottom: 10px; }
+.nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
 
 .nf-shop { position: absolute; left: 60px; top: 36px; }
-.nf-shop li { font-family: "Redmarsh", serif; font-size: 34px; line-height: 1.16; }
+.nf-shop li { font-family: "Redmarsh", serif; font-size: var(--text-3xl, 32px); line-height: 1.16; }
 .nf-shop a { display: inline-block; transition: color .2s, transform .2s; }
 .nf-shop a:hover { transform: translateX(6px); }
-.nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: 15px; line-height: 1.75; }
+.nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: var(--text-md, 16px); line-height: 1.75; }
 .nf-small ul + ul { }
 
 .nf-social { display: flex; gap: 10px; }
-.nf-social a { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1); }
-.nf-social a:hover { background: var(--ember); transform: translateY(-2px); }
+.nf-social a { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1); }
+.nf-social a:hover { background: var(--ember); }
 
 
 /* life: irregular flames, warm glow, rising smoke. Slow, endless, never fully still */
@@ -167,19 +167,19 @@
 
   .nf-band.b { height: 444px; }
   .nf-info { top: 32px; transform: none; flex-direction: column; gap: 18px; right: 120px; }
-  .nf-info h2 { font-size: 24px; margin-bottom: 6px; }
-  .nf-info p { font-size: 16px; line-height: 1.6; }
+  .nf-info h2 { font-size: var(--text-2xl, 24px); margin-bottom: 6px; }
+  .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
   .nf-art.tall { top: 374px; right: 0; width: 100px; height: auto; }
 
   .nf-band.c { height: 396px; }
-  .nf-small { top: 32px; bottom: auto; gap: 32px; font-size: 16px; line-height: 2.05; }
+  .nf-small { top: 32px; bottom: auto; gap: 32px; font-size: var(--text-md, 16px); line-height: 2.05; }
   .nf-art.c-jar { right: 110px !important; }
   .nf-art.c-bottle { right: 0 !important; }
 
-  .nf-band.d { height: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 36px; font-size: 15px; }
+  .nf-band.d { height: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 36px; font-size: var(--text-md, 16px); }
   .nf-band.d p { white-space: nowrap; }
   .nf-social { gap: 8px; }
-  .nf-social a { width: 40px; height: 40px; }
+  .nf-social a { width: 44px; height: 44px; }
 }
 
 /* off-screen: stop the endless motion */

@@ -6,9 +6,9 @@ import ProductPage from "./ProductPage";
 
 // One component per mode and breakpoint, so each can sit on its own artboard.
 const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
-const dark = { "--cream": "#1F1713", "--navy": "#F3EDD9", "--ember": "#FCB414" } as React.CSSProperties;
+const dark = { "--cream": "#241C17", "--navy": "#F3E9D6", "--ember": "#FCB414" } as React.CSSProperties;
 const navLight = {} as React.CSSProperties;
-const navDark = { "--navy": "#F3EDD9", "--bg": "#1F1713", "--on": "#1F1713", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
+const navDark = { "--navy": "#F3E9D6", "--bg": "#241C17", "--on": "#241C17", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
 
 const css = `
 .fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
@@ -36,7 +36,7 @@ export const NavbarMobileLight = N(navLight, 390);
 export const NavbarMobileDark = N(navDark, 390);
 
 const fLight = { "--navy": "#241C17", "--bg": "#F9F4E8" } as React.CSSProperties;
-const fDark = { "--navy": "#F3EDD9", "--bg": "#1F1713" } as React.CSSProperties;
+const fDark = { "--navy": "#F3E9D6", "--bg": "#241C17" } as React.CSSProperties;
 
 // The panel floats over page content, so each board shows it over a stand-in page.
 const FT = (mode: React.CSSProperties, width: number, pill: string) => () => (
@@ -78,7 +78,7 @@ const CP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: n
 );
 export const CollectionsLight = CP(navLight, light, 1440);
 export const CollectionsLightAdded = CP(navLight, light, 1440, 2);
-export const CollectionsDark = CP({ ...navDark, "--bg": "#1F1713" } as React.CSSProperties, dark, 1440);
+export const CollectionsDark = CP({ ...navDark, "--bg": "#241C17" } as React.CSSProperties, dark, 1440);
 export const CollectionsMobileLight = CP(navLight, light, 390);
 
 // Product details page: same navbar, cart and footer as Collections.
@@ -96,7 +96,7 @@ const PP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: n
   />
 );
 export const ProductLight = PP(navLight, light, 1440);
-export const ProductDark = PP({ ...navDark, "--bg": "#1F1713", "--shade": "38%" } as React.CSSProperties, dark, 1440);
+export const ProductDark = PP({ ...navDark, "--bg": "#241C17", "--shade": "38%" } as React.CSSProperties, dark, 1440);
 export const ProductMobileLight = PP(navLight, light, 390);
 
 // Stock states of the real product page.

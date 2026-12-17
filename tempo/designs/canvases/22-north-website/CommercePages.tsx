@@ -11,11 +11,11 @@ import potter from "./assets/potter.jpg";
 
 // Static boards of checkout, cart, about, admin and the sold-out state. Copies of the live pages with data stubbed.
 const light = { "--navy": "#241C17", "--bg": "#F9F4E8" } as React.CSSProperties;
-const dark = { "--navy": "#F3EDD9", "--bg": "#1F1713" } as React.CSSProperties;
+const dark = { "--navy": "#F3E9D6", "--bg": "#241C17" } as React.CSSProperties;
 const fLight = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
-const fDark = { "--cream": "#1F1713", "--navy": "#F3EDD9", "--ember": "#FCB414" } as React.CSSProperties;
+const fDark = { "--cream": "#241C17", "--navy": "#F3E9D6", "--ember": "#FCB414" } as React.CSSProperties;
 const fcss = `.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); } .fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }`;
-const navDark = { "--navy": "#F3EDD9", "--bg": "#1F1713", "--on": "#1F1713", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
+const navDark = { "--navy": "#F3E9D6", "--bg": "#241C17", "--on": "#241C17", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
 const src = (i: string | { src: string }) => (typeof i === "string" ? i : i.src);
 
 const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: boolean; children: ReactNode; count?: number }) => (

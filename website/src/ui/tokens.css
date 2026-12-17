@@ -14,6 +14,9 @@
   --clay-100: #F6DDD6;     /* error surface */
   --clay-900: #6E1F10;     /* error text */
   --clay-600: #A8321E;     /* error border and field text */
+  --ember-600: #E2762D;    /* footer / icon ember */
+  --indigo-700: #283268;   /* product-page panel */
+  --white: #FFFDF7;        /* surfaces; warm, never pure white */
 
   /* semantic (light) */
   --navy: var(--ink-900);
@@ -24,18 +27,19 @@
   /* type */
   --font-body: "transat", "Helvetica Neue", sans-serif;
   --font-display: "Redmarsh", serif;
+  --text-xs: 12px; --text-sm: 14px; --text-md: 16px; --text-lg: 18px; --text-xl: 20px; --text-2xl: 24px; --text-3xl: 32px;
   --fs-small: 14px; --fs-body: 16px; --fs-lede: clamp(16px, 1.6cqw, 20px);
-  --fs-h3: 26px; --fs-h2: clamp(26px, 3.4cqw, 40px); --fs-h1: clamp(44px, 8cqw, 96px);
+  --fs-h3: 24px; --fs-h2: clamp(26px, 3.4cqw, 40px); --fs-h1: clamp(44px, 8cqw, 96px);
   --track-button: .14em;
 
   /* space (4px base) */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 72px;
 
   /* shape */
-  --radius-sm: 4px; --radius-md: 6px; --radius-pill: 999px;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-pill: 999px;
 
   /* sizing */
-  --control-h: 50px; --button-h: 52px; --chip-h: 48px; --page-max: 1200px; --gutter: clamp(16px, 3vw, 48px);
+  --control-h: 50px; --button-h: 52px; --chip-h: 48px; --touch-min: 44px; --page-max: 1200px; --gutter: clamp(16px, 3vw, 48px);
 
   /* elevation */
   --shadow-drawer: 0 24px 64px rgba(36, 28, 23, .22);
