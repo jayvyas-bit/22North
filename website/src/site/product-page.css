@@ -39,14 +39,14 @@
 .pp .pp-hero-l { position: relative; overflow: hidden; height: min(100vh, 960px); background: var(--g2, #F5A64E); }
 .pp .pp-shot { width: 100%; height: 100%; object-fit: cover; display: block; animation: ppIn .5s ease both; }
 @keyframes ppIn { from { opacity: 0; } to { opacity: 1; } }
-.pp .pp-gal { position: absolute; right: 28px; bottom: 28px; display: flex; gap: 6px; }
+.pp .pp-gal { position: absolute; right: 28px; bottom: 28px; display: flex; gap: 8px; }
 .pp .pp-hero-r { position: relative; padding: 40px 40px 0 48px; display: flex; flex-direction: column; min-width: 0; }
 .pp .pp-name { margin: 0; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(56px, 7.2cqw, 112px); line-height: .95; white-space: nowrap; letter-spacing: -.03em; }
 .pp .pp-tag { margin: 16px 0 0; max-width: 24ch; font-size: clamp(20px, 1.9cqw, 28px); line-height: 1.25; }
-.pp .pp-buy { margin-top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 420px; }
+.pp .pp-buy { margin-top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: 420px; }
 .pp .pp-price { margin: 0; font-size: var(--text-2xl, 24px); }
 .pp .pp-price span { font-size: var(--text-sm, 14px); color: var(--soft); }
-.pp .pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp .pp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pp .pp-chip { all: unset; box-sizing: border-box; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--text-sm, 14px); cursor: pointer; transition: background-color .2s, color .2s; }
 .pp .pp-chip i { width: 12px; height: 12px; border-radius: 50%; }
 .pp .pp-chip:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
@@ -81,7 +81,7 @@
 /* 3 · products: heading, then two rows of outlined squares */
 .pp .pp-prods { display: flex; align-items: center; gap: 56px; padding: 0 56px 0 72px; }
 .pp .pp-prods-h { flex: 0 0 280px; font-size: clamp(32px, 3.2cqw, 48px); letter-spacing: -.02em; margin: 0; }
-.pp .pp-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 28px 20px; }
+.pp .pp-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 32px 20px; }
 .pp .pp-card { width: 330px; display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
 .pp .pp-box { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); display: grid; place-items: center; overflow: hidden; transition: background-color .3s, border-color .3s; }
 .pp .pp-box img { width: 74%; height: 74%; object-fit: cover; border-radius: 50%; filter: drop-shadow(0 12px 14px rgba(36,28,23,.22)); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
@@ -107,7 +107,7 @@
   .pp .pp-edit { width: 100%; aspect-ratio: 4 / 5; }
   .pp .pp-prods { flex-direction: column; align-items: stretch; gap: 20px; padding: 56px 20px; }
   .pp .pp-prods-h { flex: none; }
-  .pp .pp-grid { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; gap: 20px 10px; }
+  .pp .pp-grid { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; gap: 20px 12px; }
   .pp .pp-card { width: auto; }
   .pp .pp-cap { flex-direction: column; gap: 0; font-size: var(--text-sm, 14px); }
 }
@@ -142,7 +142,7 @@
 .pp .pp-gal button, .pp .pp-gal .pp-count { width: 52px; height: 52px; border-radius: var(--radius-sm, 4px); border: 0; box-shadow: 0 0 0 1px rgba(249,244,232,.6); }
 .pp .pp-gal .pp-count { margin: 0; padding: 0; display: grid; place-items: center; align-self: auto; background: var(--paper-50); color: var(--indigo-700, #283268); font-size: var(--text-sm, 14px); letter-spacing: .02em; }
 /* glass gallery controls */
-.pp .pp-gal { gap: 14px; }
+.pp .pp-gal { gap: 16px; }
 .pp .pp-gal button, .pp .pp-gal .pp-count { width: 52px; height: 52px; border-radius: var(--radius-lg, 8px); border: 0; box-shadow: none; outline: 1.5px solid rgba(255,255,255,.55); outline-offset: -1.5px; background: rgba(60,62,72,.38); color: var(--white, #FFFDF7); backdrop-filter: blur(6px); }
 .pp .pp-gal button:hover { background: rgba(60,62,72,.58); color: var(--white, #FFFDF7); }
 .pp .pp-gal button:focus-visible { outline: 2px solid var(--white, #FFFDF7); outline-offset: 2px; }
@@ -156,14 +156,14 @@
   .pp .pp-price { font-size: var(--text-3xl, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
   .pp .pp-price span { font-size: var(--text-xs, 12px); letter-spacing: .06em; opacity: .72; margin-left: 6px; }
   .pp .pp-lbl { margin: 8px 0 -8px; font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; }
-  .pp .pp-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .pp .pp-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
   .pp .pp-chip { width: 100%; }
   .pp .pp-ct small { font-size: var(--text-xs, 12px); opacity: .82; }
   .pp .pp-add { height: 60px; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; margin-top: 4px; }
 }
 .pp .pp-lbl { margin: 0; font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; }
 /* luxury gallery controls: hairline arrows + editorial counter */
-.pp .pp-gal { gap: 10px; align-items: center; }
+.pp .pp-gal { gap: 12px; align-items: center; }
 .pp .pp-gal button { width: 48px; height: 48px; border-radius: var(--radius-sm, 4px); background: transparent; backdrop-filter: none; color: var(--paper-50); outline: 0; box-shadow: inset 0 0 0 1px rgba(249,244,232,.5); transition: box-shadow .4s cubic-bezier(.2,.7,.2,1); overflow: hidden; }
 .pp .pp-gal button:hover { background: transparent; color: var(--paper-50); box-shadow: inset 0 0 0 1px var(--paper-50); }
 .pp .pp-gal button:focus-visible { outline: 1px solid var(--paper-50); outline-offset: 3px; }
@@ -187,8 +187,8 @@
 .pp .pp-dashes i.on { width: 38px; background: var(--paper-50); }
 
 /* gallery: named captions with a hairline that fills, and a cursor label on the photo (replaces the arrow buttons) */
-.pp .pp-gal { left: 28px; right: 28px; bottom: 28px; gap: 18px; align-items: flex-end; justify-content: flex-start; }
-.pp .pp-gal button, .pp .pp-gal button:hover { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 10px; width: auto; min-width: 88px; height: auto; padding: 0; color: var(--paper-50); box-shadow: none; overflow: visible; }
+.pp .pp-gal { left: 28px; right: 28px; bottom: 28px; gap: 16px; align-items: flex-end; justify-content: flex-start; }
+.pp .pp-gal button, .pp .pp-gal button:hover { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 12px; width: auto; min-width: 88px; height: auto; padding: 0; color: var(--paper-50); box-shadow: none; overflow: visible; }
 .pp .pp-gal button i { display: block; height: 1.5px; background: rgba(249,244,232,.4); position: relative; overflow: hidden; }
 .pp .pp-gal button i::after { content: ""; position: absolute; inset: 0; background: var(--paper-50); transform: scaleX(0); transform-origin: left; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .pp .pp-gal button.on i::after { transform: scaleX(1); }
@@ -348,12 +348,12 @@
 .pp-sticky button { flex: none; min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--radius-sm, 4px); background: var(--navy, var(--ink-900)); color: var(--bg, var(--paper-50)); font: inherit; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .pp-sticky { transition: none; } }
 
-.pp .pp-view { gap: 10px; }
+.pp .pp-view { gap: 12px; }
 .pp-bagico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 10px; }
+.pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 12px; }
 
 /* delivery estimate */
-.pp-dlv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 14px; margin-top: 12px; max-width: 420px; }
+.pp-dlv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 16px; margin-top: 12px; max-width: 420px; }
 .pp-dlv label { font-size: var(--text-sm, 14px); opacity: .8; }
 .pp-dlv input { height: 40px; padding: 0 14px; border: 1px solid var(--line, rgba(36,28,23,.3)); border-radius: var(--radius-sm, 4px); background: transparent; color: inherit; font: inherit; }
 .pp-dlv p { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm, 14px); }

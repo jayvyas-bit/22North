@@ -7,7 +7,7 @@
 .co-guest, .co-note { font-size: var(--text-sm, 14px); opacity: .72; margin: 0 0 24px; }
 .co fieldset { border: 0; padding: 0; margin: 0 0 32px; min-width: 0; }
 .co legend { font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; margin-bottom: 14px; padding: 0; }
-.co-f { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+.co-f { margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
 .co-f label { font-size: var(--text-sm, 14px); }
 .co-f input, .co-f select { height: 52px; padding: 0 14px; font: inherit; font-size: var(--text-md, 16px); color: inherit; background: var(--white, #FFFDF7); border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); width: 100%; box-sizing: border-box; }
 .co-f input:focus, .co-f select:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
@@ -47,7 +47,7 @@
 .co-add { align-self: flex-start; background: none; border: 0; padding: 0; margin: 0 0 18px; font: inherit; font-size: var(--text-sm, 14px); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .co-paybar { display: none; width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: var(--radius-sm, 4px); background: var(--navy); color: var(--bg); font: inherit; font-size: var(--text-xl, 20px); cursor: pointer; }
 .co-paybar:disabled { opacity: .6; cursor: progress; }
-@media (max-width: 900px) { .co-row2, .co-row3, .co-pays { grid-template-columns: 1fr; gap: 0; } .co-row3 { grid-template-columns: 1fr 1fr; gap: 0 12px; } .co-row3 > :first-child { grid-column: 1 / -1; } .co-pays { gap: 10px; } .co-paybar { display: block; } .co-sum .co-paysum { display: none; } }
+@media (max-width: 900px) { .co-row2, .co-row3, .co-pays { grid-template-columns: 1fr; gap: 0; } .co-row3 { grid-template-columns: 1fr 1fr; gap: 0 12px; } .co-row3 > :first-child { grid-column: 1 / -1; } .co-pays { gap: 12px; } .co-paybar { display: block; } .co-sum .co-paysum { display: none; } }
 
 /* state picker */
 .co-pick { position: relative; }

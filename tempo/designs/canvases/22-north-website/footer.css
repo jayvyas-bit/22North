@@ -74,7 +74,7 @@
 .nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: var(--text-md, 16px); line-height: 1.75; }
 .nf-small ul + ul { }
 
-.nf-social { display: flex; gap: 10px; }
+.nf-social { display: flex; gap: 12px; }
 .nf-social a { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1); }
 .nf-social a:hover { background: var(--ember); }
 
@@ -166,7 +166,7 @@
   .nf-art.a-incense { right: auto !important; left: 50%; width: 150px; height: auto; }
 
   .nf-band.b { height: 444px; }
-  .nf-info { top: 32px; transform: none; flex-direction: column; gap: 18px; right: 120px; }
+  .nf-info { top: 32px; transform: none; flex-direction: column; gap: 16px; right: 120px; }
   .nf-info h2 { font-size: var(--text-2xl, 24px); margin-bottom: 6px; }
   .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
   .nf-art.tall { top: 374px; right: 0; width: 100px; height: auto; }
@@ -192,7 +192,7 @@
   .nf-info { right: 96px; }
   /* too narrow for one row: stack */
   .nf-band.d { flex-direction: column; align-items: flex-start; gap: 20px; }
-  .nf-social { gap: 10px; }
+  .nf-social { gap: 12px; }
   .nf-social a { width: 44px; height: 44px; }
   .nf-art.tall { width: 84px; top: 412px; }
   .nf-art.c-jar { right: 78px !important; width: 190px; height: auto; }

@@ -19,7 +19,7 @@
 .ap-hero .art { position: absolute; left: 50%; bottom: -40px; height: 780px; transform: translateX(-50%); z-index: 2; filter: drop-shadow(0 30px 30px rgba(40,50,104,.18)); }
 .ap-hero .lede { position: absolute; left: 56px; bottom: 120px; width: 260px; font-size: var(--text-md, 16px); line-height: 1.6; z-index: 3; }
 .ap-hero .hint { position: absolute; right: 56px; bottom: 56px; font-size: var(--text-xs, 12px); color: rgba(40,50,104,.6); z-index: 3; }
-.ap-hero .bar { position: absolute; left: 56px; bottom: 56px; display: flex; gap: 6px; z-index: 3; }
+.ap-hero .bar { position: absolute; left: 56px; bottom: 56px; display: flex; gap: 8px; z-index: 3; }
 .ap .ap-hero .bar a { font-size: var(--text-xs, 12px); font-weight: 400; padding: 12px 18px; border: 1px solid rgba(40,50,104,.3); border-radius: var(--radius-md, 6px); background: transparent; }
 .ap .ap-hero .bar a.dark { background: var(--indigo-700, #283268); color: var(--white, #FFFDF7); border-color: var(--indigo-700, #283268); }
 
@@ -31,7 +31,7 @@
 
 .ap-story { display: grid; grid-template-columns: 560px 1fr; column-gap: 0; }
 .ap-story h2 { margin-top: 28px; font-size: 52px; line-height: 1.06; letter-spacing: -2px; width: 440px; }
-.ap-story .body { margin-top: 28px; width: 560px; display: grid; gap: 22px; }
+.ap-story .body { margin-top: 28px; width: 560px; display: grid; gap: 24px; }
 
 .ap-make .grid { margin-top: 40px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .ap-make .ph { aspect-ratio: 3 / 4; }

@@ -75,8 +75,8 @@
 .nb .nb-grid svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .nb .nb-center .nb-exp { width: 128px; margin-left: -1px; border-radius: 3px; font-size: var(--text-md, 16px); font-weight: 400; }
 
-.nb-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 3px; }
-.nb-links { display: flex; gap: 3px; }
+.nb-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
+.nb-links { display: flex; gap: 4px; }
 .nb-links > .nb-link { animation: nbLinks 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .nb-links > .nb-link:nth-last-child(1) { animation-delay: 0ms; }
 .nb-links > .nb-link:nth-last-child(2) { animation-delay: 30ms; }
@@ -123,7 +123,7 @@
 .nb.nb-searching { background: var(--bg); border-bottom-color: transparent; }
 .nb.nb-searching .nb-left { justify-self: stretch; padding-right: 24px; gap: 24px; }
 .nb-sw { position: relative; flex: 1; height: 44px; min-width: 0; }
-.nb-goo, .nb-sbar { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; }
+.nb-goo, .nb-sbar { position: absolute; inset: 0; display: flex; align-items: center; gap: 16px; }
 .nb-goo { filter: url(#nb-goo); }
 .nb-goo-x, .nb-goo-field { height: 44px; background: var(--pill); border-radius: var(--radius-sm, 4px); }
 .nb-goo-x { width: 48px; flex: none; }
@@ -182,9 +182,9 @@
 
 /* menu link icons: same line family as the cart and search icons; the current page is marked by an underline bar */
 .nb .nb-link .nb-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.nb .nb-link { position: relative; gap: 9px; }
+.nb .nb-link { position: relative; gap: 8px; }
 .nb .nb-link[aria-current="page"]::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 6px; height: 1.5px; background: currentColor; border-radius: 1px; opacity: .9; }
-@container nb (max-width: 560px) { .nb .nb-link .nb-ico { width: 16px; height: 16px; } .nb .nb-link { gap: 7px; } .nb .nb-link[aria-current="page"]::after { left: 12px; right: 12px; bottom: 4px; } }
+@container nb (max-width: 560px) { .nb .nb-link .nb-ico { width: 16px; height: 16px; } .nb .nb-link { gap: 8px; } .nb .nb-link[aria-current="page"]::after { left: 12px; right: 12px; bottom: 4px; } }
 .nb .nb-link { white-space: nowrap; padding: 0 14px; gap: 8px; }
 .nb .nb-link[aria-current="page"]::after { left: 14px; right: 14px; }
 
