@@ -2,7 +2,7 @@ import { useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
 
-type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void };
+type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void };
 
 const LINKS = [{ label: "collections", active: true }, { label: "about" }, { label: "contact" }];
 // One 24px line-icon family (1.6 stroke, round caps), matching the cart and search icons.
@@ -31,7 +31,7 @@ const Roll = ({ text }: { text: string }) => (
 // Slim top bar: wordmark left, cart centred, menu right.
 // Search (as on Floema): the logo and the right-hand controls stay; the search icon becomes a white X pill
 // and a white field pill grows out of it, joined by a small bridge.
-export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart }: Props) {
+export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome }: Props) {
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
@@ -55,7 +55,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
   return (
     <header className={`nb${searching ? " nb-searching" : ""}${open ? " nb-menuopen" : ""} ${className ?? ""}`} style={style}>
       <div className="nb-left">
-        <a className="nb-logo" href="#" aria-label="22° North, home">
+        <a className="nb-logo" href="#/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : undefined}>
           22° North
         </a>
         {!searching && <span className="nb-divider" aria-hidden="true" />}

@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import CollectionsPage from "./site/CollectionsPage";
+import ProductPage from "./site/ProductPage";
 import Footer from "./site/Storyboard1";
 import { setSound } from "./site/sound";
 
@@ -29,19 +30,27 @@ function startSoundOnFirstTouch() {
 }
 startSoundOnFirstTouch();
 
+function useRoute() {
+  const get = () => (location.hash.startsWith("#/product") ? "product" : "home");
+  const [r, setR] = useState(get);
+  useEffect(() => { const f = () => { setR(get()); window.scrollTo(0, 0); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  return r;
+}
+
 function App() {
   const width = useWidth();
+  const route = useRoute();
+  const footer = (
+    <div className="fm" style={{ width }}>
+      <style>{footerCss}</style>
+      <Footer style={{ ...light, width }} />
+    </div>
+  );
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
-      <CollectionsPage persist
-        width={width}
-        footer={
-          <div className="fm" style={{ width }}>
-            <style>{footerCss}</style>
-            <Footer style={{ ...light, width }} />
-          </div>
-        }
-      />
+      {route === "product"
+        ? <ProductPage persist width={width} footer={footer} onHome={() => { location.hash = "#/"; }} />
+        : <CollectionsPage persist width={width} footer={footer} onOpenProduct={(id) => { location.hash = `#/product/${id}`; }} />}
     </div>
   );
 }

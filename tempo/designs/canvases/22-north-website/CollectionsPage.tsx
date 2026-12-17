@@ -13,7 +13,7 @@ import bamboo from "./assets/bamboo.jpg";
 import potter from "./assets/potter.jpg";
 import shelves from "./assets/clay-shelves.jpg";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onOpenProduct?: (id: string) => void };
 
 const SCENTS = [
   { name: "Sandalwood", color: "#B98B5A" },
@@ -74,7 +74,7 @@ function flyToCart(root: HTMLElement | null, from: DOMRect, img: string, contain
   };
 }
 
-function Tile({ p, onAdd, inCart = 0, qtyOf = () => 0 }: { p: Product; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -101,7 +101,7 @@ function Tile({ p, onAdd, inCart = 0, qtyOf = () => 0 }: { p: Product; inCart?: 
   return (
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage" ref={stage}>
-        <a className="cp-media" href="#" aria-label={p.name} onClick={(e) => e.preventDefault()} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
+        <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
           <img className={`cp-img${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           <img className="cp-img cp-alt" src={p.alt} alt="" />
           {p.tag && <span className="cp-tag">{p.tag}</span>}
@@ -164,7 +164,7 @@ function Tile({ p, onAdd, inCart = 0, qtyOf = () => 0 }: { p: Product; inCart?: 
 }
 
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
-export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false }: Props) {
+export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct }: Props) {
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = useState<CartLine[]>(() => {
     try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
@@ -221,7 +221,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           </div>
         )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} onAdd={addLine} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
+          <Tile key={p.id} p={p} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 
