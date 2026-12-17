@@ -229,7 +229,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                       <span aria-live="polite">{here}</span>
                       <button type="button" aria-label="Add one" disabled={here >= 20} onClick={() => bump(1)}>+</button>
                     </div>
-                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}>View bag · {count}</button>
+                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag · {count}</button>
                   </div>
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
@@ -291,7 +291,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
       {width <= 900 && typeof document !== "undefined" && createPortal(
         <div style={lights ? undefined : NIGHT_PAGE} className={`pp-sticky${buyOut ? " on" : ""}`} aria-hidden={!buyOut}>
           <div><b>{P.name}</b><span>{inr(PRICE)}{P.scents.length ? ` · ${SCENTS[scent].name}` : ""}</span></div>
-          <button type="button" tabIndex={buyOut ? 0 : -1} disabled={soldOut && here === 0} onClick={here > 0 ? () => { sfx.slide(true); setCartOpen(true); } : add}>{here > 0 ? `View bag · ${count}` : "Add to cart"}</button>
+          <button type="button" tabIndex={buyOut ? 0 : -1} disabled={soldOut && here === 0} onClick={here > 0 ? () => { sfx.slide(true); setCartOpen(true); } : add}>{here > 0 ? <><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>{`View bag · ${count}`}</> : "Add to cart"}</button>
         </div>, document.body)}
       {footer}
     </div>

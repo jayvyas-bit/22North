@@ -340,3 +340,7 @@
 @keyframes ppSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) { .pp .pp-bag { height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .pp .pp-bag { animation: none; } }
+
+.pp .pp-view { gap: 10px; }
+.pp-bagico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 10px; }
