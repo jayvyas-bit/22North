@@ -50,9 +50,9 @@ const FREE_SHIPPING = 599;
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 const GALLERY = [
-  { src: candle, alt: "Stone Candle, front", contain: true },
-  { src: clayWhite, alt: "The stone vessel on a shelf" },
-  { src: flowers, alt: "Stone Candle lit beside flowers" },
+  { src: candle, alt: "Stone Candle, front", label: "The vessel", contain: true },
+  { src: clayWhite, alt: "The stone vessel on a shelf", label: "On the shelf" },
+  { src: flowers, alt: "Stone Candle lit beside flowers", label: "Lit" },
 ];
 
 const MORE = [
@@ -90,6 +90,51 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
+  // Scroll reveals: panels and cards fade up as they come into view. Uses plain rect checks (not IntersectionObserver)
+  // so it behaves the same inside the canvas frame, and anything already in view is never left hidden.
+  useEffect(() => {
+    const el = track.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const targets = Array.from(el.querySelectorAll<HTMLElement>(".pp-story-main, .pp-story-d > div, .pp-edit, .pp-prods-h, .pp-card"));
+    targets.forEach((t, i) => { t.dataset.rv = ""; t.style.setProperty("--rv-d", `${(i % 4) * 90}ms`); });
+    const check = () => {
+      const tr = el.getBoundingClientRect();
+      targets.forEach((t) => {
+        if ("in" in t.dataset) return;
+        const r = t.getBoundingClientRect();
+        if (r.right > tr.left + 24 && r.left < tr.right - 24 && r.bottom > tr.top && r.top < tr.bottom) t.dataset.in = "";
+      });
+    };
+    const t0 = window.setTimeout(check, 120);
+    const t1 = window.setTimeout(check, 900);
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      clearTimeout(t0); clearTimeout(t1);
+      el.removeEventListener("scroll", check); window.removeEventListener("resize", check);
+      targets.forEach((t) => { delete t.dataset.rv; delete t.dataset.in; });
+    };
+  }, []);
+  // Editorial photo: image drifts sideways as its panel crosses the viewport (--ep 0 = entering, 1 = left).
+  useEffect(() => {
+    const el = track.current;
+    const fig = el?.querySelector<HTMLElement>(".pp-edit");
+    if (!el || !fig) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (reduce) { fig.style.setProperty("--ep", "1"); return; }
+      const tr = el.getBoundingClientRect(), fr = fig.getBoundingClientRect();
+      const p = (tr.right - fr.left) / (tr.width + fr.width);
+      fig.style.setProperty("--ep", String(Math.max(0, Math.min(1, p))));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { el.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
 
   const add = () => {
@@ -102,6 +147,18 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     window.setTimeout(() => setCartOpen(true), 300);
   };
   const here = lines.find((x) => x.key === `p1-${scent}-0`)?.qty ?? 0;
+  const heroL = useRef<HTMLDivElement>(null);
+  const curSide = useRef(1);
+  // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
+  const moveCur = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = heroL.current; if (!el) return;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const side = x > r.width / 2 ? 1 : -1;
+    const over = (e.target as HTMLElement).closest(".pp-gal");
+    if (curSide.current !== side) { curSide.current = side; el.querySelector(".pp-cur")!.textContent = side > 0 ? "Next" : "Prev"; }
+    el.style.setProperty("--cx", x + "px"); el.style.setProperty("--cy", y + "px");
+    if (over) el.removeAttribute("data-cur"); else el.setAttribute("data-cur", "1");
+  };
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
@@ -115,12 +172,15 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
         <div className="pp-track" ref={track} tabIndex={0} role="region" aria-label="Stone Candle. Scroll sideways for more">
           {/* 1 · hero split */}
           <section className="pp-hero" aria-label="Stone Candle">
-            <div className="pp-hero-l">
+            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal")) step(curSide.current); }}>
               <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+              <span className="pp-cur" aria-hidden="true">{curSide.current > 0 ? "Next" : "Prev"}</span>
               <div className="pp-gal" role="group" aria-label="Product photos">
-                <span className="pp-count" aria-live="polite">{shot + 1} / {GALLERY.length}</span>
-                <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6" /></svg></button>
-                <button type="button" aria-label="Next photo" onClick={() => step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" /></svg></button>
+                {GALLERY.map((g, i) => (
+                  <button key={g.label} type="button" className={i === shot ? "on" : ""} aria-pressed={i === shot} onClick={() => { sfx.tick(i > shot ? 2 : 1); setShot(i); }}>
+                    <i aria-hidden="true" /><span>{g.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
             <div className="pp-hero-r">
@@ -133,7 +193,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
                     <button type="button" key={i} className="pp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                      <span className="pp-ico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
+                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
                     </button>
                   ))}
                 </div>
@@ -146,6 +206,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   <div><dt>Burn time</dt><dd>30 hours</dd></div>
                   <div><dt>Weight</dt><dd>150 g</dd></div>
                   <div><dt>Wax</dt><dd>Soy and beeswax</dd></div>
+                  <div><dt>Vessel</dt><dd>Hand-poured stone, reusable</dd></div>
                   <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>
                 </dl>
               </div>
@@ -161,10 +222,11 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               <p className="pp-story-p">Once the candle is finished, the vessel is yours to keep: wash it out and use it for incense, flowers or small things on a shelf.</p>
             </div>
             <dl className="pp-story-d">
-              <div><dt>Notes</dt><dd>{scent === 1 ? "Damask rose, soft musk, a trace of sandalwood." : "Night jasmine, green tea leaf, warm amber."}</dd></div>
-              <div><dt>How to burn</dt><dd>Trim the wick to 5 mm. Let the first burn run 2 to 3 hours so the wax melts edge to edge.</dd></div>
-              <div><dt>Care</dt><dd>Keep away from drafts and children. Never burn for more than 4 hours at a time.</dd></div>
-              <div><dt>Shipping</dt><dd>Ships in 2 to 3 days. Free above ₹599.</dd></div>
+              <div><svg className="pp-ico ico-notes" viewBox="0 0 72 72" aria-hidden="true"><defs><radialGradient id="pp-ig"><stop offset="0" stopColor="#f08a3c" stopOpacity=".5"/><stop offset=".55" stopColor="#f08a3c" stopOpacity=".14"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></radialGradient><linearGradient id="pp-iw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f08a3c" stopOpacity=".28"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></linearGradient></defs><path d="M30 24H42M30 24V30M42 24V30"/><path d="M33 24 24 6M36 24 35 3M39 24 48 7"/><path d="M30 30C14 36 14 50 17 58 18 62 19 63 19 64M42 30C58 36 58 50 55 58 54 62 53 63 53 64"/><path d="M16 46H56M19 58H53"/><circle className="tip ember" cx="24" cy="6" r="1.6"/><circle className="tip ember t2" cx="35" cy="3" r="1.6"/><circle className="tip ember t3" cx="48" cy="7" r="1.6"/><path className="shelf" d="M0 64H72"/></svg><dt>Notes</dt><dd>{scent === 1 ? "Damask rose, soft musk, a trace of sandalwood." : "Night jasmine, green tea leaf, warm amber."}</dd></div>
+              <div><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="30" width="24" height="34" fill="url(#pp-iw)" stroke="none"/><rect x="24" y="30" width="24" height="34" rx="1"/><path d="M24 40Q30 48 34 36"/><path d="M36 30V24"/><ellipse className="glow" cx="36" cy="64" rx="24" ry="3.5" fill="url(#pp-ig)" stroke="none"/><circle className="glow" cx="36" cy="16" r="16" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 24C32 19 38 15 36 8 41 15 40 20 36 24Z"/><path className="shelf" d="M0 64H72"/></svg><dt>How to burn</dt><dd>Trim the wick to 5 mm. Let the first burn run 2 to 3 hours so the wax melts edge to edge.</dd></div>
+              <div><svg className="pp-ico ico-care" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="5" r="3"/><path d="M36 8V13"/><path d="M23 24 36 13 49 24Z"/><rect x="21" y="24" width="30" height="4"/><rect x="24" y="28" width="24" height="30"/><rect x="31" y="46" width="10" height="12" fill="url(#pp-iw)"/><path d="M36 46V43"/><rect x="21" y="58" width="30" height="4"/><path d="M24 62 25 64M48 62 47 64"/><circle className="glow" cx="36" cy="38" r="13" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 43C33 40 38 38 36 32 40 38 39 40 36 43Z"/><ellipse className="glow" cx="36" cy="64" rx="22" ry="3" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>Care</dt><dd>Keep away from drafts and children. Never burn for more than 4 hours at a time.</dd></div>
+              <div><svg className="pp-ico ico-ship" viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="32" width="44" height="32"/><rect x="11" y="24" width="50" height="8"/><path className="ember" fill="rgba(226,118,45,.2)" d="M32 24H40V64H32Z"/><path className="ember bow" d="M36 24C30 14 22 18 28 24M36 24C42 14 50 18 44 24"/><ellipse className="glow" cx="36" cy="64" rx="28" ry="3.5" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>Shipping</dt><dd>Ships in 2 to 3 days. Free above ₹599.</dd></div>
+            
             </dl>
           </section>
 
