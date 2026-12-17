@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import "./filters.css";
 const incenseImg = "/assets/incense-lit.jpg";
 const dhoopImg = "/assets/terracotta.jpg";
-const coneImg = "/assets/cone-holder-22n.png";
-const candleImg = "/assets/candle-22n.png";
+const coneImg = "/assets/cone-holder-22n.webp";
+const candleImg = "/assets/candle-22n.webp";
 const decorImg = "/assets/clay-white.jpg";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultOpen?: boolean; defaultPicked?: string[]; picked?: string[]; onPick?: (p: string[]) => void; inline?: boolean };

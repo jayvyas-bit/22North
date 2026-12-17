@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./explore.css";
-import candlePhoto from "./assets/candle-22n.png";
-import conePhoto from "./assets/cone-holder-22n.png";
+import candlePhoto from "./assets/candle-22n.webp";
+import conePhoto from "./assets/cone-holder-22n.webp";
 import boxPhoto from "./assets/white-hour-box.png";
 import Art, { GlazeDefs, type Shape, type Tone } from "./ExploreArt";
 

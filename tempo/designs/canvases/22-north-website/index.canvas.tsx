@@ -1,7 +1,7 @@
 import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import Loader from "../../../../website/src/site/Loader";
-import loaderImg from "./assets/candle-22n.png";
+import loaderImg from "./assets/candle-22n.webp";
 const LoaderPreview = () => <div style={{ position: "relative", width: 1000, height: 640, overflow: "hidden" }}><Loader preview image={typeof loaderImg === "string" ? loaderImg : (loaderImg as { src: string }).src} /></div>;
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,

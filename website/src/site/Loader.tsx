@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import "./loader.css";
 
 /** Loading screen: the wordmark splits, a photo opens in the gap as the percent climbs, the gap shuts to a bar and the screen lifts away. Once per visit; skipped for reduced motion. */
-export default function Loader({ preview = false, image = "/assets/candle-22n.png" }: { preview?: boolean; image?: string }) {
+export default function Loader({ preview = false, image = "/assets/candle-22n.webp" }: { preview?: boolean; image?: string }) {
   const [phase, setPhase] = useState<"on" | "shut" | "out" | "off">("on");
   const [p, setP] = useState(preview ? 0.62 : 0);
   const ready = useRef(false);

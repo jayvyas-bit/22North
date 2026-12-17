@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./cart.css";
 import { sfx } from "./sound";
-import candle from "./assets/candle-22n.png";
-import cone from "./assets/cone-holder-22n.png";
+import candle from "./assets/candle-22n.webp";
+import cone from "./assets/cone-holder-22n.webp";
 import incenseLit from "./assets/incense-lit.jpg";
 import terracotta from "./assets/terracotta.jpg";
 import clayWhite from "./assets/clay-white.jpg";

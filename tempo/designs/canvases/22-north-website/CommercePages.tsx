@@ -7,7 +7,7 @@ import "./content-pages.css";
 import "./checkout.css";
 import incenseLit from "./assets/incense-lit.jpg";
 import terracotta from "./assets/terracotta.jpg";
-import candle from "./assets/candle-22n.png";
+import candle from "./assets/candle-22n.webp";
 import potter from "./assets/potter.jpg";
 
 // Static boards of checkout, cart, about, admin and the sold-out state. Copies of the live pages with data stubbed.

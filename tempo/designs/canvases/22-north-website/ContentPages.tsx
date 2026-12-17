@@ -6,7 +6,7 @@ import Footer from "./Storyboard1";
 import "./content-pages.css";
 import incenseLit from "./assets/incense-lit.jpg";
 import terracotta from "./assets/terracotta.jpg";
-import candle from "./assets/candle-22n.png";
+import candle from "./assets/candle-22n.webp";
 import bamboo from "./assets/bamboo.jpg";
 import potter from "./assets/potter.jpg";
 import flowers from "./assets/flowers-ritual.jpg";

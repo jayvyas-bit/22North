@@ -8,7 +8,7 @@ export type Detail = {
   burn: [string, string]; care: [string, string];
 };
 const A = "/assets/";
-const candle = A + "candle-22n.png", cone = A + "cone-holder-22n.png", incenseLit = A + "incense-lit.jpg", terracotta = A + "terracotta.jpg",
+const candle = A + "candle-22n.webp", cone = A + "cone-holder-22n.webp", incenseLit = A + "incense-lit.jpg", terracotta = A + "terracotta.jpg",
   clayWhite = A + "clay-white.jpg", potter = A + "potter.jpg", shelves = A + "clay-shelves.jpg", flowers = A + "flowers-ritual.jpg", bamboo = A + "bamboo.jpg";
 
 export const DETAILS: Detail[] = [
