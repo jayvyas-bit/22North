@@ -85,7 +85,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
             <ul className="cd-list">
               {lines.map((l) => (
                 <li className="cd-line" key={l.key}>
-                  <div className={`cd-thumb${thumbOf(l).contain ? " cd-contain" : ""}`}><img src={thumbOf(l).src} alt="" /></div>
+                  <div className={`cd-thumb${thumbOf(l).contain ? " cd-contain" : ""}`}><img src={thumbOf(l).src} alt="" loading="lazy" decoding="async" /></div>
                   <div className="cd-info">
                     <span className="cd-type">{l.type}</span>
                     <span className="cd-name">{l.name}</span>

@@ -45,7 +45,7 @@ export default function FiltersTiles({ className, style, defaultOpen = true, def
             <div className="ft-grid">
               {TYPES.map((t) => (
                 <button type="button" key={t.name} className="ft-tile" aria-pressed={picked.includes(t.name)} onClick={() => toggle(t.name)}>
-                  <img src={t.img} alt="" />
+                  <img src={t.img} alt="" loading="lazy" decoding="async" />
                   <span>{t.name}</span>
                   <i className="ft-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>
                 </button>

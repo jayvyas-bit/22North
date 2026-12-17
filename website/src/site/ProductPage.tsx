@@ -225,7 +225,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   {P.scents.length > 0 && <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>}
                 </dl>
               </div>
-              <div className="pp-detail"><img src={clayWhite} alt="" /></div>
+              <div className="pp-detail"><img src={clayWhite} alt="" loading="lazy" decoding="async" /></div>
             </div>
           </section>
 
@@ -246,7 +246,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
           </section>
 
           {/* 3 · full-bleed editorial photo */}
-          <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} /></figure>
+          <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
 
           {/* 4 · products from the range */}
           <section className="pp-prods" aria-labelledby="pp-mt">
@@ -255,7 +255,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               {DETAILS.filter((m) => m.id !== P.id).map((m) => (
                 <a className="pp-card" href={`/products/${m.slug}`} key={m.id} onClick={(e) => { if (onOpenProduct) { e.preventDefault(); onOpenProduct(m.slug); } }} aria-label={`${m.name}, ${inr(m.price)}`}>
                   <span className="pp-box">
-                    <img className={m.cartContain ? "pp-contain" : ""} src={m.cartImg} alt="" />
+                    <img className={m.cartContain ? "pp-contain" : ""} src={m.cartImg} alt="" loading="lazy" decoding="async" />
                     <svg className="pp-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
                   </span>
                   <span className="pp-cap"><span>{m.name}</span><span>{inr(m.price)}</span></span>

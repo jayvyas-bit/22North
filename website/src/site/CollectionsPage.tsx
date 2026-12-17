@@ -72,7 +72,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage" ref={stage}>
         <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
-          <img className="cp-img cp-alt" src={p.alt} alt="" />
+          <img className="cp-img cp-alt" src={p.alt} alt="" loading="lazy" decoding="async" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           {p.tag && <span className="cp-tag">{p.tag}</span>}
           {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}

@@ -212,7 +212,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>
                 </dl>
               </div>
-              <div className="pp-detail"><img src={clayWhite} alt="" /></div>
+              <div className="pp-detail"><img src={clayWhite} alt="" loading="lazy" decoding="async" /></div>
             </div>
           </section>
 

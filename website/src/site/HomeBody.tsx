@@ -35,7 +35,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
           </div>
         </div>
         <div className="hm-niches">
-          <figure className="hm-niche a"><img src={img.hero} alt="Incense burning on a clay holder" /></figure>
+          <figure className="hm-niche a"><img src={img.hero} alt="Incense burning on a clay holder" fetchPriority="high" decoding="async" /></figure>
           <figure className="hm-niche b"><img src={img.candle} alt="A hand-poured stone candle" /></figure>
         </div>
       </section>
@@ -56,7 +56,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
           </ul>
         </div>
         <div className="hm-hours-r" key={hr.name} role="tabpanel">
-          <div className="hm-hours-img"><img src={img[hr.img]} alt="" /></div>
+          <div className="hm-hours-img"><img src={img[hr.img]} alt="" loading="lazy" decoding="async" /></div>
           <p className="hm-hours-line">{hr.line}</p>
           <Link to={`/products/${hr.slug}`} label={hr.pick} className="hm-hours-pick"><span>{hr.pick}</span><span>{hr.price}</span></Link>
         </div>
@@ -76,8 +76,8 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <div className="hm-craft-r">
           <p className="hm-quote">Every stick is rolled, every candle poured and every vessel thrown by hand. Small batches, ingredients we can name.</p>
           <div className="hm-arches">
-            <figure className="hm-arch"><img src={img.potter} alt="A potter inspecting her work" /></figure>
-            <figure className="hm-arch low"><img src={img.shelves} alt="Hand-thrown clay vessels on a shelf" /></figure>
+            <figure className="hm-arch"><img src={img.potter} alt="A potter inspecting her work" loading="lazy" decoding="async" /></figure>
+            <figure className="hm-arch low"><img src={img.shelves} alt="Hand-thrown clay vessels on a shelf" loading="lazy" decoding="async" /></figure>
           </div>
           <p><Link to="/about" label="About" className="hm-more">Read our story</Link></p>
         </div>
