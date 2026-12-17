@@ -1,3 +1,4 @@
+import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./product-page.css";
 import Navbar from "./Navbar";
@@ -65,6 +66,7 @@ const MORE = [
 ];
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
 export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome }: Props) {
+  const [lights] = useLights();
   const [lines, setLines] = useState<CartLine[]>(() => { try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {} return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: PRICE, qty: defaultAdded, img: candle, contain: true }] : []; });
   useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -163,7 +165,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
-    <div className="pp" style={{ ...style, width }}>
+    <div className="pp" style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />

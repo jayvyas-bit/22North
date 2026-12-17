@@ -4,6 +4,7 @@ import CollectionsPage from "./site/CollectionsPage";
 import ProductPage from "./site/ProductPage";
 import Footer from "./site/Storyboard1";
 import { setSound } from "./site/sound";
+import { useLights, NIGHT_FOOTER } from "./site/lights";
 
 const footerCss = `
 .fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
@@ -40,10 +41,11 @@ function useRoute() {
 function App() {
   const width = useWidth();
   const route = useRoute();
+  const [lit] = useLights();
   const footer = (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>
-      <Footer style={{ ...light, width }} />
+      <Footer style={{ ...light, ...(lit ? {} : NIGHT_FOOTER), width }} />
     </div>
   );
   return (

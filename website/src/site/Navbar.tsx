@@ -1,3 +1,4 @@
+import { useLights, NIGHT_NAV } from "./lights";
 import { useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
@@ -50,10 +51,10 @@ export default function Navbar({ className, style, defaultSearching = false, def
     window.setTimeout(() => { setSearching(false); setSOut(false); }, 340);
   };
   const [sound, setSound] = useSound();
-  const [lights, setLights] = useState(true);
+  const [lights, setLights] = useLights();
 
   return (
-    <header className={`nb${searching ? " nb-searching" : ""}${open ? " nb-menuopen" : ""} ${className ?? ""}`} style={style}>
+    <header className={`nb${searching ? " nb-searching" : ""}${open ? " nb-menuopen" : ""} ${className ?? ""}`} style={lights ? style : { ...style, ...NIGHT_NAV }}>
       <div className="nb-left">
         <a className="nb-logo" href="#/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : undefined}>
           22° North
@@ -118,7 +119,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
             <button type="button" className="nb-link nb-tog" aria-pressed={sound} onClick={() => setSound(!sound)}>
               <Icon n={sound ? "soundOn" : "soundOff"} />sound {sound ? "on" : "off"}
             </button>
-            <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={() => { sfx.tick(lights ? 0 : 3); setLights((v) => !v); }}>
+            <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={() => { sfx.tick(lights ? 0 : 3); setLights(!lights); }}>
               <Icon n={lights ? "lightsOn" : "lightsOff"} />lights {lights ? "on" : "off"}
             </button>
             {LINKS.map((l) => (
