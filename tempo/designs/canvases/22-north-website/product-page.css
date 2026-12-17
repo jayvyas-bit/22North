@@ -346,3 +346,5 @@
 .pp-dlv label { font-size: var(--text-sm, 14px); opacity: .8; }
 .pp-dlv input { height: 40px; padding: 0 14px; border: 1px solid var(--line, rgba(36,28,23,.3)); border-radius: var(--radius-sm, 4px); background: transparent; color: inherit; font: inherit; }
 .pp-dlv p { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm, 14px); }
+
+.pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }
