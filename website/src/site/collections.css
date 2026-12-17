@@ -112,8 +112,8 @@
 /* quieter, clearer tile: price beside the name, outlined add button, stronger small text, bigger tap targets */
 .cp .cp-namerow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .cp .cp-price { font-size: var(--text-lg, 18px); white-space: nowrap; }
-.cp .cp-add { background: transparent; color: var(--navy); border: 1px solid var(--navy); justify-content: center; }
-.cp .cp-add:hover { opacity: 1; background: var(--navy); color: var(--bg); }
+.cp .cp-add { background: var(--navy); color: var(--bg); border: 1px solid var(--navy); justify-content: center; }
+.cp .cp-add:hover { opacity: 1; background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
 .cp .cp-add-done { color: var(--bg); }
 .cp .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cp .cp-label, .cp .cp-flabel { color: color-mix(in srgb, var(--navy) 72%, transparent); font-size: var(--text-xs, 12px); }

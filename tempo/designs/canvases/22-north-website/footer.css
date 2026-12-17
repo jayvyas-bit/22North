@@ -43,7 +43,7 @@
 .nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: var(--text-md, 16px); color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
 .nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: var(--radius-sm, 4px); padding: 0 22px; margin: 6px 0; font: inherit; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
-.nf-form button:hover { background: var(--ember); }
+.nf-form button:hover { background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
 
 .nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
 .nf-mark .num { position: absolute; left: 0; bottom: 24px; font-family: "Redmarsh", serif; font-size: 500px; line-height: .8; letter-spacing: -.04em; white-space: nowrap; }
