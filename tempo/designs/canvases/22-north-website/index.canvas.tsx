@@ -62,7 +62,7 @@ export default function NorthWebsiteCanvas() {
       <Storyboard id="product-mobile-light" name="Product · Mobile" component={ProductMobileLight} layout={{ x: 3120, y: 17900 }} />
       <Storyboard id="contact-light" name="Contact · Light" component={ContactLight} layout={{ x: 0, y: 52700 }} />
       <Storyboard id="contact-mobile" name="Contact · Mobile" component={ContactMobile} layout={{ x: 1560, y: 52700 }} />
-      <Storyboard id="track-light" name="Track order · Light" component={TrackLight} layout={{ x: 1560, y: 35500 }} />
+      <Storyboard id="track-light" name="Track order · Light" component={TrackLight} layout={{ x: 1560, y: 35985 }} />
       <Storyboard id="track-mobile" name="Track order · Mobile" component={TrackMobile} layout={{ x: 3120, y: 35500 }} />
       <Storyboard id="search-light" name="Search results" component={SearchLight} layout={{ x: 0, y: 40300 }} />
       <Storyboard id="find-light" name="Find your scent · Light" component={FindLight} layout={{ x: 1560, y: 40300 }} />

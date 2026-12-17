@@ -118,11 +118,15 @@ const AccountBody = () => (<>
     <div className="cx-card"><h3>22N-81C0D2E5</h3><p>Delivered · ₹540<br />02/11/2026</p><ul className="cx-list"><li><span>Temple Dhoop</span><span>× 1</span></li></ul></div>
   </div>
 </>);
-const SignInBody = () => (<>
-  <h1>Your orders.</h1>
-  <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
-  <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Send sign-in link</button></form>
-</>);
+const SignInBody = () => (<div className="cx-search">
+  <div className="cx-sq">
+    <h1>Your orders.</h1>
+    <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
+  </div>
+  <div className="cx-sr cx-sr-form">
+    <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Send sign-in link</button></form>
+  </div>
+</div>);
 
 const mk = (Body: () => React.ReactElement, width: number, night = false) => () => <Chrome width={width} night={night}><Body /></Chrome>;
 export const ContactLight = mk(ContactBody, 1440);

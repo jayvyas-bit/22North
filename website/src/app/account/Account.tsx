@@ -31,6 +31,26 @@ export default function Account() {
     const { error } = await sb!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/account" } });
     if (error) setErr("We could not send the link. Please try again."); else setSent(true);
   }
+  if (ready && sb && !token) {
+    return (
+      <PageChrome>
+        <div className="cx-search">
+          <div className="cx-sq">
+            <h1>Your orders.</h1>
+            <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
+          </div>
+          <div className="cx-sr cx-sr-form">
+            {sent ? <p className="cx-msg" role="status">Check your email for the link.</p> : (
+              <form className="cx-form" onSubmit={send}>
+                <TextField label="Email" id="a-em" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Button type="submit">Send sign-in link</Button>
+                {err && <p className="cx-msg" role="alert">{err}</p>}
+              </form>)}
+          </div>
+        </div>
+      </PageChrome>
+    );
+  }
   return (
     <PageChrome>
       
