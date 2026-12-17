@@ -292,3 +292,7 @@
 /* even rhythm between cards: 24px across, 48px down (the text block sits inside the row) */
 .cp .cp-grid { gap: 48px 24px; }
 @media (max-width: 700px) { .cp .cp-grid { gap: 40px; } }
+
+/* Grid to footer: a calmer, consistent gap (was up to 144px of dead space). */
+.cp .cp-grid { padding-bottom: clamp(48px, 5vw, 80px); }
+@media (max-width: 700px) { .cp .cp-grid { padding-bottom: 48px; } }

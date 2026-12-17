@@ -180,3 +180,20 @@
 .nb-sw.nb-sw-out .nb-sx svg { animation: nbSpinOut 0.3s cubic-bezier(0.55, 0, 0.3, 1) both; }
 @keyframes nbFadeOut { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .nb-sw.nb-sw-out * { animation: none !important; } }
+
+/* menu link icons: same line family as the cart and search icons; the current page is marked by an underline bar */
+.nb .nb-link .nb-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nb .nb-link { position: relative; gap: 9px; }
+.nb .nb-link[aria-current="page"]::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 6px; height: 1.5px; background: currentColor; border-radius: 1px; opacity: .9; }
+@container nb (max-width: 560px) { .nb .nb-link .nb-ico { width: 16px; height: 16px; } .nb .nb-link { gap: 7px; } .nb .nb-link[aria-current="page"]::after { left: 12px; right: 12px; bottom: 4px; } }
+.nb .nb-link { white-space: nowrap; padding: 0 14px; gap: 8px; }
+.nb .nb-link[aria-current="page"]::after { left: 14px; right: 14px; }
+
+/* Palmer-style letter roll on the cart label: 0.5s power3.inOut, 10ms stagger, snaps back when done so it replays every hover. */
+.nb .nb-roll { display: inline-flex; }
+.nb .nb-rc { display: inline-block; overflow: hidden; height: 1.25em; line-height: 1.25; }
+.nb .nb-rc-in { display: flex; flex-direction: column; }
+.nb .nb-center .nb-exp:hover .nb-rc-in,
+.nb .nb-center .nb-exp:focus-visible .nb-rc-in { animation: nbRoll .5s cubic-bezier(.83, 0, .17, 1) calc(var(--i) * 10ms) both; }
+@keyframes nbRoll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) { .nb .nb-center .nb-exp:hover .nb-rc-in, .nb .nb-center .nb-exp:focus-visible .nb-rc-in { animation: none; } }

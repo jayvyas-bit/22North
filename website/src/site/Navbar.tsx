@@ -5,6 +5,28 @@ import { sfx, useSound } from "./sound";
 type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void };
 
 const LINKS = [{ label: "collections", active: true }, { label: "about" }, { label: "contact" }];
+// One 24px line-icon family (1.6 stroke, round caps), matching the cart and search icons.
+const ICONS: Record<string, string[]> = {
+  soundOn: ["M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a8 8 0 0 1 0 11"],
+  soundOff: ["M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M16 9.5l4.5 5M20.5 9.5l-4.5 5"],
+  lightsOn: ["M9 17.5h6", "M10 20.5h4", "M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5V16h5v-1c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5z"],
+  lightsOff: ["M9 17.5h6", "M10 20.5h4", "M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5V16h5v-1c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5z", "M4 4l16 16"],
+  collections: ["M4.5 4.5h6v6h-6z", "M13.5 4.5h6v6h-6z", "M4.5 13.5h6v6h-6z", "M13.5 13.5h6v6h-6z"],
+  about: ["M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z", "M12 11v5", "M12 7.8v.1"],
+  contact: ["M4 6.5h16v11H4z", "M4.5 7l7.5 6 7.5-6"],
+};
+const Icon = ({ n }: { n: string }) => <svg className="nb-ico" viewBox="0 0 24 24" aria-hidden="true">{ICONS[n].map((d) => <path key={d} d={d} />)}</svg>;
+
+// Palmer-style hover: each letter rolls up and out while a copy rolls in from below, staggered left to right.
+const Roll = ({ text }: { text: string }) => (
+  <span className="nb-roll" aria-hidden="true">
+    {Array.from(text).map((c, i) => (
+      <span className="nb-rc" key={i} style={{ "--i": i } as React.CSSProperties}>
+        <span className="nb-rc-in"><span>{c === " " ? "\u00a0" : c}</span><span>{c === " " ? "\u00a0" : c}</span></span>
+      </span>
+    ))}
+  </span>
+);
 
 // Slim top bar: wordmark left, cart centred, menu right.
 // Search (as on Floema): the logo and the right-hand controls stay; the search icon becomes a white X pill
@@ -84,8 +106,8 @@ export default function Navbar({ className, style, defaultSearching = false, def
             <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
           </svg>
         </button>
-        <button type="button" className="nb-exp" onClick={onCart}>
-          cart{cartCount > 0 ? ` · ${cartCount}` : ""}
+        <button type="button" className="nb-exp" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
+          <Roll text={`cart${cartCount > 0 ? ` · ${cartCount}` : ""}`} />
         </button>
       </div>
 
@@ -94,15 +116,14 @@ export default function Navbar({ className, style, defaultSearching = false, def
         {open && (
           <div className={`nb-links${leaving ? " nb-links-out" : ""}`}>
             <button type="button" className="nb-link nb-tog" aria-pressed={sound} onClick={() => setSound(!sound)}>
-              sound {sound ? "on" : "off"}
+              <Icon n={sound ? "soundOn" : "soundOff"} />sound {sound ? "on" : "off"}
             </button>
             <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={() => { sfx.tick(lights ? 0 : 3); setLights((v) => !v); }}>
-              lights {lights ? "on" : "off"}
+              <Icon n={lights ? "lightsOn" : "lightsOff"} />lights {lights ? "on" : "off"}
             </button>
             {LINKS.map((l) => (
               <a key={l.label} href="#" className="nb-link" aria-current={l.active ? "page" : undefined}>
-                {l.active && <i aria-hidden="true" />}
-                {l.label}
+                <Icon n={l.label} />{l.label}
               </a>
             ))}
           </div>

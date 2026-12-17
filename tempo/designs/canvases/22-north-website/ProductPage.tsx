@@ -17,7 +17,7 @@ type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; 
 // The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
 const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
   0: { panel: "#5E4328", glow: ["#F6DDB8", "#DDB27A", "#B98B5A"] },
-  1: { panel: "#7E2F45", glow: ["#FBD6CF", "#EFA3A0", "#D9737C"] },
+  1: { panel: "#283268", glow: ["#E4E8F6", "#AEB8DE", "#7B88BF"] },
   2: { panel: "#3B2A20", glow: ["#D9C2A3", "#9A7A58", "#5A4636"] },
   3: { panel: "#6E5A12", glow: ["#FFF0B0", "#F7D063", "#EBB02F"] },
   4: { panel: "#3F4A38", glow: ["#DCE2CB", "#AAB58F", "#7C8466"] },
@@ -27,8 +27,8 @@ const petals = (n: number) => Array.from({ length: n }, (_, k) => <path key={k} 
 function ScentIcon({ id }: { id: number }) {
   const g = (() => {
     switch (id) {
-      case 1: return <><path d="M12 5c-3.5 0-6.2 2.4-6.2 5.7 0 2.8 2.1 4.8 6.2 4.8s6.2-2 6.2-4.8C18.2 7.4 15.5 5 12 5z" /><path d="M8 10.7c.5-2 2.1-3.2 4-3.2 2.1 0 3.7 1.4 3.7 3.4" /><path d="M9.7 11c.3-1.2 1.3-1.9 2.4-1.9 1.2 0 2.2.8 2.2 2 0 1-.8 1.8-1.9 1.8" /><path d="M12 15.5V21" /><path d="M12 19c1.7-1.7 3.3-2 5-1.5-.6 1.7-2.5 2.3-5 1.5z" /></>;
-      case 3: return <>{petals(5)}<circle cx="12" cy="12" r=".9" /><path d="M12 12v-1.6M12 12l1.4-.8M12 12l-1.4-.8" /></>;
+      case 1: return <><path d="M12 22.5V7" /><path d="M12 2.6c1 1.2 1 2.8 0 4.2-1-1.4-1-3-0-4.2z" /><path d="M12 10.5c-2-.2-3.3-1.3-3.7-3.1 2-.1 3.4 1 3.7 3.1z" /><path d="M12 10.5c2-.2 3.3-1.3 3.7-3.1-2-.1-3.4 1-3.7 3.1z" /><path d="M12 15.5c-1.2-3-3.8-4.4-6.6-3.9.5 2.9 3.2 4.4 6.6 3.9z" /><path d="M12 20c1.2-3 3.8-4.4 6.6-3.9-.5 2.9-3.2 4.4-6.6 3.9z" /></>;
+      case 3: return <>{Array.from({length:5},(_,k)=><path key={k} transform={`rotate(${72*k} 12 12)`} d="M12 12.2C8.8 10.8 8.2 6.2 10.8 3.2c2.8.6 4 4 1.2 9z" />)}<circle cx="12" cy="12" r=".8" /></>;
       case 0: return <><path d="M4 9.5c0-1.1.9-2 2-2h11.5l2 2v5l-2 2H6c-1.1 0-2-.9-2-2z" /><path d="M17.5 7.5l2 2-2 2-2-2z" /><path d="M8 12h5" /></>;
       case 2: return <><path d="M5 14.5l2.6-6.2 5-2.3 5.2 3 1.4 5-4 4.2-6.2.2z" /><path d="M9 13.5l3-2.5 3 1.8" /></>;
       default: return <><path d="M12 21V8" /><path d="M12 21c0-6-4-9.5-7-14.5" /><path d="M12 21c0-5 3-9 7-13" /><path d="M8.5 21c-.4-3-1.8-5-4-7" /></>;
@@ -39,9 +39,9 @@ function ScentIcon({ id }: { id: number }) {
 
 const SCENTS = [
   { name: "Sandalwood", color: "#B98B5A", note: "Warm, creamy, slow" },
-  { name: "The White Hour", color: "#C98F8A", note: "Soft petals, a little smoke" },
+  { name: "The White Hour", color: "#C98F8A", note: "Tuberose, White musk" },
   { name: "Oud", color: "#5A4636", note: "Deep, resinous, dark" },
-  { name: "Jasmine", color: "#DCC57A", note: "Night flowers, clean" },
+  { name: "The Temple", color: "#DCC57A", note: "Night flowers, clean" },
   { name: "Vetiver", color: "#7C8466", note: "Cool earth after rain" },
 ];
 const SCENT_IDS = [1, 3];
@@ -118,9 +118,12 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             <div className="pp-hero-l">
               <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
               <div className="pp-gal" role="group" aria-label="Product photos">
-                <span className="pp-count" aria-live="polite">{shot + 1} / {GALLERY.length}</span>
-                <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6" /></svg></button>
-                <button type="button" aria-label="Next photo" onClick={() => step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6" /></svg></button>
+                <span className="pp-count" aria-live="polite" aria-label={`Photo ${shot + 1} of ${GALLERY.length}`}>
+                  <span className="pp-num" key={shot}>{String(shot + 1).padStart(2, "0")} — {String(GALLERY.length).padStart(2, "0")}</span>
+                  <i className="pp-bar" aria-hidden="true"><b style={{ width: `${100 / GALLERY.length}%`, transform: `translateX(${shot * 100}%)` }} /></i>
+                </span>
+                <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M8.5 7.5 3.5 12l5 4.5" /></svg></button>
+                <button type="button" aria-label="Next photo" onClick={() => step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M15.5 7.5l5 4.5-5 4.5" /></svg></button>
               </div>
             </div>
             <div className="pp-hero-r">
@@ -129,6 +132,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
               <div className="pp-buy">
                 <p className="pp-price">{inr(PRICE)}<span> · inclusive of taxes</span></p>
+                <p className="pp-lbl" aria-hidden="true">Fragrance</p>
                 <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
                     <button type="button" key={i} className="pp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>

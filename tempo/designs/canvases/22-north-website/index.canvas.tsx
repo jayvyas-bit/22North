@@ -5,6 +5,7 @@ import {
   FooterMobileLight, FooterMobileDark,
   FiltersTilesLight, FiltersTilesDark, FiltersTilesMobileLight,
   CollectionsLight, CollectionsLightAdded, CollectionsDark, CollectionsMobileLight,
+  ProductLight, ProductDark, ProductMobileLight,
 } from "./Themes";
 
 // Columns: desktop x=0, tablet x=1540, mobile x=2400. Rows: light on top, dark below.
@@ -35,6 +36,9 @@ export default function NorthWebsiteCanvas() {
       <Storyboard id="collections-added-light" name="Collections · Added to cart" component={CollectionsLightAdded} layout={{ x: 1540, y: 3500 }} />
       <Storyboard id="collections-dark" name="Collections · Dark" component={CollectionsDark} layout={{ x: -1540, y: 3500 }} />
       <Storyboard id="collections-mobile-light" name="Collections · Mobile" component={CollectionsMobileLight} layout={{ x: 3200, y: 3500 }} />
+      <Storyboard id="product-light" name="Product · Light" component={ProductLight} layout={{ x: 0, y: 6500 }} />
+      <Storyboard id="product-dark" name="Product · Dark" component={ProductDark} layout={{ x: -1540, y: 6500 }} />
+      <Storyboard id="product-mobile-light" name="Product · Mobile" component={ProductMobileLight} layout={{ x: 1540, y: 6500 }} />
     </Canvas>
   );
 }

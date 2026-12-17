@@ -2,6 +2,7 @@ import Footer from "./Storyboard1";
 import Navbar from "./Navbar";
 import FiltersTiles from "./Filters";
 import CollectionsPage from "./CollectionsPage";
+import ProductPage from "./ProductPage";
 
 // One component per mode and breakpoint, so each can sit on its own artboard.
 const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
@@ -79,3 +80,21 @@ export const CollectionsLight = CP(navLight, light, 1440);
 export const CollectionsLightAdded = CP(navLight, light, 1440, 2);
 export const CollectionsDark = CP({ ...navDark, "--bg": "#1F1713" } as React.CSSProperties, dark, 1440);
 export const CollectionsMobileLight = CP(navLight, light, 390);
+
+// Product details page: same navbar, cart and footer as Collections.
+const PP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: number, added = 0) => () => (
+  <ProductPage
+    style={mode}
+    width={width}
+    defaultAdded={added}
+    footer={
+      <div className="fm" style={{ width }}>
+        <style>{css}</style>
+        <Footer style={{ ...footerMode, width }} />
+      </div>
+    }
+  />
+);
+export const ProductLight = PP(navLight, light, 1440);
+export const ProductDark = PP({ ...navDark, "--bg": "#1F1713", "--shade": "38%" } as React.CSSProperties, dark, 1440);
+export const ProductMobileLight = PP(navLight, light, 390);
