@@ -120,8 +120,9 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
                 </div>
               </div>
               <div className="cd-sub"><span>Subtotal</span><strong>{inr(total)}</strong></div>
-              <p className="cd-note">Shipping and taxes are worked out at checkout.</p>
+              <p className="cd-note">Delivery ₹49, free above ₹599. Cash on delivery adds ₹40. Prices include GST.</p>
               <button type="button" className="cd-solid" onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</button>
+              <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
             </footer>
           </>
