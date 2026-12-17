@@ -341,12 +341,12 @@
 .pp-sticky button:has(.pp-bagico) { display: inline-flex; align-items: center; gap: 12px; }
 
 /* delivery: one quiet line under Add to cart, then a map slide at the end of the track */
-.pp .pp-dlv { margin: 14px 0 0; max-width: 460px; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
-.pp .pp-dlv label { display: inline; margin-right: 8px; }
+.pp .pp-dlv { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; margin: 14px 0 0; max-width: none; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
+.pp .pp-dlv label { display: inline; margin: 0; }
 .pp .pp-dlv input { width: 9ch; padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: transparent; color: var(--navy); font: inherit; letter-spacing: .06em; outline: none; }
 .pp .pp-dlv input::placeholder { color: var(--soft); opacity: .6; letter-spacing: 0; }
 .pp .pp-dlv input:focus-visible { border-bottom: 2px solid var(--navy); }
-.pp .pp-dlv p { margin: 6px 0 0; color: var(--navy); }
+.pp .pp-dlv p { margin: 0 0 0 12px; color: var(--navy); overflow: hidden; text-overflow: ellipsis; }
 
 .pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }
 .pp .pp-acc { margin-top: 20px; border-top: 1px solid var(--line); }
