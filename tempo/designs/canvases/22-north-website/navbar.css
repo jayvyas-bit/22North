@@ -204,3 +204,7 @@
 
 /* stays pinned to the top while the page scrolls */
 .nb { position: sticky; top: 0; z-index: 60; }
+
+/* Design rule: never leave a single word alone on the last line (an orphan). */
+h1, h2, h3, h4, blockquote { text-wrap: balance; }
+p, li, dd, figcaption, small, label { text-wrap: pretty; }
