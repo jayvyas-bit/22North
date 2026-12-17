@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmt = (d: Date) => d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
 /** Pincode delivery estimate. Placeholder window (3 to 7 days) until real courier rates are set. */
@@ -19,8 +19,8 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
   return (
     <div className="pp-dlv">
       <label htmlFor="pp-dlv-pin">Delivery to</label>
-      <input id="pp-dlv-pin" inputMode="numeric" maxLength={6} placeholder="Delivery pincode" autoComplete="postal-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
-      {res && <p role="status">Arrives {fmt(addDays(3))} to {fmt(addDays(7))}{res.place ? ` in ${res.place.split(",")[0]}` : ""}</p>}
+      <input id="pp-dlv-pin" inputMode="numeric" maxLength={6} placeholder="Enter pincode" autoComplete="postal-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+      {res && <p role="status">{res.place ? `${res.place}: ` : ""}arrives {fmt(addDays(3))} to {fmt(addDays(7))}.</p>}
     </div>
   );
 }
