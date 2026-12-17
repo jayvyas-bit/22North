@@ -62,7 +62,8 @@
 
 .cp .cp-add { all: unset; box-sizing: border-box; position: relative; height: 44px; margin-top: 4px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: var(--text-md, 16px); cursor: pointer; transition: opacity .2s, transform .15s; overflow: hidden; }
 .cp .cp-add:hover { opacity: .9; }
-.cp .cp-add:active { transform: scale(.985); }
+.cp .cp-add:active { transform: translateY(1px) scale(.97); transition-duration: .06s; }
+.cp .cp-add { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .2s; }
 .cp .cp-add-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--navy); transform: translateY(100%); transition: transform .35s cubic-bezier(.22,1,.36,1); }
 .cp .cp-added .cp-add-done { transform: none; }
 
