@@ -5,6 +5,7 @@ import ProductPage from "./site/ProductPage";
 import Footer from "./site/Storyboard1";
 import { setSound } from "./site/sound";
 import { useLights, NIGHT_FOOTER } from "./site/lights";
+import { usePageShutter } from "./site/PageShutter";
 
 const footerCss = `
 .fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
@@ -42,6 +43,7 @@ function App() {
   const width = useWidth();
   const route = useRoute();
   const [lit] = useLights();
+  const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8");
   const footer = (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>
@@ -50,9 +52,10 @@ function App() {
   );
   return (
     <div style={{ display: "flex", justifyContent: "center" }}>
+      {shutter.node}
       {route === "product"
-        ? <ProductPage persist width={width} footer={footer} onHome={() => { location.hash = "#/"; }} />
-        : <CollectionsPage persist width={width} footer={footer} onOpenProduct={(id) => { location.hash = `#/product/${id}`; }} />}
+        ? <ProductPage persist width={width} footer={footer} onHome={() => shutter.go("Collections", () => { location.hash = "#/"; })} />
+        : <CollectionsPage persist width={width} footer={footer} onOpenProduct={(id) => shutter.go("Reusable Candle", () => { location.hash = `#/product/${id}`; })} />}
     </div>
   );
 }
