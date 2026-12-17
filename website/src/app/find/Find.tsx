@@ -16,18 +16,19 @@ export default function Find() {
   const scored = pool.map((d) => ({ d, s: feel ? (KEY[feel].test(notes(d)) ? 1 : 0) : 0 })).sort((a, b) => b.s - a.s).slice(0, 3);
   return (
     <PageChrome>
-      
-      <h1>Two taps.</h1>
-      <p className="cx-lede">Tell us when you will light it and how you want the room to feel.</p>
-      <h2>When?</h2>
-      <div className="cx-chips">{Object.keys(WHEN).map((w) => <Chip key={w} selected={when === w} onClick={() => setWhen(w)}>{w}</Chip>)}</div>
-      {when && <><h2>Feel?</h2><div className="cx-chips">{FEEL.map((f) => <Chip key={f} selected={feel === f} onClick={() => setFeel(f)}>{f}</Chip>)}</div></>}
-      {when && feel && (
-        <div aria-live="polite">
-          <h2>Try these</h2>
-          {scored.map(({ d, s }) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{s ? "Matches your feel" : d.tagline}</small></span></Link>)}
-        </div>
-      )}
+      <div className="cx-ritual"><div className="cx-center">
+        <p className="cx-stepno">{!when ? "1 of 2" : !feel ? "2 of 2" : "Your light"}</p>
+        {!when && <><h1>When will you light it?</h1><div className="cx-chips">{Object.keys(WHEN).map((w) => <Chip key={w} selected={false} onClick={() => setWhen(w)}>{w}</Chip>)}</div></>}
+        {when && !feel && <><h1>How should the room feel?</h1><div className="cx-chips">{FEEL.map((f) => <Chip key={f} selected={false} onClick={() => setFeel(f)}>{f}</Chip>)}</div><p><button type="button" className="cx-back" onClick={() => setWhen("")}>Back</button></p></>}
+        {when && feel && scored[0] && (
+          <div aria-live="polite">
+            <h1>{scored[0].d.name}</h1>
+            <p className="cx-lede">{scored[0].s ? "Matches your feel." : scored[0].d.tagline}</p>
+            <Link to={`/products/${scored[0].d.slug}`} label={scored[0].d.name} className="cx-res"><img src={scored[0].d.cartImg} alt="" /><span><b>See it</b><small>{notes(scored[0].d).slice(0, 80)}</small></span></Link>
+            <p><button type="button" className="cx-back" onClick={() => { setWhen(""); setFeel(""); }}>Start again</button></p>
+          </div>
+        )}
+      </div></div>
     </PageChrome>
   );
 }

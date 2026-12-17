@@ -111,20 +111,12 @@ const VALUES: [string, string][] = [["Real ingredients", "Plants, woods, resins 
 const AboutBody = () => (<>
   <h1>Made slowly,<br />lit gently.</h1>
   <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>
-  <div className="cx-cols" style={{ marginBottom: 56 }}>
-    <div><h2>A line of latitude, and the sun above it.</h2><p className="cx-lede" style={{ margin: 0 }}>22° North crosses western India, a little south of the Tropic of Cancer. Twice a year the midday sun stands almost directly overhead.</p></div>
-    <img src={src(potter)} alt="" style={{ width: "100%", borderRadius: 6, aspectRatio: "4/3", objectFit: "cover" }} />
-  </div>
-  <h2>How it is made</h2>
-  <div className="cx-steps" style={{ marginBottom: 48 }}>{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h2 style={{ fontSize: 28 }}>{t}</h2><p>{d}</p></div></div>)}</div>
-  <h2>We borrow from craft that has lasted.</h2>
-  <div className="cx-grid" style={{ marginBottom: 48 }}>{CRAFT.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
-  <h2>What we stand for</h2>
-  <div className="cx-grid" style={{ marginBottom: 48 }}>{VALUES.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
-  <div className="cx-cols" style={{ alignItems: "center" }}>
-    <div><h2>Come and see how it is made.</h2><p className="cx-lede">Write to us about a studio visit, or about gifting.</p><div style={{ display: "flex", gap: 12 }}><Btn>Write to us</Btn><Btn ghost>Gifting</Btn></div></div>
-    <div className="cx-card"><h3>The five steps</h3><p>From wax to wick, how a candle is made here.</p></div>
-  </div>
+  <img className="cx-fig" src={src(potter)} alt="" />
+  <section className="cx-sec"><h2>A line of latitude, and the sun above it.</h2><p className="cx-lede">22° North crosses western India, a little south of the Tropic of Cancer. Twice a year the midday sun stands almost directly overhead.</p></section>
+  <section className="cx-sec"><h2>How it is made</h2><div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h3 style={{ fontFamily: "Redmarsh, serif", fontWeight: 400, fontSize: 28, margin: "0 0 8px" }}>{t}</h3><p>{d}</p></div></div>)}</div></section>
+  <section className="cx-sec"><h2>We borrow from craft that has lasted.</h2><div className="cx-grid">{CRAFT.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
+  <section className="cx-sec"><h2>What we stand for</h2><div className="cx-grid">{VALUES.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
+  <section className="cx-sec"><h2>Come and see how it is made.</h2><div><p className="cx-lede">Write to us about a studio visit, or about gifting.</p><div style={{ display: "flex", gap: 12 }}><Btn>Write to us</Btn><Btn ghost>Gifting</Btn></div></div></section>
 </>);
 export const AboutLight = mk(AboutBody, 1440);
 export const AboutDark = mk(AboutBody, 1440, true);

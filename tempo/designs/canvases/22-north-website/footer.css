@@ -42,7 +42,7 @@
 .nf-form { display: flex; max-width: 380px; border-bottom: 1.5px solid var(--navy); }
 .nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: 15px; color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
-.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 14px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 18px; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
+.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 4px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 18px; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
 .nf-form button:hover { background: var(--ember); }
 
 .nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
@@ -139,6 +139,11 @@
 
 /* one line weight for every illustration, whatever size it is drawn at */
 .nf-art * { vector-effect: non-scaling-stroke; }
+
+
+.nf-left { align-items: flex-start; padding-top: 56px; }
+.nf-letter h2 { font-size: 36px; margin-bottom: 14px; }
+.nf-letter p { margin-bottom: 14px; }
 
 /* ---------- compact: container is 721-1399px wide (the desktop layout needs ~1400px) ---------- */
 @container nf (max-width: 1399px) {

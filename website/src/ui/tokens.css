@@ -35,7 +35,7 @@
   --radius-sm: 4px; --radius-md: 6px; --radius-pill: 999px;
 
   /* sizing */
-  --control-h: 50px; --button-h: 52px; --chip-h: 48px; --page-max: 1200px;
+  --control-h: 50px; --button-h: 52px; --chip-h: 48px; --page-max: 1200px; --gutter: clamp(16px, 3vw, 48px);
 
   /* elevation */
   --shadow-drawer: 0 24px 64px rgba(36, 28, 23, .22);

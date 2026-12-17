@@ -1,4 +1,4 @@
-import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, SoldOutLight, SoldOutMobile, LowStockLight, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, GiftingLight, GiftingMobile, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
+import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, GiftingLight, GiftingMobile, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,
@@ -6,7 +6,7 @@ import {
   FooterMobileLight, FooterMobileDark,
   FiltersTilesLight, FiltersTilesDark, FiltersTilesMobileLight,
   CollectionsLight, CollectionsLightAdded, CollectionsDark, CollectionsMobileLight,
-  ProductLight, ProductDark, ProductMobileLight,
+  ProductLight, ProductDark, ProductMobileLight, ProductSoldOutLight as SoldOutLight, ProductSoldOutMobile as SoldOutMobile, ProductLowStockLight as LowStockLight,
 } from "./Themes";
 import {
   ContactLight, ContactMobile, TrackLight, TrackMobile, SearchLight, FindLight, FindMobile, CraftLight,

@@ -14,7 +14,7 @@ import potter from "./assets/potter.jpg";
 import shelves from "./assets/clay-shelves.jpg";
 import flowers from "./assets/flowers-ritual.jpg";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; stockLeft?: number };
 
 // The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
 const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
@@ -66,13 +66,15 @@ const MORE = [
   { name: "Brass Snuffer", type: "Home decor", price: 650, img: potter },
 ];
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
-export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome }: Props) {
+export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, stockLeft }: Props) {
   const [lights] = useLights();
   const [lines, setLines] = useState<CartLine[]>(() => { try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {} return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: PRICE, qty: defaultAdded, img: candle, contain: true }] : []; });
   useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
   const [scent, setScent] = useState(SCENT_IDS[0]);
+  const left = stockLeft; // undefined = made to order
+  const soldOut = left === 0;
   const [shot, setShot] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -211,8 +213,15 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}>View bag · {count}</button>
                   </div>
                 ) : (
-                  <button type="button" className="pp-add" key="add" onClick={add}>Add to cart</button>
+                  <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
                 )}
+                {soldOut && (
+                  <form onSubmit={(e) => e.preventDefault()} style={{ display: "flex", gap: 8, margin: "12px 0 0", flexWrap: "wrap" }}>
+                    <input type="email" aria-label="Email for restock notice" placeholder="Email me when it is back" defaultValue="asha@example.com" style={{ flex: "1 1 200px", minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
+                    <button type="submit" style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
+                  </form>
+                )}
+                {!soldOut && left !== undefined && left <= 3 && <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>}
               </div>
 
               <div className="pp-specs">

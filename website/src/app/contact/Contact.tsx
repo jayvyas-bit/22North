@@ -23,7 +23,7 @@ export default function Contact() {
           <button className="cx-btn" type="submit">Open in my mail app</button>
           {sent && <p className="cx-msg" role="status">Your mail app should have opened. If not, write to hello@22north.in.</p>}
         </form>
-        <div style={{ display: "grid", gap: 16 }}>
+        <div className="cx-stack">
           <div className="cx-card"><h3>Where is my order?</h3><p>Look it up with your order number and email.</p><Link to="/track" label="Track" className="cx-btn ghost">Track an order</Link></div>
           <div className="cx-card"><h3>Gifting</h3><p>Weddings, festivals and corporate gifts: gifts@22north.in.</p><Link to="/gifting" label="Gifting" className="cx-btn ghost">How gifting works</Link></div>
         </div>

@@ -32,7 +32,7 @@
 .nf ul { list-style: none; margin: 0; padding: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 clamp(16px, 3vw, 48px); }
+.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 var(--gutter); }
 
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
@@ -140,9 +140,14 @@
 /* one line weight for every illustration, whatever size it is drawn at */
 .nf-art * { vector-effect: non-scaling-stroke; }
 
+
+.nf-left { align-items: flex-start; padding-top: 56px; }
+.nf-letter h2 { font-size: 36px; margin-bottom: 14px; }
+.nf-letter p { margin-bottom: 14px; }
+
 /* ---------- compact: container is 721-1399px wide (the desktop layout needs ~1400px) ---------- */
 @container nf (max-width: 1399px) {
-  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 clamp(16px, 3vw, 48px); }
+  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
   .nf-left { display: none; }
   .nf-info { left: 0; gap: 32px; }
   .nf-small { left: 0; }
@@ -154,7 +159,7 @@
 
 /* ---------- mobile: container is 720px or less ---------- */
 @container nf (max-width: 720px) {
-  .nf-main { padding: 0 clamp(16px, 3vw, 48px); }
+  .nf-main { padding: 0 var(--gutter); }
   .nf-band.a { height: 190px; }
   /* the pair is centred, cones left of incense, at any width */
   .nf-art.a-cones { right: auto !important; left: calc(50% - 150px); width: 130px; height: auto; }

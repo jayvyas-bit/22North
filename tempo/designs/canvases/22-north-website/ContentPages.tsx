@@ -1,3 +1,4 @@
+import LightWick from "../../../../website/src/site/LightWick";
 import type { ReactNode } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Storyboard1";
@@ -33,7 +34,7 @@ const ContactBody = () => (<>
       <div className="cx-f"><label>Message</label><textarea /></div>
       <button type="button" className="cx-btn">Open in my mail app</button>
     </form>
-    <div style={{ display: "grid", gap: 16 }}>
+    <div className="cx-stack">
       <div className="cx-card"><h3>Where is my order?</h3><p>Look it up with your order number and email.</p><Btn ghost>Track an order</Btn></div>
       <div className="cx-card"><h3>Gifting</h3><p>Weddings, festivals and corporate gifts: gifts@22north.in.</p><Btn ghost>How gifting works</Btn></div>
     </div>
@@ -64,17 +65,13 @@ const SearchBody = () => (<>
   <Res img={terracotta} name="Temple Dhoop" sub="Dhoop · ₹540" />
 </>);
 
-const FindBody = () => (<>
-  <h1>Two taps.</h1>
-  <p className="cx-lede">Tell us when you will light it and how you want the room to feel.</p>
-  <h2>When?</h2>
-  <div className="cx-chips">{["Morning", "Evening", "A gift", "For the home"].map((w) => <button key={w} type="button" className="cx-chip" aria-pressed={w === "Evening"}>{w}</button>)}</div>
-  <h2>Feel?</h2>
-  <div className="cx-chips">{["Soft and floral", "Warm and woody", "Deep and dark"].map((w) => <button key={w} type="button" className="cx-chip" aria-pressed={w === "Warm and woody"}>{w}</button>)}</div>
-  <h2>Try these</h2>
-  <Res img={candle} name="Stone Candle" sub="Matches your feel" />
-  <Res img={terracotta} name="Temple Dhoop" sub="Dense, resinous and slow, for the evening." />
-</>);
+const FindBody = () => (<div className="cx-ritual"><div className="cx-center">
+  <p className="cx-stepno">Your light</p>
+  <h1>Stone Candle</h1>
+  <p className="cx-lede">Matches your feel.</p>
+  <Res img={candle} name="See it" sub="Warm, woody, slow-burning." />
+  <p><button type="button" className="cx-back">Start again</button></p>
+</div></div>);
 
 const STEPS: [string, string][] = [["Wax", "Soy and beeswax, melted slowly and never boiled, so the scent stays soft."], ["Scent", "Fragrance oil is stirred in at a set temperature, then left to rest."], ["Pour", "Each vessel is filled by hand, one at a time, on a steady surface."], ["Cure", "The candle sets and rests for days. A slow cure gives an even burn."], ["Trim the wick", "Before you light it, trim the wick to 5 mm."]];
 const CraftBody = () => (<>
@@ -84,14 +81,14 @@ const CraftBody = () => (<>
 </>);
 
 const PlacedBody = () => (
-  <div className="cx-center">
-    <svg className="cx-flame" viewBox="0 0 56 84" aria-hidden="true"><path d="M28 4C40 24 50 38 50 56a22 22 0 0 1-44 0C6 40 18 30 28 4z" fill="#E0A010" /><path d="M28 36c6 10 10 16 10 24a10 10 0 0 1-20 0c0-8 6-12 10-24z" fill="#F9F4E8" opacity=".85" /></svg>
+  <div className="cx-ritual"><div className="cx-center">
+    <LightWick lit />
     <h1 style={{ fontSize: "clamp(36px,9cqw,64px)" }}>Order placed</h1>
     <p className="cx-lede" style={{ margin: "0 0 24px" }}>Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
     <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
     <div style={{ display: "flex", gap: 12, justifyContent: "flex-start", flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
     <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
-  </div>
+  </div></div>
 );
 const NotFoundBody = () => <div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div>;
 const InfoBody = () => (<>

@@ -77,6 +77,11 @@ export default function Footer({ className, style }: { className?: string; style
       <div className="nf-main">
         {/* left column intentionally empty: reserved for the image */}
         <div className="nf-left">
+          <div className="nf-letter">
+            <h2>22° North</h2>
+            <p>Incense, dhoop, candles and home decor, made by hand in small batches in Ahmedabad.</p>
+            <p><a href="/contact">Write to us</a> &nbsp;·&nbsp; <a href="/track">Track an order</a></p>
+          </div>
         </div>
 
         <div className="nf-right">
