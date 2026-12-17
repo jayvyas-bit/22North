@@ -54,7 +54,7 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
             <button type="button" className="co-add">+ Add apartment or landmark</button>
             <div className="co-row3" style={width < 900 ? { gridTemplateColumns: "1fr 1fr", gap: "0 12px" } : undefined}>
               <div style={width < 900 ? { gridColumn: "1 / -1" } : undefined}><F label="Pincode" v="380009" /></div><F label="City" v="Ahmedabad" />
-              <div className="co-f"><label>State</label><select defaultValue="Gujarat"><option>Gujarat</option></select></div>
+              <div className="co-f"><label>State</label><div className="co-pick"><button type="button">Gujarat</button></div></div>
             </div>
           </fieldset>
           <fieldset><legend>Payment</legend>

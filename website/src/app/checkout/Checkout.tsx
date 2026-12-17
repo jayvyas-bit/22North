@@ -25,6 +25,38 @@ const rules: Record<keyof F, (v: string) => string> = {
   pincode: (v) => /^[1-9]\d{5}$/.test(v) ? "" : "Enter a 6-digit pincode",
 };
 
+/* A styled list instead of the browser's native menu, which ignores our palette. */
+function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: (v: string) => void; onBlur: () => void; invalid: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); onBlur(); } };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open, onBlur]);
+  useEffect(() => { if (open) list.current?.children[hi]?.scrollIntoView({ block: "nearest" }); }, [open, hi]);
+  const openAt = () => { setHi(Math.max(0, STATES.indexOf(value))); setOpen(true); };
+  const pick = (v: string) => { onPick(v); setOpen(false); };
+  const key = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) return openAt(); setHi((i) => Math.min(STATES.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open ? pick(STATES[hi]) : openAt(); }
+    else if (e.key === "Escape" && open) { e.preventDefault(); setOpen(false); }
+    else if (e.key === "Tab" && open) setOpen(false);
+    else if (e.key.length === 1) { const i = STATES.findIndex((s) => s.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) { if (!open) setOpen(true); setHi(i); } }
+  };
+  return (
+    <div className="co-pick" ref={box}>
+      <button type="button" id="co-state" className={value ? "" : "ph"} role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls="co-state-list" aria-invalid={invalid} onClick={() => (open ? setOpen(false) : openAt())} onKeyDown={key} onBlur={() => { if (!open) onBlur(); }}>{value || "Choose"}</button>
+      {open && <ul id="co-state-list" ref={list} role="listbox" aria-label="State">
+        {STATES.map((s, i) => <li key={s} role="option" aria-selected={s === value} className={i === hi ? "hi" : ""} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); pick(s); }}>{s}</li>)}
+      </ul>}
+    </div>
+  );
+}
+
 export default function Checkout() {
   const { go } = useShell();
   const router = useRouter();
@@ -139,9 +171,7 @@ export default function Checkout() {
                 {field("city", "City", { autoComplete: "address-level2" })}
                 <div className={`co-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
-                  <select id="co-state" value={f.state} onChange={set("state")} onBlur={blur("state")} aria-invalid={!!err.state} autoComplete="address-level1">
-                    <option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}
-                  </select>
+                  <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
                   {err.state && <small role="alert">{err.state}</small>}
                 </div>
               </div>
