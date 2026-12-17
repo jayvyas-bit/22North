@@ -78,7 +78,7 @@ const SearchBody = () => (<div className="cx-search">
   <div className="cx-sq">
     <h1>“sandal”</h1>
     <p className="cx-count">2 results</p>
-    <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>
+    <p className="cx-lede">Try “candle” or “dhoop”.</p>
   </div>
   <div className="cx-sr">
     <Res img={incenseLit} name="Morning Sandal" sub="Incense, ₹450" />

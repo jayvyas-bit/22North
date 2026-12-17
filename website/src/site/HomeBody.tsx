@@ -31,7 +31,6 @@ export default function HomeBody({ img }: { img: HomeImg }) {
           <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in Ahmedabad.</p>
           <div className="hm-cta">
             <Link to="/collections" label="Collections" className="cx-btn">Shop the collection</Link>
-            <Link to="/find" label="Find your scent" className="cx-btn ghost">Find your scent</Link>
           </div>
         </div>
         <div className="hm-niches">

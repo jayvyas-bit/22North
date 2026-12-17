@@ -19,7 +19,7 @@ export default function Search() {
           <h1>{q ? `“${q}”` : "Search"}</h1>
           {q && products.length + pages.length > 0 && <p className="cx-count">{products.length + pages.length} {products.length + pages.length === 1 ? "result" : "results"}</p>}
           {!q && <p className="cx-lede">Type in the search box at the top, then press Enter.</p>}
-          {q && products.length + pages.length === 0 && <><p className="cx-lede">Nothing matched. Try “sandal”, “candle” or “dhoop”, or take the quiz.</p><Link to="/find" label="Find" className="cx-btn">Find my scent</Link></>}
+          {q && products.length + pages.length === 0 && <p className="cx-lede">Nothing matched. Try “sandal”, “candle” or “dhoop”.</p>}
           {q && products.length + pages.length > 0 && <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>}
         </div>
         <div className="cx-sr">
