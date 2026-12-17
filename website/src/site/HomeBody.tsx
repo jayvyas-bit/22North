@@ -1,82 +1,86 @@
+"use client";
+import { useState } from "react";
 import Link from "./Link";
 import "./home.css";
 
 export type HomeImg = { hero: string; candle: string; incense: string; dhoop: string; potter: string; flowers: string; shelves: string };
 
-const CATS: [string, string, string][] = [
-  ["Incense", "Rolled by hand on bamboo", "incense"],
-  ["Dhoop", "Dense, resinous, slow", "dhoop"],
-  ["Cones", "Twenty-five minutes each", "dhoop"],
-  ["Candles", "Poured into stone", "candle"],
-  ["Decor", "Thrown in clay", "shelves"],
+const CATS: [string, string][] = [
+  ["Incense", "Rolled by hand on bamboo"],
+  ["Dhoop", "Dense, resinous, slow"],
+  ["Cones", "Twenty-five minutes each"],
+  ["Candles", "Poured into stone"],
+  ["Decor", "Thrown in clay"],
 ];
-const PICKS: { name: string; note: string; price: string; slug: string; img: keyof HomeImg }[] = [
-  { name: "Stone Candle", note: "Poured by hand into stone", price: "₹950", slug: "stone-candle", img: "candle" },
-  { name: "Morning Sandal", note: "A slow, even burn", price: "₹450", slug: "morning-sandal", img: "incense" },
-  { name: "Temple Dhoop", note: "Dense, resinous, slow", price: "₹540", slug: "temple-dhoop", img: "dhoop" },
-];
-const RITUALS: [string, string][] = [
-  ["Morning", "Sandal and light woods to start the day clear."],
-  ["Evening", "Resins and warm candles for when the house slows down."],
-  ["Gifting", "Sets packed and ready to give, with a note."],
+const HOURS: { name: string; when: string; line: string; pick: string; price: string; slug: string; img: keyof HomeImg }[] = [
+  { name: "Morning", when: "Before the day starts", line: "Sandal and light woods, burned while the house is still quiet.", pick: "Morning Sandal", price: "₹450", slug: "morning-sandal", img: "flowers" },
+  { name: "Evening", when: "When the house slows down", line: "Dense resins and warm smoke, for the hour you finally sit down.", pick: "Temple Dhoop", price: "₹540", slug: "temple-dhoop", img: "dhoop" },
+  { name: "Night", when: "The last light", line: "A candle poured into stone, left to burn down while you read.", pick: "Stone Candle", price: "₹950", slug: "stone-candle", img: "candle" },
 ];
 
-// The home page. Pure markup so the live site and the canvas share it.
+// The home page. Shared by the live site and the canvas.
 export default function HomeBody({ img }: { img: HomeImg }) {
+  const [h, setH] = useState(0);
+  const hr = HOURS[h];
   return (
     <>
-      <section className="cx-ritual hm-hero">
-        <div className="hm-hero-in">
-          <div className="hm-hero-text">
-            <h1>Light something<br />slowly.</h1>
-            <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in Ahmedabad.</p>
-            <div className="hm-cta">
-              <Link to="/collections" label="Collections" className="cx-btn">Shop the collection</Link>
-              <Link to="/find" label="Find your scent" className="cx-btn ghost">Find your scent</Link>
-            </div>
+      <section className="hm-hero">
+        <div className="hm-hero-text">
+          <h1>Light something<br />slowly.</h1>
+          <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in Ahmedabad.</p>
+          <div className="hm-cta">
+            <Link to="/collections" label="Collections" className="cx-btn">Shop the collection</Link>
+            <Link to="/find" label="Find your scent" className="cx-btn ghost">Find your scent</Link>
           </div>
-          <img className="hm-hero-img" src={img.hero} alt="Incense burning on a clay holder" />
+        </div>
+        <div className="hm-niches">
+          <figure className="hm-niche a"><img src={img.hero} alt="Incense burning on a clay holder" /></figure>
+          <figure className="hm-niche b"><img src={img.candle} alt="A hand-poured stone candle" /></figure>
+          <figcaption>22° N · 72.6° E · Ahmedabad</figcaption>
         </div>
       </section>
 
-      <section className="hm-cats" aria-label="Shop by category">
-        {CATS.map(([n, d], i) => (
-          <Link key={n} to="/collections" label="Collections" className="hm-cat">
-            <span className="hm-no">0{i + 1}</span>
-            <span className="hm-cat-name">{n}</span>
-            <span className="hm-cat-note">{d}</span>
-          </Link>
-        ))}
+      <section className="hm-hours" aria-label="Light for every hour">
+        <div className="hm-hours-l">
+          <h2>Light for<br />every hour.</h2>
+          <ul role="tablist" aria-label="Time of day">
+            {HOURS.map((x, i) => (
+              <li key={x.name} role="presentation">
+                <button type="button" role="tab" aria-selected={i === h} data-on={i === h} onClick={() => setH(i)}>
+                  <span className="hm-dot" aria-hidden="true" />
+                  <span className="hm-hn">{x.name}</span>
+                  <span className="hm-hw">{x.when}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="hm-hours-r" key={hr.name} role="tabpanel">
+          <div className="hm-hours-img"><img src={img[hr.img]} alt="" /></div>
+          <p className="hm-hours-line">{hr.line}</p>
+          <Link to={`/products/${hr.slug}`} label={hr.pick} className="hm-hours-pick"><span>{hr.pick}</span><span>{hr.price}</span><span aria-hidden="true">→</span></Link>
+        </div>
       </section>
 
-      <section className="hm-picks">
-        <div className="hm-head"><h2>Made this season</h2><Link to="/collections" label="Collections" className="hm-more">See everything</Link></div>
-        <div className="hm-grid">
-          {PICKS.map((p) => (
-            <Link key={p.slug} to={`/products/${p.slug}`} label={p.name} className="hm-pick">
-              <span className="hm-pick-img"><img src={img[p.img]} alt={p.name} /></span>
-              <span className="hm-pick-row"><b>{p.name}</b><span>{p.price}</span></span>
-              <span className="hm-pick-note">{p.note}</span>
-            </Link>
+      <section className="hm-index" aria-label="Everything we make">
+        <h2>Everything<br />we make.</h2>
+        <ul>
+          {CATS.map(([n, d]) => (
+            <li key={n}><Link to="/collections" label="Collections" className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span><span className="hm-row-a" aria-hidden="true">→</span></Link></li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      <section className="cx-sec hm-craft">
-        <h2>Made slowly, by people.</h2>
-        <div>
-          <img className="cx-fig" src={img.potter} alt="A potter inspecting her work" />
-          <p className="cx-lede">Every stick is rolled, every candle poured and every vessel thrown by hand. Small batches, real ingredients, nothing rushed.</p>
+      <section className="hm-craft">
+        <div className="hm-craft-l"><h2>Made slowly, by people.</h2></div>
+        <div className="hm-craft-r">
+          <p className="hm-quote">Every stick is rolled, every candle poured and every vessel thrown by hand. Small batches, real ingredients, nothing rushed.</p>
+          <div className="hm-arches">
+            <figure className="hm-arch"><img src={img.potter} alt="A potter inspecting her work" /></figure>
+            <figure className="hm-arch low"><img src={img.shelves} alt="Hand-thrown clay vessels on a shelf" /></figure>
+          </div>
           <p><Link to="/about" label="About" className="hm-more">Read our story</Link></p>
         </div>
-      </section>
-
-      <section className="hm-rituals">
-        {RITUALS.map(([n, d]) => (
-          <Link key={n} to="/collections" label="Collections" className="hm-ritual">
-            <h3>{n}</h3><p>{d}</p>
-          </Link>
-        ))}
       </section>
 
       <section className="cx-ritual hm-find">
