@@ -26,15 +26,15 @@ const SCENTS = [
 type Product = { id: string; type: string; name: string; note: string; price: number; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 const ALL = [0, 1, 2, 3, 4];
 const PRODUCTS: Product[] = [
-  { id: "p1", type: "Candles", name: "Stone Candle", note: "Hand-poured in a stone vessel", price: 950, burn: "30 hr burn", sizes: ["150 g"], img: candle, alt: clayWhite, contain: true, rituals: ["Evening", "Gifting"], scents: [1, 3] },
-  { id: "p2", type: "Incense", name: "Morning Sandal", note: "Hand-rolled on bamboo, slow and even", price: 450, burn: "40 min burn", sizes: ["25 sticks"], img: incenseLit, alt: bamboo, tag: "New", rituals: ["Morning"], scents: ALL },
-  { id: "p3", type: "Dhoop", name: "Temple Dhoop", note: "Hand-rolled dhoop, dense and slow", price: 540, burn: "30 min burn", sizes: ["20 sticks"], img: terracotta, alt: potter, rituals: ["Morning", "Evening"], scents: ALL },
-  { id: "p4", type: "Dhoop cones", name: "Cone Dhoop", note: "Hand-pressed cones, 25 minutes each", price: 490, burn: "25 min per cone", sizes: ["20 cones"], img: cone, alt: terracotta, contain: true, rituals: ["Evening"], scents: ALL },
-  { id: "p5", type: "Home decor", name: "Clay Vessel", note: "Hand-thrown, sandstone finish", price: 1200, burn: "Single piece", sizes: ["350 g"], img: clayWhite, alt: shelves, rituals: ["Gifting"], scents: [], colour: "Sand" },
-  { id: "p6", type: "Home decor", name: "Terracotta Jar", note: "Lidded jar for the shelf", price: 1400, burn: "Single piece", sizes: ["420 g"], img: shelves, alt: potter, rituals: ["Gifting"], scents: [], colour: "Terracotta" },
+  { id: "p1", type: "Candles", name: "Stone Candle", note: "Poured by hand into stone", price: 950, burn: "30 hr burn", sizes: ["150 g"], img: candle, alt: clayWhite, contain: true, rituals: ["Evening", "Gifting"], scents: [1, 3] },
+  { id: "p2", type: "Incense", name: "Morning Sandal", note: "Rolled by hand. A slow, even burn", price: 450, burn: "40 min burn", sizes: ["25 sticks"], img: incenseLit, alt: bamboo, tag: "New", rituals: ["Morning"], scents: ALL },
+  { id: "p3", type: "Dhoop", name: "Temple Dhoop", note: "Rolled by hand. Dense, resinous, slow", price: 540, burn: "30 min burn", sizes: ["20 sticks"], img: terracotta, alt: potter, rituals: ["Morning", "Evening"], scents: ALL },
+  { id: "p4", type: "Dhoop cones", name: "Cone Dhoop", note: "Pressed by hand. Twenty-five minutes each", price: 490, burn: "25 min per cone", sizes: ["20 cones"], img: cone, alt: terracotta, contain: true, rituals: ["Evening"], scents: ALL },
+  { id: "p5", type: "Home decor", name: "Clay Vessel", note: "Thrown by hand. Sandstone glaze", price: 1200, burn: "Single piece", sizes: ["350 g"], img: clayWhite, alt: shelves, rituals: ["Gifting"], scents: [], colour: "Sand" },
+  { id: "p6", type: "Home decor", name: "Terracotta Jar", note: "A lidded jar in terracotta, for the shelf", price: 1400, burn: "Single piece", sizes: ["420 g"], img: shelves, alt: potter, rituals: ["Gifting"], scents: [], colour: "Terracotta" },
 ];
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
-const FREE_SHIPPING = 2000;
+const FREE_SHIPPING = 599;
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
@@ -57,7 +57,7 @@ function Tile({ p, onAdd }: { p: Product; onAdd: (amount: number) => void }) {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 1800);
   };
-  const summary = (p.scents.length > 0 ? `${p.scents.length} fragrances` : p.colour) + " · " + p.sizes.join(" / ");
+  const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + " · " + p.sizes.join(" / ");
   return (
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage">
@@ -137,8 +137,8 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       <Navbar style={{ ...style, width }} cartCount={count} />
       <header className="cp-head">
         <div className="cp-head-l">
-          <h1 className="cp-title">The ritual shelf</h1>
-          <p className="cp-intro">Incense, dhoop, cones, candles and home decor, hand-made in India. Pick a moment of the day and light something.</p>
+          <h1 className="cp-title">Made to be lit</h1>
+          <p className="cp-intro">Sandalwood, rose, oud and jasmine, rolled and poured by hand in India. Light one, and the room slows down.</p>
         </div>
       </header>
 
@@ -148,7 +148,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           <span>Showing {shown.length} of {PRODUCTS.length}</span>
         </div>
         <span className="cp-ship">
-          {count === 0 ? "Free shipping above " + inr(FREE_SHIPPING) : left > 0 ? `${inr(left)} away from free shipping` : "Free shipping unlocked"}
+          {count === 0 ? "Complimentary shipping above " + inr(FREE_SHIPPING) : left > 0 ? `${inr(left)} from complimentary shipping` : "Complimentary shipping"}
         </span>
       </div>
 
@@ -159,7 +159,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       </section>
 
       <div className="cp-nudge" data-on={count > 0}>
-        {count > 0 ? "Add one more and we will pack it in a gift box, no charge." : ""}
+        {count > 0 ? "Add one more piece and we will gift-wrap your order, complimentary." : ""}
       </div>
 
       {footer}

@@ -17,9 +17,19 @@ let waiting = 0;
 let on = false;
 const listeners = new Set<() => void>();
 
-try { on = localStorage.getItem(KEY) === "1"; } catch { /* storage blocked */ }
+// Sound always starts off on every page load: browsers block audio before a click anyway, and on the canvas every storyboard
+// shares this one engine, so a remembered "on" would start the bed from any frame. The choice is still saved (see setSound).
 
 const emit = () => listeners.forEach((l) => l());
+
+// When this file is hot-reloaded the old engine would keep playing with nobody holding its switch. Close it.
+const hot = (import.meta as any).hot;
+if (typeof window !== "undefined") {
+  const w = window as any;
+  try { w.__22nStop?.(); } catch { /* already closed */ }
+  w.__22nStop = () => { try { ctx?.close(); } catch { /* closed */ } };
+}
+hot?.dispose?.(() => { try { ctx?.close(); } catch { /* closed */ } });
 
 // ---- real recordings ----
 // Drop files into ./assets/sounds/ named: strike, snuff, tap, tick, slide-open, slide-close, breath, bell,
@@ -185,11 +195,11 @@ export const sfx = {
     burst({ type: "bandpass", freq: 2600, q: 1.2, peak: 0.012, decay: 0.012 });
   },
   /** faint tick: chips, sizes, ritual buttons. Steps up a pentatonic scale so scents feel different */
-  tick(n = 0) { if (sample("tick", 0.6, { rate: 1 + n * 0.04 })) return; const sc = [1, 1.125, 1.25, 1.5, 1.667, 2]; tone(1320 * sc[n % sc.length], 0.03, 0.07); tone(2640 * sc[n % sc.length], 0.008, 0.04); },
+  tick(n = 0) { if (sample("tick", 0.6, { rate: 1 + n * 0.04 })) return; const sc = [1, 1.125, 1.25, 1.5, 1.667, 2]; tone(1320 * sc[n % sc.length], 0.05, 0.07); tone(2640 * sc[n % sc.length], 0.008, 0.04); },
   /** paper or wood slide: menu open (true) / close (false) */
-  slide(open = true) { if (sample(open ? "slide-open" : "slide-close", 0.6)) return; burst({ type: "bandpass", freq: open ? 500 : 1500, sweepTo: open ? 1500 : 500, q: 0.6, peak: 0.04, attack: 0.07, decay: 0.34 }); },
+  slide(open = true) { if (sample(open ? "slide-open" : "slide-close", 0.6)) return; burst({ type: "bandpass", freq: open ? 500 : 1500, sweepTo: open ? 1500 : 500, q: 0.6, peak: 0.075, attack: 0.07, decay: 0.34 }); },
   /** breath: search opens */
-  breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 800, q: 0.5, peak: 0.06, attack: 0.18, decay: 0.6 }); },
+  breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 800, q: 0.5, peak: 0.11, attack: 0.18, decay: 0.6 }); },
   /** match strike: sound switched on */
   strike() {
     if (sample("strike", 0.8)) return;
