@@ -40,7 +40,9 @@ export default function Navbar({ className, style, defaultSearching = false, def
   const [sq, setSq] = useState("");
   const goTo = (e: React.MouseEvent, label: string, to: string) => {
     if (!nav) return; // canvas / standalone: leave the link inert
-    e.preventDefault(); nav.go(label, to);
+    e.preventDefault();
+    if (to === window.location.pathname) { window.scrollTo({ top: 0, behavior: "smooth" }); return; } // already here
+    nav.go(label, to);
   };
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
@@ -71,7 +73,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
   return (
     <header className={`nb${searching ? " nb-searching" : ""}${open ? " nb-menuopen" : ""} ${className ?? ""}`} style={lights ? style : { ...style, ...NIGHT_NAV }}>
       <div className="nb-left">
-        <a className="nb-logo" href="/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : (e) => goTo(e, "home", "/")}>
+        <a className="nb-logo" href="/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); if (window.location.pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" }); else onHome(); } : (e) => goTo(e, "home", "/")}>
           22° North
         </a>
         {!searching && <span className="nb-divider" aria-hidden="true" />}
