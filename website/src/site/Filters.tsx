@@ -70,7 +70,7 @@ export default function FiltersTiles({ className, style, defaultOpen = true, def
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="8" cy="18" r="2" /></svg>
           </button>
           <button type="button" className="ft-label-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            filter{picked.length > 0 ? ` · ${picked.length}` : ""}
+            Filter{picked.length > 0 ? ` · ${picked.length}` : ""}
           </button>
         </div>
       </div>
