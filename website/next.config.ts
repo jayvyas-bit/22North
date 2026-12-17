@@ -10,7 +10,7 @@ const csp = [
   "img-src 'self' data: blob: https://p.typekit.net",
   "font-src 'self' data: https://use.typekit.net",
   "media-src 'self' blob: data:",
-  `connect-src 'self'${process.env.NEXT_PUBLIC_SUPABASE_URL ? " " + process.env.NEXT_PUBLIC_SUPABASE_URL : ""}${prod ? "" : " ws: http:"}`,
+  `connect-src 'self' https://api.postalpincode.in${process.env.NEXT_PUBLIC_SUPABASE_URL ? " " + process.env.NEXT_PUBLIC_SUPABASE_URL : ""}${prod ? "" : " ws: http:"}`,
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
 ].join("; ");
 
