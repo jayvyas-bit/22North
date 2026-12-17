@@ -177,7 +177,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           <span>Showing {shown.length} of {PRODUCTS.length}</span>
         </div>
         <span className="cp-ship">
-          {count === 0 ? "Complimentary shipping above " + inr(FREE_SHIPPING) : left > 0 ? `${inr(left)} from complimentary shipping` : "Complimentary shipping"}
+          {count === 0 ? "Free shipping above " + inr(FREE_SHIPPING) : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
         </span>
       </div>
 

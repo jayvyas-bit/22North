@@ -112,8 +112,8 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
 
             <footer className="cd-foot">
               <div className="cd-ship">
-                <p>{left > 0 ? `${inr(left)} away from complimentary shipping` : "Complimentary shipping unlocked"}</p>
-                <div className="cd-bar" role="progressbar" aria-valuemin={0} aria-valuemax={freeAt} aria-valuenow={Math.min(total, freeAt)} aria-label="Progress to complimentary shipping">
+                <p>{left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}</p>
+                <div className="cd-bar" role="progressbar" aria-valuemin={0} aria-valuemax={freeAt} aria-valuenow={Math.min(total, freeAt)} aria-label="Progress to free shipping">
                   <i style={{ width: `${Math.min(100, (total / freeAt) * 100)}%` }} />
                 </div>
               </div>
