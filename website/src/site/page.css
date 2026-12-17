@@ -168,3 +168,10 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-trk { display: grid; gap: 32px; }
 .cx-trk-items { margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 8px; font-size: 16px; }
 .cx-trk-items li { display: flex; justify-content: space-between; }
+
+/* controlled parallax: the photo drifts a few percent inside its frame. Felt, not noticed. */
+@supports (animation-timeline: view()) {
+  .cx-fig { animation: cxDrift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  @keyframes cxDrift { from { object-position: 50% 30%; } to { object-position: 50% 70%; } }
+  @media (prefers-reduced-motion: reduce) { .cx-fig { animation: none; } }
+}

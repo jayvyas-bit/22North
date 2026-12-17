@@ -74,3 +74,12 @@
   .hm-hero-text { animation: hmLift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
   @keyframes hmLift { to { transform: translateY(-36px); } }
 }
+
+/* controlled parallax: the photo drifts a few percent inside its frame as it crosses the screen. Felt, not noticed. */
+@supports (animation-timeline: view()) {
+  .hm-arch img, .hm-hours-img img { animation: hmDrift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  .hm-arch.low img { animation-name: hmDriftLow; }
+  @keyframes hmDrift { from { object-position: 50% 30%; } to { object-position: 50% 70%; } }
+  @keyframes hmDriftLow { from { object-position: 50% 24%; } to { object-position: 50% 76%; } }
+  @media (prefers-reduced-motion: reduce) { .hm-arch img, .hm-hours-img img { animation: none; } }
+}
