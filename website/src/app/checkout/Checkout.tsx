@@ -81,11 +81,11 @@ export default function Checkout() {
   return (
     <main className="co">
       <header className="co-top">
-        <a href="/" className="co-logo" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>22° North</a>
-        <a href="/" className="co-back" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>Back to shop</a>
+        <a href="/" className="co-logo" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>22° North</a>
+        <a href="/" className="co-back" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Back to shop</a>
       </header>
       {lines.length === 0 ? (
-        <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>Continue shopping</a></section>
+        <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <form className="co-grid" onSubmit={submit} noValidate>
           <div className="co-main">

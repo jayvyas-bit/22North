@@ -15,7 +15,7 @@ export default function Craft() {
       <h1>Five slow steps.</h1>
       <p className="cx-lede">This is how a candle gets from raw wax to the shelf by your bed.</p>
       <div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h2 style={{ fontSize: 28 }}>{t}</h2><p>{d}</p></div></div>)}</div>
-      <div style={{ marginTop: 40 }}><Link to="/" label="Collections" className="cx-btn">See the collection</Link></div>
+      <div style={{ marginTop: 40 }}><Link to="/collections" label="Collections" className="cx-btn">See the collection</Link></div>
     </PageChrome>
   );
 }

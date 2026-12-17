@@ -10,13 +10,16 @@ import {
 } from "./Themes";
 import {
   ContactLight, ContactMobile, TrackLight, TrackMobile, SearchLight, FindLight, FindMobile, CraftLight,
-  PlacedLight, PlacedDark, NotFoundLight, InfoLight, SignInLight, AccountLight,
+  HomeLight, HomeDark, HomeMobile, PlacedLight, PlacedDark, NotFoundLight, InfoLight, SignInLight, AccountLight,
 } from "./ContentPages";
 
 // Flows top to bottom: Chrome, Shop, Cart and checkout, Order, Account, Content, Info, 404, Admin. Columns x=0, 1540, 3080, 4620.
 export default function NorthWebsiteCanvas() {
   return (
     <Canvas name="22 North Website" backgroundColor="#232323">
+      <Storyboard id="home-light" name="Home · Light" component={HomeLight} layout={{ x: 0, y: -2200 }} />
+      <Storyboard id="home-dark" name="Home · Dark" component={HomeDark} layout={{ x: 1540, y: -2200 }} />
+      <Storyboard id="home-mobile" name="Home · Mobile" component={HomeMobile} layout={{ x: 3080, y: -2200 }} />
       <Storyboard id="navbar-light" name="Navbar · Light" component={NavbarLight} layout={{ x: 0, y: 0 }} />
       <Storyboard id="navbar-dark" name="Navbar · Dark" component={NavbarDark} layout={{ x: 1540, y: 0 }} />
       <Storyboard id="navbar-mobile-light" name="Navbar · Mobile · Light" component={NavbarMobileLight} layout={{ x: 3080, y: 0 }} />

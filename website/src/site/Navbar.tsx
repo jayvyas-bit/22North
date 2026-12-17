@@ -7,7 +7,7 @@ import { useNav } from "./navctx";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void; active?: string };
 
-const LINKS = [{ label: "collections", href: "/" }, { label: "about", href: "/about" }, { label: "contact", href: "/contact" }];
+const LINKS = [{ label: "collections", href: "/collections" }, { label: "about", href: "/about" }, { label: "contact", href: "/contact" }];
 // One 24px line-icon family (1.6 stroke, round caps), matching the cart and search icons.
 const ICONS: Record<string, string[]> = {
   soundOn: ["M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a8 8 0 0 1 0 11"],
@@ -69,7 +69,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
   return (
     <header className={`nb${searching ? " nb-searching" : ""}${open ? " nb-menuopen" : ""} ${className ?? ""}`} style={lights ? style : { ...style, ...NIGHT_NAV }}>
       <div className="nb-left">
-        <a className="nb-logo" href="#/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : undefined}>
+        <a className="nb-logo" href="/" aria-label="22° North, home" onClick={onHome ? (e) => { e.preventDefault(); onHome(); } : (e) => goTo(e, "home", "/")}>
           22° North
         </a>
         {!searching && <span className="nb-divider" aria-hidden="true" />}

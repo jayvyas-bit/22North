@@ -6,6 +6,11 @@ import "./content-pages.css";
 import incenseLit from "./assets/incense-lit.jpg";
 import terracotta from "./assets/terracotta.jpg";
 import candle from "./assets/candle-22n.png";
+import bamboo from "./assets/bamboo.jpg";
+import potter from "./assets/potter.jpg";
+import flowers from "./assets/flowers-ritual.jpg";
+import shelves from "./assets/clay-shelves.jpg";
+import HomeBody from "../../../../website/src/site/HomeBody";
 
 // Static boards of the content pages (contact, track, search, find, craft, order placed, 404, info).
 // Copies of the live site's pages in website/src/app, with the navigation and data stubbed.
@@ -128,3 +133,10 @@ export const NotFoundLight = mk(NotFoundBody, 1440);
 export const InfoLight = mk(InfoBody, 1440);
 export const SignInLight = mk(SignInBody, 1440);
 export const AccountLight = mk(AccountBody, 1440);
+
+// Home page: shared markup with the live site (website/src/site/HomeBody.tsx).
+const homeImg = { hero: incenseLit, candle, incense: bamboo, dhoop: terracotta, potter, flowers, shelves };
+const HomeBodyBoard = () => <HomeBody img={homeImg} />;
+export const HomeLight = mk(HomeBodyBoard, 1440);
+export const HomeDark = mk(HomeBodyBoard, 1440, true);
+export const HomeMobile = mk(HomeBodyBoard, 390);

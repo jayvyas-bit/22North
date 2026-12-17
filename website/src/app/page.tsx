@@ -1,2 +1,2 @@
-import Collections from "./Collections";
-export default function Page() { return <Collections />; }
+import Home from "./Home";
+export default function Page() { return <Home />; }
