@@ -103,3 +103,42 @@
 .ft.ft-inline .ft-chip { background: transparent; border: 1px solid color-mix(in srgb, var(--navy) 50%, transparent); }
 .ft.ft-inline .ft-chip:hover { background: color-mix(in srgb, var(--navy) 6%, transparent); }
 .ft.ft-inline .ft-chip[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+
+/* compact inline panel: label on the left, outlined text pills on the right (no photo tiles) */
+.ft.ft-inline .ft-panel { width: 520px; padding: 20px 22px; gap: 16px; border-radius: 14px; top: 46px; }
+.ft.ft-inline .ft-sec { display: grid; grid-template-columns: 84px 1fr; align-items: start; gap: 12px; }
+.ft.ft-inline .ft-title { font-size: 12px; padding-top: 12px; }
+.ft.ft-inline .ft-title-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ft.ft-inline .ft-reset { font-size: 13px; }
+.ft.ft-inline .ft-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.ft.ft-inline .ft-tile { flex-direction: row; align-items: center; height: 38px; padding: 0 16px; gap: 0; border-radius: 999px; font-size: 14px; font-weight: 400; text-align: left; text-transform: none; }
+.ft.ft-inline .ft-tile img, .ft.ft-inline .ft-check { display: none !important; }
+.ft.ft-inline .ft-chips { gap: 8px; }
+.ft.ft-inline .ft-chip { height: 38px; padding: 0 16px; font-size: 14px; text-transform: none; }
+.ft.ft-inline .ft-chip[aria-pressed="true"] svg { width: 14px; margin-right: 6px; }
+.ft.ft-inline .ft-tile[aria-pressed="true"], .ft.ft-inline .ft-chip[aria-pressed="true"] { background: var(--navy); color: var(--bg); border-color: var(--navy); box-shadow: none; }
+@media (max-width: 700px) {
+  .ft.ft-inline .ft-panel { width: calc(100vw - 32px); padding: 16px; }
+  .ft.ft-inline .ft-sec { grid-template-columns: 1fr; gap: 8px; }
+  .ft.ft-inline .ft-title { padding-top: 0; }
+  .ft.ft-inline .ft-title-row { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+/* one radius system with the page: 3px controls, 6px panels and tiles, 4px images. Photo tiles are back, kept small */
+.ft.ft-inline .ft-panel { width: 560px; padding: 20px; gap: 18px; border-radius: 6px; }
+.ft.ft-inline .ft-sec { display: flex; flex-direction: column; gap: 10px; }
+.ft.ft-inline .ft-title { padding-top: 0; }
+.ft.ft-inline .ft-title-row { flex-direction: row; justify-content: space-between; align-items: center; }
+.ft.ft-inline .ft-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ft.ft-inline .ft-tile { flex-direction: column; align-items: stretch; height: auto; padding: 6px 6px 10px; gap: 8px; border-radius: 6px; font-size: 13px; text-align: center; line-height: 1.2; }
+.ft.ft-inline .ft-tile img { display: block !important; border-radius: 4px; }
+.ft.ft-inline .ft-check { display: none !important; }
+.ft.ft-inline .ft-chip { height: 36px; padding: 0 14px; border-radius: 3px; font-size: 14px; }
+.ft.ft-inline .ft-tile[aria-pressed="true"] { background: transparent; color: var(--navy); border: 1px solid var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.ft.ft-inline .ft-tile[aria-pressed="true"]::after { content: ""; position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F9F4E8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.ft.ft-inline .ft-chip[aria-pressed="true"] { background: var(--navy); color: var(--bg); }
+@media (max-width: 700px) {
+  .ft.ft-inline .ft-panel { width: calc(100vw - 32px); padding: 16px; }
+  .ft.ft-inline .ft-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.ft.ft-inline .ft-title-row { width: 100%; }

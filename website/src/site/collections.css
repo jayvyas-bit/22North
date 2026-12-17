@@ -215,5 +215,23 @@
 
 /* intro: pinned to the far right, max 960px */
 .cp .cp-head-l { grid-template-columns: auto minmax(0, 960px); justify-content: space-between; }
-.cp .cp-intro { justify-self: end; max-width: 960px; }
+.cp .cp-intro { justify-self: end; max-width: 44ch; }
 @container cp (max-width: 1100px) { .cp .cp-head-l { grid-template-columns: 1fr; } .cp .cp-intro { justify-self: start; } }
+
+/* image tiles: no hairline; flat packshots read as a slightly deeper surface instead */
+.cp .cp-media { border: 0; }
+.cp .cp-media:has(.cp-contain) { background: color-mix(in srgb, var(--navy) 8%, var(--bg)); }
+
+/* readable small text: nothing under 13px, secondary text at 82% ink (about 7:1 on cream), body-size notes */
+.cp .cp-top { font-size: 14px; letter-spacing: 0.05em; color: color-mix(in srgb, var(--navy) 82%, transparent); }
+.cp .cp-note { font-size: 16px; line-height: 1.4; color: color-mix(in srgb, var(--navy) 85%, transparent); }
+.cp .cp-sum { font-size: 15px; color: color-mix(in srgb, var(--navy) 82%, transparent); }
+.cp .cp-ship { color: color-mix(in srgb, var(--navy) 85%, transparent); }
+.cp .cp-bar { font-size: 15px; }
+.cp .cp-tag { font-size: 13px; padding: 5px 9px; }
+.cp .cp-label, .cp .cp-flabel { font-size: 13px; color: color-mix(in srgb, var(--navy) 80%, transparent); }
+.cp .cp-chip, .cp .cp-size, .cp .cp-spec { font-size: 15px; }
+.cp .cp-meta { gap: 6px; }
+@container cp (min-width: 1800px) {
+  .cp .cp-top { font-size: 15px; } .cp .cp-note { font-size: 17px; } .cp .cp-sum { font-size: 16px; } .cp .cp-bar { font-size: 16px; }
+}
