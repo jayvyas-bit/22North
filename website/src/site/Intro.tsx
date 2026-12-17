@@ -8,7 +8,8 @@ export default function Intro({ preview = false }: { preview?: boolean }) {
   useEffect(() => {
     if (preview) return;
     try {
-      if (window.location.pathname !== "/" || sessionStorage.getItem("22n-intro")) return;
+      const replay = new URLSearchParams(window.location.search).has("intro");
+      if (window.location.pathname !== "/" || (!replay && sessionStorage.getItem("22n-intro"))) return;
       sessionStorage.setItem("22n-intro", "1");
     } catch { return; }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
