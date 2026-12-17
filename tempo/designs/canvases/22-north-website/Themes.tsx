@@ -1,0 +1,81 @@
+import Footer from "./Storyboard1";
+import Navbar from "./Navbar";
+import FiltersTiles from "./Filters";
+import CollectionsPage from "./CollectionsPage";
+
+// One component per mode and breakpoint, so each can sit on its own artboard.
+const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
+const dark = { "--cream": "#1F1713", "--navy": "#F3EDD9", "--ember": "#FCB414" } as React.CSSProperties;
+const navLight = {} as React.CSSProperties;
+const navDark = { "--navy": "#F3EDD9", "--bg": "#1F1713", "--on": "#1F1713", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
+
+const css = `
+.fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
+.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); }
+.fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }
+`;
+
+const F = (mode: React.CSSProperties, width: number) => () => (
+  <div className="fm" style={{ width }}>
+    <style>{css}</style>
+    <Footer style={{ ...mode, width }} />
+  </div>
+);
+const N = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, width }} />;
+
+export const FooterLight = F(light, 1440);
+export const FooterDark = F(dark, 1440);
+export const FooterTabletLight = F(light, 768);
+export const FooterTabletDark = F(dark, 768);
+export const FooterMobileLight = F(light, 390);
+export const FooterMobileDark = F(dark, 390);
+export const NavbarLight = N(navLight, 1440);
+export const NavbarDark = N(navDark, 1440);
+export const NavbarMobileLight = N(navLight, 390);
+export const NavbarMobileDark = N(navDark, 390);
+
+const fLight = { "--navy": "#241C17", "--bg": "#F9F4E8" } as React.CSSProperties;
+const fDark = { "--navy": "#F3EDD9", "--bg": "#1F1713" } as React.CSSProperties;
+
+// The panel floats over page content, so each board shows it over a stand-in page.
+const FT = (mode: React.CSSProperties, width: number, pill: string) => () => (
+  <div style={{ ...mode, width, background: "color-mix(in srgb, var(--navy) 8%, var(--bg))" }}>
+    <FiltersTiles defaultOpen className={width < 600 ? "ft-narrow" : ""} style={{ ...mode, "--pill": pill, width } as React.CSSProperties} />
+  </div>
+);
+export const FiltersTilesLight = FT(fLight, 1440, "#FFFFFF");
+export const FiltersTilesDark = FT(fDark, 1440, "#2D231D");
+export const FiltersTilesMobileLight = FT(fLight, 390, "#FFFFFF");
+
+// The open search floats over page content, so the board shows it over a stand-in page.
+const NS = (mode: React.CSSProperties) => () => (
+  <div style={{ ...mode, width: 1440, background: "var(--page, color-mix(in srgb, #241C17 8%, #F9F4E8))" }}>
+    <Navbar style={mode} defaultSearching />
+  </div>
+);
+// Menu open: the hamburger becomes dark link pills and a round close button.
+const NM = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, width }} defaultMenuOpen />;
+export const NavbarMenuLight = NM(navLight, 1440);
+export const NavbarMenuDark = NM(navDark, 1440);
+export const NavbarMenuMobileLight = NM(navLight, 390);
+export const NavbarSearchLight = NS(navLight);
+export const NavbarSearchDark = NS(navDark);
+
+// Collections page: navbar, split header, quick-buy tiles, filter dock and footer in one board.
+const CP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: number, added = 0) => () => (
+  <CollectionsPage
+    style={mode}
+    width={width}
+    defaultAdded={added}
+    footer={
+      <div className="fm" style={{ width }}>
+        <style>{css}</style>
+        <Footer style={{ ...footerMode, width }} />
+      </div>
+    }
+  />
+);
+export const CollectionsLight = CP(navLight, light, 1440);
+export const CollectionsLightAdded = CP(navLight, light, 1440, 2);
+export const CollectionsDark = CP({ ...navDark, "--bg": "#1F1713" } as React.CSSProperties, dark, 1440);
+export const CollectionsMobileLight = CP(navLight, light, 390);
