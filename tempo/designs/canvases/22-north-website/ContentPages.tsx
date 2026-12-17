@@ -36,7 +36,7 @@ const ContactBody = () => (<>
   <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
   <ul className="cx-routes">
     <li><span>Where is my order?</span><a>Track an order</a></li>
-    <li><span>Weddings, festivals, corporate</span><a>How gifting works</a></li>
+    <li><span>Weddings, festivals, corporate gifts</span><a>gifts@22north.in</a></li>
   </ul></div>
   <div className="cx-sr cx-sr-form">
     <form className="cx-letter">

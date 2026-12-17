@@ -60,10 +60,9 @@ export default function About() {
       <section className="cx-sec">
         <h2>Come and see how it is made.</h2>
         <div>
-          <p className="cx-lede">Write to us about a studio visit, or about gifting for weddings, homes and corporate occasions.</p>
+          <p className="cx-lede">Write to us about a studio visit, or about gifts for weddings and corporate occasions.</p>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <Link to="/contact" className="cx-btn">Write to us</Link>
-            <Link to="/gifting" className="cx-btn ghost">Gifting</Link>
           </div>
         </div>
       </section>

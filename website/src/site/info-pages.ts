@@ -2,8 +2,6 @@
 export type Info = { slug: string; title: string; intro: string; sections: { h: string; p: string[] }[]; facts?: [string, string][] };
 
 export const INFO: Info[] = [
-  { slug: "gifting", title: "Gifting", intro: "Weddings, festivals and corporate gifts, made to order.",
-    sections: [{ h: "How it works", p: ["Write to gifts@22north.in with what you have in mind, the quantity and the date you need it by. We reply within two working days with options and a quote."] }] },
   { slug: "care-and-safety", title: "Care and safety", intro: "A few habits keep every piece lasting longer and burning safely.",
     facts: [["5 mm", "wick trim"], ["4 hours", "longest burn"], ["Never", "unattended"]],
     sections: [

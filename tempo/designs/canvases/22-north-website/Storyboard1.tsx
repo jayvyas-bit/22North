@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import "./footer.css";
 
-const smallA = ["Our Story", "Gifting", "Care & Safety", "Track an order"];
+const smallA = ["Our Story", "Care & Safety", "Track an order"];
 const smallB = ["Shipping & Returns", "Refunds", "Privacy Policy", "Terms", "Cookies"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const social = [

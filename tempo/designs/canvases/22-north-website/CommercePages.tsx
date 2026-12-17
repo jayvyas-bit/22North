@@ -116,7 +116,7 @@ const AboutBody = () => (<>
   <section className="cx-sec"><h2>How it is made</h2><div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h3 style={{ fontFamily: "Redmarsh, serif", fontWeight: 400, fontSize: 28, margin: "0 0 8px" }}>{t}</h3><p>{d}</p></div></div>)}</div></section>
   <section className="cx-sec"><h2>We borrow from craft that has lasted.</h2><div className="cx-grid">{CRAFT.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
   <section className="cx-sec"><h2>What we stand for</h2><div className="cx-grid">{VALUES.map(([t, d]) => <div className="cx-card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
-  <section className="cx-sec"><h2>Come and see how it is made.</h2><div><p className="cx-lede">Write to us about a studio visit, or about gifting.</p><div style={{ display: "flex", gap: 12 }}><Btn>Write to us</Btn><Btn ghost>Gifting</Btn></div></div></section>
+  <section className="cx-sec"><h2>Come and see how it is made.</h2><div><p className="cx-lede">Write to us about a studio visit, or about gifting.</p><div style={{ display: "flex", gap: 12 }}><Btn>Write to us</Btn></div></div></section>
 </>);
 export const AboutLight = mk(AboutBody, 1440);
 export const AboutDark = mk(AboutBody, 1440, true);
@@ -169,14 +169,6 @@ export const WaitingMobile = mk(WaitBody, 390);
 const NFBody = () => <div className="cx-ritual"><div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 auto 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div></div>;
 export const NotFoundMobile = mk(NFBody, 390);
 export const NotFoundDark = mk(NFBody, 1440, true);
-const GiftBody = () => (<>
-  <h1>Gifts that last past the last stick.</h1>
-  <p className="cx-lede">Weddings, festivals, housewarmings and corporate occasions. Tell us what you need and we will put a set together.</p>
-  <div className="cx-grid"><div className="cx-card"><h3>Weddings</h3><p>Hampers for families and guests.</p></div><div className="cx-card"><h3>Festivals</h3><p>Diwali sets, packed ready to give.</p></div><div className="cx-card"><h3>Corporate</h3><p>Bulk orders with your note inside.</p></div></div>
-  <div style={{ marginTop: 32 }}><Btn>Write to gifts@22north.in</Btn></div>
-</>);
-export const GiftingLight = mk(GiftBody, 1440);
-export const GiftingMobile = mk(GiftBody, 390);
 const mkInfo = (title: string, intro: string, secs: [string, string][], facts?: [string, string][]) => () => (<>
   <h1>{title}</h1><p className="cx-lede">{intro}</p>
   {facts && <dl className="cx-facts">{facts.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}

@@ -1,4 +1,4 @@
-import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, GiftingLight, GiftingMobile, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
+import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFailed, CheckoutEmpty, CartOpen, CartEmpty, CartMobile, AboutLight, AboutDark, AboutMobile, AdminOrders, AdminSignIn, AdminDenied, WaitingLight, WaitingMobile, NotFoundMobile, NotFoundDark, CareLight, PrivacyLight, ShippingMobile } from "./CommercePages";
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,
@@ -96,8 +96,7 @@ export default function NorthWebsiteCanvas() {
       <Storyboard id="waitingmobile" name="Order · Waiting · Mobile" component={WaitingMobile} layout={{ x: 0, y: 35500 }} />
       <Storyboard id="notfoundmobile" name="404 · Mobile" component={NotFoundMobile} layout={{ x: 3120, y: 62900 }} />
       <Storyboard id="notfounddark" name="404 · Dark" component={NotFoundDark} layout={{ x: 1560, y: 62900 }} />
-      <Storyboard id="giftinglight" name="Gifting · Light" component={GiftingLight} layout={{ x: 1560, y: 48400 }} />
-      <Storyboard id="giftingmobile" name="Gifting · Mobile" component={GiftingMobile} layout={{ x: 3120, y: 48400 }} />
+
       <Storyboard id="carelight" name="Info · Care and safety" component={CareLight} layout={{ x: 1560, y: 56400 }} />
       <Storyboard id="privacylight" name="Info · Privacy" component={PrivacyLight} layout={{ x: 3120, y: 56400 }} />
       <Storyboard id="shippingmobile" name="Info · Shipping · Mobile" component={ShippingMobile} layout={{ x: 0, y: 59200 }} />

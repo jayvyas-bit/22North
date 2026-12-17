@@ -20,7 +20,7 @@ export default function Contact() {
       <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
       <ul className="cx-routes">
         <li><span>Where is my order?</span><Link to="/track" label="Track">Track an order</Link></li>
-        <li><span>Weddings, festivals, corporate</span><Link to="/gifting" label="Gifting">How gifting works</Link></li>
+        <li><span>Weddings, festivals, corporate gifts</span><a href="mailto:gifts@22north.in">gifts@22north.in</a></li>
       </ul>
       </div>
       <div className="cx-sr cx-sr-form">

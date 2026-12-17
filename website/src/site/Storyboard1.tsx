@@ -2,8 +2,8 @@
 import { useEffect, useRef } from "react";
 import "./footer.css";
 
-const smallA = ["Our Story", "Gifting", "Care & Safety", "Track an order"];
-const HREF: Record<string, string> = { "Our Story": "/about", Gifting: "/gifting", "Care & Safety": "/care-and-safety", "Track an order": "/track", "Shipping & Returns": "/shipping-and-returns", Refunds: "/refunds", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
+const smallA = ["Our Story", "Care & Safety", "Track an order"];
+const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", "Shipping & Returns": "/shipping-and-returns", Refunds: "/refunds", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
 const smallB = ["Shipping & Returns", "Refunds", "Privacy Policy", "Terms", "Cookies"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 // Real profile URLs, set once the accounts exist. Until then the icons are hidden rather than linking nowhere.
