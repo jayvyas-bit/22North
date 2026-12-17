@@ -107,8 +107,9 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-search .cx-res b { font-size: var(--text-xl, 20px); margin-bottom: 4px; }
 @media (max-width: 760px){ .cx-search { grid-template-columns: 1fr; gap: 24px; } .cx-search .cx-sq { padding-right: 0; } }
 @container cx (max-width: 760px){ .cx-search { grid-template-columns: 1fr; gap: 24px; } .cx-search .cx-sq { padding-right: 0; } }
-.cx-search .cx-sr-form { border-top: 0; padding-top: 8px; max-width: 520px; }
+.cx-search .cx-sr-form { border-top: 0; padding-top: 8px; max-width: none; }
 
 .cx-search .cx-sr-stack { display: grid; gap: 32px; max-width: none; padding-top: 0; }
-.cx-search .cx-sr-stack .cx-form { max-width: 520px; }
+.cx-search .cx-sr-stack .cx-form { max-width: none; }
 .cx-search .cx-sr-stack .cx-stack { display: grid; gap: 24px; }
+.cx-search .cx-form, .cx-search .cx-sr-form > * { max-width: none; }
