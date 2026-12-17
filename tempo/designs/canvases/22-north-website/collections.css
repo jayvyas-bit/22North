@@ -265,3 +265,6 @@
 .cp .cp-incart { left: auto; right: 12px; bottom: auto; top: 12px; }
 .cp .cp-chip-n { margin-left: 8px; min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: 11px; font-weight: 500; letter-spacing: 0; }
 .cp .cp-chip[aria-pressed="true"] .cp-chip-n { background: var(--bg); color: var(--navy); }
+
+/* in-cart count on a fragrance chip: solid, readable, same on selected and unselected chips */
+.cp .cp-chip-n, .cp .cp-chip[aria-pressed="true"] .cp-chip-n { margin-left: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 3px; background: var(--navy); color: var(--bg); font-size: 13px; font-weight: 600; line-height: 1; }
