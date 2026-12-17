@@ -51,10 +51,6 @@
 .hm-arch.low { aspect-ratio: 3 / 3.6; }
 .hm-arch img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.hm-find { min-height: 0; text-align: left; }
-.hm-find-in { max-width: 560px; }
-.hm-find-in h2 { margin: 0 0 16px; font-size: clamp(30px, 3.4cqw, 52px); }
-.hm-find .cx-lede { margin: 0 0 24px; }
 
 @container cx (max-width: 900px) {
   .hm-hero, .hm-hours, .hm-index, .hm-craft { grid-template-columns: 1fr; }

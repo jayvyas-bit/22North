@@ -83,13 +83,6 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         </div>
       </section>
 
-      <section className="cx-ritual hm-find">
-        <div className="hm-find-in">
-          <h2>Not sure where to start?</h2>
-          <p className="cx-lede">Two questions about your evening, and we will point you to one light.</p>
-          <Link to="/find" label="Find your scent" className="cx-btn ghost">Find your scent</Link>
-        </div>
-      </section>
     </>
   );
 }
