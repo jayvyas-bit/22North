@@ -123,27 +123,27 @@
 /* search open: logo and right controls stay; X pill + field pill (joined) take the middle */
 .nb.nb-searching { background: var(--bg); border-bottom-color: transparent; }
 .nb.nb-searching .nb-left { justify-self: stretch; padding-right: 24px; gap: 24px; }
-.nb-sw { position: relative; flex: 1; height: 56px; min-width: 0; }
+.nb-sw { position: relative; flex: 1; height: 44px; min-width: 0; }
 .nb-goo, .nb-sbar { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; }
 .nb-goo { filter: url(#nb-goo); }
-.nb-goo-x, .nb-goo-field { height: 56px; background: var(--pill); border-radius: 20px; }
-.nb-goo-x { width: 60px; flex: none; }
+.nb-goo-x, .nb-goo-field { height: 44px; background: var(--pill); border-radius: 16px; }
+.nb-goo-x { width: 48px; flex: none; }
 .nb-goo-field { flex: 1; animation: nbOpen 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.nb-goo-bridge { position: absolute; left: 50px; top: 12px; width: 28px; height: 32px; background: var(--pill); animation: nbFade 0.2s 0.25s both; }
+.nb-goo-bridge { position: absolute; left: 40px; top: 10px; width: 24px; height: 24px; background: var(--pill); animation: nbFade 0.2s 0.25s both; }
 .nb-sbar .nb-field { animation: nbOpen 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .nb .nb-sx {
-  all: unset; box-sizing: border-box; position: relative; width: 60px; height: 56px; flex: none;
+  all: unset; box-sizing: border-box; position: relative; width: 48px; height: 44px; flex: none;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--navy);
 }
-.nb .nb-sx svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; animation: nbSpin 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.nb .nb-sx svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; animation: nbSpin 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .nb .nb-sx:hover svg { transform: rotate(90deg); transition: transform 0.3s; }
 .nb .nb-field {
-  all: unset; box-sizing: border-box; flex: 1; height: 56px; padding: 0 24px;
-  font-size: 22px; color: var(--navy); caret-color: var(--navy);
+  all: unset; box-sizing: border-box; flex: 1; height: 44px; padding: 0 20px;
+  font-size: 17px; color: var(--navy); caret-color: var(--navy);
 }
 .nb .nb-field::placeholder { color: color-mix(in srgb, var(--navy) 50%, transparent); }
 .nb .nb-field::-webkit-search-cancel-button { display: none; }
-.nb .nb-sx:focus-visible { outline: 2px solid var(--navy); outline-offset: -6px; border-radius: 20px; }
+.nb .nb-sx:focus-visible { outline: 2px solid var(--navy); outline-offset: -6px; border-radius: 16px; }
 @keyframes nbOpen { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes nbFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes nbSpin { from { transform: rotate(-90deg) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
