@@ -198,7 +198,7 @@ export default function ExplorePage({ mobile = false }: { mobile?: boolean }) {
           })}
         </div>
         <footer>
-          <div><h3>Studio</h3><p>Every piece is poured, rolled or fired by hand in Ahmedabad, in batches small enough to check one by one.</p></div>
+          <div><h3>Studio</h3><p>Every piece is poured, rolled or fired by hand, in batches small enough to check one by one.</p></div>
           <div><h3>Materials</h3><p>Plant resins, cold-pressed waxes and natural clays. Nothing synthetic, nothing hurried.</p></div>
         </footer>
       </div>

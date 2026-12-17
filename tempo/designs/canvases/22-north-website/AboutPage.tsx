@@ -48,7 +48,7 @@ export default function AboutPage() {
         </nav>
         <h1>made slowly,<br />lit gently.</h1>
         <img className="art" src={heroArt} alt="A balanced stack of 22° North boxes, a candle and terracotta pieces" />
-        <p className="lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>
+        <p className="lede">Incense, dhoop, candles and home decor, made by hand in India.</p>
         <div className="bar">
           <a className="dark" href="#">menu</a>
           <a href="#">shop</a>
@@ -72,7 +72,7 @@ export default function AboutPage() {
         <div className="body">
           <p>People in India have burned incense for thousands of years. It appears in the Vedic texts, in temples and in ordinary homes, and the word dhoop is as familiar as the smell itself.</p>
           <p>The bamboo-stick method most of us know today is more recent, from the end of the nineteenth century. Since then agarbatti has grown into one of the country's great home industries, giving work to around four lakh people, most of them women.</p>
-          <p>We started 22° North from a simple belief: a stick burned in your home should be made with the same care as anything else you keep there. So we use ingredients we can name, we work in small batches, and we make every piece by hand in our studio in Ahmedabad.</p>
+          <p>We started 22° North from a simple belief: a stick burned in your home should be made with the same care as anything else you keep there. So we use ingredients we can name, we work in small batches, and we make every piece by hand in our studio.</p>
         </div>
       </section>
 
@@ -119,7 +119,7 @@ export default function AboutPage() {
         <div className="ph"><img src={imgPotter} alt="A potter inspecting her work in the studio" /></div>
         <div className="t">
           <h2>Come and see how it is made.</h2>
-          <p>Visit our studio in Ahmedabad, or write to us about gifting for weddings, homes and corporate occasions.</p>
+          <p>Write to us about gifting for weddings, homes and corporate occasions.</p>
           <div className="b"><a href="#">book a visit</a><a href="#">gifting enquiry</a></div>
         </div>
       </section>

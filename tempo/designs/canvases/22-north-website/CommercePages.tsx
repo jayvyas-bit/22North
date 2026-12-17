@@ -58,7 +58,7 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
             <F label="Full name" v="Asha Mehta" /><F label="Address" v="12 Riverside Apartments, Ashram Road" />
             <button type="button" className="co-add">+ Add apartment or landmark</button>
             <div className="co-row3" style={width < 900 ? { gridTemplateColumns: "1fr 1fr", gap: "0 12px" } : undefined}>
-              <div style={width < 900 ? { gridColumn: "1 / -1" } : undefined}><F label="Pincode" v="380009" /></div><F label="City" v="Ahmedabad" />
+              <div style={width < 900 ? { gridColumn: "1 / -1" } : undefined}><F label="Pincode" v="400001" /></div><F label="City" v="Mumbai" />
               <div className="co-f"><label>State</label><div className="co-pick"><button type="button">Gujarat</button></div></div>
             </div>
           </fieldset>
@@ -122,7 +122,7 @@ const CRAFT: [string, string][] = [["Incense", "Burned in India for thousands of
 const VALUES: [string, string][] = [["Ingredients we can name", "Plants, woods, resins and essential oils. We tell you what is in every box."], ["Made by hand", "Rolled, poured and packed by people, in small batches."], ["Made to keep", "Holders and dishes you will keep long after the last stick has burned."], ["Light on the earth", "Paper packaging and materials chosen to leave little behind."]];
 const AboutBody = () => (<>
   <h1>Made slowly,<br />lit gently.</h1>
-  <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>
+  <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in India.</p>
   <img className="cx-fig" src={src(potter)} alt="" />
   <section className="cx-sec"><h2>A line of latitude, and the sun above it.</h2><p className="cx-lede">22° North crosses western India, a little south of the Tropic of Cancer. Twice a year the midday sun stands almost directly overhead.</p></section>
   <section className="cx-sec"><h2>How it is made</h2><div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h3 style={{ fontFamily: "Redmarsh, serif", fontWeight: 400, fontSize: 28, margin: "0 0 8px" }}>{t}</h3><p>{d}</p></div></div>)}</div></section>

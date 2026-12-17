@@ -28,7 +28,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
       <section className="hm-hero">
         <div className="hm-hero-text">
           <h1>Light something<br />slowly.</h1>
-          <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in Ahmedabad.</p>
+          <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in India.</p>
           <div className="hm-cta">
             <Link to="/collections" label="Collections" className="cx-btn">Shop the collection</Link>
           </div>

@@ -115,7 +115,7 @@ export default function Footer({ className, style }: { className?: string; style
             <address className="nf-info">
               <section>
                 <h2>Studio</h2>
-                <p>Studio address line<br />Ahmedabad, Gujarat<br />Mon–Sat, 10am–6pm</p>
+                <p>Studio address line<br />India<br />Mon–Sat, 10am–6pm</p>
               </section>
               <section>
                 <h2>Write</h2>

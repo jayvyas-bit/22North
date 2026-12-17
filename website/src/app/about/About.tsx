@@ -24,7 +24,7 @@ export default function About() {
     <PageChrome active="about">
       
       <h1>Made slowly,<br />lit gently.</h1>
-      <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>
+      <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in India.</p>
       <img className="cx-fig" src="/assets/potter.jpg" alt="A potter inspecting her work in the studio" loading="lazy" decoding="async" />
 
       <section className="cx-sec">
