@@ -235,3 +235,6 @@
 @container cp (min-width: 1800px) {
   .cp .cp-top { font-size: 15px; } .cp .cp-note { font-size: 17px; } .cp .cp-sum { font-size: 16px; } .cp .cp-bar { font-size: 16px; }
 }
+
+/* the bar stays in view so the cart is always there to fly to */
+.cp > .nb { position: sticky; top: 0; z-index: 40; }
