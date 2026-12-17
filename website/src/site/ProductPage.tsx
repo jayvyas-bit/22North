@@ -249,29 +249,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
           {/* 3 · full-bleed editorial photo */}
           <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
-
-          {/* 3 · details, half width */}
-          <section className="pp-more" aria-label="Product details">
-            <div>
-              <h2 className="pp-h3">Delivery and returns</h2>
-              <dl>
-                <div><dt>Shipping</dt><dd>Free above ₹599, otherwise ₹49</dd></div>
-                <div><dt>Dispatch</dt><dd>Within 2 to 3 working days, tracking by email</dd></div>
-                <div><dt>Damaged or wrong</dt><dd>Write to hello@22north.in within 7 days with a photo and we will replace or refund it</dd></div>
-                <div><dt>Used items</dt><dd>Burnt or used items cannot be returned</dd></div>
-              </dl>
-            </div>
-            <div>
-              <h2 className="pp-h3">Burning and care</h2>
-              <dl>
-                <div><dt>Wick</dt><dd>Trim to 5 mm</dd></div>
-                <div><dt>First burn</dt><dd>2 to 3 hours, so the wax melts edge to edge</dd></div>
-                <div><dt>Each burn</dt><dd>Never more than 4 hours at a time</dd></div>
-                <div><dt>Keep away from</dt><dd>Drafts and children</dd></div>
-              </dl>
-            </div>
-          </section>
-
         </div>
       </div>
 
