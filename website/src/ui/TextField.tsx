@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes } from "react";
 import "../site/page.css";
 import "./tokens.css";
 
@@ -9,13 +9,20 @@ export type TextFieldProps = { label: string; multiline?: boolean; error?: strin
  * The canvas for this component is at tempo/designs/design-system/forms/index.canvas.tsx.
  * If you adjust this component in any way, ensure the canvas and its asset declaration stay consistent.
  */
-export function TextField({ label, multiline, error, hint, id, ...rest }: TextFieldProps) {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function TextField({ label, multiline, error: given, hint, id, onBlur, onChange, ...rest }: TextFieldProps) {
   const auto = useId(), fid = id ?? auto, eid = `${fid}-e`;
+  // Email fields flag a bad address the moment you leave the field, then clear as soon as it is fixed.
+  const [own, setOwn] = useState("");
+  const check = (v: string) => (rest.type === "email" && v.trim() && !EMAIL.test(v.trim()) ? "That email looks incomplete. Check the part after the @." : "");
+  const error = given ?? own;
   const common = { id: fid, "aria-invalid": error ? true : undefined, "aria-describedby": error ? eid : undefined };
   return (
     <div className="cx-f">
       <label htmlFor={fid}>{label}</label>
-      {multiline ? <textarea {...common} defaultValue={rest.defaultValue as string | undefined} placeholder={rest.placeholder} /> : <input {...common} {...rest} />}
+      {multiline ? <textarea {...common} defaultValue={rest.defaultValue as string | undefined} placeholder={rest.placeholder} /> : <input {...common} {...rest}
+        onBlur={(e) => { setOwn(check(e.target.value)); onBlur?.(e); }}
+        onChange={(e) => { if (own) setOwn(check(e.target.value)); onChange?.(e); }} />}
       {hint && !error && <small style={{ opacity: .65 }}>{hint}</small>}
       {error && <small id={eid} role="alert" style={{ color: "#A8321E" }}>{error}</small>}
     </div>
