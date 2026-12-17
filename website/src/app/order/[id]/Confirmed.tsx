@@ -3,7 +3,6 @@ import { inrPaise } from "../../../lib/money";
 import { useEffect, useState } from "react";
 import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
-import LightWick from "../../../site/LightWick";
 
 type Saved = { email?: string; orderId: string; totalPaise: number; shippingPaise: number; codFeePaise: number; lines: { name: string; qty: number; linePaise: number }[] };
 
@@ -25,7 +24,6 @@ export default function Confirmed({ id }: { id: string }) {
   return (
     <PageChrome>
       <div className="cx-ritual"><div className="cx-center">
-        <LightWick />
         <h1 style={{ fontSize: "clamp(36px,9cqw,64px)" }}>{waiting ? "Confirming your payment" : "Order placed"}</h1>
         <p className="cx-lede" style={{ margin: "0 0 24px" }}>Thank you. Your order number is <b>{id}</b>. {waiting ? "We are waiting for your bank to confirm. This page updates by itself." : "We will email you when it ships."}</p>
         {o && <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}>{o.lines.map((l) => <li key={l.name}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.linePaise)}</span></li>)}<li style={{ fontWeight: 500 }}><span>Total{o.codFeePaise ? " (pay on delivery)" : ""}</span><span>{inrPaise(o.totalPaise)}</span></li></ul>}

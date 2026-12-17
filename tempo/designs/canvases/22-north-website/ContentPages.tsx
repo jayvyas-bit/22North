@@ -1,4 +1,3 @@
-import LightWick from "../../../../website/src/site/LightWick";
 import TrackJourney from "../../../../website/src/site/TrackJourney";
 import type { ReactNode } from "react";
 import Navbar from "./Navbar";
@@ -98,7 +97,6 @@ const CraftBody = () => (<>
 
 const PlacedBody = () => (
   <div className="cx-ritual"><div className="cx-center">
-    <LightWick lit />
     <h1 style={{ fontSize: "clamp(36px,9cqw,64px)" }}>Order placed</h1>
     <p className="cx-lede" style={{ margin: "0 0 24px" }}>Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
     <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
