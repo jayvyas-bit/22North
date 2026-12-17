@@ -201,3 +201,6 @@
 .nb .nb-center.nb-pulse { animation: nbPulse .7s cubic-bezier(.2,.7,.2,1); }
 @keyframes nbPulse { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .nb .nb-center.nb-pulse { animation: none; } }
+
+/* stays pinned to the top while the page scrolls */
+.nb { position: sticky; top: 0; z-index: 60; }
