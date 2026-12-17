@@ -18,7 +18,7 @@ const range = [
   ["home decor", "Holders, dishes and things to keep.", imgShelves, "Handmade clay pieces on shelves"],
 ];
 const steps = [
-  ["01", "we blend", "Flowers, woods and resins", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in real rooms, and change it until it is right.", imgFlowers],
+  ["01", "we blend", "Flowers, woods and resins", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in our own rooms, and change it until it is right.", imgFlowers],
   ["02", "we roll", "One stick at a time", "Each stick is rolled on its bamboo core by hand, the way it has been done in India for generations. Hands can feel when the paste is right in a way a machine cannot.", imgBamboo],
   ["03", "we cure", "Time is an ingredient", "Sticks and cones dry slowly in open air before they are packed. A slow cure is why they burn evenly and smell of the plant, not of smoke.", imgClay],
 ];

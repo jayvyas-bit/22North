@@ -4,7 +4,7 @@ import Shell from "./Shell";
 import "../ui/tokens.css";
 
 export const metadata: Metadata = {
-  title: { default: "22° North", template: "%s · 22° North" },
+  title: { default: "22° North", template: "%s | 22° North" },
   description: "Hand-poured candles, incense, dhoop and decor, made in India.",
 };
 export const viewport: Viewport = { themeColor: "#F9F4E8", width: "device-width", initialScale: 1 };

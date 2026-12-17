@@ -3,7 +3,7 @@ import PageChrome from "../../site/PageChrome";
 import Link from "../../site/Link";
 
 const steps: [string, string][] = [
-  ["We blend", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in real rooms, and change it until it is right."],
+  ["We blend", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in our own rooms, and change it until it is right."],
   ["We roll", "Each stick is rolled on its bamboo core by hand, the way it has been done in India for generations. Hands can feel when the paste is right in a way a machine cannot."],
   ["We cure", "Sticks and cones dry slowly in open air before they are packed. A slow cure is why they burn evenly and smell of the plant, not of smoke."],
 ];
@@ -13,7 +13,7 @@ const craft: [string, string][] = [
   ["Terracotta", "Hand-thrown clay, the oldest holder there is, fired and finished by potters."],
 ];
 const values: [string, string][] = [
-  ["Real ingredients", "Plants, woods, resins and essential oils. We tell you what is in every box."],
+  ["Ingredients we can name", "Plants, woods, resins and essential oils. We tell you what is in every box."],
   ["Made by hand", "Rolled, poured and packed by people, in small batches."],
   ["Made to keep", "Holders and dishes you will keep long after the last stick has burned."],
   ["Light on the earth", "Paper packaging and materials chosen to leave little behind."],

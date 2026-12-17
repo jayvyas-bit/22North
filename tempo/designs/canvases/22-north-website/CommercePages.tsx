@@ -30,7 +30,7 @@ const mk = (Body: () => React.ReactElement, width: number, night = false, count 
 
 /* ---------- Checkout ---------- */
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
-const ITEMS = [{ n: "Stone Candle", o: "The White Hour · 150 g", q: 1, p: 950 }, { n: "Morning Sandal", o: "Incense · 20 sticks", q: 2, p: 450 }];
+const ITEMS = [{ n: "Stone Candle", o: "The White Hour, 150 g", q: 1, p: 950 }, { n: "Morning Sandal", o: "Incense, 20 sticks", q: 2, p: 450 }];
 const F = ({ label, v = "", bad }: { label: string; v?: string; bad?: string }) => (
   <div className={`co-f${bad ? " bad" : v ? " ok" : ""}`}><label>{label}</label><input defaultValue={v} />{bad && <small>{bad}</small>}</div>
 );
@@ -64,17 +64,17 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
             </div>
           </fieldset>
           {fail && <p className="co-fail" role="alert">{fail}</p>}
-          {width < 900 && <button type="button" className="co-paybar" style={{ display: "block" }}>{cod ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>}
+          {width < 900 && <button type="button" className="co-paybar" style={{ display: "block" }}>{cod ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>}
         </div>
         <aside className="co-sum" style={width < 900 ? { position: "static", order: -1 } : { position: "sticky", top: 24, order: 0 }}>
           <h2>Your order</h2>
-          <ul>{ITEMS.map((i) => <li key={i.n}><span className="co-it"><b>{i.n}</b><small>{i.o} · Qty {i.q}</small></span><span>{inr(i.p * i.q)}</span></li>)}</ul>
+          <ul>{ITEMS.map((i) => <li key={i.n}><span className="co-it"><b>{i.n}</b><small>{i.o}, qty {i.q}</small></span><span>{inr(i.p * i.q)}</span></li>)}</ul>
           <dl>
             <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div><div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
             {fee > 0 && <div><dt>Cash on delivery</dt><dd>{inr(fee)}</dd></div>}
             <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
           </dl>
-          <button type="button" style={width < 900 ? { display: "none" } : undefined}>{cod ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+          <button type="button" style={width < 900 ? { display: "none" } : undefined}>{cod ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
           <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
         </aside>
       </form>
@@ -95,7 +95,7 @@ export const CheckoutEmpty = () => (
 
 /* ---------- Cart drawer ---------- */
 const LINES: CartLine[] = [
-  { key: "p1-0-0", name: "Stone Candle", type: "Candle", option: "The White Hour · 150 g", price: 950, qty: 1, img: src(candle), contain: true },
+  { key: "p1-0-0", name: "Stone Candle", type: "Candle", option: "The White Hour, 150 g", price: 950, qty: 1, img: src(candle), contain: true },
   { key: "p2-0-0", name: "Morning Sandal", type: "Incense", option: "20 sticks", price: 450, qty: 2, img: src(incenseLit) },
 ];
 const DrawerBoard = ({ lines, width = 1440 }: { lines: CartLine[]; width?: number }) => {
@@ -114,7 +114,7 @@ export const CartMobile = () => <DrawerBoard lines={LINES} width={390} />;
 /* ---------- About ---------- */
 const STEPS: [string, string][] = [["We blend", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins."], ["We roll", "Each stick is rolled on its bamboo core by hand, the way it has been done in India for generations."], ["We cure", "Sticks and cones dry slowly in open air before they are packed. A slow cure is why they burn evenly."]];
 const CRAFT: [string, string][] = [["Incense", "Burned in India for thousands of years, from the Vedic texts to temples and homes today."], ["Block printing", "Our boxes borrow from the old block-printing traditions of Gujarat and Rajasthan."], ["Terracotta", "Hand-thrown clay, the oldest holder there is, fired and finished by potters."]];
-const VALUES: [string, string][] = [["Real ingredients", "Plants, woods, resins and essential oils. We tell you what is in every box."], ["Made by hand", "Rolled, poured and packed by people, in small batches."], ["Made to keep", "Holders and dishes you will keep long after the last stick has burned."], ["Light on the earth", "Paper packaging and materials chosen to leave little behind."]];
+const VALUES: [string, string][] = [["Ingredients we can name", "Plants, woods, resins and essential oils. We tell you what is in every box."], ["Made by hand", "Rolled, poured and packed by people, in small batches."], ["Made to keep", "Holders and dishes you will keep long after the last stick has burned."], ["Light on the earth", "Paper packaging and materials chosen to leave little behind."]];
 const AboutBody = () => (<>
   <h1>Made slowly,<br />lit gently.</h1>
   <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>

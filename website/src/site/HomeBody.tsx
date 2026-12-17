@@ -13,7 +13,7 @@ const CATS: [string, string][] = [
   ["Decor", "Thrown in clay"],
 ];
 const HOURS: { name: string; when: string; line: string; pick: string; price: string; slug: string; img: keyof HomeImg }[] = [
-  { name: "Morning", when: "Before the day starts", line: "Sandal and light woods, burned while the house is still quiet.", pick: "Morning Sandal", price: "₹450", slug: "morning-sandal", img: "flowers" },
+  { name: "Morning", when: "Before the day starts", line: "Sandal and light woods, burned while the house is still asleep.", pick: "Morning Sandal", price: "₹450", slug: "morning-sandal", img: "flowers" },
   { name: "Evening", when: "When the house slows down", line: "Dense resins and warm smoke, for the hour you finally sit down.", pick: "Temple Dhoop", price: "₹540", slug: "temple-dhoop", img: "dhoop" },
   { name: "Night", when: "The last light", line: "A candle poured into stone, left to burn down while you read.", pick: "Stone Candle", price: "₹950", slug: "stone-candle", img: "candle" },
 ];
@@ -36,7 +36,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <div className="hm-niches">
           <figure className="hm-niche a"><img src={img.hero} alt="Incense burning on a clay holder" /></figure>
           <figure className="hm-niche b"><img src={img.candle} alt="A hand-poured stone candle" /></figure>
-          <figcaption>22° N · 72.6° E · Ahmedabad</figcaption>
+          <figcaption>22° N, 72.6° E, Ahmedabad</figcaption>
         </div>
       </section>
 
@@ -58,7 +58,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <div className="hm-hours-r" key={hr.name} role="tabpanel">
           <div className="hm-hours-img"><img src={img[hr.img]} alt="" /></div>
           <p className="hm-hours-line">{hr.line}</p>
-          <Link to={`/products/${hr.slug}`} label={hr.pick} className="hm-hours-pick"><span>{hr.pick}</span><span>{hr.price}</span><span aria-hidden="true">→</span></Link>
+          <Link to={`/products/${hr.slug}`} label={hr.pick} className="hm-hours-pick"><span>{hr.pick}</span><span>{hr.price}</span></Link>
         </div>
       </section>
 
@@ -66,7 +66,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <h2>Everything<br />we make.</h2>
         <ul>
           {CATS.map(([n, d]) => (
-            <li key={n}><Link to="/collections" label="Collections" className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span><span className="hm-row-a" aria-hidden="true">→</span></Link></li>
+            <li key={n}><Link to="/collections" label="Collections" className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span></Link></li>
           ))}
         </ul>
       </section>
@@ -74,7 +74,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
       <section className="hm-craft">
         <div className="hm-craft-l"><h2>Made slowly, by people.</h2></div>
         <div className="hm-craft-r">
-          <p className="hm-quote">Every stick is rolled, every candle poured and every vessel thrown by hand. Small batches, real ingredients, nothing rushed.</p>
+          <p className="hm-quote">Every stick is rolled, every candle poured and every vessel thrown by hand. Small batches, ingredients we can name.</p>
           <div className="hm-arches">
             <figure className="hm-arch"><img src={img.potter} alt="A potter inspecting her work" /></figure>
             <figure className="hm-arch low"><img src={img.shelves} alt="Hand-thrown clay vessels on a shelf" /></figure>

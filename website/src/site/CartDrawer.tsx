@@ -70,7 +70,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
     <div className={`cd${embedded ? " cd-embed" : ""}`} data-open={open} aria-hidden={!open}>
             <aside className="cd-panel" role="dialog" aria-label="Your cart" inert={!open}>
         <header className="cd-head">
-          <h2 className="cd-title">Your cart{count > 0 && <span> · {count}</span>}</h2>
+          <h2 className="cd-title">Your cart{count > 0 && <span> ({count})</span>}</h2>
           <button ref={closeRef} type="button" className="cd-x" aria-label="Close cart" onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

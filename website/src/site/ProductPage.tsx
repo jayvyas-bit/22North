@@ -75,7 +75,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const SCENT_IDS = P.scents.length ? P.scents : [0];
   const GALLERY = P.gallery;
   const PRICE = P.price;
-  const opt = (i: number) => P.scents.length ? `${SCENTS[i].name} · ${P.size}` : P.size;
+  const opt = (i: number) => P.scents.length ? `${SCENTS[i].name}, ${P.size}` : P.size;
   const [lights] = useLights();
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: P.name, type: P.type, option: opt(SCENT_IDS[0]), price: PRICE, qty: defaultAdded, img: P.cartImg, contain: P.cartContain }] : []);
   const [cartOpen, setCartOpen] = useState(false);
@@ -106,31 +106,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
-  // Scroll reveals: panels and cards fade up as they come into view. Uses plain rect checks (not IntersectionObserver)
-  // so it behaves the same inside the canvas frame, and anything already in view is never left hidden.
-  useEffect(() => {
-    const el = track.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const targets = Array.from(el.querySelectorAll<HTMLElement>(".pp-story-main, .pp-story-d > div, .pp-edit, .pp-prods-h, .pp-card"));
-    targets.forEach((t, i) => { t.dataset.rv = ""; t.style.setProperty("--rv-d", `${(i % 4) * 90}ms`); });
-    const check = () => {
-      const tr = el.getBoundingClientRect();
-      targets.forEach((t) => {
-        if ("in" in t.dataset) return;
-        const r = t.getBoundingClientRect();
-        if (r.right > tr.left + 24 && r.left < tr.right - 24 && r.bottom > tr.top && r.top < tr.bottom) t.dataset.in = "";
-      });
-    };
-    const t0 = window.setTimeout(check, 120);
-    const t1 = window.setTimeout(check, 900);
-    el.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      clearTimeout(t0); clearTimeout(t1);
-      el.removeEventListener("scroll", check); window.removeEventListener("resize", check);
-      targets.forEach((t) => { delete t.dataset.rv; delete t.dataset.in; });
-    };
   }, []);
   // Editorial photo: image drifts sideways as its panel crosses the viewport (--ep 0 = entering, 1 = left).
   useEffect(() => {
@@ -166,7 +141,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     const key = `${P.id}-${scent}-0`;
     setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { key, name: P.name, type: P.type, option: opt(scent), price: PRICE, qty: 1, img: P.cartImg, contain: P.cartContain }]);
     const from = heroL.current?.querySelector(".pp-shot.on, .pp-shot")?.getBoundingClientRect() ?? heroL.current?.getBoundingClientRect();
-    flyToCart(page.current, from ?? new DOMRect(300, 300, 200, 200), P.cartImg, true, () => setNote({ id: Date.now(), text: `Added · ${P.name}${P.scents.length ? ", " + SCENTS[scent].name : ""}` }), persist);
+    flyToCart(page.current, from ?? new DOMRect(300, 300, 200, 200), P.cartImg, true, () => setNote({ id: Date.now(), text: `Added: ${P.name}${P.scents.length ? ", " + SCENTS[scent].name : ""}` }), persist);
   };
   const qtyOf = (id: number) => lines.find((x) => x.key === `${P.id}-${id}-0`)?.qty ?? 0;
   const here = qtyOf(scent);
@@ -213,7 +188,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               <p className="pp-tag">{P.tagline}</p>
 
               <div className="pp-buy" ref={buyRef}>
-                <p className="pp-price">{inr(PRICE)}<span> · inclusive of taxes</span></p>
+                <p className="pp-price">{inr(PRICE)}<span> inclusive of taxes</span></p>
                 {P.scents.length > 0 && <p className="pp-lbl" aria-hidden="true">Fragrance</p>}
                 {P.scents.length > 0 && <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
@@ -229,7 +204,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                       <span aria-live="polite">{here}</span>
                       <button type="button" aria-label="Add one" disabled={here >= 20} onClick={() => bump(1)}>+</button>
                     </div>
-                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag · {count}</button>
+                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag ({count})</button>
                   </div>
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>
@@ -290,8 +265,8 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
       {width <= 900 && typeof document !== "undefined" && createPortal(
         <div style={lights ? undefined : NIGHT_PAGE} className={`pp-sticky${buyOut ? " on" : ""}`} aria-hidden={!buyOut}>
-          <div><b>{P.name}</b><span>{inr(PRICE)}{P.scents.length ? ` · ${SCENTS[scent].name}` : ""}</span></div>
-          <button type="button" tabIndex={buyOut ? 0 : -1} disabled={soldOut && here === 0} onClick={here > 0 ? () => { sfx.slide(true); setCartOpen(true); } : add}>{here > 0 ? <><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>{`View bag · ${count}`}</> : "Add to cart"}</button>
+          <div><b>{P.name}</b><span>{inr(PRICE)}{P.scents.length ? `, ${SCENTS[scent].name}` : ""}</span></div>
+          <button type="button" tabIndex={buyOut ? 0 : -1} disabled={soldOut && here === 0} onClick={here > 0 ? () => { sfx.slide(true); setCartOpen(true); } : add}>{here > 0 ? <><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>{`View bag (${count})`}</> : "Add to cart"}</button>
         </div>, document.body)}
       {footer}
     </div>

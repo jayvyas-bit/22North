@@ -70,7 +70,7 @@ export default function Account() {
             <div style={{ marginBottom: 24 }}><Button variant="ghost" onClick={() => sb.auth.signOut()}>Sign out</Button></div>
             {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <p className="cx-lede">No orders under this email yet.</p> : (
               <div className="cx-grid">{rows.map((o) => (
-                <div className="cx-card" key={o.id}><h3>{o.id}</h3><p>{LABEL[o.status] ?? o.status} · {inrPaise(o.totalPaise)}<br />{new Date(o.createdAt).toLocaleDateString("en-IN")}</p>
+                <div className="cx-card" key={o.id}><h3>{o.id}</h3><p>{LABEL[o.status] ?? o.status}, {inrPaise(o.totalPaise)}<br />{new Date(o.createdAt).toLocaleDateString("en-IN")}</p>
                   <ul className="cx-list">{o.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
                   {o.trackingRef && <p>Tracking: <b>{o.trackingRef}</b></p>}</div>))}</div>
             )}

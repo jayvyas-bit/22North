@@ -23,7 +23,7 @@ export default function Search() {
           {q && products.length + pages.length > 0 && <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>}
         </div>
         <div className="cx-sr">
-          {products.map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type} · {inr(d.price)}</small></span></Link>)}
+          {products.map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type}, {inr(d.price)}</small></span></Link>)}
           {pages.map((i) => <Link key={i.slug} to={`/${i.slug}`} label={i.title} className="cx-res"><span><b>{i.title}</b><small>{i.intro}</small></span></Link>)}
         </div>
       </div>

@@ -165,7 +165,7 @@
 .cp .cp-title { max-width: 6em; }
 
 /* hover keeps the product photo (the placeholder alternate photos were unrelated to the product) */
-.cp .cp-media:hover .cp-alt { opacity: 0; transform: none; }
+
 
 /* open state: the toggle moves to the top-right corner so it never collides with the panel's Add button */
 .cp .cp-tile[data-open="true"] .cp-quick,
@@ -295,3 +295,13 @@
 /* Grid to footer: a calmer, consistent gap (was up to 144px of dead space). */
 .cp .cp-grid { padding-bottom: clamp(48px, 5vw, 80px); }
 @media (max-width: 700px) { .cp .cp-grid { padding-bottom: 48px; } }
+
+/* parallax card: a scene fades in behind the product on hover; the two layers drift against the pointer */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cp .cp-media { --mx: 0; --my: 0; }
+  .cp .cp-alt { z-index: 0; opacity: 0; transform: scale(1.12) translate(calc(var(--mx) * 14px), calc(var(--my) * 14px)); transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1,.36,1); }
+  .cp .cp-prod { z-index: 1; border-radius: inherit; transition: transform .6s cubic-bezier(.22,1,.36,1), box-shadow .6s; }
+  .cp .cp-media:hover .cp-alt { opacity: 1; transform: scale(1.12) translate(calc(var(--mx) * 14px), calc(var(--my) * 14px)); }
+  .cp .cp-media:hover .cp-prod { transform: scale(.9) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); box-shadow: 0 24px 40px -18px rgba(36,28,23,.45); }
+  .cp .cp-media:hover .cp-prod.cp-contain { box-shadow: none; transform: scale(.96) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); }
+}

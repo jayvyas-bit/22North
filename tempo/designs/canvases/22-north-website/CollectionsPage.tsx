@@ -60,20 +60,20 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
   const here = qtyOf(keyFor(scent, size));
   const add = () => {
     sfx.tap();
-    onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + " · " + p.sizes[size], price, img: p.img, contain: p.contain }, (stage.current ?? document.body).getBoundingClientRect());
+    onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + ", " + p.sizes[size], price, img: p.img, contain: p.contain }, (stage.current ?? document.body).getBoundingClientRect());
     setAdded(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 1800);
   };
-  const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + " · " + p.sizes.join(" / ");
+  const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + ", " + p.sizes.join(" / ");
   return (
     <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage" ref={stage}>
-        <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseEnter={hoverOn} onMouseLeave={hoverOff} onFocus={hoverOn} onBlur={hoverOff}>
-          <img className={`cp-img${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
+        <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
           <img className="cp-img cp-alt" src={p.alt} alt="" />
+          <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           {p.tag && <span className="cp-tag">{p.tag}</span>}
-          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>In cart · {inCart}</span>}
+          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
         <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
@@ -113,7 +113,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
             </div>
           )}
           <button type="button" className={`cp-add${added ? " cp-added" : ""}`} onClick={add}>
-            <span className="cp-add-a">{here > 0 ? `Add another · ${here} in cart` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
+            <span className="cp-add-a">{here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
           </button>
         </div>
@@ -137,7 +137,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = useState<CartLine[]>(() => {
     try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
-    return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : [];
+    return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : [];
   });
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
@@ -149,7 +149,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
     flyToCart(root.current, from, l.img, l.contain, () => {
       if (total < FREE_SHIPPING && total + l.price >= FREE_SHIPPING) window.setTimeout(sfx.bell, 250);
       setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
-      setNote({ id: Date.now(), text: `Added · ${l.name}` });
+      setNote({ id: Date.now(), text: `Added: ${l.name}` });
     }, persist);
   };
   const setQty = (key: string, q: number) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x));

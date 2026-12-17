@@ -127,7 +127,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
           </svg>
         </button>
         <button type="button" className="nb-exp" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
-          <Roll text={`Cart${cartCount > 0 ? ` · ${cartCount}` : ""}`} />
+          <Roll text={`Cart${cartCount > 0 ? ` (${cartCount})` : ""}`} />
         </button>
       </div>
 

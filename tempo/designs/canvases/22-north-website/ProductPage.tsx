@@ -68,7 +68,7 @@ const MORE = [
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
 export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, stockLeft }: Props) {
   const [lights] = useLights();
-  const [lines, setLines] = useState<CartLine[]>(() => { try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {} return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: PRICE, qty: defaultAdded, img: candle, contain: true }] : []; });
+  const [lines, setLines] = useState<CartLine[]>(() => { try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {} return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: PRICE, qty: defaultAdded, img: candle, contain: true }] : []; });
   useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
@@ -95,31 +95,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
-  // Scroll reveals: panels and cards fade up as they come into view. Uses plain rect checks (not IntersectionObserver)
-  // so it behaves the same inside the canvas frame, and anything already in view is never left hidden.
-  useEffect(() => {
-    const el = track.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const targets = Array.from(el.querySelectorAll<HTMLElement>(".pp-story-main, .pp-story-d > div, .pp-edit, .pp-prods-h, .pp-card"));
-    targets.forEach((t, i) => { t.dataset.rv = ""; t.style.setProperty("--rv-d", `${(i % 4) * 90}ms`); });
-    const check = () => {
-      const tr = el.getBoundingClientRect();
-      targets.forEach((t) => {
-        if ("in" in t.dataset) return;
-        const r = t.getBoundingClientRect();
-        if (r.right > tr.left + 24 && r.left < tr.right - 24 && r.bottom > tr.top && r.top < tr.bottom) t.dataset.in = "";
-      });
-    };
-    const t0 = window.setTimeout(check, 120);
-    const t1 = window.setTimeout(check, 900);
-    el.addEventListener("scroll", check, { passive: true });
-    window.addEventListener("resize", check);
-    return () => {
-      clearTimeout(t0); clearTimeout(t1);
-      el.removeEventListener("scroll", check); window.removeEventListener("resize", check);
-      targets.forEach((t) => { delete t.dataset.rv; delete t.dataset.in; });
-    };
-  }, []);
   // Editorial photo: image drifts sideways as its panel crosses the viewport (--ep 0 = entering, 1 = left).
   useEffect(() => {
     const el = track.current;
@@ -145,7 +120,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const add = () => {
     sfx.tap();
     const key = `p1-${scent}-0`;
-    setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { key, name: "Stone Candle", type: "Candles", option: SCENTS[scent].name + " · 150 g", price: PRICE, qty: 1, img: candle, contain: true }]);
+    setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { key, name: "Stone Candle", type: "Candles", option: SCENTS[scent].name + ", 150 g", price: PRICE, qty: 1, img: candle, contain: true }]);
     const from = heroL.current?.querySelector(".pp-shot.on, .pp-shot")?.getBoundingClientRect() ?? heroL.current?.getBoundingClientRect();
     flyToCart(page.current, from ?? new DOMRect(300, 300, 200, 200), candle, true, () => setNote({ id: Date.now(), text: `Added · Stone Candle, ${SCENTS[scent].name}` }), persist);
   };
@@ -194,7 +169,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               <p className="pp-tag">Poured by hand into stone, for the hour when the day lets go.</p>
 
               <div className="pp-buy">
-                <p className="pp-price">{inr(PRICE)}<span> · inclusive of taxes</span></p>
+                <p className="pp-price">{inr(PRICE)}<span> inclusive of taxes</span></p>
                 <p className="pp-lbl" aria-hidden="true">Fragrance</p>
                 <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
@@ -210,7 +185,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                       <span aria-live="polite">{here}</span>
                       <button type="button" aria-label="Add one" disabled={here >= 20} onClick={() => bump(1)}>+</button>
                     </div>
-                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag · {count}</button>
+                    <button type="button" className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="pp-bagico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag ({count})</button>
                   </div>
                 ) : (
                   <button type="button" className="pp-add" key="add" onClick={add} disabled={soldOut}>{soldOut ? "Sold out" : "Add to cart"}</button>

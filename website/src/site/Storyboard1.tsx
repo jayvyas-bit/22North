@@ -175,7 +175,7 @@ export default function Footer({ className, style }: { className?: string; style
             <nav className="nf-social" aria-label="Social media">
               {social.map((s) => { const u = SOCIAL_URL[s.label]; return u ? <a key={s.label} href={u} target="_blank" rel="noopener noreferrer" aria-label={`22° North on ${s.label} (opens in a new tab)`}>{s.icon}</a> : null; })}
             </nav>
-            <p>© 22° North · Crafted in India</p>
+            <p>© 22° North. Crafted in India.</p>
           </div>
 
           {/* tall lantern spanning bands A + B, standing on the second rule */}

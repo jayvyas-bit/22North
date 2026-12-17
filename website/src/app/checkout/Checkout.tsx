@@ -167,7 +167,7 @@ export default function Checkout() {
                 ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
                 : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
               <div className="co-row3">
-                {field("pincode", looking ? "Pincode · finding city" : miss ? "Pincode · we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+                {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {field("city", "City", { autoComplete: "address-level2" })}
                 <div className={`co-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
@@ -183,11 +183,11 @@ export default function Checkout() {
               </div>
             </fieldset>
             {fail && <p className="co-fail" role="alert">{fail}</p>}
-            <button type="submit" className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <button type="submit" className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
           </div>
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
-            <ul>{lines.map((l) => <li key={l.key}><span className="co-it"><b>{l.name}</b><small>{l.option} · Qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+            <ul>{lines.map((l) => <li key={l.key}><span className="co-it"><b>{l.name}</b><small>{l.option}, qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
@@ -195,7 +195,7 @@ export default function Checkout() {
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <button type="submit" className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <button type="submit" className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
         </form>

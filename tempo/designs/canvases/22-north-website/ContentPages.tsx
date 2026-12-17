@@ -75,8 +75,8 @@ const SearchBody = () => (<div className="cx-search">
     <p className="cx-lede">Try “candle” or “dhoop”, or take the quiz.</p>
   </div>
   <div className="cx-sr">
-    <Res img={incenseLit} name="Morning Sandal" sub="Incense · ₹450" />
-    <Res img={terracotta} name="Temple Dhoop" sub="Dhoop · ₹540" />
+    <Res img={incenseLit} name="Morning Sandal" sub="Incense, ₹450" />
+    <Res img={terracotta} name="Temple Dhoop" sub="Dhoop, ₹540" />
   </div>
 </div>);
 
@@ -121,8 +121,8 @@ const InfoBody = () => (<>
 const AccountBody = () => (<>
   <h1>Your orders.</h1>
   <div className="cx-grid">
-    <div className="cx-card"><h3>22N-4F9A21C7</h3><p>Shipped · ₹1,850<br />12/12/2026</p><ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li></ul><p>Tracking: <b>DL123456789IN</b></p></div>
-    <div className="cx-card"><h3>22N-81C0D2E5</h3><p>Delivered · ₹540<br />02/11/2026</p><ul className="cx-list"><li><span>Temple Dhoop</span><span>× 1</span></li></ul></div>
+    <div className="cx-card"><h3>22N-4F9A21C7</h3><p>Shipped, ₹1,850<br />12/12/2026</p><ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li></ul><p>Tracking: <b>DL123456789IN</b></p></div>
+    <div className="cx-card"><h3>22N-81C0D2E5</h3><p>Delivered, ₹540<br />02/11/2026</p><ul className="cx-list"><li><span>Temple Dhoop</span><span>× 1</span></li></ul></div>
   </div>
 </>);
 const SignInBody = () => (<div className="cx-search">
