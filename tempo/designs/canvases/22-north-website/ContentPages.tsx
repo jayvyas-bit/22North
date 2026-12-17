@@ -1,4 +1,5 @@
 import LightWick from "../../../../website/src/site/LightWick";
+import TrackJourney from "../../../../website/src/site/TrackJourney";
 import type { ReactNode } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Storyboard1";
@@ -60,10 +61,10 @@ const TrackBody = () => (<>
       <div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div>
       <button type="button" className="cx-btn">Track</button>
     </form>
-    <div className="cx-card"><h3>Shipped</h3>
-      <ol className="cx-list" style={{ margin: "10px 0" }}>{FLOW.map((f, i) => <li key={f} style={{ opacity: i <= 2 ? 1 : .4 }}><span>{f}</span><span>{i <= 2 ? "●" : "○"}</span></li>)}</ol>
-      <p>Tracking: <b>DL123456789IN</b></p>
-      <ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li><li><span>Morning Sandal</span><span>× 2</span></li></ul></div>
+    <div className="cx-trk">
+      <TrackJourney at={2} tracking="DL123456789IN" />
+      <ul className="cx-trk-items"><li><span>Stone Candle</span><span>× 1</span></li><li><span>Morning Sandal</span><span>× 2</span></li></ul>
+    </div>
   </div></div>
 </>);
 

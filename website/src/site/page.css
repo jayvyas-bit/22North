@@ -145,3 +145,26 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-l-sign span { font-family: "Redmarsh", serif; font-size: 24px; }
 .cx-l-sign input { flex: 1; font: inherit; font-size: 20px; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--navy); border-radius: 0; padding: 6px 0; min-width: 0; outline: none; }
 .cx-letter .cx-btn { justify-self: start; margin-top: 8px; }
+
+.cx-jny { list-style: none; margin: 8px 0 0; padding: 0; }
+.cx-jny li { position: relative; padding-left: 64px; }
+.cx-jny li::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px); }
+.cx-jny li:first-child::before { top: 36px; }
+.cx-jny li:last-child::before { bottom: auto; height: 36px; }
+.cx-jny li[data-state="done"]::before, .cx-jny li[data-state="now"]:not(:last-child)::before { background: var(--ember); }
+.cx-jny li[data-state="now"]::before { background: linear-gradient(var(--ember) 0 50%, var(--line) 50%); }
+.cx-jn-dot { position: absolute; left: 4px; top: 29px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); box-sizing: border-box; }
+.cx-jny li[data-state="done"] .cx-jn-dot { background: var(--ember); border-color: var(--ember); }
+.cx-jny li[data-state="now"] .cx-jn-dot { opacity: 0; }
+.cx-jn-flame { position: absolute; left: -2px; top: 6px; width: 28px; height: 42px; fill: var(--ember); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ember) 70%, transparent)); transform-origin: 50% 90%; animation: cxflick 2.4s ease-in-out infinite; }
+@keyframes cxflick { 0%,100% { transform: scale(1) rotate(-1deg); } 35% { transform: scale(1.06,.96) rotate(2deg); } 70% { transform: scale(.96,1.05) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .cx-jn-flame { animation: none; } }
+.cx-jn-btn { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 22px 0 12px; cursor: pointer; font-family: "Redmarsh", serif; font-size: clamp(24px, 2.4vw, 32px); }
+.cx-jn-btn small { font-family: "transat", "Helvetica Neue", sans-serif; font-size: 14px; opacity: .6; }
+.cx-jn-btn:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.cx-jny li[data-state="next"] .cx-jn-btn { opacity: .5; }
+.cx-jn-text { margin: 0 0 12px; max-width: 46ch; line-height: 1.6; font-size: 17px; opacity: .85; }
+.cx-jny li + li { border-top: 1px solid var(--line); }
+.cx-trk { display: grid; gap: 28px; }
+.cx-trk-items { margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 8px; font-size: 16px; }
+.cx-trk-items li { display: flex; justify-content: space-between; }

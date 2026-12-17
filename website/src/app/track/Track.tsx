@@ -2,6 +2,7 @@
 import { Button, TextField } from "../../ui";
 import { useState } from "react";
 import PageChrome from "../../site/PageChrome";
+import TrackJourney from "../../site/TrackJourney";
 
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Order placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 const FLOW = ["placed", "packed", "shipped", "delivered"];
@@ -32,13 +33,11 @@ export default function Track() {
           {msg && <p className="cx-msg cx-bad" role="alert">{msg}</p>}
         </form>
         {res && (
-          <div className="cx-card" aria-live="polite">
-            <h3>{LABEL[res.status] ?? res.status}</h3>
-            {!["cancelled", "refunded", "awaiting_payment"].includes(res.status) && (
-              <ol className="cx-list" style={{ margin: "10px 0" }}>{FLOW.map((f, i) => <li key={f} style={{ opacity: i <= at ? 1 : .4 }}><span>{LABEL[f]}</span><span>{i <= at ? "●" : "○"}</span></li>)}</ol>
-            )}
-            {res.trackingRef && <p>Tracking: <b>{res.trackingRef}</b></p>}
-            <ul className="cx-list">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
+          <div className="cx-trk" aria-live="polite">
+            {["cancelled", "refunded", "awaiting_payment"].includes(res.status)
+              ? <h3>{LABEL[res.status] ?? res.status}</h3>
+              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} />}
+            <ul className="cx-trk-items">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
           </div>
         )}
       </div>
