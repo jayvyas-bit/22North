@@ -150,7 +150,7 @@
 /* premium pass: hero right panel (wide layouts) */
 @container pp (min-width: 901px) {
   .pp .pp-name { font-size: clamp(56px, 6.4cqw, 96px); line-height: 1; letter-spacing: -.025em; }
-  .pp .pp-tag { margin-top: 14px; font-size: clamp(20px, 1.6cqw, 24px); line-height: 1.35; max-width: 26ch; opacity: .94; }
+  .pp .pp-tag { margin-top: 14px; font-size: clamp(16px, 1.3cqw, 22px); line-height: 1.35; max-width: none; white-space: nowrap; opacity: .94; }
   .pp .pp-buy { margin-top: 48px; gap: 20px; max-width: 520px; width: 100%; }
   .pp .pp-price { font-size: var(--text-3xl, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
   .pp .pp-price span { font-size: var(--text-xs, 12px); letter-spacing: .06em; opacity: .72; margin-left: 6px; }
