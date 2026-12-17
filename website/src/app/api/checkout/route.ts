@@ -1,0 +1,37 @@
+import { CheckoutBody } from "../../../server/checkout-schema";
+import { priceCart } from "../../../server/pricing";
+import { orders } from "../../../server/orders";
+import { createPaymentLink, razorpayConfigured } from "../../../server/razorpay";
+
+export const dynamic = "force-dynamic";
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+export async function POST(req: Request) {
+  const text = await req.text();
+  if (text.length > 20_000) return json({ error: "too_large" }, 413);
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
+  const parsed = CheckoutBody.safeParse(raw);
+  if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
+  const { items, idempotencyKey, ...rest } = parsed.data;
+  const priced = priceCart(items, rest.method);
+  if ("error" in priced) return json({ error: priced.error }, 422);
+
+  if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
+
+  const created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced });
+  if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
+  const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
+
+  if (rest.method === "online") {
+    try {
+      const link = await createPaymentLink({ orderId: created.id, amountPaise: priced.totalPaise, name: rest.name, email: rest.email, phone: rest.phone });
+      await orders.setPaymentRef(created.id, link.id);
+      return json({ ...body, redirectUrl: link.url }, 201);
+    } catch {
+      await orders.cancel(created.id); // give the stock back
+      return json({ error: "payment_unavailable" }, 502);
+    }
+  }
+  return json(body, 201);
+}

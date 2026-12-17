@@ -1,0 +1,133 @@
+import type { ReactNode } from "react";
+import Navbar from "./Navbar";
+import Footer from "./Storyboard1";
+import "./content-pages.css";
+import incenseLit from "./assets/incense-lit.jpg";
+import terracotta from "./assets/terracotta.jpg";
+import candle from "./assets/candle-22n.png";
+
+// Static boards of the content pages (contact, track, search, find, craft, order placed, 404, info).
+// Copies of the live site's pages in website/src/app, with the navigation and data stubbed.
+const light = { "--navy": "#241C17", "--bg": "#F9F4E8" } as React.CSSProperties;
+const dark = { "--navy": "#F3EDD9", "--bg": "#1F1713" } as React.CSSProperties;
+const fLight = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
+const fDark = { "--cream": "#1F1713", "--navy": "#F3EDD9", "--ember": "#FCB414" } as React.CSSProperties;
+const fcss = `.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); } .fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }`;
+const navDark = { "--navy": "#F3EDD9", "--bg": "#1F1713", "--on": "#1F1713", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
+
+const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: boolean; children: ReactNode; count?: number }) => (
+  <div className={`cx${night ? " cx-night" : ""}`} style={{ ...(night ? dark : light), width }}>
+    <Navbar style={{ ...(night ? navDark : {}), width }} cartCount={count} />
+    <div className="cx-body">{children}</div>
+    <div className="fm" style={{ width }}><style>{fcss}</style><Footer style={{ ...(night ? fDark : fLight), width }} /></div>
+  </div>
+);
+const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <a href="#" className={`cx-btn${ghost ? " ghost" : ""}`}>{children}</a>;
+
+const ContactBody = () => (<>
+  <h1>Write to us.</h1>
+  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
+  <div className="cx-cols">
+    <form className="cx-form">
+      <div className="cx-f"><label>Your name</label><input /></div>
+      <div className="cx-f"><label>Message</label><textarea /></div>
+      <button type="button" className="cx-btn">Open in my mail app</button>
+    </form>
+    <div style={{ display: "grid", gap: 16 }}>
+      <div className="cx-card"><h3>Where is my order?</h3><p>Look it up with your order number and email.</p><Btn ghost>Track an order</Btn></div>
+      <div className="cx-card"><h3>Gifting</h3><p>Weddings, festivals and corporate gifts: gifts@22north.in.</p><Btn ghost>How gifting works</Btn></div>
+    </div>
+  </div>
+</>);
+
+const FLOW = ["Order placed", "Packed", "Shipped", "Delivered"];
+const TrackBody = () => (<>
+  <h1>Where is it?</h1>
+  <p className="cx-lede">No account needed. Use the order number from your confirmation.</p>
+  <div className="cx-cols">
+    <form className="cx-form">
+      <div className="cx-f"><label>Order number</label><input defaultValue="22N-4F9A21C7" /></div>
+      <div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div>
+      <button type="button" className="cx-btn">Track</button>
+    </form>
+    <div className="cx-card"><h3>Shipped</h3>
+      <ol className="cx-list" style={{ margin: "10px 0" }}>{FLOW.map((f, i) => <li key={f} style={{ opacity: i <= 2 ? 1 : .4 }}><span>{f}</span><span>{i <= 2 ? "●" : "○"}</span></li>)}</ol>
+      <p>Tracking: <b>DL123456789IN</b></p>
+      <ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li><li><span>Morning Sandal</span><span>× 2</span></li></ul></div>
+  </div>
+</>);
+
+const Res = ({ img, name, sub }: { img: string | { src: string }; name: string; sub: string }) => <a href="#" className="cx-res"><img src={typeof img === "string" ? img : img.src} alt="" /><span><b>{name}</b><small>{sub}</small></span></a>;
+const SearchBody = () => (<>
+  <h1>“sandal”</h1>
+  <Res img={incenseLit} name="Morning Sandal" sub="Incense · ₹450" />
+  <Res img={terracotta} name="Temple Dhoop" sub="Dhoop · ₹540" />
+</>);
+
+const FindBody = () => (<>
+  <h1>Two taps.</h1>
+  <p className="cx-lede">Tell us when you will light it and how you want the room to feel.</p>
+  <h2>When?</h2>
+  <div className="cx-chips">{["Morning", "Evening", "A gift", "For the home"].map((w) => <button key={w} type="button" className="cx-chip" aria-pressed={w === "Evening"}>{w}</button>)}</div>
+  <h2>Feel?</h2>
+  <div className="cx-chips">{["Soft and floral", "Warm and woody", "Deep and dark"].map((w) => <button key={w} type="button" className="cx-chip" aria-pressed={w === "Warm and woody"}>{w}</button>)}</div>
+  <h2>Try these</h2>
+  <Res img={candle} name="Stone Candle" sub="Matches your feel" />
+  <Res img={terracotta} name="Temple Dhoop" sub="Dense, resinous and slow, for the evening." />
+</>);
+
+const STEPS: [string, string][] = [["Wax", "Soy and beeswax, melted slowly and never boiled, so the scent stays soft."], ["Scent", "Fragrance oil is stirred in at a set temperature, then left to rest."], ["Pour", "Each vessel is filled by hand, one at a time, on a steady surface."], ["Cure", "The candle sets and rests for days. A slow cure gives an even burn."], ["Trim the wick", "Before you light it, trim the wick to 5 mm."]];
+const CraftBody = () => (<>
+  <h1>Five slow steps.</h1>
+  <p className="cx-lede">This is how a candle gets from raw wax to the shelf by your bed.</p>
+  <div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h2 style={{ fontSize: 28 }}>{t}</h2><p>{d}</p></div></div>)}</div>
+</>);
+
+const PlacedBody = () => (
+  <div className="cx-center">
+    <svg className="cx-flame" viewBox="0 0 56 84" aria-hidden="true"><path d="M28 4C40 24 50 38 50 56a22 22 0 0 1-44 0C6 40 18 30 28 4z" fill="#E0A010" /><path d="M28 36c6 10 10 16 10 24a10 10 0 0 1-20 0c0-8 6-12 10-24z" fill="#F9F4E8" opacity=".85" /></svg>
+    <h1 style={{ fontSize: "clamp(36px,9cqw,64px)" }}>Order placed</h1>
+    <p className="cx-lede" style={{ margin: "0 0 24px" }}>Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
+    <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
+    <div style={{ display: "flex", gap: 12, justifyContent: "flex-start", flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
+    <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
+  </div>
+);
+const NotFoundBody = () => <div className="cx-center"><h1>Lost the thread</h1><p className="cx-lede" style={{ margin: "0 0 24px" }}>That page is not here. The shop is.</p><Btn>Back to the collection</Btn></div>;
+const InfoBody = () => (<>
+  <h1>Shipping and returns</h1>
+  <p className="cx-lede">We ship across India. Rates and times are confirmed once our courier is signed.</p>
+  <div className="cx-prose">
+    <section><h2>Shipping</h2><p>Orders of ₹599 or more ship free. Below that, shipping is ₹49. We dispatch within 2 to 3 working days and send tracking by email.</p></section>
+    <section><h2>Pay on delivery</h2><p>Cash on delivery is available with an extra handling fee, shown at checkout before you place the order.</p></section>
+    <section><h2>Returns</h2><p>If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it.</p></section>
+  </div>
+</>);
+const AccountBody = () => (<>
+  <h1>Your orders.</h1>
+  <div className="cx-grid">
+    <div className="cx-card"><h3>22N-4F9A21C7</h3><p>Shipped · ₹1,850<br />12/12/2026</p><ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li></ul><p>Tracking: <b>DL123456789IN</b></p></div>
+    <div className="cx-card"><h3>22N-81C0D2E5</h3><p>Delivered · ₹540<br />02/11/2026</p><ul className="cx-list"><li><span>Temple Dhoop</span><span>× 1</span></li></ul></div>
+  </div>
+</>);
+const SignInBody = () => (<>
+  <h1>Your orders.</h1>
+  <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
+  <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Send sign-in link</button></form>
+</>);
+
+const mk = (Body: () => React.ReactElement, width: number, night = false) => () => <Chrome width={width} night={night}><Body /></Chrome>;
+export const ContactLight = mk(ContactBody, 1440);
+export const ContactMobile = mk(ContactBody, 390);
+export const TrackLight = mk(TrackBody, 1440);
+export const TrackMobile = mk(TrackBody, 390);
+export const SearchLight = mk(SearchBody, 1440);
+export const FindLight = mk(FindBody, 1440);
+export const FindMobile = mk(FindBody, 390);
+export const CraftLight = mk(CraftBody, 1440);
+export const PlacedLight = mk(PlacedBody, 1440);
+export const PlacedDark = mk(PlacedBody, 1440, true);
+export const NotFoundLight = mk(NotFoundBody, 1440);
+export const InfoLight = mk(InfoBody, 1440);
+export const SignInLight = mk(SignInBody, 1440);
+export const AccountLight = mk(AccountBody, 1440);

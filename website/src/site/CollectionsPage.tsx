@@ -1,21 +1,24 @@
+"use client";
+import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./collections.css";
 import Navbar from "./Navbar";
 import FiltersTiles from "./Filters";
 import { sfx } from "./sound";
+import { usePersistedLines } from "./cart";
 import { flyToCart } from "./fly";
 import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
-import candle from "./assets/candle-22n.png";
-import cone from "./assets/cone-holder-22n.png";
-import incenseLit from "./assets/incense-lit.jpg";
-import terracotta from "./assets/terracotta.jpg";
-import clayWhite from "./assets/clay-white.jpg";
-import bamboo from "./assets/bamboo.jpg";
-import potter from "./assets/potter.jpg";
-import shelves from "./assets/clay-shelves.jpg";
+const candle = "/assets/candle-22n.png";
+const cone = "/assets/cone-holder-22n.png";
+const incenseLit = "/assets/incense-lit.jpg";
+const terracotta = "/assets/terracotta.jpg";
+const clayWhite = "/assets/clay-white.jpg";
+const bamboo = "/assets/bamboo.jpg";
+const potter = "/assets/potter.jpg";
+const shelves = "/assets/clay-shelves.jpg";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onOpenProduct?: (id: string) => void };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: () => void; onOpenProduct?: (id: string) => void };
 
 const SCENTS = [
   { name: "Sandalwood", color: "#B98B5A" },
@@ -38,7 +41,6 @@ const PRODUCTS: Product[] = [
 ];
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 const FREE_SHIPPING = 599;
-const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 
 
@@ -132,16 +134,12 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
 }
 
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
-export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct }: Props) {
+export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct, onCheckout }: Props) {
   const [lights] = useLights();
   const [ritual, setRitual] = useState(defaultRitual);
-  const [lines, setLines] = useState<CartLine[]>(() => {
-    try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
-    return defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : [];
-  });
+  const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose · 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
-  useEffect(() => { if (persist) try { localStorage.setItem("22n-cart", JSON.stringify(lines)); } catch {} }, [lines]);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
   const root = useRef<HTMLDivElement>(null);
@@ -164,7 +162,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       <div className="cp-navwrap">
       <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
       <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-      <CartDrawer open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
+      <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
       </div>
       <header className="cp-head">
         <div className="cp-head-l">

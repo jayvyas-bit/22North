@@ -1,10 +1,11 @@
+"use client";
 import { useEffect, useRef, useState } from "react";
 import "./filters.css";
-import incenseImg from "./assets/incense-lit.jpg";
-import dhoopImg from "./assets/terracotta.jpg";
-import coneImg from "./assets/cone-holder-22n.png";
-import candleImg from "./assets/candle-22n.png";
-import decorImg from "./assets/clay-white.jpg";
+const incenseImg = "/assets/incense-lit.jpg";
+const dhoopImg = "/assets/terracotta.jpg";
+const coneImg = "/assets/cone-holder-22n.png";
+const candleImg = "/assets/candle-22n.png";
+const decorImg = "/assets/clay-white.jpg";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultOpen?: boolean; defaultPicked?: string[]; picked?: string[]; onPick?: (p: string[]) => void; inline?: boolean };
 

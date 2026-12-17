@@ -43,7 +43,7 @@
 .ft-chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .ft .ft-chip {
   all: unset; box-sizing: border-box; height: 48px; padding: 0 22px; display: inline-flex; align-items: center; gap: 0;
-  border-radius: 999px; font-size: 18px; cursor: pointer; background: color-mix(in srgb, var(--navy) 5%, var(--pill)); border: 2px solid transparent; transition: background-color 0.2s;
+  border-radius: 4px; font-size: 18px; cursor: pointer; background: color-mix(in srgb, var(--navy) 5%, var(--pill)); border: 2px solid transparent; transition: background-color 0.2s;
 }
 .ft .ft-chip svg { width: 0; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: width 0.15s, margin 0.15s; }
 .ft .ft-chip:hover { background: color-mix(in srgb, var(--navy) 9%, var(--pill)); }
@@ -111,7 +111,7 @@
 .ft.ft-inline .ft-title-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ft.ft-inline .ft-reset { font-size: 13px; }
 .ft.ft-inline .ft-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.ft.ft-inline .ft-tile { flex-direction: row; align-items: center; height: 38px; padding: 0 16px; gap: 0; border-radius: 999px; font-size: 14px; font-weight: 400; text-align: left; text-transform: none; }
+.ft.ft-inline .ft-tile { flex-direction: row; align-items: center; height: 38px; padding: 0 16px; gap: 0; border-radius: 4px; font-size: 14px; font-weight: 400; text-align: left; text-transform: none; }
 .ft.ft-inline .ft-tile img, .ft.ft-inline .ft-check { display: none !important; }
 .ft.ft-inline .ft-chips { gap: 8px; }
 .ft.ft-inline .ft-chip { height: 38px; padding: 0 16px; font-size: 14px; text-transform: none; }

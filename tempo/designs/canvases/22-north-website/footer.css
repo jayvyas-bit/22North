@@ -32,7 +32,7 @@
 .nf ul { list-style: none; margin: 0; padding: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 40px; }
+.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 clamp(16px, 3vw, 48px); }
 
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
@@ -42,7 +42,7 @@
 .nf-form { display: flex; max-width: 380px; border-bottom: 1.5px solid var(--navy); }
 .nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: 15px; color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
-.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 14px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: background .2s; }
+.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 14px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 18px; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
 .nf-form button:hover { background: var(--ember); }
 
 .nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
@@ -142,7 +142,7 @@
 
 /* ---------- compact: container is 721-1399px wide (the desktop layout needs ~1400px) ---------- */
 @container nf (max-width: 1399px) {
-  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 40px; }
+  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 clamp(16px, 3vw, 48px); }
   .nf-left { display: none; }
   .nf-info { left: 0; gap: 32px; }
   .nf-small { left: 0; }
@@ -154,7 +154,7 @@
 
 /* ---------- mobile: container is 720px or less ---------- */
 @container nf (max-width: 720px) {
-  .nf-main { padding: 0 20px; }
+  .nf-main { padding: 0 clamp(16px, 3vw, 48px); }
   .nf-band.a { height: 190px; }
   /* the pair is centred, cones left of incense, at any width */
   .nf-art.a-cones { right: auto !important; left: calc(50% - 150px); width: 130px; height: auto; }

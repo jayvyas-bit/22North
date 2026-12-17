@@ -1,0 +1,60 @@
+"use client";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import Storyboard1 from "../site/Storyboard1";
+import { usePageShutter } from "../site/PageShutter";
+import { useLights, NIGHT_FOOTER } from "../site/lights";
+import { setSound } from "../site/sound";
+import { NavCtx } from "../site/navctx";
+
+const footerCss = `
+.fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
+.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); }
+.fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }
+`;
+const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
+
+function useWidth() {
+  const [w, setW] = useState(1440); // same on server and first paint, then measured
+  useEffect(() => {
+    const on = () => setW(Math.max(320, document.documentElement.clientWidth));
+    on();
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return w;
+}
+
+function startSoundOnFirstTouch() {
+  try { if (localStorage.getItem("22n-sound") === "0") return; } catch { /* storage blocked */ }
+  const go = () => { setSound(true); off(); };
+  const off = () => ["pointerdown", "keydown", "touchstart"].forEach((e) => window.removeEventListener(e, go));
+  ["pointerdown", "keydown", "touchstart"].forEach((e) => window.addEventListener(e, go, { once: true }));
+}
+
+type Ctx = { width: number; footer: ReactNode; go: (label: string, to: string) => void };
+const C = createContext<Ctx | null>(null);
+export const useShell = () => useContext(C)!;
+
+export default function Shell({ children }: { children: ReactNode }) {
+  const width = useWidth();
+  const [lit] = useLights();
+  const router = useRouter();
+  const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8");
+  useEffect(() => { startSoundOnFirstTouch(); }, []);
+  const footer = (
+    <div className="fm" style={{ width }}>
+      <style>{footerCss}</style>
+      <Storyboard1 style={{ ...light, ...(lit ? {} : NIGHT_FOOTER), width }} />
+    </div>
+  );
+  const go = (label: string, to: string) => shutter.go(label, () => router.push(to));
+  return (
+    <C.Provider value={{ width, footer, go }}>
+      <NavCtx.Provider value={{ go }}>
+      <div style={{ display: "flex", justifyContent: "center" }}>{children}</div>
+      {shutter.node}
+      </NavCtx.Provider>
+    </C.Provider>
+  );
+}

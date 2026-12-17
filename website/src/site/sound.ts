@@ -23,7 +23,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 // When this file is hot-reloaded the old engine would keep playing with nobody holding its switch. Close it.
-const hot = (import.meta as any).hot;
+const hot: { dispose?: (cb: () => void) => void } | undefined = undefined;
 if (typeof window !== "undefined") {
   const w = window as any;
   try { w.__22nStop?.(); } catch { /* already closed */ }
@@ -35,14 +35,8 @@ hot?.dispose?.(() => { try { ctx?.close(); } catch { /* closed */ } });
 // Drop files into ./assets/sounds/ named: strike, snuff, tap, tick, slide-open, slide-close, breath, bell,
 // hover-ember, hover-flame, hover-paper, ambience (.mp3, .wav, .ogg or .m4a). Any name that has a file plays the
 // recording; any name without one falls back to the synthesised sound below.
-const found: Record<string, string> = (() => {
-  try {
-    const g = (import.meta as any).glob?.("./assets/sounds/*.{mp3,wav,ogg,m4a}", { eager: true, query: "?url", import: "default" }) ?? {};
-    const out: Record<string, string> = {};
-    for (const [p, u] of Object.entries(g)) out[p.split("/").pop()!.replace(/\.[^.]+$/, "")] = u as string;
-    return out;
-  } catch { return {}; }
-})();
+// Recordings: put files in /public/assets/sounds and list them here by name when they exist.
+const found: Record<string, string> = {};
 const buffers: Record<string, AudioBuffer> = {};
 function preload(c: AudioContext) {
   Object.entries(found).forEach(([name, url]) => {

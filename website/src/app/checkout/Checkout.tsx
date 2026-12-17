@@ -1,0 +1,138 @@
+"use client";
+import { inr } from "../../lib/money";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { usePersistedLines } from "../../site/cart";
+import { useShell } from "../Shell";
+import "./checkout.css";
+
+// Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
+const FREE_AT = 599, SHIP = 49, COD_FEE = 40;
+const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
+
+type F = { email: string; phone: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string };
+const empty: F = { email: "", phone: "", name: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+const rules: Record<keyof F, (v: string) => string> = {
+  email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
+  phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
+  name: (v) => v.trim() ? "" : "Enter your name",
+  line1: (v) => v.trim() ? "" : "Enter your address",
+  line2: () => "",
+  city: (v) => v.trim() ? "" : "Enter your city",
+  state: (v) => v ? "" : "Choose a state",
+  pincode: (v) => /^[1-9]\d{5}$/.test(v) ? "" : "Enter a 6-digit pincode",
+};
+
+export default function Checkout() {
+  const { go } = useShell();
+  const router = useRouter();
+  const [lines] = usePersistedLines(true, []);
+  const [f, setF] = useState<F>(empty);
+  const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
+  const [method, setMethod] = useState<"online" | "cod">("online");
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState("");
+  const key = useMemo(() => crypto.randomUUID(), []);
+
+  const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const ship = sub >= FREE_AT ? 0 : SHIP;
+  const cod = method === "cod" ? COD_FEE : 0;
+  const total = sub + ship + cod;
+
+  const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const v = k === "phone" || k === "pincode" ? e.target.value.replace(/\D/g, "") : e.target.value;
+    setF((x) => ({ ...x, [k]: v }));
+    if (err[k]) setErr((x) => ({ ...x, [k]: rules[k](v) }));
+  };
+  const blur = (k: keyof F) => () => setErr((x) => ({ ...x, [k]: rules[k](f[k]) }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const e2 = Object.fromEntries((Object.keys(rules) as (keyof F)[]).map((k) => [k, rules[k](f[k])])) as Record<keyof F, string>;
+    setErr(e2);
+    const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
+    if (first) { document.getElementById(`co-${first}`)?.focus(); return; }
+    setBusy(true); setFail("");
+    try {
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
+      const d = await r.json();
+      if (!r.ok) {
+        setFail(d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
+          : d.error === "out_of_stock" ? "Sorry, one of your items just sold out. Please review your cart."
+          : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
+          : "Something went wrong. Your cart is safe. Please try again.");
+        return;
+      }
+      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email })); localStorage.removeItem("22n-cart"); } catch { /* storage blocked */ }
+      if (d.redirectUrl) { window.location.href = d.redirectUrl; return; } // hosted payment page
+      router.push(`/order/${d.orderId}`);
+    } catch { setFail("We could not reach the server. Your cart is safe. Please try again."); }
+    finally { setBusy(false); }
+  }
+
+  const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div className={`co-f${err[k] ? " bad" : ""}`}>
+      <label htmlFor={`co-${k}`}>{label}</label>
+      <input id={`co-${k}`} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} {...props} />
+      {err[k] && <small id={`co-${k}-e`} role="alert">{err[k]}</small>}
+    </div>
+  );
+
+  return (
+    <main className="co">
+      <header className="co-top">
+        <a href="/" className="co-logo" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>22° North</a>
+        <a href="/" className="co-back" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>Back to shop</a>
+      </header>
+      {lines.length === 0 ? (
+        <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/" onClick={(e) => { e.preventDefault(); go("Collections", "/"); }}>Continue shopping</a></section>
+      ) : (
+        <form className="co-grid" onSubmit={submit} noValidate>
+          <div className="co-main">
+            <h1>Checkout</h1>
+            <p className="co-guest">No account needed. We only use your details to deliver this order.</p>
+            <fieldset><legend>Contact</legend>
+              {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
+              {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10 })}
+            </fieldset>
+            <fieldset><legend>Delivery address</legend>
+              {field("name", "Full name", { autoComplete: "name" })}
+              {field("line1", "Address", { autoComplete: "address-line1" })}
+              {field("line2", "Apartment, landmark (optional)", { autoComplete: "address-line2" })}
+              <div className="co-row">
+                {field("pincode", "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+                {field("city", "City", { autoComplete: "address-level2" })}
+              </div>
+              <div className={`co-f${err.state ? " bad" : ""}`}>
+                <label htmlFor="co-state">State</label>
+                <select id="co-state" value={f.state} onChange={set("state")} onBlur={blur("state")} aria-invalid={!!err.state} autoComplete="address-level1">
+                  <option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+                {err.state && <small role="alert">{err.state}</small>}
+              </div>
+              <p className="co-note">We deliver across India.</p>
+            </fieldset>
+            <fieldset><legend>Payment</legend>
+              <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><span><b>UPI, cards, netbanking</b><small>You pay on a secure page from our payment provider.</small></span></label>
+              <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
+            </fieldset>
+            {fail && <p className="co-fail" role="alert">{fail}</p>}
+          </div>
+          <aside className="co-sum" aria-label="Order summary">
+            <h2>Your order</h2>
+            <ul>{lines.map((l) => <li key={l.key}><span className="co-it"><b>{l.name}</b><small>{l.option} · Qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+            <dl>
+              <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
+              <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
+              {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
+              <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
+            </dl>
+            {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            <button type="submit" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
+          </aside>
+        </form>
+      )}
+    </main>
+  );
+}

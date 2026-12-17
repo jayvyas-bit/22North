@@ -1,0 +1,34 @@
+import "server-only";
+
+export const razorpayConfigured = () => !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+const site = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+// Hosted Payment Link: the buyer is redirected to Razorpay, so card data never touches this site or its scripts.
+export async function createPaymentLink(o: { orderId: string; amountPaise: number; name: string; email: string; phone: string }): Promise<{ id: string; url: string }> {
+  const auth = "Basic " + btoa(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`);
+  const res = await fetch("https://api.razorpay.com/v1/payment_links", {
+    method: "POST",
+    headers: { authorization: auth, "content-type": "application/json" },
+    body: JSON.stringify({
+      amount: o.amountPaise, currency: "INR", reference_id: o.orderId, description: `22° North order ${o.orderId}`,
+      customer: { name: o.name, email: o.email, contact: "+91" + o.phone }, notify: { sms: false, email: false },
+      expire_by: Math.floor(Date.now() / 1000) + 30 * 60 + 60, // matches the 30 min stock hold
+      callback_url: `${site()}/order/${o.orderId}`, callback_method: "get",
+    }),
+  });
+  if (!res.ok) throw new Error("razorpay " + res.status);
+  const j: any = await res.json();
+  return { id: j.id, url: j.short_url };
+}
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+// Constant-time check of Razorpay's HMAC-SHA256 over the RAW body.
+export async function verifySignature(raw: string, signature: string | null, secret: string): Promise<boolean> {
+  if (!signature || !secret) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const want = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw)));
+  if (want.length !== signature.length) return false;
+  let d = 0;
+  for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ signature.charCodeAt(i);
+  return d === 0;
+}

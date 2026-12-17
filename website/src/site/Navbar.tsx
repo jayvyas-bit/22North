@@ -1,11 +1,13 @@
+"use client";
 import { useLights, NIGHT_NAV } from "./lights";
 import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
+import { useNav } from "./navctx";
 
-type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void };
+type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void; active?: string };
 
-const LINKS = [{ label: "collections", active: true }, { label: "about" }, { label: "contact" }];
+const LINKS = [{ label: "collections", href: "/" }, { label: "about", href: "/about" }, { label: "contact", href: "/contact" }];
 // One 24px line-icon family (1.6 stroke, round caps), matching the cart and search icons.
 const ICONS: Record<string, string[]> = {
   soundOn: ["M4 9.5h3.5L12 6v12l-4.5-3.5H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a8 8 0 0 1 0 11"],
@@ -32,7 +34,12 @@ const Roll = ({ text }: { text: string }) => (
 // Slim top bar: wordmark left, cart centred, menu right.
 // Search (as on Floema): the logo and the right-hand controls stay; the search icon becomes a white X pill
 // and a white field pill grows out of it, joined by a small bridge.
-export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome }: Props) {
+export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome, active = "collections" }: Props) {
+  const nav = useNav();
+  const goTo = (e: React.MouseEvent, label: string, to: string) => {
+    if (!nav) return; // canvas / standalone: leave the link inert
+    e.preventDefault(); nav.go(label, to);
+  };
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
@@ -99,7 +106,13 @@ export default function Navbar({ className, style, defaultSearching = false, def
               autoFocus
               placeholder="What are you looking for?"
               aria-label="Search the shop"
-              onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") closeSearch();
+                if (e.key === "Enter") {
+                  const q = e.currentTarget.value.trim();
+                  if (q && nav) nav.go("search", `/search?q=${encodeURIComponent(q)}`);
+                }
+              }}
             />
           </div>
         </div>
@@ -129,7 +142,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               <Icon n={lights ? "lightsOn" : "lightsOff"} />lights {lights ? "on" : "off"}
             </button>
             {LINKS.map((l) => (
-              <a key={l.label} href="#" className="nb-link" aria-current={l.active ? "page" : undefined}>
+              <a key={l.label} href={l.href} className="nb-link" aria-current={l.label === active ? "page" : undefined} onClick={(e) => goTo(e, l.label, l.href)}>
                 <Icon n={l.label} />{l.label}
               </a>
             ))}

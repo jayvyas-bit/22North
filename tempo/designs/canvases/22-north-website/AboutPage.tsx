@@ -58,7 +58,7 @@ export default function AboutPage() {
       </header>
 
       <section className="ap-name">
-        <span className="eyebrow">the name</span>
+        
         <h2>A line of latitude, and the sun that stands above it.</h2>
         <div className="cols">
           <p>22° North is a line that crosses western India, a little south of the Tropic of Cancer. Here, twice a year, the midday sun stands almost directly overhead. It is a place of strong light, long dry summers and slow evenings.</p>
@@ -67,7 +67,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-story">
-        <span className="eyebrow">our story</span>
+        
         <h2>Incense is old. We wanted to make it with care again.</h2>
         <div className="body">
           <p>People in India have burned incense for thousands of years. It appears in the Vedic texts, in temples and in ordinary homes, and the word dhoop is as familiar as the smell itself.</p>
@@ -77,7 +77,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-make">
-        <span className="eyebrow">what we make</span>
+        
         <div className="grid">
           {range.map(([t, d, src, alt]) => (
             <a href="#" key={t}>
@@ -90,7 +90,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-steps">
-        <span className="eyebrow">how it is made</span>
+        
         {steps.map(([n, t, h, p, src]) => (
           <div className="step" key={n}>
             <span className="n">{n}</span>
@@ -109,7 +109,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-values">
-        <span className="eyebrow">what we stand for</span>
+        
         <div className="row">
           {values.map(([t, d], i) => (<div key={t}><span>0{i + 1}</span><h5>{t}</h5><p>{d}</p></div>))}
         </div>

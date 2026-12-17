@@ -24,7 +24,7 @@
 .cd .cd-name { font-size: 19px; }
 .cd .cd-opt { font-size: 14px; opacity: .7; }
 .cd .cd-row { margin-top: auto; padding-top: 10px; display: flex; align-items: center; gap: 16px; }
-.cd .cd-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; height: 40px; }
+.cd .cd-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; height: 40px; }
 .cd .cd-qty button { all: unset; box-sizing: border-box; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
 .cd .cd-qty button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
 .cd .cd-qty span { min-width: 22px; text-align: center; font-size: 16px; }

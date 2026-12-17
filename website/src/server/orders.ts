@@ -1,0 +1,106 @@
+import "server-only";
+import type { CheckoutInput } from "./checkout-schema";
+import type { Priced } from "./pricing";
+import { supabase, supabaseConfigured } from "./supabase";
+
+export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shipped" | "delivered" | "cancelled" | "refunded";
+export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced };
+export type Created = { id: string; status: Status; replay: boolean } | { error: "out_of_stock"; lineKey: string };
+export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+
+// Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
+export interface OrderStore {
+  create(key: string, o: NewOrder): Promise<Created>;
+  get(id: string): Promise<OrderView | null>;
+  setPaymentRef(id: string, ref: string): Promise<void>;
+  /** Idempotent: returns false when this provider event was already handled. */
+  markPaid(eventId: string, type: string, orderId: string, paymentRef: string): Promise<boolean>;
+  cancel(id: string): Promise<void>;
+  /** Unpaid online orders older than `minutes`. */
+  stale(minutes: number): Promise<string[]>;
+  list(limit: number): Promise<OrderView[]>;
+  byEmail(email: string, limit: number): Promise<OrderView[]>;
+  update(id: string, patch: { status?: Status; trackingRef?: string }): Promise<boolean>;
+}
+
+const view = (r: any): OrderView => ({
+  id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
+  codFeePaise: r.cod_fee_paise, trackingRef: r.tracking_ref, createdAt: r.created_at,
+  lines: (r.order_lines ?? []).map((l: any) => ({ name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
+});
+
+const supa = {
+  async create(key, o) {
+    const { input: i, priced: p } = o;
+    const { data, error } = await supabase().rpc("place_order", { p: {
+      idempotency_key: key, status: o.status, method: i.method, email: i.email, phone: i.phone, name: i.name, line1: i.line1, line2: i.line2 ?? "", city: i.city, state: i.state, pincode: i.pincode,
+      subtotal_paise: p.subtotalPaise, shipping_paise: p.shippingPaise, cod_fee_paise: p.codFeePaise, total_paise: p.totalPaise,
+      lines: p.lines.map((l) => ({ line_key: l.key, product_id: l.key.split("-")[0], name: l.name, option: l.option ?? "", qty: l.qty, unit_paise: l.unitPaise })),
+    } });
+    if (error) throw new Error("place_order failed: " + error.message);
+    if (data.error === "out_of_stock") return { error: "out_of_stock", lineKey: data.line_key };
+    return { id: data.id, status: data.status, replay: data.replay };
+  },
+  async get(id) {
+    const { data, error } = await supabase().from("orders").select("*, order_lines(*)").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? view(data) : null;
+  },
+  async setPaymentRef(id, ref) { await supabase().from("orders").update({ payment_ref: ref, updated_at: new Date().toISOString() }).eq("id", id); },
+  async markPaid(eventId, type, orderId, paymentRef) {
+    const { error } = await supabase().from("payment_events").insert({ event_id: eventId, type, order_id: orderId });
+    if (error) { if (error.code === "23505") return false; throw new Error(error.message); }
+    await supabase().from("orders").update({ status: "paid", payment_ref: paymentRef, updated_at: new Date().toISOString() }).eq("id", orderId).in("status", ["awaiting_payment", "cancelled"]);
+    return true;
+  },
+  async cancel(id) { await supabase().rpc("cancel_order", { p_id: id }); },
+  async stale(minutes) {
+    const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
+    const { data } = await supabase().from("orders").select("id").eq("status", "awaiting_payment").lt("created_at", cutoff).limit(100);
+    return (data ?? []).map((r: any) => r.id);
+  },
+} as OrderStore;
+
+supa.list = async (limit) => {
+  const { data, error } = await supabase().from("orders").select("*, order_lines(*)").order("created_at", { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(view);
+};
+supa.byEmail = async (email, limit) => {
+  const safe = email.replace(/[\\%_]/g, (c) => "\\" + c);
+  const { data, error } = await supabase().from("orders").select("*, order_lines(*)").ilike("email", safe).order("created_at", { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(view);
+};
+supa.update = async (id, patch) => {
+  const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.status) row.status = patch.status;
+  if (patch.trackingRef !== undefined) row.tracking_ref = patch.trackingRef;
+  const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (patch.status === "cancelled") await supabase().rpc("cancel_order", { p_id: id });
+  return (data ?? []).length > 0;
+};
+
+const mem = new Map<string, OrderView & { key: string }>();
+const events = new Set<string>();
+const memory: OrderStore = {
+  async create(key, o) {
+    const hit = [...mem.values()].find((x) => x.key === key);
+    if (hit) return { id: hit.id, status: hit.status, replay: true };
+    const id = "22N-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+    const p = o.priced;
+    mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
+    return { id, status: o.status, replay: false };
+  },
+  async get(id) { return mem.get(id) ?? null; },
+  async setPaymentRef() {},
+  async markPaid(eventId, _t, orderId) { if (events.has(eventId)) return false; events.add(eventId); const o = mem.get(orderId); if (o) o.status = "paid"; return true; },
+  async cancel(id) { const o = mem.get(id); if (o && (o.status === "awaiting_payment" || o.status === "placed")) o.status = "cancelled"; },
+  async stale() { return []; },
+  async list(n) { return [...mem.values()].slice(-n).reverse(); },
+  async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
+  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; return true; },
+};
+
+export const orders: OrderStore = supabaseConfigured() ? supa : memory;

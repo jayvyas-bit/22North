@@ -1,12 +1,14 @@
+"use client";
+import { inr } from "../lib/money";
 import { useEffect, useRef, useState } from "react";
 import "./cart.css";
 import { sfx } from "./sound";
-import candle from "./assets/candle-22n.png";
-import cone from "./assets/cone-holder-22n.png";
-import incenseLit from "./assets/incense-lit.jpg";
-import terracotta from "./assets/terracotta.jpg";
-import clayWhite from "./assets/clay-white.jpg";
-import shelves from "./assets/clay-shelves.jpg";
+const candle = "/assets/candle-22n.png";
+const cone = "/assets/cone-holder-22n.png";
+const incenseLit = "/assets/incense-lit.jpg";
+const terracotta = "/assets/terracotta.jpg";
+const clayWhite = "/assets/clay-white.jpg";
+const shelves = "/assets/clay-shelves.jpg";
 
 // A saved cart keeps image URLs from an older build, which can go stale. Thumbnails come from the product id instead.
 const THUMBS: Record<string, { src: string; contain?: boolean }> = {
@@ -34,7 +36,6 @@ export function AddedToast({ note, onView, onDone }: { note: AddedNote; onView: 
 
 export type CartLine = { key: string; name: string; type: string; option: string; price: number; qty: number; img: string; contain?: boolean };
 
-const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 type Props = {
   embedded?: boolean;
@@ -44,10 +45,11 @@ type Props = {
   onClose: () => void;
   onQty: (key: string, qty: number) => void;
   onRemove: (key: string) => void;
+  onCheckout?: () => void;
 };
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
-export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemove, embedded }: Props) {
+export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [soon, setSoon] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -119,7 +121,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
               </div>
               <div className="cd-sub"><span>Subtotal</span><strong>{inr(total)}</strong></div>
               <p className="cd-note">Shipping and taxes are worked out at checkout.</p>
-              <button type="button" className="cd-solid" onClick={() => { sfx.tap(); setSoon(true); }}>Checkout</button>
+              <button type="button" className="cd-solid" onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</button>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
             </footer>
           </>

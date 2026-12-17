@@ -5,7 +5,6 @@
 .ap a { color: inherit; text-decoration: none; }
 .ap h1, .ap h2, .ap h3, .ap h4, .ap h5, .ap p { margin: 0; font-weight: 300; }
 .ap ul { list-style: none; margin: 0; padding: 0; }
-.ap .eyebrow { display: block; font-size: 12px; font-weight: 400; letter-spacing: .04em; color: rgba(40,50,104,.55); }
 .ap .ph { overflow: hidden; border-radius: 4px; background: #ece6cf; }
 .ap .ph img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.9) sepia(.15) brightness(1.02); }
 
@@ -31,7 +30,6 @@
 .ap-name .cols p, .ap-story .body p { font-size: 15px; line-height: 1.75; color: rgba(40,50,104,.78); }
 
 .ap-story { display: grid; grid-template-columns: 560px 1fr; column-gap: 0; }
-.ap-story .eyebrow { grid-column: 1 / -1; }
 .ap-story h2 { margin-top: 28px; font-size: 52px; line-height: 1.06; letter-spacing: -2px; width: 440px; }
 .ap-story .body { margin-top: 28px; width: 560px; display: grid; gap: 22px; }
 
@@ -41,7 +39,6 @@
 .ap-make p { margin-top: 6px; font-size: 13px; color: rgba(40,50,104,.6); }
 
 .ap-steps .step { margin-top: 0; display: grid; grid-template-columns: 80px 460px 1fr 280px; gap: 24px; align-items: start; padding: 44px 0; border-top: 1px solid rgba(40,50,104,.18); }
-.ap-steps .eyebrow { margin-bottom: 40px; }
 .ap-steps .n { font-size: 12px; font-weight: 400; color: rgba(40,50,104,.55); padding-top: 14px; }
 .ap-steps h3 { font-size: 64px; letter-spacing: -2.6px; line-height: 1; }
 .ap-steps .tx { padding-top: 6px; }

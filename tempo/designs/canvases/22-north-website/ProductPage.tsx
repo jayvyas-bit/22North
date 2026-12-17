@@ -188,7 +188,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               </div>
             </div>
             <div className="pp-hero-r">
-              <h1 className="pp-name text-[96px] leading-[var(--tw-leading,_var(--text-8xl--line-height,_1)_)]">Reusable Candle</h1>
+              <h1 className="pp-name text-[96px] leading-[var(--tw-leading,_var(--text-8xl--line-height,_1)_)]">Stone Candle</h1>
               <p className="pp-tag">Poured by hand into stone, for the hour when the day lets go.</p>
 
               <div className="pp-buy">

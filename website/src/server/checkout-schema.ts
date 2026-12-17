@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+export const CheckoutBody = z.object({
+  items: z.array(z.object({ key: z.string().max(40), qty: z.number().int().min(1).max(20) })).min(1).max(30),
+  method: z.enum(["online", "cod"]),
+  idempotencyKey: z.string().uuid(),
+  email: z.string().trim().toLowerCase().email().max(120),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "10-digit Indian mobile number"),
+  name: text(80),
+  line1: text(120),
+  line2: z.string().trim().max(120).optional().default(""),
+  city: text(60),
+  state: text(40),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "6-digit pincode"),
+}).strict();
+export type CheckoutInput = z.infer<typeof CheckoutBody>;

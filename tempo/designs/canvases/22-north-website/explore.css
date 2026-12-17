@@ -102,7 +102,7 @@
 .glass[data-open="true"] > :nth-child(1) { transition-delay: .12s; } .glass[data-open="true"] > :nth-child(2) { transition-delay: .165s; } .glass[data-open="true"] > :nth-child(3) { transition-delay: .21s; }
 .glass .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
 .glass .lab { width: 80px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
-.glass .grow button { font-size: 13px; font-weight: 300; line-height: 18.2px; padding: 4.5px 10.5px; border: 1px solid rgba(40,50,104,.55); border-radius: 999px; transition: background .5s, color .5s, border-color .5s; }
+.glass .grow button { font-size: 13px; font-weight: 300; line-height: 18.2px; padding: 4.5px 10.5px; border: 1px solid rgba(40,50,104,.55); border-radius: 4px; transition: background .5s, color .5s, border-color .5s; }
 .glass .grow button:hover { border-color: var(--ink); background: rgba(40,50,104,.06); }
 .glass .grow button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .glass .gfoot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
