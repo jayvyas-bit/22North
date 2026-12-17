@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Storyboard1 from "../site/Storyboard1";
 import { usePageShutter } from "../site/PageShutter";
 import { useLights, NIGHT_FOOTER } from "../site/lights";
@@ -40,7 +40,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const width = useWidth();
   const [lit] = useLights();
   const router = useRouter();
-  const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8");
+  const pathname = usePathname();
+  const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8", pathname);
   useEffect(() => { startSoundOnFirstTouch(); }, []);
   const footer = (
     <div className="fm" style={{ width }}>
@@ -48,7 +49,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <Storyboard1 style={{ ...light, ...(lit ? {} : NIGHT_FOOTER), width }} />
     </div>
   );
-  const go = (label: string, to: string) => shutter.go(label, () => router.push(to));
+  const go = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
   return (
     <C.Provider value={{ width, footer, go }}>
       <NavCtx.Provider value={{ go }}>
