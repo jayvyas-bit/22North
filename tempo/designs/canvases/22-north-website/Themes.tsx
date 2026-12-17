@@ -22,7 +22,8 @@ const F = (mode: React.CSSProperties, width: number) => () => (
     <Footer style={{ ...mode, width }} />
   </div>
 );
-const N = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, width }} />;
+const gut = (w: number) => ({ "--gutter": `${Math.max(16, Math.min(48, w * 0.03))}px` } as React.CSSProperties);
+const N = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, ...gut(width), width }} />;
 
 export const FooterLight = F(light, 1440);
 export const FooterDark = F(dark, 1440);
@@ -51,11 +52,11 @@ export const FiltersTilesMobileLight = FT(fLight, 390, "#FFFFFF");
 // The open search floats over page content, so the board shows it over a stand-in page.
 const NS = (mode: React.CSSProperties) => () => (
   <div style={{ ...mode, width: 1440, background: "var(--page, color-mix(in srgb, #241C17 8%, #F9F4E8))" }}>
-    <Navbar style={mode} defaultSearching />
+    <Navbar style={{ ...mode, ...gut(1440), width: 1440 }} defaultSearching />
   </div>
 );
 // Menu open: the hamburger becomes dark link pills and a round close button.
-const NM = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, width }} defaultMenuOpen />;
+const NM = (mode: React.CSSProperties, width: number) => () => <Navbar style={{ ...mode, ...gut(width), width }} defaultMenuOpen />;
 export const NavbarMenuLight = NM(navLight, 1440);
 export const NavbarMenuDark = NM(navDark, 1440);
 export const NavbarMenuMobileLight = NM(navLight, 390);
