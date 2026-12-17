@@ -11,6 +11,8 @@ const FREE_AT = 599, SHIP = 49, COD_FEE = 40;
 const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
 
 type F = { email: string; phone: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string };
+// First two digits of a pincode name the state for most of India, so we can still fill the state when the lookup is offline.
+const PREFIX_STATE: [RegExp, string][] = [[/^11/, "Delhi"], [/^1[23]/, "Haryana"], [/^1[4-5]/, "Punjab"], [/^17/, "Himachal Pradesh"], [/^3[0-4]/, "Rajasthan"], [/^3[6-9]/, "Gujarat"], [/^403/, "Goa"], [/^4[0-4]/, "Maharashtra"], [/^49/, "Chhattisgarh"], [/^5[6-9]/, "Karnataka"], [/^605/, "Puducherry"], [/^6[0-4]/, "Tamil Nadu"], [/^6[7-9]/, "Kerala"], [/^7[0-4]/, "West Bengal"], [/^7[5-7]/, "Odisha"], [/^78/, "Assam"]];
 const empty: F = { email: "", phone: "", name: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 const rules: Record<keyof F, (v: string) => string> = {
   email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
@@ -35,23 +37,29 @@ export default function Checkout() {
   const key = useMemo(() => crypto.randomUUID(), []);
   const [more, setMore] = useState(false);
   const [looking, setLooking] = useState(false);
+  const [miss, setMiss] = useState(false);
   const auto = useRef({ city: true, state: true }); // only fill what the customer has not typed themselves
 
   // Six digits is enough to know the city and state: fill them so the customer types less.
   useEffect(() => {
     if (!/^[1-9]\d{5}$/.test(f.pincode)) return;
     const ctl = new AbortController();
-    setLooking(true);
+    setLooking(true); setMiss(false);
+    const guess = () => { // lookup failed or found nothing: still fill the state from the prefix and ask for the city
+      const st = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1];
+      if (st && auto.current.state) { setF((x) => ({ ...x, state: st })); setErr((x) => ({ ...x, state: "" })); }
+      setMiss(true);
+    };
     fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
       .then((r) => r.json())
       .then((d) => {
         const po = d?.[0]?.PostOffice?.[0];
-        if (!po) return;
+        if (!po) return guess();
         const st = STATES.find((s) => s.toLowerCase() === String(po.State).toLowerCase().replace(" & ", " and ")) || "Other";
         setF((x) => ({ ...x, city: auto.current.city ? po.District : x.city, state: auto.current.state ? st : x.state }));
         setErr((x) => ({ ...x, pincode: "", ...(auto.current.city ? { city: "" } : {}), ...(auto.current.state ? { state: "" } : {}) }));
       })
-      .catch(() => { /* offline or blocked: they can type it */ })
+      .catch((e) => { if (e?.name !== "AbortError") guess(); })
       .finally(() => setLooking(false));
     return () => ctl.abort();
   }, [f.pincode]);
@@ -127,7 +135,7 @@ export default function Checkout() {
                 ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
                 : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
               <div className="co-row3">
-                {field("pincode", looking ? "Pincode · finding city" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+                {field("pincode", looking ? "Pincode · finding city" : miss ? "Pincode · we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {field("city", "City", { autoComplete: "address-level2" })}
                 <div className={`co-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
