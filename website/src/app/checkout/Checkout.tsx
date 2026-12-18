@@ -274,7 +274,6 @@ export default function Checkout() {
                 </span>
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
-            <a href="/collections" className="co-more" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>+ Add something else</a>
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
