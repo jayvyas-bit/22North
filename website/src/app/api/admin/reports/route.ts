@@ -15,12 +15,14 @@ export async function GET(req: Request) {
   const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim().toLowerCase();
   const all = await orders.list(2000);
   const sel = all.filter((o) => COUNTED.includes(o.status) && (!from || o.createdAt.slice(0, 10) >= from) && (!to || o.createdAt.slice(0, 10) <= to));
+  const refunded = await Promise.all(sel.map((o) => orders.refunded(o.id).catch(() => 0)));
   const addr = await Promise.all(sel.map((o) => orders.address(o.id).catch(() => null)));
   const rows = sel.map((o, i) => {
-    const taxable = Math.round((o.totalPaise * 100) / (100 + rate)), tax = o.totalPaise - taxable;
+    const net = Math.max(0, o.totalPaise - refunded[i]); // partial refunds come off the sale
+    const taxable = Math.round((net * 100) / (100 + rate)), tax = net - taxable;
     const state = addr[i]?.state ?? "";
     const within = state.trim().toLowerCase() === sellerState;
-    return { id: o.id, date: o.createdAt.slice(0, 10), email: o.email, state, method: o.method, status: o.status, coupon: o.couponCode ?? "", totalPaise: o.totalPaise, discountPaise: o.discountPaise ?? 0, shippingPaise: o.shippingPaise, taxablePaise: taxable, cgstPaise: within ? Math.floor(tax / 2) : 0, sgstPaise: within ? tax - Math.floor(tax / 2) : 0, igstPaise: within ? 0 : tax };
+    return { id: o.id, date: o.createdAt.slice(0, 10), email: o.email, state, method: o.method, status: o.status, coupon: o.couponCode ?? "", totalPaise: net, discountPaise: o.discountPaise ?? 0, shippingPaise: o.shippingPaise, taxablePaise: taxable, cgstPaise: within ? Math.floor(tax / 2) : 0, sgstPaise: within ? tax - Math.floor(tax / 2) : 0, igstPaise: within ? 0 : tax };
   });
   const prod = new Map<string, { units: number; paise: number }>();
   for (const o of sel) for (const l of o.lines) { const p = prod.get(l.name) ?? { units: 0, paise: 0 }; p.units += l.qty; p.paise += l.qty * l.unitPaise; prod.set(l.name, p); }

@@ -29,7 +29,7 @@ export default function Reports({ api }: { api: Api }) {
     {r && s && <>
       {r.truncated && <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Only the latest 2,000 orders are read. Narrow the dates if older ones are missing.</p>}
       <div className="ad-panel"><h3>Sales</h3>
-        <p>{s.orders} orders from {s.customers} customers. Total {rs(s.totalPaise)}. Cancelled, refunded and unpaid online orders are left out.</p>
+        <p>{s.orders} orders from {s.customers} customers. Total {rs(s.totalPaise)}. Cancelled, refunded and unpaid online orders are left out, and partial refunds are taken off.</p>
         <table><thead><tr><th>GST at {r.rate}%</th><th>Amount</th></tr></thead><tbody>
           <tr><td>Taxable value</td><td>{rs(s.taxablePaise)}</td></tr><tr><td>CGST</td><td>{rs(s.cgstPaise)}</td></tr><tr><td>SGST</td><td>{rs(s.sgstPaise)}</td></tr><tr><td>IGST</td><td>{rs(s.igstPaise)}</td></tr></tbody></table>
         <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Prices include GST, so tax is worked back from each order total, as on the invoice. Orders in your own state split into CGST and SGST. Others are IGST. Your accountant should confirm the rate and the split.</p></div>
