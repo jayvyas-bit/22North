@@ -20,6 +20,19 @@ export default function Confirmed({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [o?.email, id]);
   useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("22n-last-order") || "null"); if (s?.orderId === id) setO(s); } catch { /* storage blocked */ } }, [id]);
+  // Arriving from checkout, the confirmation opens as a soft circle growing from the pay button.
+  useEffect(() => {
+    let o: string | null = null;
+    try { o = sessionStorage.getItem("22n-pay-origin"); sessionStorage.removeItem("22n-pay-origin"); } catch { /* storage blocked */ }
+    const root = document.querySelector<HTMLElement>(".cx");
+    if (!o || !root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const [x, y] = o.split(",");
+    root.style.setProperty("--cx0", `${x}px`); root.style.setProperty("--cy0", `${y}px`);
+    root.classList.add("cx-reveal");
+    const done = () => root.classList.remove("cx-reveal");
+    root.addEventListener("animationend", done, { once: true });
+    return () => { root.removeEventListener("animationend", done); root.classList.remove("cx-reveal"); };
+  }, []);
   const waiting = status === "awaiting_payment";
   return (
     <PageChrome>

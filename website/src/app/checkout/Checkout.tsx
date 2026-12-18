@@ -116,6 +116,8 @@ export default function Checkout() {
     const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
     if (first) { document.getElementById(`co-${first}`)?.focus(); return; }
     setBusy(true); setFail("");
+    const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
       const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
       const d = await r.json();

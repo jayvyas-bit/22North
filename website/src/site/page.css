@@ -175,3 +175,9 @@ a.cx-card:hover { border-top-color: var(--navy); }
   @keyframes cxDrift { from { object-position: 50% 30%; } to { object-position: 50% 70%; } }
   @media (prefers-reduced-motion: reduce) { .cx-fig { animation: none; } }
 }
+
+@property --cr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* the order confirmation opens as a soft circle growing from the pay button */
+.cx.cx-reveal { -webkit-mask-image: radial-gradient(circle at var(--cx0, 50%) var(--cy0, 50%), #000 calc(var(--cr) - 160px), transparent var(--cr)); mask-image: radial-gradient(circle at var(--cx0, 50%) var(--cy0, 50%), #000 calc(var(--cr) - 160px), transparent var(--cr)); animation: cx-reveal 1.1s cubic-bezier(.33, 0, .2, 1) both; }
+@keyframes cx-reveal { from { --cr: 0px; } to { --cr: 3200px; } }
+@media (prefers-reduced-motion: reduce) { .cx.cx-reveal { animation: none; -webkit-mask-image: none; mask-image: none; } }

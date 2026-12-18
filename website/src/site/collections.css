@@ -64,8 +64,11 @@
 .cp .cp-add:hover { opacity: .9; }
 .cp .cp-add:active { transform: translateY(1px) scale(.97); transition-duration: .06s; }
 .cp .cp-add { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .2s; }
-.cp .cp-add-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--navy); transform: translateY(100%); transition: transform .35s cubic-bezier(.22,1,.36,1); }
-.cp .cp-added .cp-add-done { transform: none; }
+@property --ar { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* "Added" grows as a soft circle from where the shopper pressed */
+.cp .cp-add-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--navy); visibility: hidden; -webkit-mask-image: radial-gradient(circle at var(--ax, 50%) var(--ay, 50%), #000 calc(var(--ar) - 24px), transparent var(--ar)); mask-image: radial-gradient(circle at var(--ax, 50%) var(--ay, 50%), #000 calc(var(--ar) - 24px), transparent var(--ar)); }
+.cp .cp-added .cp-add-done { visibility: visible; animation: cp-added-in .6s cubic-bezier(.33,0,.2,1) both; }
+@keyframes cp-added-in { from { --ar: 0px; } to { --ar: 720px; } }
 
 .cp .cp-nudge { margin: 0 24px; padding: 0; min-height: 0; font-size: var(--text-sm, 14px); text-align: center; opacity: 0; transition: opacity .4s; }
 .cp .cp-nudge[data-on="true"] { opacity: 1; padding: 16px 0 28px; min-height: 52px; }
@@ -73,7 +76,7 @@
 .cp .cp-dock .ft { padding: 0 0 24px; pointer-events: none; }
 .cp .cp-dock .ft button { pointer-events: auto; }
 
-@media (prefers-reduced-motion: reduce) { .cp .cp-img, .cp .cp-line, .cp .cp-add-done { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cp .cp-img, .cp .cp-line, .cp .cp-add-done { transition: none !important; animation: none !important; -webkit-mask-image: none; mask-image: none; } }
 
 @container cp (max-width: 700px) {
   .cp .cp-head { grid-template-columns: 1fr; padding: 32px 16px 24px; }

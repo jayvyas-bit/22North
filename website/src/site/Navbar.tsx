@@ -1,5 +1,5 @@
 "use client";
-import { useLights, NIGHT_NAV } from "./lights";
+import { useLights, NIGHT_NAV, hasLightsWave, runLightsWave } from "./lights";
 import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
@@ -145,7 +145,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
             <button type="button" className="nb-link nb-tog" aria-pressed={sound} onClick={() => setSound(!sound)}>
               <Icon n={sound ? "soundOn" : "soundOff"} />sound {sound ? "on" : "off"}
             </button>
-            <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={() => { sfx.tick(lights ? 0 : 3); setLights(!lights); }}>
+            <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
               <Icon n={lights ? "lightsOn" : "lightsOff"} />lights {lights ? "on" : "off"}
             </button>
             {LINKS.map((l) => (

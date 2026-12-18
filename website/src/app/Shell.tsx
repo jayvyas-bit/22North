@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter, usePathname } from "next/navigation";
 import Storyboard1 from "../site/Storyboard1";
 import { usePageShutter } from "../site/PageShutter";
-import { useLights, NIGHT_FOOTER } from "../site/lights";
+import { useLights, useLightsReveal, NIGHT_FOOTER } from "../site/lights";
 import { setSound } from "../site/sound";
 import { NavCtx } from "../site/navctx";
 
@@ -39,6 +39,7 @@ export const useShell = () => useContext(C)!;
 export default function Shell({ children }: { children: ReactNode }) {
   const width = useWidth();
   const [lit] = useLights();
+  useLightsReveal();
   const router = useRouter();
   const pathname = usePathname();
   const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8", pathname);

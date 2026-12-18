@@ -60,7 +60,9 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
   const hoverOff = () => { stopHover.current?.(); stopHover.current = null; };
   const keyFor = (sc: number, sz: number) => `${p.id}-${p.scents.length ? sc : 0}-${sz}`;
   const here = qtyOf(keyFor(scent, size));
-  const add = () => {
+  const add = (e: React.MouseEvent<HTMLElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--ax", `${e.clientX - b.left}px`); e.currentTarget.style.setProperty("--ay", `${e.clientY - b.top}px`);
     sfx.tap();
     onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + ", " + p.sizes[size], price, img: p.img, contain: p.contain }, (stage.current ?? document.body).getBoundingClientRect());
     setAdded(true);
