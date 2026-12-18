@@ -4,8 +4,8 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 export const inr = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export const C = { bg: "#EFE6D3", card: "#FBF7EE", ink: "#241C17", mute: "#7A6C5F", line: "#DDD0B8", ember: "#B8731C" };
-const SERIF = "'Cormorant Garamond',Georgia,'Times New Roman',serif";
-const SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+const SERIF = "Redmarsh,Georgia,'Times New Roman',serif";
+const SANS = "transat,'Helvetica Neue',Helvetica,Arial,sans-serif";
 
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
@@ -35,7 +35,7 @@ export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.op
 
 export function layout(s: Site, o: { preheader: string; eyebrow?: string; title: string; body: string; hero?: { file: string; alt: string } }) {
   const link = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="color:${C.mute};text-decoration:underline">${t}</a>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:36px 14px">
