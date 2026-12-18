@@ -315,7 +315,7 @@ export default function Checkout() {
               {!off && <p className="co-sug-sub">10% off when added to this order</p>}
               <ul>{sug.map((p) => <li key={p.id}>
                 <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
-                <span className="co-it"><b>{p.name}</b><small>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}{ship > 0 && sub + p.price >= FREE_AT ? " · adds free shipping" : ""}</small></span>
+                <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span>{ship > 0 && sub + p.price >= FREE_AT && <small>Adds free shipping</small>}</span>
                 <button type="button" className="co-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
               </li>)}</ul>
             </section>
