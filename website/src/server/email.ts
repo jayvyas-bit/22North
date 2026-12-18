@@ -1,6 +1,6 @@
 import "server-only";
 import type { OrderView } from "./orders";
-import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, backInStock, ownerAlert, type Msg } from "./email-templates";
+import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
 import type { Site } from "./email-layout";
 
 // Transactional email through Resend's HTTP API (no SDK). A failed email must never fail an order,
@@ -30,6 +30,7 @@ export const sendOrderConfirmation = (o: OrderView) => toCustomer(o, orderConfir
 export const sendShipped = (o: OrderView) => toCustomer(o, orderShipped(site(), o));
 export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o));
 export const sendCancelled = (o: OrderView) => toCustomer(o, orderCancelled(site(), o));
+export const sendRefunded = (o: OrderView) => toCustomer(o, orderRefunded(site(), o));
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });
 
 // To the owner: a new order to pack. Goes to OWNER_EMAIL, else the first ADMIN_EMAILS address.

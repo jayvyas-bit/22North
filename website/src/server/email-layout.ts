@@ -21,15 +21,19 @@ export const button = (text: string, url: string) =>
 export const facts = (rows: [string, string][]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${C.mute}">${esc(k)}</td><td style="padding:9px 0;border-bottom:1px solid ${C.line};text-align:right;font-family:${SERIF};font-size:17px;color:${C.ink}">${v}</td></tr>`).join("")}</table>`;
 
+const SLUGS: Record<string, string> = { "Stone Candle": "stone-candle", "Morning Sandal": "morning-sandal", "Temple Dhoop": "temple-dhoop", "Cone Dhoop": "cone-dhoop", "Clay Vessel": "clay-vessel", "Terracotta Jar": "terracotta-jar" };
+export const thumb = (s: Site, name: string) => (SLUGS[name] ? `${s.url}/email/${SLUGS[name]}.jpg` : null);
+export const photo = (s: Site, file: string, alt: string) => `<img src="${esc(s.url)}/email/${file}.jpg" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none">`;
+
 export type OrderLike = { id: string; method: "online" | "cod"; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; lines: { name: string; option?: string; qty: number; unitPaise: number }[] };
-export function receipt(o: OrderLike) {
+export function receipt(o: OrderLike, s?: Site) {
   const row = (l: string, r: string, strong = false) => `<tr><td style="padding:${strong ? "14px 0 0" : "7px 0"};${strong ? `border-top:1px solid ${C.ink};` : ""}font-family:${strong ? SERIF : SANS};font-size:${strong ? 19 : 14}px;color:${strong ? C.ink : C.mute}">${l}</td><td style="padding:${strong ? "14px 0 0" : "7px 0"};${strong ? `border-top:1px solid ${C.ink};` : ""}text-align:right;font-family:${strong ? SERIF : SANS};font-size:${strong ? 19 : 14}px;color:${C.ink}">${r}</td></tr>`;
-  const items = o.lines.map((l) => `<tr><td style="padding:14px 0;border-bottom:1px solid ${C.line}"><span style="font-family:${SERIF};font-size:18px;color:${C.ink}">${esc(l.name)}</span><br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${l.option ? esc(l.option) + " · " : ""}Qty ${l.qty}</span></td><td style="padding:14px 0;border-bottom:1px solid ${C.line};text-align:right;vertical-align:top;font-family:${SERIF};font-size:18px;color:${C.ink}">${inr(l.unitPaise * l.qty)}</td></tr>`).join("");
+  const items = o.lines.map((l) => { const t = s && thumb(s, l.name); return `<tr><td style="padding:14px 0;border-bottom:1px solid ${C.line}">${t ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:16px;vertical-align:middle"><img src="${esc(t)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;border:0;border-radius:2px"></td><td style="vertical-align:middle">` : ""}<span style="font-family:${SERIF};font-size:18px;color:${C.ink}">${esc(l.name)}</span><br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${l.option ? esc(l.option) + " · " : ""}Qty ${l.qty}</span>${t ? "</td></tr></table>" : ""}</td><td style="padding:14px 0;border-bottom:1px solid ${C.line};text-align:right;vertical-align:middle;font-family:${SERIF};font-size:18px;color:${C.ink}">${inr(l.unitPaise * l.qty)}</td></tr>`; }).join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 8px">${items}${row("Subtotal", inr(o.subtotalPaise))}${row("Delivery", o.shippingPaise ? inr(o.shippingPaise) : "Complimentary")}${o.codFeePaise ? row("Pay on delivery fee", inr(o.codFeePaise)) : ""}${row(o.method === "cod" ? "Total, due on delivery" : "Total paid", inr(o.totalPaise), true)}</table>`;
 }
 export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.option ? ` (${l.option})` : ""} x ${l.qty}   ${inr(l.unitPaise * l.qty)}`).join("\n") + `\nDelivery: ${o.shippingPaise ? inr(o.shippingPaise) : "Complimentary"}${o.codFeePaise ? `\nPay on delivery fee: ${inr(o.codFeePaise)}` : ""}\nTotal: ${inr(o.totalPaise)}`;
 
-export function layout(s: Site, o: { preheader: string; eyebrow?: string; title: string; body: string }) {
+export function layout(s: Site, o: { preheader: string; eyebrow?: string; title: string; body: string; hero?: { file: string; alt: string } }) {
   const link = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="color:${C.mute};text-decoration:underline">${t}</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
@@ -38,7 +42,7 @@ export function layout(s: Site, o: { preheader: string; eyebrow?: string; title:
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
 <tr><td align="center" style="padding:6px 0 26px"><a href="${esc(s.url)}" style="font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink};text-decoration:none">22° North</a></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.line};padding:0">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
+${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:44px 44px 40px" class="pad">
 ${o.eyebrow ? label(o.eyebrow) : ""}
 <h1 style="margin:0 0 24px;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${esc(o.title)}</h1>

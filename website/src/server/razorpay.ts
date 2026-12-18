@@ -25,6 +25,18 @@ export async function createPaymentLink(o: { orderId: string; amountPaise: numbe
   return { id: j.id, url: j.short_url };
 }
 
+// Full refund of a captured payment back to the buyer's original method. Razorpay needs the pay_ id, not the payment-link id.
+export async function refundPayment(paymentId: string, amountPaise: number, orderId: string): Promise<{ id: string }> {
+  const auth = "Basic " + btoa(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`);
+  const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST", headers: { authorization: auth, "content-type": "application/json" },
+    body: JSON.stringify({ amount: amountPaise, speed: "normal", receipt: orderId, notes: { order: orderId } }),
+  });
+  const j: any = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`razorpay ${res.status}: ${j?.error?.description ?? "no detail"}`);
+  return { id: j.id };
+}
+
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 // Constant-time check of Razorpay's HMAC-SHA256 over the RAW body.
 export async function verifySignature(raw: string, signature: string | null, secret: string): Promise<boolean> {

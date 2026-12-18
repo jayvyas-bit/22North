@@ -6,13 +6,15 @@ import { supabase, supabaseConfigured } from "./supabase";
 export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shipped" | "delivered" | "cancelled" | "refunded";
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced };
 export type Created = { id: string; status: Status; replay: boolean } | { error: "out_of_stock"; lineKey: string };
-export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export interface OrderStore {
   create(key: string, o: NewOrder): Promise<Created>;
   get(id: string): Promise<OrderView | null>;
   setPaymentRef(id: string, ref: string): Promise<void>;
+  /** Razorpay payment id (pay_…) once paid; before that the payment-link id. Never sent to the browser. */
+  paymentRef(id: string): Promise<string | null>;
   /** Idempotent: returns false when this provider event was already handled. */
   markPaid(eventId: string, type: string, orderId: string, paymentRef: string): Promise<boolean>;
   cancel(id: string): Promise<void>;
@@ -20,14 +22,14 @@ export interface OrderStore {
   stale(minutes: number): Promise<string[]>;
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
-  update(id: string, patch: { status?: Status; trackingRef?: string }): Promise<boolean>;
+  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string }): Promise<boolean>;
   /** Delivery address, for creating a courier shipment. Never sent to the browser. */
   address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
 }
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  codFeePaise: r.cod_fee_paise, trackingRef: r.tracking_ref, createdAt: r.created_at,
+  codFeePaise: r.cod_fee_paise, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -48,6 +50,7 @@ const supa = {
     if (error) throw new Error(error.message);
     return data ? view(data) : null;
   },
+  async paymentRef(id) { const { data } = await supabase().from("orders").select("payment_ref").eq("id", id).maybeSingle(); return data?.payment_ref ?? null; },
   async setPaymentRef(id, ref) { await supabase().from("orders").update({ payment_ref: ref, updated_at: new Date().toISOString() }).eq("id", id); },
   async markPaid(eventId, type, orderId, paymentRef) {
     const { error } = await supabase().from("payment_events").insert({ event_id: eventId, type, order_id: orderId });
@@ -78,6 +81,7 @@ supa.update = async (id, patch) => {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.status) row.status = patch.status;
   if (patch.trackingRef !== undefined) row.tracking_ref = patch.trackingRef;
+  if (patch.note !== undefined) row.admin_note = patch.note;
   const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
   if (error) throw new Error(error.message);
   if (patch.status === "cancelled") await supabase().rpc("cancel_order", { p_id: id });
@@ -105,6 +109,7 @@ const memory: OrderStore = {
   },
   async get(id) { return mem.get(id) ?? null; },
   async setPaymentRef() {},
+  async paymentRef() { return null; },
   async markPaid(eventId, _t, orderId) { if (events.has(eventId)) return false; events.add(eventId); const o = mem.get(orderId); if (o) o.status = "paid"; return true; },
   async cancel(id) { const o = mem.get(id); if (o && (o.status === "awaiting_payment" || o.status === "placed")) o.status = "cancelled"; },
   async stale() { return []; },

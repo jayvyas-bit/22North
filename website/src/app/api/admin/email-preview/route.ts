@@ -10,6 +10,7 @@ const all: Record<string, () => string> = {
   "order-shipped": () => T.orderShipped(site(), sample).html,
   "order-delivered": () => T.orderDelivered(site(), sample).html,
   "order-cancelled": () => T.orderCancelled(site(), sample).html,
+  "order-refunded": () => T.orderRefunded(site(), sample).html,
   "back-in-stock": () => T.backInStock(site(), { name: "Stone Candle", slug: "stone-candle", tagline: "Poured by hand into stone, for the hour when the day lets go." }).html,
   "owner-alert": () => T.ownerAlert(site(), sample).html,
   "welcome": () => T.welcome(site(), "Asha").html,

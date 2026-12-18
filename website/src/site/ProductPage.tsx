@@ -22,7 +22,7 @@ const potter = "/assets/potter.jpg";
 const shelves = "/assets/clay-shelves.jpg";
 const flowers = "/assets/flowers-ritual.jpg";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: () => void; slug?: string; onOpenProduct?: (slug: string) => void };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: () => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
 
 // The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
 const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
@@ -73,7 +73,7 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
   );
 }
 
-export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, onCheckout, slug = "stone-candle", onOpenProduct }: Props) {
+export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, onCheckout, slug = "stone-candle", onOpenProduct, stockLeft }: Props) {
   const P = detailFor(slug) ?? DETAILS[0];
   const auth = useAuth();
   const saved = (auth.profile.wishlist ?? []).includes(slug);
@@ -90,7 +90,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const [shot, setShot] = useState(0);
   const [stock, setStock] = useState<Record<string, number>>({});
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
-  const left = stock[`${P.id}-${scent}-0`]; // undefined = not tracked (made to order)
+  const left = stockLeft ?? stock[`${P.id}-${scent}-0`]; // undefined = not tracked (made to order)
   const soldOut = left === 0;
   const [buyOut, setBuyOut] = useState(false); // the main buy button has scrolled out of view
   const buyRef = useRef<HTMLDivElement>(null);

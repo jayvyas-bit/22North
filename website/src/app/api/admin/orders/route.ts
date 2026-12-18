@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { after } from "next/server";
-import { sendShipped, sendDelivered, sendCancelled } from "../../../../server/email";
+import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
+import { refundPayment, razorpayConfigured } from "../../../../server/razorpay";
 import { createShipment, cancelShipment, shadowfaxConfigured } from "../../../../server/shadowfax";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment"]) }).strict();
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]) }).strict();
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional() }).strict();
 
 export async function GET(req: Request) {
@@ -26,6 +27,18 @@ export async function PATCH(req: Request) {
   if (act.success) {
     const o = await orders.get(act.data.id);
     if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+    if (act.data.action === "refund") {
+      const ref = await orders.paymentRef(o.id);
+      if (o.method !== "online" || !ref?.startsWith("pay_") || !["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status)) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
+      if (!razorpayConfigured()) return Response.json({ error: "razorpay_not_configured" }, { status: 503, headers: H });
+      try { await refundPayment(ref, o.totalPaise, o.id); } catch (e) {
+        console.error("refund failed:", e instanceof Error ? e.message : e);
+        return Response.json({ error: "refund_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
+      }
+      await orders.update(o.id, { status: "refunded" });
+      after(async () => { const f = await orders.get(o.id); if (f) await sendRefunded(f); });
+      return Response.json({ ok: true }, { headers: H });
+    }
     if (act.data.action === "cancel_shipment") {
       if (!o.trackingRef || !shadowfaxConfigured()) return Response.json({ error: "no_shipment" }, { status: 409, headers: H });
       try { await cancelShipment(o.trackingRef); await orders.update(o.id, { trackingRef: "" }); } catch (e) { return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H }); }
