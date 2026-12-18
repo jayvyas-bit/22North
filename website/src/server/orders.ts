@@ -23,6 +23,13 @@ export interface OrderStore {
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
   update(id: string, patch: { status?: Status; trackingRef?: string; note?: string }): Promise<boolean>;
+  /** Replace the delivery address (admin, before the parcel ships). */
+  setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
+  /** Total refunded so far, in paise. */
+  refunded(id: string): Promise<number>;
+  addRefunded(id: string, paise: number): Promise<void>;
+  /** Sequential GST invoice number, assigned on first request and then fixed. */
+  invoiceNo(id: string): Promise<string | null>;
   /** Delivery address, for creating a courier shipment. Never sent to the browser. */
   address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
 }
@@ -89,6 +96,20 @@ supa.update = async (id, patch) => {
   return (data ?? []).length > 0;
 };
 
+supa.invoiceNo = async (id) => {
+  const { data, error } = await supabase().rpc("assign_invoice", { p_id: id });
+  if (error) throw new Error(error.message);
+  return (data as string | null) ?? null;
+};
+
+supa.setAddress = async (id, a) => {
+  const { data, error } = await supabase().from("orders").update({ name: a.name, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 0;
+};
+supa.refunded = async (id) => { const { data } = await supabase().from("orders").select("refunded_paise").eq("id", id).maybeSingle(); return data?.refunded_paise ?? 0; };
+supa.addRefunded = async (id, paise) => { const cur = await supa.refunded(id); await supabase().from("orders").update({ refunded_paise: cur + paise }).eq("id", id); };
+
 supa.address = async (id) => {
   const { data, error } = await supabase().from("orders").select("name, phone, line1, line2, city, state, pincode").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
@@ -98,6 +119,9 @@ supa.address = async (id) => {
 const mem = new Map<string, OrderView & { key: string }>();
 const memAddr = new Map<string, { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }>();
 const events = new Set<string>();
+const memInv = new Map<string, string>();
+const memRef = new Map<string, number>();
+const fyNow = () => { const d = new Date(Date.now() + 5.5 * 3600_000), y = d.getUTCFullYear() % 100, a = d.getUTCMonth() >= 3 ? y : y - 1; return `${a}-${a + 1}`; };
 const memory: OrderStore = {
   async create(key, o) {
     const hit = [...mem.values()].find((x) => x.key === key);
@@ -117,6 +141,10 @@ const memory: OrderStore = {
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
   async address(id) { return memAddr.get(id) ?? null; },
+  async setAddress(id, a) { if (!mem.has(id)) return false; memAddr.set(id, a); return true; },
+  async refunded(id) { return memRef.get(id) ?? 0; },
+  async addRefunded(id, p) { memRef.set(id, (memRef.get(id) ?? 0) + p); },
+  async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
   async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; return true; },
 };
 

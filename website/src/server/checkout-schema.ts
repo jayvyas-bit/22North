@@ -14,5 +14,6 @@ export const CheckoutBody = z.object({
   state: text(40),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "6-digit pincode"),
   coupon: z.string().trim().max(40).optional(),
+  otp: z.string().max(120).optional(), // proof of a verified phone, required for cash on delivery when SMS verification is set up
 }).strict();
 export type CheckoutInput = z.infer<typeof CheckoutBody>;

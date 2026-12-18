@@ -1,6 +1,8 @@
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
 import { findCoupon, redeemCoupon } from "../../../server/coupons";
+import { otpConfigured, checkToken } from "../../../server/otp";
+import { allow, tooMany } from "../../../server/ratelimit";
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
@@ -10,23 +12,27 @@ export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(req: Request) {
+  if (!(await allow(req, "checkout", 12, 600))) return tooMany();
   const text = await req.text();
   if (text.length > 20_000) return json({ error: "too_large" }, 413);
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
   const parsed = CheckoutBody.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
-  const { items, idempotencyKey, coupon: couponIn, ...rest } = parsed.data;
-  let priced = priceCart(items, rest.method, rest.pincode);
+  const { items, idempotencyKey, coupon: couponIn, otp, ...rest } = parsed.data;
+  let priced = await priceCart(items, rest.method, rest.pincode);
   if ("error" in priced) return json({ error: priced.error }, 422);
   if (couponIn) {
     const c = await findCoupon(couponIn, priced.subtotalPaise);
     if ("error" in c) return json({ error: "coupon_invalid" }, 422);
-    const withCode = priceCart(items, rest.method, rest.pincode, c);
+    const withCode = await priceCart(items, rest.method, rest.pincode, c);
     if ("error" in withCode) return json({ error: withCode.error }, 422);
     priced = withCode;
   }
 
+  if (rest.method === "cod" && otpConfigured() && !checkToken(rest.phone, otp)) return json({ error: "phone_unverified" }, 403);
+  // Fraud brakes: cash-on-delivery is where fake orders and returns-to-origin cost money, so cap it per phone and per address.
+  if (rest.method === "cod" && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, rest.line1 + rest.pincode))) return json({ error: "cod_limit" }, 429);
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
 
   // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.

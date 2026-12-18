@@ -4,7 +4,7 @@ import { logAdmin } from "../../../../server/audit";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
 import { after } from "next/server";
 import { sendBackInStock } from "../../../../server/email";
-import { DETAILS } from "../../../../site/product-data";
+import { getCatalog } from "../../../../server/catalog";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -21,6 +21,7 @@ export async function GET(req: Request) {
     const n = await supabase().from("notify_requests").select("line_key");
     for (const r of n.data ?? []) waiting.set(r.line_key, (waiting.get(r.line_key) ?? 0) + 1);
   }
+  const DETAILS = await getCatalog({ includeHidden: true });
   const items = DETAILS.flatMap((d) => (d.scents.length ? d.scents : [0]).map((sc) => {
     const key = `${d.id}-${sc}-0`;
     return { key, productId: d.id, name: d.name, type: d.type, scent: sc, pricePaise: d.price * 100, onHand: stock.has(key) ? stock.get(key)! : null, waiting: waiting.get(key) ?? 0 };
@@ -34,6 +35,7 @@ export async function PATCH(req: Request) {
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
+  const DETAILS = await getCatalog({ includeHidden: true });
   if (!DETAILS.some((d) => p.data.key.startsWith(d.id + "-"))) return Response.json({ error: "unknown_item" }, { status: 422, headers: H });
   const was = (await supabase().from("inventory").select("on_hand").eq("line_key", p.data.key).maybeSingle()).data?.on_hand ?? null;
   const q = p.data.onHand === null

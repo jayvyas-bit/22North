@@ -19,14 +19,14 @@ export default function Invoice({ id }: { id: string }) {
       <style>{`@media print{.no-print{display:none!important}body{background:#fff}}`}</style>
       <div className="no-print" style={{ textAlign: "right", marginBottom: 16 }}><button onClick={() => window.print()} style={{ padding: "8px 16px", cursor: "pointer" }}>Print or save as PDF</button></div>
       <h1 style={{ margin: 0, fontSize: 24 }}>{tax ? "Tax invoice" : "Order receipt"}</h1>
-      <p style={{ margin: "4px 0 20px", color: "#555" }}>Invoice no. {d.id} · {new Date(d.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
+      <p style={{ margin: "4px 0 20px", color: "#555" }}>Invoice no. {d.invoiceNo} · Order {d.id} · {new Date(d.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
       <div style={{ display: "flex", gap: 32, flexWrap: "wrap", marginBottom: 24 }}>
         <div style={{ flex: 1, minWidth: 220 }}><b>Sold by</b><br />{d.seller.name || "22° North"}<br />{d.seller.address}{d.seller.gstin && <><br />GSTIN: {d.seller.gstin}</>}</div>
         <div style={{ flex: 1, minWidth: 220 }}><b>Billed and shipped to</b><br />{d.buyer ? <>{d.buyer.name}<br />{d.buyer.address}<br />{d.buyer.phone}</> : "—"}</div>
       </div>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead><tr><th style={th}>Item</th><th style={{ ...th, ...r }}>Taxable value</th><th style={{ ...th, ...r }}>GST {d.rate}%</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
-        <tbody>{d.rows.map((x: any, i: number) => <tr key={i}><td style={td}>{x.label}</td><td style={{ ...td, ...r }}>{inrPaise(x.taxable)}</td><td style={{ ...td, ...r }}>{inrPaise(x.tax)}</td><td style={{ ...td, ...r }}>{inrPaise(x.gross)}</td></tr>)}</tbody>
+        <thead><tr><th style={th}>Item</th><th style={th}>HSN/SAC</th><th style={{ ...th, ...r }}>Taxable value</th><th style={{ ...th, ...r }}>GST {d.rate}%</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
+        <tbody>{d.rows.map((x: any, i: number) => <tr key={i}><td style={td}>{x.label}</td><td style={td}>{x.hsn}</td><td style={{ ...td, ...r }}>{inrPaise(x.taxable)}</td><td style={{ ...td, ...r }}>{inrPaise(x.tax)}</td><td style={{ ...td, ...r }}>{inrPaise(x.gross)}</td></tr>)}</tbody>
       </table>
       <div style={{ marginLeft: "auto", maxWidth: 320, marginTop: 16, fontSize: 14 }}>
         <Row l="Taxable value" v={inrPaise(d.taxablePaise)} />

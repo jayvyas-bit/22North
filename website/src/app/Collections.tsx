@@ -1,9 +1,10 @@
 "use client";
 import CollectionsPage from "../site/CollectionsPage";
-import { slugFor } from "../site/catalog";
+import { useCatalog } from "../site/catalog-context";
 import { useShell } from "./Shell";
 
 export default function Collections() {
   const { width, footer, go } = useShell();
-  return <CollectionsPage persist width={width} footer={footer} onCheckout={() => go("Checkout", "/checkout")} onOpenProduct={(id) => go("Stone Candle", `/products/${slugFor(id)}`)} />;
+  const catalog = useCatalog();
+  return <CollectionsPage persist width={width} footer={footer} onCheckout={() => go("Checkout", "/checkout")} onOpenProduct={(id) => { const d = catalog.find((x) => x.id === id); if (d) go(d.name, `/products/${d.slug}`); }} />;
 }

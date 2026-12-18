@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
 import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Activity, Settings, type Order, type Api } from "./AdminViews";
+import Products from "./Products";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "customers" | "inventory" | "messages" | "coupons" | "activity" | "settings";
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["customers", "Customers"], ["inventory", "Inventory"], ["messages", "Messages"], ["coupons", "Coupons"], ["activity", "Activity"], ["settings", "Settings"]];
+type Tab = "dashboard" | "orders" | "customers" | "inventory" | "products" | "messages" | "coupons" | "activity" | "settings";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["messages", "Messages"], ["coupons", "Coupons"], ["activity", "Activity"], ["settings", "Settings"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -24,7 +25,7 @@ export default function Admin() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
 
   const api: Api = useCallback(async (path, init) => {
-    const r = await fetch(path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+    const r = await fetch(path, { ...init, headers: init?.body instanceof FormData ? { authorization: `Bearer ${token}` } : { authorization: `Bearer ${token}`, "content-type": "application/json" } });
     const j = await r.json().catch(() => ({}));
     return { ok: r.ok, status: r.status, data: j };
   }, [token]);
@@ -64,6 +65,7 @@ export default function Admin() {
             : tab === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
             : tab === "inventory" ? <Inventory api={api} say={say} />
             : tab === "messages" ? <Messages api={api} say={say} />
+            : tab === "products" ? <Products api={api} say={say} />
             : tab === "coupons" ? <Coupons api={api} say={say} />
             : tab === "activity" ? <Activity api={api} />
             : <Settings sb={sb} email={me} say={say} />}

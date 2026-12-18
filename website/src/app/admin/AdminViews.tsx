@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { inrPaise } from "../../lib/money";
+import OrderTools from "./OrderTools";
 
 export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
@@ -99,6 +100,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
       <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
         {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
+      <OrderTools o={o} addr={addr} api={api} say={say} reload={reload} />
       <div className="ad-panel"><h3>Internal note</h3><p style={{ margin: "0 0 8px", color: "var(--ad-mute)", fontSize: 12 }}>Only you and your team see this. The customer never does.</p>
         <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
         <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>

@@ -33,7 +33,9 @@ export async function PATCH(req: Request) {
       const ref = await orders.paymentRef(o.id);
       if (o.method !== "online" || !ref?.startsWith("pay_") || !["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status)) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
       if (!razorpayConfigured()) return Response.json({ error: "razorpay_not_configured" }, { status: 503, headers: H });
-      try { await refundPayment(ref, o.totalPaise, o.id); } catch (e) {
+      const left = o.totalPaise - (await orders.refunded(o.id));
+      if (left <= 0) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
+      try { await refundPayment(ref, left, o.id); await orders.addRefunded(o.id, left); } catch (e) {
         console.error("refund failed:", e instanceof Error ? e.message : e);
         return Response.json({ error: "refund_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
       }

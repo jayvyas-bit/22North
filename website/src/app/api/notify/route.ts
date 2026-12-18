@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allow, tooMany } from "../../../server/ratelimit";
 import { supabase, supabaseConfigured } from "../../../server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,7 @@ const Body = z.object({ lineKey: z.string().regex(/^p\d+-\d+-\d+$/).max(20), ema
 
 // Stores an email against a sold-out line so the owner can write when it is restocked.
 export async function POST(req: Request) {
+  if (!(await allow(req, "notify", 10, 3600))) return tooMany();
   const raw = await req.text();
   if (raw.length > 2000) return Response.json({ error: "too_large" }, { status: 413, headers: H });
   let json: unknown; try { json = JSON.parse(raw); } catch { return Response.json({ error: "bad_request" }, { status: 400, headers: H }); }

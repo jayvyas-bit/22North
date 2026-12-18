@@ -5,6 +5,7 @@ import "./navbar.css";
 import { sfx, useSound } from "./sound";
 import { useNav } from "./navctx";
 import { suggest } from "./search-index";
+import { useCatalog } from "./catalog-context";
 import { useAuth, openAuth } from "./auth";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void; active?: string };
@@ -41,6 +42,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
   const nav = useNav();
   const { sb: authSb, signedIn } = useAuth();
   const [sq, setSq] = useState("");
+  const sugg = suggest(useCatalog(), sq);
   const goTo = (e: React.MouseEvent, label: string, to: string) => {
     if (!nav) return; // canvas / standalone: leave the link inert
     e.preventDefault();
@@ -123,7 +125,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
                 }
               }}
             />
-            {suggest(sq).length > 0 && <ul className="nb-sug" aria-label="Suggestions">{suggest(sq).map((x) => <li key={x.slug}><a href={`/products/${x.slug}`} onClick={(e) => { if (nav) { e.preventDefault(); nav.go(x.name, `/products/${x.slug}`); } }}><span>{x.name}</span><small>{x.type}, ₹{x.price}</small></a></li>)}</ul>}
+            {sugg.length > 0 && <ul className="nb-sug" aria-label="Suggestions">{sugg.map((x) => <li key={x.slug}><a href={`/products/${x.slug}`} onClick={(e) => { if (nav) { e.preventDefault(); nav.go(x.name, `/products/${x.slug}`); } }}><span>{x.name}</span><small>{x.type}, ₹{x.price}</small></a></li>)}</ul>}
           </div>
         </div>
       )}

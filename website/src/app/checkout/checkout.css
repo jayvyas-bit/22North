@@ -63,3 +63,4 @@
 .co-code-row input { flex: 1; min-width: 0; text-transform: uppercase; }
 .co-applied { margin: 0; font-size: var(--text-sm, 14px); display: flex; gap: 8px; align-items: baseline; }
 .co-applied .co-add { margin: 0; }
+.co-otp { display: grid; gap: 8px; margin: 12px 0; }

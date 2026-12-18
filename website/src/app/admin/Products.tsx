@@ -1,0 +1,188 @@
+"use client";
+import { useEffect, useState } from "react";
+import { inrPaise } from "../../lib/money";
+import type { Api } from "./AdminViews";
+import type { ProductDataIn } from "../../site/product-schema";
+
+type Say = (t: string, bad?: boolean) => void;
+type Item = ProductDataIn & { id: string; slug: string; active: boolean; source: "code" | "edited" | "added"; notes: string | Record<number, string> };
+type Form = Omit<ProductDataIn, "notes" | "price" | "story"> & { price: string; story: [string, string]; notes: Record<string, string>; single: string };
+const FRAGRANCES = ["Sandalwood", "Rose", "Oud", "Jasmine", "Vetiver"];
+const RITUALS = ["Morning", "Evening", "Gifting"] as const;
+const SOURCE = { code: "Original", edited: "Edited", added: "Added" } as const;
+const slugOf = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+const FALLBACK_IMG = "/assets/candle-22n.webp";
+
+const blank = (): Form => ({
+  name: "", title: "", type: "", tagline: "", note: "", burnLabel: "", price: "", size: "", scents: [], gallery: [], cartImg: "", editorial: "", editorialAlt: "",
+  specs: [["", ""]], story: ["", ""], notesLabel: "Notes", notes: {}, single: "", burn: ["How to burn", ""], care: ["Care", ""], rituals: [],
+});
+function toForm(d: Item): Form {
+  const { id: _i, slug: _s, active: _a, source: _o, notes, price, ...rest } = d as Item & { sort?: number };
+  delete (rest as { sort?: number }).sort;
+  const rec: Record<string, string> = {};
+  if (typeof notes === "string") d.scents.forEach((s) => (rec[s] = notes)); else for (const [k, v] of Object.entries(notes)) rec[k] = v;
+  return { ...rest, price: String(price), notes: rec, single: typeof notes === "string" ? notes : "" } as Form;
+}
+function toData(f: Form): unknown {
+  const { single, notes, price, ...rest } = f;
+  const out: Record<string, unknown> = { ...rest, price: Number(price), notes: f.scents.length ? Object.fromEntries(f.scents.map((s) => [s, (notes[s] ?? "").trim()])) : single.trim() };
+  if (!out.tag) delete out.tag;
+  if (!out.colour) delete out.colour;
+  if (!out.cartContain) delete out.cartContain;
+  out.gallery = f.gallery.map((g) => (g.contain ? g : { src: g.src, alt: g.alt, label: g.label }));
+  out.specs = f.specs.filter((s) => s[0].trim() || s[1].trim());
+  return out;
+}
+
+// Shrink big phone photos before upload: 1600px on the long side, WebP.
+async function shrink(file: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/webp", 0.86));
+    if (blob && blob.size < file.size) return new File([blob], "photo.webp", { type: "image/webp" });
+  } catch { /* use the original */ }
+  return file;
+}
+
+export default function Products({ api, say }: { api: Api; say: Say }) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [canEdit, setCanEdit] = useState(true);
+  const [edit, setEdit] = useState<{ id: string | null; slug: string; active: boolean; f: Form } | null>(null);
+  const load = () => api("/api/admin/products").then((r) => { if (r.ok) { setItems(r.data.items); setCanEdit(r.data.canEdit); } else say("Could not load products.", true); });
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!items) return <p className="ad-empty">Loading…</p>;
+  if (edit) return <Editor api={api} say={say} state={edit} setState={setEdit} onDone={() => { setEdit(null); load(); }} />;
+
+  async function toggle(d: Item) {
+    const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, active: !d.active }) });
+    say(r.ok ? (d.active ? "Hidden from the shop." : "Showing in the shop.") : "Could not update.", !r.ok); load();
+  }
+  async function remove(d: Item) {
+    const msg = d.source === "added" ? `Delete ${d.name}? Past orders keep their details.` : `Put ${d.name} back to the original?`;
+    if (!window.confirm(msg)) return;
+    const r = await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ id: d.id }) });
+    say(r.ok ? "Done." : "Could not do that.", !r.ok); load();
+  }
+  return <div>
+    {!canEdit && <div className="ad-panel" style={{ marginBottom: 12 }}><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>}
+    <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button></div>
+    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Type</th><th>Price</th><th>Fragrances</th><th>Status</th><th /></tr></thead>
+      <tbody>{items.map((d) => <tr key={d.id}>
+        <td><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
+        <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td>{d.type}</td><td>{inrPaise(d.price * 100)}</td>
+        <td>{d.scents.length ? d.scents.map((s) => FRAGRANCES[s]).join(", ") : "–"}</td>
+        <td>{d.active ? <span className="ad-pill ok">Showing</span> : <span className="ad-pill warn">Hidden</span>} <span className="ad-pill">{SOURCE[d.source]}</span></td>
+        <td><div className="ad-tools">
+          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}>Edit</button>
+          <button className="ad-btn sm" disabled={!canEdit} onClick={() => toggle(d)}>{d.active ? "Hide" : "Show"}</button>
+          {d.source !== "code" && <button className="ad-btn sm bad" disabled={!canEdit} onClick={() => remove(d)}>{d.source === "added" ? "Delete" : "Reset"}</button>}
+        </div></td></tr>)}</tbody></table></div></div>
+    <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Stock for each fragrance is set in Inventory. A new product starts as made to order until you set a number there.</p>
+  </div>;
+}
+
+function Editor({ api, say, state, setState, onDone }: { api: Api; say: Say; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
+  const { f } = state, isNew = state.id === null;
+  const [busy, setBusy] = useState(false), [up, setUp] = useState(false);
+  const set = (patch: Partial<Form>) => setState({ ...state, f: { ...f, ...patch } });
+  const txt = (k: "name" | "title" | "type" | "tagline" | "note" | "burnLabel" | "size" | "price" | "notesLabel" | "editorialAlt" | "single" | "tag" | "colour") => ({ value: (f[k] as string | undefined) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [k]: e.target.value } as Partial<Form>) });
+  const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+
+  async function addPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    setUp(true);
+    let gallery = f.gallery, cartImg = f.cartImg, editorial = f.editorial;
+    for (const file of Array.from(files)) {
+      if (gallery.length >= 8) { say("Up to 8 photos.", true); break; }
+      const fd = new FormData(); fd.append("file", await shrink(file));
+      const r = await api("/api/admin/upload", { method: "POST", body: fd });
+      if (!r.ok) { say(r.data?.error === "not_an_image" ? "Use a JPG, PNG or WebP photo." : r.data?.error === "too_large" ? "That photo is too large." : "Upload failed.", true); continue; }
+      gallery = [...gallery, { src: r.data.url, alt: "", label: "" }];
+      cartImg ||= r.data.url; editorial ||= r.data.url;
+    }
+    setUp(false); set({ gallery, cartImg, editorial });
+  }
+  const photo = (i: number, patch: Partial<Form["gallery"][number]>) => set({ gallery: f.gallery.map((g, j) => (j === i ? { ...g, ...patch } : g)) });
+  const move = (i: number, d: number) => { const g = [...f.gallery], j = i + d; if (j < 0 || j >= g.length) return; [g[i], g[j]] = [g[j], g[i]]; set({ gallery: g }); };
+  const dropPhoto = (i: number) => { const gone = f.gallery[i].src; const g = f.gallery.filter((_, j) => j !== i); set({ gallery: g, cartImg: f.cartImg === gone ? g[0]?.src ?? "" : f.cartImg, editorial: f.editorial === gone ? g[0]?.src ?? "" : f.editorial }); };
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const data = toData(f);
+    setBusy(true);
+    const r = isNew
+      ? await api("/api/admin/products", { method: "POST", body: JSON.stringify({ slug: state.slug || slugOf(f.name), data, active: state.active }) })
+      : await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: state.id, data, active: state.active }) });
+    setBusy(false);
+    if (r.ok) { say(isNew ? "Product added." : "Saved. The shop updates within a few minutes."); onDone(); }
+    else say(r.data?.error === "slug_taken" ? "That web address is already used by another product." : `Check the form${r.data?.detail ? ` (${r.data.detail})` : ""}.`, true);
+  }
+  const ready = f.gallery.length > 0;
+
+  return <form onSubmit={save}>
+    <div className="ad-tools" style={{ marginBottom: 12 }}><button type="button" className="ad-btn" onClick={() => setState(null)}>Back to products</button><b>{isNew ? "New product" : f.name}</b></div>
+
+    <div className="ad-panel"><h3>Basics</h3><div className="ad-grid2">
+      <div><label className="ad-lab" htmlFor="pr-name">Name</label><input id="pr-name" className="ad-in" maxLength={60} required {...txt("name")} onChange={(e) => setState({ ...state, slug: isNew ? slugOf(e.target.value) : state.slug, f: { ...f, name: e.target.value, title: f.title === f.name ? e.target.value : f.title } })} /></div>
+      <div><label className="ad-lab" htmlFor="pr-slug">Web address</label><input id="pr-slug" className="ad-in" value={state.slug} disabled={!isNew} onChange={(e) => setState({ ...state, slug: slugOf(e.target.value) })} placeholder="stone-candle" /></div>
+      <div><label className="ad-lab" htmlFor="pr-title">Heading on the product page</label><input id="pr-title" className="ad-in" maxLength={60} required {...txt("title")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-type">Type (Candles, Incense, Home decor)</label><input id="pr-type" className="ad-in" maxLength={30} required {...txt("type")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-price">Price, rupees</label><input id="pr-price" className="ad-in" type="number" min={1} max={500000} required {...txt("price")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-size">Size or count (150 g, 25 sticks)</label><input id="pr-size" className="ad-in" maxLength={40} required {...txt("size")} /></div>
+    </div>
+    <label className="ad-lab" htmlFor="pr-tag">One line under the name</label><input id="pr-tag" className="ad-in" maxLength={140} required {...txt("tagline")} />
+    <div className="ad-grid2">
+      <div><label className="ad-lab" htmlFor="pr-note">Short line on the collection tile</label><input id="pr-note" className="ad-in" maxLength={80} required {...txt("note")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-burn">Burn badge (30 hr burn, Single piece)</label><input id="pr-burn" className="ad-in" maxLength={40} required {...txt("burnLabel")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-badge">Badge, optional (New)</label><input id="pr-badge" className="ad-in" maxLength={20} {...txt("tag")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-col">Colour, optional (shown as a filter)</label><input id="pr-col" className="ad-in" maxLength={30} {...txt("colour")} /></div>
+    </div>
+    <label className="ad-lab">Rituals</label><div className="ad-chks">{RITUALS.map((r) => <label key={r} className="ad-chk"><input type="checkbox" checked={f.rituals.includes(r)} onChange={() => set({ rituals: toggleIn(f.rituals, r) })} />{r}</label>)}</div>
+    <label className="ad-chk" style={{ marginTop: 14 }}><input type="checkbox" checked={state.active} onChange={(e) => setState({ ...state, active: e.target.checked })} />Show in the shop</label></div>
+
+    <div className="ad-panel" style={{ marginTop: 12 }}><h3>Fragrances</h3>
+      <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>Tick the fragrances customers can choose. Leave all empty for a product with no choice. Each one needs its own scent description.</p>
+      <div className="ad-chks">{FRAGRANCES.map((n, i) => <label key={n} className="ad-chk"><input type="checkbox" checked={f.scents.includes(i)} onChange={() => set({ scents: toggleIn(f.scents, i).sort() })} />{n}</label>)}</div>
+      <label className="ad-lab" htmlFor="pr-nl">Label for the description (Notes, Colour)</label><input id="pr-nl" className="ad-in" maxLength={20} required {...txt("notesLabel")} />
+      {f.scents.length ? f.scents.map((s) => <div key={s}><label className="ad-lab" htmlFor={`pr-n${s}`}>{FRAGRANCES[s]}</label><input id={`pr-n${s}`} className="ad-in" maxLength={300} required value={f.notes[s] ?? ""} onChange={(e) => set({ notes: { ...f.notes, [s]: e.target.value } })} /></div>)
+        : <div><label className="ad-lab" htmlFor="pr-ns">Description</label><input id="pr-ns" className="ad-in" maxLength={300} required {...txt("single")} /></div>}</div>
+
+    <div className="ad-panel" style={{ marginTop: 12 }}><h3>Photos</h3>
+      <p style={{ margin: "0 0 10px", color: "var(--ad-mute)" }}>The first photo leads the product page. Large photos are shrunk automatically.</p>
+      <div className="ad-photos">{f.gallery.map((g, i) => <div className="ad-photo" key={g.src + i}>
+        <img src={g.src} alt="" />
+        <input className="ad-in" aria-label="Short name" placeholder="Short name (The vessel)" maxLength={30} required value={g.label} onChange={(e) => photo(i, { label: e.target.value })} />
+        <input className="ad-in" aria-label="Describe the photo" placeholder="Describe the photo" maxLength={120} required value={g.alt} onChange={(e) => photo(i, { alt: e.target.value })} />
+        <label className="ad-chk"><input type="checkbox" checked={!!g.contain} onChange={(e) => photo(i, { contain: e.target.checked })} />Show whole image</label>
+        <label className="ad-chk"><input type="radio" name="cart" checked={f.cartImg === g.src} onChange={() => set({ cartImg: g.src, cartContain: !!g.contain })} />Cart and tile photo</label>
+        <label className="ad-chk"><input type="radio" name="edit" checked={f.editorial === g.src} onChange={() => set({ editorial: g.src })} />Wide photo</label>
+        <div className="ad-tools"><button type="button" className="ad-btn sm" disabled={i === 0} onClick={() => move(i, -1)}>Earlier</button><button type="button" className="ad-btn sm" disabled={i === f.gallery.length - 1} onClick={() => move(i, 1)}>Later</button><button type="button" className="ad-btn sm bad" onClick={() => dropPhoto(i)}>Remove</button></div>
+      </div>)}</div>
+      <div style={{ marginTop: 12 }}><label className="ad-btn" style={{ cursor: "pointer" }}>{up ? "Uploading…" : "Add photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={up || f.gallery.length >= 8} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label></div>
+      <label className="ad-lab" htmlFor="pr-ea">Describe the wide photo</label><input id="pr-ea" className="ad-in" maxLength={120} required {...txt("editorialAlt")} /></div>
+
+    <div className="ad-panel" style={{ marginTop: 12 }}><h3>Details</h3>
+      <label className="ad-lab">Specifications</label>
+      {f.specs.map((s, i) => <div className="ad-pair" key={i}>
+        <input className="ad-in" aria-label="Label" placeholder="Burn time" maxLength={40} value={s[0]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [e.target.value, x[1]] : x)) })} />
+        <input className="ad-in" aria-label="Value" placeholder="30 hours" maxLength={240} value={s[1]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [x[0], e.target.value] : x)) })} />
+        <button type="button" className="ad-btn sm bad" disabled={f.specs.length === 1} onClick={() => set({ specs: f.specs.filter((_, j) => j !== i) })}>Remove</button></div>)}
+      <button type="button" className="ad-btn sm" disabled={f.specs.length >= 8} onClick={() => set({ specs: [...f.specs, ["", ""]] })}>Add a line</button>
+      <label className="ad-lab" htmlFor="pr-s1">Story, first paragraph</label><textarea id="pr-s1" className="ad-in ad-ta" maxLength={900} required value={f.story[0]} onChange={(e) => set({ story: [e.target.value, f.story[1]] })} />
+      <label className="ad-lab" htmlFor="pr-s2">Story, second paragraph (optional)</label><textarea id="pr-s2" className="ad-in ad-ta" maxLength={900} value={f.story[1]} onChange={(e) => set({ story: [f.story[0], e.target.value] })} />
+      <div className="ad-grid2">
+        <div><label className="ad-lab" htmlFor="pr-bh">Burn or use, heading</label><input id="pr-bh" className="ad-in" maxLength={40} required value={f.burn[0]} onChange={(e) => set({ burn: [e.target.value, f.burn[1]] })} />
+          <label className="ad-lab" htmlFor="pr-bt">Text</label><textarea id="pr-bt" className="ad-in ad-ta" maxLength={240} required value={f.burn[1]} onChange={(e) => set({ burn: [f.burn[0], e.target.value] })} /></div>
+        <div><label className="ad-lab" htmlFor="pr-ch">Care, heading</label><input id="pr-ch" className="ad-in" maxLength={40} required value={f.care[0]} onChange={(e) => set({ care: [e.target.value, f.care[1]] })} />
+          <label className="ad-lab" htmlFor="pr-ct">Text</label><textarea id="pr-ct" className="ad-in ad-ta" maxLength={240} required value={f.care[1]} onChange={(e) => set({ care: [f.care[0], e.target.value] })} /></div>
+      </div></div>
+
+    <div className="ad-sticky"><button className="ad-btn pri" disabled={busy || up || !ready}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button><button type="button" className="ad-btn" onClick={() => setState(null)}>Cancel</button>{!ready && <span style={{ alignSelf: "center", color: "var(--ad-mute)", fontSize: 13 }}>Add at least one photo.</span>}</div>
+  </form>;
+}

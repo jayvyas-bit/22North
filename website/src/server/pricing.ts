@@ -1,5 +1,5 @@
 import "server-only";
-import { DETAILS } from "../site/product-data";
+import { getCatalog } from "./catalog";
 import { shippingRatePaise } from "./zones";
 import { discountPaise, type Coupon } from "./coupons";
 
@@ -13,7 +13,8 @@ export type Method = "online" | "cod";
 export type PricedLine = { key: string; productId: string; slug: string; name: string; option: string; qty: number; unitPaise: number; linePaise: number };
 export type Priced = { lines: PricedLine[]; subtotalPaise: number; discountPaise: number; couponCode?: string; shippingPaise: number; codFeePaise: number; totalPaise: number };
 
-export function priceCart(items: { key: string; qty: number }[], method: Method, pincode?: string, coupon?: Coupon): Priced | { error: string } {
+export async function priceCart(items: { key: string; qty: number }[], method: Method, pincode?: string, coupon?: Coupon): Promise<Priced | { error: string }> {
+  const DETAILS = await getCatalog(); // visible products only, with any edits made in the admin
   if (items.length === 0) return { error: "empty_cart" };
   const merged = new Map<string, number>();
   for (const it of items) merged.set(it.key, (merged.get(it.key) ?? 0) + it.qty);

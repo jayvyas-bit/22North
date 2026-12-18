@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
-import { Button } from "../../ui";
+import { Button, TextField } from "../../ui";
 import { useAuth } from "../../site/auth";
 import "./checkout.css";
 
@@ -124,6 +124,9 @@ export default function Checkout() {
   const cod = method === "cod" ? COD_FEE : 0;
 
   // Discount code. The server decides what it is worth, both here and again at checkout.
+  const [otpAsk, setOtpAsk] = useState(false), [otpTok, setOtpTok] = useState(""), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
+  const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
+  const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
   const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false);
   async function applyCode(raw: string, quiet = false) {
     const c = raw.trim(); if (!c) return;
@@ -160,11 +163,12 @@ export default function Checkout() {
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
-        if (d.error === "out_of_stock") {
+        if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
+        else if (d.error === "out_of_stock") {
           const name = lines.find((l) => l.key === d.lineKey)?.name;
           setFail(`Sorry, ${name ?? "one of your items"} just sold out.`);
           setFix({ label: name ? `Remove ${name} and continue` : "Review my cart", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
@@ -177,7 +181,9 @@ export default function Checkout() {
           setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
-        else setFail(d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
+        else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
+          : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
+          : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
           : "Something went wrong. Your cart is safe. Please try again.");
         return;
@@ -238,6 +244,7 @@ export default function Checkout() {
                 <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
               </div>
             </fieldset>
+            {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
             <Button type="submit" size="lg" block className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>

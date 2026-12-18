@@ -1,4 +1,5 @@
 import { orders } from "../../../../../server/orders";
+import { hsnFor, SHIPPING_SAC } from "../../../../../server/hsn";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -11,18 +12,19 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!o || !email || o.email.toLowerCase() !== email) return Response.json({ error: "not_found" }, { status: 404, headers: H });
   if (!["paid", "packed", "shipped", "delivered", "placed"].includes(o.status)) return Response.json({ error: "not_ready" }, { status: 409, headers: H });
   const a = await orders.address(id);
+  const invoiceNo = (await orders.invoiceNo(id).catch(() => null)) ?? o.id;
   const rate = Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
   const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim();
   const within = !!a && a.state.trim().toLowerCase() === sellerState.toLowerCase();
   const split = (gross: number) => { const taxable = Math.round((gross * 100) / (100 + rate)); return { taxable, tax: gross - taxable }; };
   const rows = [
-    ...o.lines.map((l) => ({ label: `${l.name} × ${l.qty}`, gross: l.unitPaise * l.qty })),
-    ...(o.discountPaise ? [{ label: `Discount${o.couponCode ? ` (${o.couponCode})` : ""}`, gross: -o.discountPaise }] : []),
-    ...(o.shippingPaise ? [{ label: "Delivery", gross: o.shippingPaise }] : []),
-    ...(o.codFeePaise ? [{ label: "Pay on delivery fee", gross: o.codFeePaise }] : []),
+    ...o.lines.map((l) => ({ label: `${l.name} × ${l.qty}`, hsn: hsnFor(l.name), gross: l.unitPaise * l.qty })),
+    ...(o.discountPaise ? [{ label: `Discount${o.couponCode ? ` (${o.couponCode})` : ""}`, hsn: "", gross: -o.discountPaise }] : []),
+    ...(o.shippingPaise ? [{ label: "Delivery", hsn: SHIPPING_SAC, gross: o.shippingPaise }] : []),
+    ...(o.codFeePaise ? [{ label: "Pay on delivery fee", hsn: SHIPPING_SAC, gross: o.codFeePaise }] : []),
   ].map((r) => ({ ...r, ...split(r.gross) }));
   return Response.json({
-    id: o.id, date: o.createdAt, method: o.method, totalPaise: o.totalPaise, rate, within, rows,
+    id: o.id, invoiceNo, date: o.createdAt, method: o.method, totalPaise: o.totalPaise, rate, within, rows,
     taxablePaise: rows.reduce((n, r) => n + r.taxable, 0), taxPaise: rows.reduce((n, r) => n + r.tax, 0),
     buyer: a ? { name: a.name, phone: a.phone, address: [a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", "), state: a.state } : null,
     seller: { name: process.env.BUSINESS_NAME ?? "", address: process.env.BUSINESS_ADDRESS ?? "", gstin: process.env.BUSINESS_GSTIN ?? "", state: sellerState },

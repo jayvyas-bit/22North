@@ -3,7 +3,8 @@ import { Chip } from "../../ui";
 import { useState } from "react";
 import PageChrome from "../../site/PageChrome";
 import Link from "../../site/Link";
-import { DETAILS } from "../../site/product-data";
+import { notesText } from "../../site/product-data";
+import { useCatalog } from "../../site/catalog-context";
 
 const WHEN: Record<string, string[]> = { Morning: ["Incense", "Dhoop"], Evening: ["Candles", "Dhoop", "Dhoop cones"], "A gift": ["Candles", "Home decor"], "For the home": ["Home decor", "Candles"] };
 const FEEL = ["Soft and floral", "Warm and woody", "Deep and dark"] as const;
@@ -11,7 +12,8 @@ const KEY: Record<string, RegExp> = { "Soft and floral": /rose|jasmine|flower|mu
 
 export default function Find() {
   const [when, setWhen] = useState<string>(""), [feel, setFeel] = useState<string>("");
-  const notes = (d: (typeof DETAILS)[number]) => typeof d.notes === "string" ? d.notes : d.scents.map((sc) => (d.notes as (s: number) => string)(sc)).join(" ");
+  const DETAILS = useCatalog();
+  const notes = notesText;
   const pool = when ? DETAILS.filter((d) => WHEN[when].includes(d.type)) : [];
   const scored = pool.map((d) => ({ d, s: feel ? (KEY[feel].test(notes(d)) ? 1 : 0) : 0 })).sort((a, b) => b.s - a.s).slice(0, 3);
   return (

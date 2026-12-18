@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { after } from "next/server";
+import { allow, tooMany } from "../../../server/ratelimit";
 import { supabase, supabaseConfigured } from "../../../server/supabase";
 import { sendEmail, emailConfigured } from "../../../server/email";
 
@@ -12,6 +13,7 @@ const Body = z.object({
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export async function POST(req: Request) {
+  if (!(await allow(req, "contact", 5, 3600))) return tooMany();
   const text = await req.text();
   if (text.length > 10_000) return Response.json({ error: "too_large" }, { status: 413, headers: H });
   let raw: unknown = null; try { raw = JSON.parse(text); } catch { /* invalid */ }
