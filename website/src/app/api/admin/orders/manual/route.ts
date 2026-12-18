@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { requireAdmin } from "../../../../../server/admin";
+import { logAdmin } from "../../../../../server/audit";
+import { orders } from "../../../../../server/orders";
+import { priceCart } from "../../../../../server/pricing";
+import { getSettings } from "../../../../../server/settings";
+
+export const dynamic = "force-dynamic";
+const H = { "cache-control": "no-store" };
+const SOURCES = ["WhatsApp", "Instagram", "Phone call", "Studio or event", "Other"] as const;
+const text = (n: number) => z.string().trim().min(1).max(n);
+const Body = z.object({
+  items: z.array(z.object({ key: z.string().regex(/^p\d+-\d+-0$/), qty: z.number().int().min(1).max(20) })).min(1).max(30),
+  payment: z.enum(["paid", "cod"]),
+  paidVia: z.enum(["UPI", "Bank transfer", "Cash"]).optional(),
+  source: z.enum(SOURCES),
+  name: text(80), phone: z.string().trim().regex(/^[6-9]\d{9}$/),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email().max(120)]).default(""),
+  line1: text(120), line2: z.string().trim().max(120).default(""), city: text(60), state: text(40), pincode: z.string().trim().regex(/^[1-9]\d{5}$/),
+  shippingRupees: z.number().int().min(0).max(100000).optional(),
+  discountRupees: z.number().int().min(0).max(1000000).optional(),
+  note: z.string().trim().max(500).default(""),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+
+// An order taken outside the website (WhatsApp, a call, a stall). Priced from the catalogue like any other order, so stock is held and the invoice, tracking and shipping all work.
+export async function POST(req: Request) {
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const p = Body.safeParse(await req.json().catch(() => null));
+  if (!p.success) return Response.json({ error: "invalid", fields: p.error.issues.map((i) => i.path.join(".")) }, { status: 422, headers: H });
+  const b = p.data;
+  const priced = await priceCart(b.items, "online", b.pincode); // "online" so the cash-on-delivery limits do not apply to the owner
+  if ("error" in priced) return Response.json({ error: priced.error }, { status: 422, headers: H });
+  const cfg = await getSettings();
+  if (b.shippingRupees !== undefined) priced.shippingPaise = b.shippingRupees * 100;
+  priced.discountPaise = Math.min(priced.subtotalPaise, (b.discountRupees ?? 0) * 100);
+  priced.codFeePaise = b.payment === "cod" ? cfg.codFeeRupees * 100 : 0;
+  priced.totalPaise = priced.subtotalPaise - priced.discountPaise + priced.shippingPaise + priced.codFeePaise;
+  const { items: _i, payment, paidVia, source, shippingRupees: _s, discountRupees: _d, note, idempotencyKey, ...cust } = b;
+  const created = await orders.create(idempotencyKey, { status: "placed", input: { ...cust, method: payment === "cod" ? "cod" : "online" }, priced });
+  if ("error" in created) return Response.json({ error: "out_of_stock", lineKey: created.lineKey }, { status: 409, headers: H });
+  if (!created.replay) {
+    if (payment === "paid") { await orders.setPaymentRef(created.id, `manual:${paidVia ?? "other"}`); await orders.update(created.id, { status: "paid" }); }
+    await orders.update(created.id, { note: [`Manual order (${source}${payment === "paid" ? `, paid by ${paidVia ?? "other means"}` : ", cash on delivery"}).`, note].filter(Boolean).join(" ") });
+    await logAdmin(who.email, "manual order", created.id, `${source}, ₹${priced.totalPaise / 100}`);
+  }
+  return Response.json({ ok: true, id: created.id, totalPaise: priced.totalPaise }, { headers: H });
+}
