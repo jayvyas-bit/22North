@@ -51,7 +51,7 @@ type Props = {
 };
 
 // One quiet suggestion, shown as a pairing and not a sale: something from a different family than what is already in the bag.
-const PAIRS: Record<string, string[]> = { Candles: ["Dhoop", "Incense", "Home decor"], Incense: ["Candles", "Home decor"], Dhoop: ["Candles", "Home decor"], "Dhoop cones": ["Candles", "Home decor"], "Home decor": ["Candles", "Incense"] };
+export const PAIRS: Record<string, string[]> = { Candles: ["Dhoop", "Incense", "Home decor"], Incense: ["Candles", "Home decor"], Dhoop: ["Candles", "Home decor"], "Dhoop cones": ["Candles", "Home decor"], "Home decor": ["Candles", "Incense"] };
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
 export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {

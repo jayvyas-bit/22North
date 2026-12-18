@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
-import { useShop } from "../../site/catalog-context";
+import { useShop, useCatalog } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import { useAuth } from "../../site/auth";
-import { thumbOf } from "../../site/CartDrawer";
+import { thumbOf, PAIRS } from "../../site/CartDrawer";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -68,6 +68,17 @@ export default function Checkout() {
   const router = useRouter();
   const [lit] = useLights();
   const [lines, setLines] = usePersistedLines(true, []);
+  const catalog = useCatalog();
+  // Up to two things from other families that go with what is in the bag, so adding one is a single tap.
+  const sug = useMemo(() => {
+    const inBag = new Set(lines.map((l) => l.key.split("-")[0]));
+    const lead = lines[0] && catalog.find((p) => p.id === lines[0].key.split("-")[0]);
+    return lead ? (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id))).slice(0, 2) : [];
+  }, [lines, catalog]);
+  const addSug = (p: (typeof catalog)[number]) => {
+    const sc = p.scents.length ? p.scents[0] : 0;
+    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1 }]);
+  };
   const [f, setF] = useState<F>(empty);
   const { user, profile } = useAuth();
   const prefilled = useRef(false);
@@ -263,6 +274,7 @@ export default function Checkout() {
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
             <Button type="submit" size="lg" block className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>
+          <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
             <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
@@ -292,6 +304,13 @@ export default function Checkout() {
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
+          {sug.length > 0 && (
+            <section className="co-sug" aria-label="You may also like">
+              <h2>Pairs well with your order</h2>
+              <ul>{sug.map((p) => <li key={p.id}><span className={`co-th${p.cartContain ? " co-contain" : ""}`}><img src={p.cartImg} alt="" loading="lazy" decoding="async" /></span><span className="co-it"><b>{p.name}</b><small>{inr(p.price)}</small></span><button type="button" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button></li>)}</ul>
+            </section>
+          )}
+          </div>
         </form>
       )}
     </main>

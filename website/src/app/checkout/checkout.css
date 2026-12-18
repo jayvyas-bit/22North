@@ -18,7 +18,8 @@
 .co-pay b { display: block; font-weight: 500; }
 .co-pay small { opacity: .72; font-size: var(--text-sm, 14px); }
 .co-fail { padding: 12px 14px; border-radius: var(--radius-sm, 4px); background: #F6DDD6; color: #6E1F10; font-size: var(--text-sm, 14px); margin: 0; }
-.co-sum { position: sticky; top: 24px; padding: 28px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
+.co-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 20px; }
+.co-sum { padding: 28px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
 .co-sum h2 { margin: 0 0 16px; font-size: var(--text-xl, 20px); font-weight: 500; }
 .co-sum ul { list-style: none; margin: 0 0 16px; padding: 0; }
 .co-sum li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
@@ -36,7 +37,7 @@
 .co-sum .co-note { margin: 0 0 8px; }
 .co-empty { max-width: 480px; margin: 80px auto; text-align: center; }
 .co-empty a { display: inline-block; margin-top: 16px; color: var(--navy); }
-@media (max-width: 900px) { .co-grid { grid-template-columns: 1fr; gap: 32px; } .co-sum { position: static; order: -1; } .co-row { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 900px) { .co-grid { grid-template-columns: 1fr; gap: 32px; } .co-side { display: contents; } .co-sum { order: -1; } .co-row { grid-template-columns: 1fr; gap: 0; } }
 
 /* friction pass: fewer, denser fields */
 .co-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -83,3 +84,13 @@
 @media (pointer: coarse) { .co-stepper button { width: var(--touch-min, 44px); height: var(--touch-min, 44px); } }
 .co-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: var(--text-sm, 14px); cursor: pointer; min-height: var(--touch-min, 44px); }
 .co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
+.co-sug { padding: 0 4px; }
+.co-sug h2 { margin: 0 0 4px; font-size: var(--text-sm, 14px); font-weight: 500; opacity: .7; }
+.co-sug ul { list-style: none; margin: 0; padding: 0; }
+.co-sug li { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.co-sug .co-th { width: 48px; height: 58px; }
+.co-sug .co-it small { display: block; opacity: .7; }
+.co-sug button { all: unset; box-sizing: border-box; min-width: 64px; height: 36px; padding: 0 16px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); font-size: var(--text-sm, 14px); cursor: pointer; }
+.co-sug button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.co-sug button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (pointer: coarse) { .co-sug button { height: var(--touch-min, 44px); } }
