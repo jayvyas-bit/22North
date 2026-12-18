@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
+import { useShop } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import { useAuth } from "../../site/auth";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
-const FREE_AT = 599, SHIP_DEFAULT = 49, COD_FEE = 40;
 const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
 
 type F = { email: string; phone: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string };
@@ -62,6 +62,7 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 }
 
 export default function Checkout() {
+  const shop = useShop(), FREE_AT = shop.freeShippingRupees, SHIP_DEFAULT = shop.zoneRupees.A, COD_FEE = shop.codFeeRupees;
   const { go } = useShell();
   const router = useRouter();
   const [lit] = useLights();
@@ -142,6 +143,8 @@ export default function Checkout() {
   const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const disc = off ? off.paise / 100 : 0;
+  const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
+  useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
   const total = sub - disc + ship + cod;
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -183,6 +186,7 @@ export default function Checkout() {
         } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
           : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
+          : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
           : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
           : "Something went wrong. Your cart is safe. Please try again.");
@@ -241,7 +245,7 @@ export default function Checkout() {
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
                 <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span></label>
-                <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>}
               </div>
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}

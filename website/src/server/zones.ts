@@ -1,9 +1,8 @@
 import "server-only";
 
 // Delivery zones follow Shadowfax's A to E. Their API does not return the zone, so we estimate it from the two pincodes.
-// Prices are what the customer pays (courier rate plus GST, rounded up). Edit this one table to change them.
+// Prices are what the customer pays (courier rate plus GST, rounded up). The owner edits them in the admin; see settings.ts.
 export type Zone = "A" | "B" | "C" | "D" | "E";
-export const ZONE_PAISE: Record<Zone, number> = { A: 49_00, B: 69_00, C: 79_00, D: 79_00, E: 99_00 };
 
 // A city and its satellite towns, by 3-digit prefix. Inside one group the zone is A; between two groups it is C (metro to metro).
 const CITIES: string[][] = [["110", "121", "122", "201"], ["400", "401", "410", "421"], ["380", "381", "382"], ["560"], ["600"], ["700", "711"], ["500", "501"], ["411", "412"]]; // Delhi NCR, Mumbai, Ahmedabad, Bengaluru, Chennai, Kolkata, Hyderabad, Pune
@@ -25,4 +24,4 @@ export function zoneFor(drop: string, from = pickupPincode()): Zone {
   return "D";
 }
 
-export const shippingRatePaise = (drop: string | undefined) => ZONE_PAISE[zoneFor(drop ?? "")];
+export const shippingRatePaise = (drop: string | undefined, rupees: Record<Zone, number>) => rupees[zoneFor(drop ?? "")] * 100;

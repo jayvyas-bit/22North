@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui";
 import "./cart.css";
 import { sfx } from "./sound";
+import { useShop } from "./catalog-context";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
 const incenseLit = "/assets/incense-lit.jpg";
@@ -42,7 +43,6 @@ type Props = {
   embedded?: boolean;
   open: boolean;
   lines: CartLine[];
-  freeAt: number;
   onClose: () => void;
   onQty: (key: string, qty: number) => void;
   onRemove: (key: string) => void;
@@ -50,7 +50,8 @@ type Props = {
 };
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
-export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
+export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
+  const shop = useShop(), freeAt = shop.freeShippingRupees;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [soon, setSoon] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -121,7 +122,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
                 </div>
               </div>
               <div className="cd-sub"><span>Subtotal</span><strong>{inr(total)}</strong></div>
-              <p className="cd-note">Delivery from ₹49 (by pincode), free above ₹599. Cash on delivery adds ₹40. Prices include GST.</p>
+              <p className="cd-note">Delivery from {inr(Math.min(...Object.values(shop.zoneRupees)))} (by pincode), free above {inr(freeAt)}.{shop.codEnabled ? ` Cash on delivery adds ${inr(shop.codFeeRupees)}.` : ""} Prices include GST.</p>
               <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>

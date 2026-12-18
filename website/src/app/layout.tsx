@@ -7,8 +7,9 @@ import Consent from "../site/consent";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../ui/tokens.css";
-import { CatalogProvider } from "../site/catalog-context";
+import { CatalogProvider, SettingsProvider } from "../site/catalog-context";
 import { publicCatalog } from "../server/catalog";
+import { getSettings } from "../server/settings";
 
 // Pages are built once and rebuilt when the admin saves a product (see /api/admin/products), or after five minutes at the latest.
 export const revalidate = 300;
@@ -25,12 +26,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#F9F4E8", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const products = await publicCatalog();
+  const [products, settings] = [await publicCatalog(), await getSettings()];
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#F9F4E8" }}>
         <Loader />
-        <CatalogProvider products={products}><Shell>{children}</Shell></CatalogProvider>
+        <SettingsProvider value={settings}><CatalogProvider products={products}><Shell>{children}</Shell></CatalogProvider></SettingsProvider>
         <AuthModal />
         <Consent />
         <Analytics />

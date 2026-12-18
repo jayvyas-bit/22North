@@ -13,7 +13,7 @@ import { usePersistedLines } from "./cart";
 import { useAuth, openAuth } from "./auth";
 import { flyToCart } from "./fly";
 import { noteFor } from "./product-data";
-import { useCatalog, useDetail } from "./catalog-context";
+import { useCatalog, useDetail, useShop } from "./catalog-context";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
 const incenseLit = "/assets/incense-lit.jpg";
@@ -55,7 +55,6 @@ const SCENTS = [
   { name: "The Temple", color: "#DCC57A", note: "Night flowers, clean" },
   { name: "Vetiver", color: "#7C8466", note: "Cool earth after rain" },
 ];
-const FREE_SHIPPING = 599;
 
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
 function NotifyMe({ lineKey }: { lineKey: string }) {
@@ -76,6 +75,7 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
 
 export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, onCheckout, slug = "stone-candle", onOpenProduct, stockLeft }: Props) {
   const DETAILS = useCatalog();
+  const shop = useShop();
   const P = useDetail(slug);
   const auth = useAuth();
   const saved = (auth.profile.wishlist ?? []).includes(slug);
@@ -173,7 +173,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
+        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
       </div>
 
       <div className="pp-zone" style={{ "--sc": TONES[scent].panel, "--g1": TONES[scent].glow[0], "--g2": TONES[scent].glow[1], "--g3": TONES[scent].glow[2] } as React.CSSProperties}>
@@ -250,7 +250,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               <div><svg className="pp-ico ico-notes" viewBox="0 0 72 72" aria-hidden="true"><defs><radialGradient id="pp-ig"><stop offset="0" stopColor="#f08a3c" stopOpacity=".5"/><stop offset=".55" stopColor="#f08a3c" stopOpacity=".14"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></radialGradient><linearGradient id="pp-iw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f08a3c" stopOpacity=".28"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></linearGradient></defs><path d="M30 24H42M30 24V30M42 24V30"/><path d="M33 24 24 6M36 24 35 3M39 24 48 7"/><path d="M30 30C14 36 14 50 17 58 18 62 19 63 19 64M42 30C58 36 58 50 55 58 54 62 53 63 53 64"/><path d="M16 46H56M19 58H53"/><circle className="tip ember" cx="24" cy="6" r="1.6"/><circle className="tip ember t2" cx="35" cy="3" r="1.6"/><circle className="tip ember t3" cx="48" cy="7" r="1.6"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.notesLabel}</dt><dd>{noteFor(P, scent)}</dd></div>
               <div><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="30" width="24" height="34" fill="url(#pp-iw)" stroke="none"/><rect x="24" y="30" width="24" height="34" rx="1"/><path d="M24 40Q30 48 34 36"/><path d="M36 30V24"/><ellipse className="glow" cx="36" cy="64" rx="24" ry="3.5" fill="url(#pp-ig)" stroke="none"/><circle className="glow" cx="36" cy="16" r="16" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 24C32 19 38 15 36 8 41 15 40 20 36 24Z"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.burn[0]}</dt><dd>{P.burn[1]}</dd></div>
               <div><svg className="pp-ico ico-care" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="5" r="3"/><path d="M36 8V13"/><path d="M23 24 36 13 49 24Z"/><rect x="21" y="24" width="30" height="4"/><rect x="24" y="28" width="24" height="30"/><rect x="31" y="46" width="10" height="12" fill="url(#pp-iw)"/><path d="M36 46V43"/><rect x="21" y="58" width="30" height="4"/><path d="M24 62 25 64M48 62 47 64"/><circle className="glow" cx="36" cy="38" r="13" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 43C33 40 38 38 36 32 40 38 39 40 36 43Z"/><ellipse className="glow" cx="36" cy="64" rx="22" ry="3" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.care[0]}</dt><dd>{P.care[1]}</dd></div>
-              <div><svg className="pp-ico ico-ship" viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="32" width="44" height="32"/><rect x="11" y="24" width="50" height="8"/><path className="ember" fill="rgba(226,118,45,.2)" d="M32 24H40V64H32Z"/><path className="ember bow" d="M36 24C30 14 22 18 28 24M36 24C42 14 50 18 44 24"/><ellipse className="glow" cx="36" cy="64" rx="28" ry="3.5" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>Shipping</dt><dd>Ships in 2 to 3 days. From ₹49, free above ₹599.</dd></div>
+              <div><svg className="pp-ico ico-ship" viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="32" width="44" height="32"/><rect x="11" y="24" width="50" height="8"/><path className="ember" fill="rgba(226,118,45,.2)" d="M32 24H40V64H32Z"/><path className="ember bow" d="M36 24C30 14 22 18 28 24M36 24C42 14 50 18 44 24"/><ellipse className="glow" cx="36" cy="64" rx="28" ry="3.5" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>Shipping</dt><dd>Ships in 2 to 3 days. From {inr(Math.min(...Object.values(shop.zoneRupees)))}, free above {inr(shop.freeShippingRupees)}.</dd></div>
             
             </dl>
           </section>

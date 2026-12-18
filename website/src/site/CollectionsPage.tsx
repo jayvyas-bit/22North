@@ -9,7 +9,7 @@ import FiltersTiles from "./Filters";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { flyToCart } from "./fly";
-import { useCatalog } from "./catalog-context";
+import { useCatalog, useShop } from "./catalog-context";
 import type { Detail } from "./product-data";
 import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
 const candle = "/assets/candle-22n.webp";
@@ -35,7 +35,6 @@ type Product = { id: string; type: string; name: string; note: string; price: nu
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
 const toTile = (d: Detail): Product => ({ id: d.id, type: d.type, name: d.name, note: d.note, price: d.price, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
-const FREE_SHIPPING = 599;
 
 
 
@@ -133,6 +132,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
 export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct, onCheckout }: Props) {
   const PRODUCTS = useCatalog().map(toTile);
+  const FREE_SHIPPING = useShop().freeShippingRupees;
   const [lights] = useLights();
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
@@ -161,7 +161,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       <div className="cp-navwrap">
       <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
       <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-      <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} freeAt={FREE_SHIPPING} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
+      <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
       </div>
       <header className="cp-head">
         <div className="cp-head-l">

@@ -1,12 +1,15 @@
 import "server-only";
 import { getCatalog } from "./catalog";
 import { shippingRatePaise } from "./zones";
+import { getSettings } from "./settings";
+import { DEFAULT_SETTINGS } from "../site/shop-settings";
 import { discountPaise, type Coupon } from "./coupons";
 
 // Every amount is an integer number of paise. Prices come from the catalogue here, never from the browser.
 // Shipping depends on the delivery zone (see zones.ts). COD_FEE is a placeholder until the payment provider is final.
-export const FREE_SHIPPING_PAISE = 599_00;
-export const COD_FEE_PAISE = 40_00;
+// Defaults only; the live values come from getSettings().
+export const FREE_SHIPPING_PAISE = DEFAULT_SETTINGS.freeShippingRupees * 100;
+export const COD_FEE_PAISE = DEFAULT_SETTINGS.codFeeRupees * 100;
 export const MAX_QTY = 20;
 
 export type Method = "online" | "cod";
@@ -14,7 +17,7 @@ export type PricedLine = { key: string; productId: string; slug: string; name: s
 export type Priced = { lines: PricedLine[]; subtotalPaise: number; discountPaise: number; couponCode?: string; shippingPaise: number; codFeePaise: number; totalPaise: number };
 
 export async function priceCart(items: { key: string; qty: number }[], method: Method, pincode?: string, coupon?: Coupon): Promise<Priced | { error: string }> {
-  const DETAILS = await getCatalog(); // visible products only, with any edits made in the admin
+  const [DETAILS, cfg] = [await getCatalog(), await getSettings()]; // visible products only, with any edits made in the admin
   if (items.length === 0) return { error: "empty_cart" };
   const merged = new Map<string, number>();
   for (const it of items) merged.set(it.key, (merged.get(it.key) ?? 0) + it.qty);
@@ -32,7 +35,8 @@ export async function priceCart(items: { key: string; qty: number }[], method: M
   const subtotalPaise = lines.reduce((n, l) => n + l.linePaise, 0);
   const discount = coupon ? discountPaise(coupon, subtotalPaise) : 0;
   // Free shipping is judged on the basket before the discount, so a code never makes delivery cost more.
-  const shippingPaise = subtotalPaise >= FREE_SHIPPING_PAISE ? 0 : shippingRatePaise(pincode);
-  const codFeePaise = method === "cod" ? COD_FEE_PAISE : 0;
+  const shippingPaise = subtotalPaise >= cfg.freeShippingRupees * 100 ? 0 : shippingRatePaise(pincode, cfg.zoneRupees);
+  if (method === "cod" && (!cfg.codEnabled || (cfg.codMaxRupees > 0 && subtotalPaise - discount > cfg.codMaxRupees * 100))) return { error: "cod_unavailable" };
+  const codFeePaise = method === "cod" ? cfg.codFeeRupees * 100 : 0;
   return { lines, subtotalPaise, discountPaise: discount, couponCode: discount ? coupon?.code : undefined, shippingPaise, codFeePaise, totalPaise: subtotalPaise - discount + shippingPaise + codFeePaise };
 }
