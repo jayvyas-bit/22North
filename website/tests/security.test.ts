@@ -42,3 +42,22 @@ test("phone code: right code gives a token bound to that phone; wrong code does 
   const t = verifyCode("9876543210", code)!;
   assert.ok(t); assert.equal(checkToken("9876543210", t), true); assert.equal(checkToken("9876543211", t), false); assert.equal(checkToken("9876543210", t + "0"), false); assert.equal(checkToken("9876543210", undefined), false);
 });
+
+test("unsubscribe links only work for the email they were made for", async () => {
+  process.env.CRON_SECRET = "test-secret";
+  const { unsubToken, unsubValid } = await import("../src/server/carts");
+  const t = unsubToken("a@example.com");
+  assert.ok(unsubValid("a@example.com", t));
+  assert.ok(unsubValid("A@Example.com", t));
+  assert.ok(!unsubValid("b@example.com", t));
+  assert.ok(!unsubValid("a@example.com", "x".repeat(32)));
+});
+
+test("review links only open the order they were made for", async () => {
+  process.env.CRON_SECRET = "test-secret";
+  const { reviewToken, reviewTokenValid } = await import("../src/server/reviews");
+  const t = reviewToken("22N-AAAAAAAA");
+  assert.ok(reviewTokenValid("22N-AAAAAAAA", t));
+  assert.ok(!reviewTokenValid("22N-BBBBBBBB", t));
+  assert.ok(!reviewTokenValid("22N-AAAAAAAA", "0".repeat(32)));
+});

@@ -1,0 +1,47 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { supabase, supabaseConfigured } from "./supabase";
+
+export type CartItem = { key: string; qty: number };
+const secret = () => process.env.UNSUB_SECRET || process.env.CRON_SECRET || "";
+export const unsubToken = (email: string) => createHmac("sha256", secret()).update("unsub:" + email.toLowerCase()).digest("hex").slice(0, 32);
+export function unsubValid(email: string, token: string) {
+  if (!secret() || token.length !== 32) return false;
+  const a = Buffer.from(unsubToken(email)), b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function saveCart(email: string, items: CartItem[]) {
+  if (!supabaseConfigured()) return;
+  const e = email.toLowerCase();
+  if ((await supabase().from("email_optout").select("email").eq("email", e).maybeSingle()).data) return;
+  // A changed cart is a fresh chance for one reminder; the same cart saved again is not.
+  const { data: old } = await supabase().from("abandoned_carts").select("items,reminded_at").eq("email", e).maybeSingle();
+  const same = old && JSON.stringify(old.items) === JSON.stringify(items);
+  await supabase().from("abandoned_carts").upsert({ email: e, items, saved_at: new Date().toISOString(), reminded_at: same ? old.reminded_at : null });
+}
+export async function clearCart(email: string) {
+  if (supabaseConfigured()) await supabase().from("abandoned_carts").delete().eq("email", email.toLowerCase());
+}
+export async function optOut(email: string) {
+  if (!supabaseConfigured()) return;
+  const e = email.toLowerCase();
+  await supabase().from("email_optout").upsert({ email: e });
+  await supabase().from("abandoned_carts").delete().eq("email", e);
+}
+// Carts saved 4 hours to 3 days ago, not yet reminded, no order from that email since.
+export async function dueCarts(): Promise<{ email: string; items: CartItem[] }[]> {
+  if (!supabaseConfigured()) return [];
+  const now = Date.now();
+  const { data } = await supabase().from("abandoned_carts").select("email,items,saved_at").is("reminded_at", null)
+    .lt("saved_at", new Date(now - 4 * 3600e3).toISOString()).gt("saved_at", new Date(now - 3 * 864e5).toISOString()).limit(50);
+  const out: { email: string; items: CartItem[] }[] = [];
+  for (const r of data ?? []) {
+    const { count } = await supabase().from("orders").select("id", { count: "exact", head: true }).eq("email", r.email).gte("created_at", r.saved_at);
+    const { data: o } = await supabase().from("email_optout").select("email").eq("email", r.email).maybeSingle();
+    if (count || o) { await supabase().from("abandoned_carts").delete().eq("email", r.email); continue; }
+    out.push({ email: r.email, items: r.items });
+  }
+  return out;
+}
+export const markReminded = async (email: string) => { await supabase().from("abandoned_carts").update({ reminded_at: new Date().toISOString() }).eq("email", email); };

@@ -25,6 +25,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!d) notFound();
   const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
   const rv = await approved(slug).catch(() => ({ count: 0, average: 0 }));
-  const ld = { "@context": "https://schema.org", "@type": "Product", name: d.name, description: d.tagline, image: abs(d.cartImg), sku: `22N-${d.id}`, url: `${SITE}/products/${d.slug}`, brand: { "@type": "Brand", name: "22° North" }, offers: { "@type": "Offer", url: `${SITE}/products/${d.slug}`, priceCurrency: "INR", price: d.price, availability: "https://schema.org/InStock" } };
+  const ld = { "@context": "https://schema.org", "@type": "Product", name: d.name, description: d.tagline, image: abs(d.cartImg), sku: `22N-${d.id}`, url: `${SITE}/products/${d.slug}`, brand: { "@type": "Brand", name: "22° North" }, ...(rv.count ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rv.average, reviewCount: rv.count } } : {}), offers: { "@type": "Offer", url: `${SITE}/products/${d.slug}`, priceCurrency: "INR", price: d.price, availability: "https://schema.org/InStock" } };
   return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /><Product slug={slug} /></>;
 }

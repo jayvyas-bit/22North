@@ -234,6 +234,26 @@ function GiftCards({ api, say }: { api: Api; say: Say }) {
             <td>{!c.active ? <span className="ad-pill">Off</span> : c.balance_paise === 0 ? <span className="ad-pill warn">Spent</span> : gone ? <span className="ad-pill warn">Ended</span> : <span className="ad-pill ok">Live</span>}</td>
             <td><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button></td></tr>; })}</tbody></table></div>}</div></div>;
 }
+type Rv = { id: number; product_slug: string; order_id: string; name: string; rating: number; body: string; status: "pending" | "approved" | "rejected"; created_at: string };
+export function Reviews({ api, say }: { api: Api; say: Say }) {
+  const [rows, setRows] = useState<Rv[] | null>(null);
+  const load = () => api("/api/admin/reviews").then((r) => r.ok && setRows(r.data.reviews));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function set(id: number, status: Rv["status"]) { const r = await api("/api/admin/reviews", { method: "PATCH", body: JSON.stringify({ id, status }) }); if (!r.ok) say("Could not update.", true); load(); }
+  async function del(id: number) { if (!window.confirm("Delete this review for good?")) return; const r = await api("/api/admin/reviews", { method: "DELETE", body: JSON.stringify({ id }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
+  if (!rows) return <p className="ad-empty">Loading…</p>;
+  const pending = rows.filter((r) => r.status === "pending").length;
+  return <div><div className="ad-tools"><span>{pending} waiting for your OK</span></div>
+    {rows.length === 0 ? <p className="ad-empty">No reviews yet. Buyers get a review link in the email sent when their order is marked delivered. Only approved reviews show on the site.</p>
+      : rows.map((r) => <div className="ad-panel" key={r.id} style={{ marginTop: 12 }}>
+        <div className="ad-row"><b>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)} {r.name}</b><small>{r.product_slug} · {r.order_id} · {when(r.created_at)}</small></div>
+        <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{r.body}</p>
+        <div className="ad-tools"><span className={`ad-pill ${r.status === "approved" ? "ok" : r.status === "rejected" ? "" : "warn"}`}>{r.status === "approved" ? "Showing" : r.status === "rejected" ? "Hidden" : "Waiting"}</span>
+          {r.status !== "approved" && <button className="ad-btn sm pri" onClick={() => set(r.id, "approved")}>Show on site</button>}
+          {r.status !== "rejected" && <button className="ad-btn sm" onClick={() => set(r.id, "rejected")}>Hide</button>}
+          <button className="ad-btn sm bad" onClick={() => del(r.id)}>Delete</button></div>
+      </div>)}</div>;
+}
 export function Activity({ api }: { api: Api }) {
   const [rows, setRows] = useState<{ id: number; admin_email: string; action: string; target: string; detail: string; created_at: string }[] | null>(null);
   useEffect(() => { api("/api/admin/activity").then((r) => r.ok && setRows(r.data.entries)); }, [api]);

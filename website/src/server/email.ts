@@ -1,6 +1,7 @@
 import "server-only";
 import type { OrderView } from "./orders";
 import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
+import { reviewUrl } from "./reviews";
 import type { Site } from "./email-layout";
 
 // Transactional email through Resend's HTTP API (no SDK). A failed email must never fail an order,
@@ -28,7 +29,7 @@ const toCustomer = (o: OrderView, m: Msg) => sendEmail({ to: o.email, ...m });
 
 export const sendOrderConfirmation = (o: OrderView) => toCustomer(o, orderConfirmation(site(), o));
 export const sendShipped = (o: OrderView) => toCustomer(o, orderShipped(site(), o));
-export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o));
+export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)));
 export const sendCancelled = (o: OrderView) => toCustomer(o, orderCancelled(site(), o));
 export const sendRefunded = (o: OrderView) => toCustomer(o, orderRefunded(site(), o));
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });

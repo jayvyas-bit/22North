@@ -1,4 +1,4 @@
-import { esc, p, small, button, facts, receipt, receiptText, layout, inr, type Site, type OrderLike } from "./email-layout";
+import { C, esc, p, small, button, facts, receipt, receiptText, layout, inr, type Site, type OrderLike } from "./email-layout";
 
 export type Msg = { subject: string; html: string; text: string };
 export type TOrder = OrderLike & { email: string; trackingRef: string | null; createdAt?: string };
@@ -26,14 +26,14 @@ export const orderShipped = (s: Site, o: TOrder): Msg => ({
   text: `Order ${o.id} has shipped.${o.trackingRef ? `\nTracking reference: ${o.trackingRef}` : ""}\n\nTrack it: ${track(s, o)}`,
 });
 
-export const orderDelivered = (s: Site, o: TOrder): Msg => ({
+export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): Msg => ({
   subject: `Your 22° North order ${o.id} has arrived`,
   html: layout(s, {
     preheader: "Delivered. We hope it brings a quiet hour.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, eyebrow: "Delivered", title: "It has arrived.",
     body: p("We hope it brings a quiet hour to your home. Light a candle, let the incense settle, and tell us how it feels. A reply to this email goes straight to us.")
-      + button("Visit the shop", `${s.url}/collections`) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}" style="color:#241C17">view invoice</a>.`),
+      + (reviewUrl ? button("Share your review", reviewUrl) : button("Visit the shop", `${s.url}/collections`)) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}" style="color:#241C17">view invoice</a>.`),
   }),
-  text: `Order ${o.id} has been delivered. We hope it brings a quiet hour.\n\nInvoice: ${s.url}/invoice/${o.id}`,
+  text: `Order ${o.id} has been delivered. We hope it brings a quiet hour.\n\n${reviewUrl ? `Review your order: ${reviewUrl}\n\n` : ""}Invoice: ${s.url}/invoice/${o.id}`,
 });
 
 export const orderCancelled = (s: Site, o: TOrder): Msg => ({
@@ -64,6 +64,17 @@ export const backInStock = (s: Site, product: { name: string; slug: string; tagl
       + small("You are getting this one email because you asked to be told. We will not write about it again."),
   }),
   text: `${product.name} is back in stock.\n\n${s.url}/products/${product.slug}`,
+});
+
+export const cartReminder = (s: Site, lines: { name: string; qty: number }[], unsubUrl: string): Msg => ({
+  subject: "You left something at 22° North",
+  html: layout(s, {
+    preheader: "Your cart is still waiting.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, eyebrow: "Still thinking?", title: "Your cart is waiting.",
+    body: p("You left these with us:") + p(lines.map((l) => `${esc(l.name)}${l.qty > 1 ? ` &times; ${l.qty}` : ""}`).join("<br>"))
+      + p("Open the shop on the same phone or computer and your cart will be there. Small batches can sell out.") + button("Return to checkout", `${s.url}/checkout`)
+      + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
+  }),
+  text: `You left these at 22° North:\n${lines.map((l) => `${l.name} x ${l.qty}`).join("\n")}\n\nReturn to checkout: ${s.url}/checkout\n\nNo more reminders: ${unsubUrl}`,
 });
 
 export const ownerAlert = (s: Site, o: TOrder): Msg => ({

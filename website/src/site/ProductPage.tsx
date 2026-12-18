@@ -1,5 +1,6 @@
 "use client";
 import DeliveryCheck from "./DeliveryCheck";
+import Reviews from "./Reviews";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -253,6 +254,8 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
           <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
         </div>
       </div>
+
+      <Reviews slug={P.slug} />
 
       {/* products from the range, on cream below the sideways story */}
       <section className="pp-prods" aria-labelledby="pp-mt">

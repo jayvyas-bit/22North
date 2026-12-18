@@ -141,6 +141,12 @@ export default function Checkout() {
     setCodeBusy(false);
   }
   const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
+  // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
+  useEffect(() => {
+    if (!lineSig || rules.email(f.email)) return;
+    const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 2000);
+    return () => window.clearTimeout(t);
+  }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const disc = off ? off.paise / 100 : 0;
   const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
@@ -219,7 +225,7 @@ export default function Checkout() {
         <form className="co-grid" onSubmit={submit} noValidate>
           <div className="co-main">
             <h1>Checkout</h1>
-            <p className="co-guest">No account needed. We only use your details to deliver this order.</p>
+            <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
             <fieldset><legend>Contact</legend>
               <div className="co-row2">
                 {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}

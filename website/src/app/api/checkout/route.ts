@@ -3,6 +3,7 @@ import { priceCart } from "../../../server/pricing";
 import { findCoupon, redeemCoupon, spendGift, restoreGift } from "../../../server/coupons";
 import { otpConfigured, checkToken } from "../../../server/otp";
 import { allow, tooMany } from "../../../server/ratelimit";
+import { clearCart } from "../../../server/carts";
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
   if (gift && ("error" in created || created.replay)) await restoreGift(gift, priced.discountPaise).catch(() => {});
   if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
   if (priced.couponCode && !gift && !created.replay) await redeemCoupon(priced.couponCode).catch(() => false);
+  after(async () => { await clearCart(rest.email).catch(() => {}); });
   const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
 
   if (rest.method === "online") {

@@ -1,0 +1,7 @@
+.rv-card { display: grid; gap: 12px; max-width: 36rem; margin: 24px 0; padding: 20px; border: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 20%, transparent); border-radius: var(--radius-md, 12px); }
+.rv-card h2 { margin: 0; font-size: 1.25rem; }
+.rv-stars { display: flex; gap: 4px; }
+.rv-stars button { background: none; border: 0; padding: 4px; font-size: 1.75rem; line-height: 1; cursor: pointer; color: inherit; opacity: .35; }
+.rv-stars button.on { opacity: 1; }
+.rv-lab { font-size: .875rem; }
+.rv-ta { width: 100%; padding: 12px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: var(--radius-sm, 8px); }

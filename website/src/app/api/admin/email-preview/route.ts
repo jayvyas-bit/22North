@@ -12,6 +12,7 @@ const all: Record<string, () => string> = {
   "order-cancelled": () => T.orderCancelled(site(), sample).html,
   "order-refunded": () => T.orderRefunded(site(), sample).html,
   "back-in-stock": () => T.backInStock(site(), { name: "Stone Candle", slug: "stone-candle", tagline: "Poured by hand into stone, for the hour when the day lets go." }).html,
+  "cart-reminder": () => T.cartReminder(site(), [{ name: "Stone Candle", qty: 1 }, { name: "Temple Dhoop", qty: 2 }], "#").html,
   "owner-alert": () => T.ownerAlert(site(), sample).html,
   "welcome": () => T.welcome(site(), "Asha").html,
   ...Object.fromEntries(Object.entries(T.authTemplates).map(([k, v]) => [`auth-${k}`, () => v.build(site())])),
