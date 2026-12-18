@@ -3,6 +3,7 @@ import { inrPaise } from "../../../lib/money";
 import { useEffect, useState } from "react";
 import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
+import { browserSupabase } from "../../../site/supabase-browser";
 
 type Saved = { email?: string; orderId: string; totalPaise: number; shippingPaise: number; codFeePaise: number; lines: { name: string; qty: number; linePaise: number }[] };
 
@@ -33,6 +34,13 @@ export default function Confirmed({ id }: { id: string }) {
     root.addEventListener("animationend", done, { once: true });
     return () => { root.removeEventListener("animationend", done); root.classList.remove("cx-reveal"); };
   }, []);
+  const [link, setLink] = useState<"" | "sending" | "sent" | "failed">("");
+  async function saveToAccount(email: string) {
+    const sb = browserSupabase(); if (!sb) return;
+    setLink("sending");
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/account" } });
+    setLink(error ? "failed" : "sent");
+  }
   const waiting = status === "awaiting_payment";
   return (
     <PageChrome>
@@ -46,7 +54,12 @@ export default function Confirmed({ id }: { id: string }) {
           <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
           <Link to="/track" label="Track" className="cx-btn ghost">Track this order</Link>
         </div>
-        {o?.email && <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }}>Want your orders in one place? <Link to="/account" label="Account" className="cx-link">Sign in with {o.email}</Link>. No password, we email you a link.</p>}
+        {o?.email && (
+          <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }} role="status">
+            {link === "sent" ? <>We emailed a link to {o.email}. It opens your orders and sets up your account.</>
+              : browserSupabase() ? <>Want your orders in one place? <button type="button" className="cx-link" disabled={link === "sending"} onClick={() => saveToAccount(o.email!)} style={{ all: "unset", cursor: "pointer", textDecoration: "underline" }}>{link === "sending" ? "Sending…" : `Email a link to ${o.email}`}</button>. No password.{link === "failed" && " We could not send it. Please try again."}</>
+              : <>Want your orders in one place? <Link to={`/account?email=${encodeURIComponent(o.email)}`} label="Account" className="cx-link">Sign in with {o.email}</Link>. No password, we email you a link.</>}
+          </p>)}
       </div></div>
     </PageChrome>
   );

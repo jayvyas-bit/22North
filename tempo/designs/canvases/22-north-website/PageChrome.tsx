@@ -32,5 +32,5 @@ export default function PageChrome({ width, night: pinned, children, count = 0 }
 export function CoPage({ width, minHeight = 0, children }: { width: number; minHeight?: number; children: ReactNode }) {
   const [lights] = useLights();
   useLightsReveal();
-  return <main className="co" style={{ width, minHeight, ...(lights ? light : dark) }}>{children}</main>;
+  return <main className={`co${lights ? "" : " co-night"}`} style={{ width, minHeight, ...(lights ? light : dark) }}>{children}</main>;
 }

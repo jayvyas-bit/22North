@@ -174,7 +174,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
                     <button type="button" key={i} className="pp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>{qtyOf(i) > 0 && <span className="pp-cnt" aria-label={`${qtyOf(i)} in cart`}>{qtyOf(i)} in bag</span>}
+                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
                     </button>
                   ))}
                 </div>

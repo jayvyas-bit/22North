@@ -91,7 +91,7 @@ const PlacedBody = () => (
   <div className="cx-sr cx-sr-form cx-placed">
     <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
-    <p className="cx-msg" style={{ marginTop: 28 }}>Want your orders in one place? <a className="cx-link" href="#">Sign in with asha@example.com</a>. No password, we email you a link.</p>
+    <p className="cx-msg" style={{ marginTop: 28 }}>Want your orders in one place? <a className="cx-link" href="#">Email a link to asha@example.com</a>. No password.</p>
   </div></div>
 );
 const NotFoundBody = () => <LostBody preview />;
@@ -116,10 +116,10 @@ const AccountBody = () => (<>
 const SignInBody = () => (<div className="cx-search">
   <div className="cx-sq">
     <h1>Your orders.</h1>
-    <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
+    <p className="cx-lede">New or returning, it is the same step. Enter your email and we send a link. No password, and you never need an account to buy.</p>
   </div>
   <div className="cx-sr cx-sr-form">
-    <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Send sign-in link</button></form>
+    <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Email me a link</button></form>
   </div>
 </div>);
 

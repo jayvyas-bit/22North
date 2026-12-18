@@ -57,7 +57,7 @@
 .pp .pp-add { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .pp .pp-specs { margin-top: auto; padding-top: 28px; max-width: 560px; padding-bottom: 24px; }
 .pp .pp-hero-r { min-height: min(100vh, 960px); }
-.pp .pp-h3 { margin: 0 0 14px; font-weight: 400; font-size: clamp(26px, 2.6cqw, 36px); line-height: 1.1; letter-spacing: -.01em; }
+.pp .pp-h3 { margin: 0 0 14px; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(26px, 2.6cqw, 36px); line-height: 1.1; letter-spacing: -.01em; }
 .pp .pp-specs dl { margin: 0; }
 .pp .pp-specs dl div { display: grid; grid-template-columns: 1fr 1.4fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
 .pp .pp-specs dl div:last-child { border-bottom: 0; padding-bottom: 0; }

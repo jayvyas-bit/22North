@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
+import { useLights, NIGHT_PAGE } from "../../site/lights";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -60,6 +61,7 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 export default function Checkout() {
   const { go } = useShell();
   const router = useRouter();
+  const [lit] = useLights();
   const [lines] = usePersistedLines(true, []);
   const [f, setF] = useState<F>(empty);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
@@ -144,7 +146,7 @@ export default function Checkout() {
   );
 
   return (
-    <main className="co">
+    <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
       <header className="co-top">
         <a href="/" className="co-logo" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>22° North</a>
         <a href="/" className="co-back" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Back to shop</a>

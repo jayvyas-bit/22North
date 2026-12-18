@@ -18,7 +18,7 @@ export function usePageShutter(bg: string, ink: string, path = "") {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { change(); window.scrollTo(0, 0); return; }
     busy.current = true;
     const from = now.current;
-    setLabel(label); setPhase("down");
+    setLabel(label.charAt(0).toUpperCase() + label.slice(1)); setPhase("down");
     window.setTimeout(() => {
       change();
       // Lift only once the new route has actually rendered (or after 4s), so the old page never flashes back.

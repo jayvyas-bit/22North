@@ -12,7 +12,7 @@ const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment",
 export default function Account() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
-  const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [err, setErr] = useState("");
+  const [email, setEmail] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(location.search).get("email") ?? "")), [sent, setSent] = useState(false), [err, setErr] = useState("");
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => {
     sb?.auth.getSession().then(({ data }) => { setToken(data.session?.access_token ?? null); setReady(true); });
@@ -37,13 +37,13 @@ export default function Account() {
         <div className="cx-search">
           <div className="cx-sq">
             <h1>Your orders.</h1>
-            <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
+            <p className="cx-lede">New or returning, it is the same step. Enter your email and we send a link. No password, and you never need an account to buy.</p>
           </div>
           <div className="cx-sr cx-sr-form">
-            {sent ? <p className="cx-msg" role="status">Check your email for the link.</p> : (
+            {sent ? <p className="cx-msg" role="status">Check your inbox. The link opens your orders, and sets up your account the first time.</p> : (
               <form className="cx-form" onSubmit={send}>
                 <TextField label="Email" id="a-em" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                <Button type="submit">Send sign-in link</Button>
+                <Button type="submit">Email me a link</Button>
                 {err && <p className="cx-msg" role="alert">{err}</p>}
               </form>)}
           </div>
@@ -58,11 +58,11 @@ export default function Account() {
       {!ready ? null : !sb ? <p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email.</p>
         : !token ? (
           <>
-            <p className="cx-lede">No password. Enter your email and we send a sign-in link. You never need an account to buy.</p>
-            {sent ? <p className="cx-msg" role="status">Check your email for the link.</p> : (
+            <p className="cx-lede">New or returning, it is the same step. Enter your email and we send a link. No password, and you never need an account to buy.</p>
+            {sent ? <p className="cx-msg" role="status">Check your inbox. The link opens your orders, and sets up your account the first time.</p> : (
               <form className="cx-form" onSubmit={send}>
                 <TextField label="Email" id="a-em" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                <Button type="submit">Send sign-in link</Button>
+                <Button type="submit">Email me a link</Button>
               </form>)}
           </>
         ) : (
