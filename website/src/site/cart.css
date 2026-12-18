@@ -94,7 +94,7 @@
 /* added-to-cart toast */
 .cd-toast { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: var(--radius-sm); background: var(--ink-900); color: var(--paper-50); font-size: var(--text-sm, 14px); box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: cdToast .45s cubic-bezier(.2,.7,.2,1) both; max-width: calc(100vw - 32px); }
 .cd-toast-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-toast-b { all: unset; box-sizing: border-box; cursor: pointer; flex: none; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: var(--radius-sm, 4px); background: var(--paper-50); color: var(--ink-900); font-size: var(--text-xs, 12px); letter-spacing: .12em; text-transform: uppercase; }
+.cd-toast-b { all: unset; box-sizing: border-box; cursor: pointer; flex: none; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: var(--radius-sm, 4px); background: var(--paper-50); color: var(--ink-900); font-size: var(--text-sm, 14px); }
 .cd-toast-b:hover { background: var(--white); }
 .cd-toast-b:focus-visible { outline: 2px solid var(--paper-50); outline-offset: 2px; }
 @keyframes cdToast { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }

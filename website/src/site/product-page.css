@@ -329,7 +329,7 @@
 .pp .pp-qty button:disabled { opacity: .35; cursor: default; }
 .pp .pp-qty span { text-align: center; font-size: var(--text-lg, 18px); font-variant-numeric: tabular-nums; }
 .pp .pp-view { flex: 1; }
-.pp .pp-view:hover { background: var(--navy); color: var(--pc); }
+.pp .pp-bag .pp-view:hover { background: var(--navy); color: var(--pc); }
 .pp .pp-qty button:focus-visible, .pp .pp-view:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 @keyframes ppSwap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) { .pp .pp-bag { height: 60px; } }

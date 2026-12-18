@@ -6,6 +6,7 @@ import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button } from "../../ui";
+import { useAuth } from "../../site/auth";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -66,6 +67,15 @@ export default function Checkout() {
   const [lit] = useLights();
   const [lines, setLines] = usePersistedLines(true, []);
   const [f, setF] = useState<F>(empty);
+  const { user, profile } = useAuth();
+  const prefilled = useRef(false);
+  // Signed-in customers get their saved default address (and email) filled in once, only into empty fields.
+  useEffect(() => {
+    if (!user || prefilled.current) return;
+    prefilled.current = true;
+    const a = profile.addresses?.[0];
+    setF((p) => ({ ...p, email: p.email || user.email || "", name: p.name || a?.name || profile.name || "", phone: p.phone || a?.phone || profile.phone || "", line1: p.line1 || a?.line1 || "", line2: p.line2 || a?.line2 || "", city: p.city || a?.city || "", state: p.state || a?.state || "", pincode: p.pincode || a?.pincode || "" }));
+  }, [user, profile]);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
   const [busy, setBusy] = useState(false);

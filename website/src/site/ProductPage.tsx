@@ -10,6 +10,7 @@ import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDra
 import { Button } from "../ui";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
+import { useAuth, openAuth } from "./auth";
 import { flyToCart } from "./fly";
 import { DETAILS, detailFor } from "./product-data";
 const candle = "/assets/candle-22n.webp";
@@ -74,6 +75,9 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
 
 export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, onCheckout, slug = "stone-candle", onOpenProduct }: Props) {
   const P = detailFor(slug) ?? DETAILS[0];
+  const auth = useAuth();
+  const saved = (auth.profile.wishlist ?? []).includes(slug);
+  const toggleSave = async () => { if (!auth.signedIn) { openAuth("in"); return; } const w = auth.profile.wishlist ?? []; await auth.save({ wishlist: saved ? w.filter((x) => x !== slug) : [...w, slug] }); };
   const SCENT_IDS = P.scents.length ? P.scents : [0];
   const GALLERY = P.gallery;
   const PRICE = P.price;
@@ -213,6 +217,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
+                {auth.sb && <Button variant="ghost" block aria-pressed={saved} onClick={toggleSave}>{saved ? "Saved ♥ (tap to remove)" : "Save for later"}</Button>}
                 <DeliveryCheck />
                 {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {!soldOut && left !== undefined && left <= 3 && (
