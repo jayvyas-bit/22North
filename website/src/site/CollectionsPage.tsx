@@ -114,7 +114,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
           <span className="cp-type">{p.type}</span>
           <span className="cp-burn">{p.burn}</span>
         </div>
-        <div className="cp-namerow"><h3 className="cp-name">{p.name}</h3><span className="cp-price">{inr(price)}</span></div>
+        <div className="cp-namerow"><h2 className="cp-name">{p.name}</h2><span className="cp-price">{inr(price)}</span></div>
         <p className="cp-note">{p.note}</p>
         <p className="cp-sum">{summary}</p>
       </div>

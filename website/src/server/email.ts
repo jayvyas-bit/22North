@@ -1,4 +1,5 @@
 import "server-only";
+import { sendWhatsApp } from "./whatsapp";
 import type { OrderView } from "./orders";
 import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
 import { reviewUrl } from "./reviews";
@@ -25,11 +26,11 @@ export async function sendEmail(m: { to: string; subject: string; html: string; 
 }
 
 export const site = (): Site => ({ url: SITE(), address: process.env.NEXT_PUBLIC_STUDIO_ADDRESS, phone: process.env.NEXT_PUBLIC_PHONE, business: process.env.BUSINESS_NAME || undefined });
-const toCustomer = (o: OrderView, m: Msg) => sendEmail({ to: o.email, ...m });
+const toCustomer = (o: OrderView, m: Msg, wa?: "confirmed" | "shipped" | "delivered") => Promise.all([sendEmail({ to: o.email, ...m }), wa ? sendWhatsApp(wa, o) : false]).then(([e]) => e);
 
-export const sendOrderConfirmation = (o: OrderView) => toCustomer(o, orderConfirmation(site(), o));
-export const sendShipped = (o: OrderView) => toCustomer(o, orderShipped(site(), o));
-export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)));
+export const sendOrderConfirmation = (o: OrderView) => toCustomer(o, orderConfirmation(site(), o), "confirmed");
+export const sendShipped = (o: OrderView) => toCustomer(o, orderShipped(site(), o), "shipped");
+export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered");
 export const sendCancelled = (o: OrderView) => toCustomer(o, orderCancelled(site(), o));
 export const sendRefunded = (o: OrderView) => toCustomer(o, orderRefunded(site(), o));
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });
