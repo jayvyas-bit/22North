@@ -4,13 +4,15 @@ import { supabase, supabaseConfigured } from "./supabase";
 
 const mem = new Map<string, number[]>();
 const who = (req: Request) => {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+  // Vercel sets x-real-ip itself; Cloudflare sets cf-connecting-ip. Both are written by the platform, not the visitor.
+  const xff = (req.headers.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ip = req.headers.get("x-real-ip") || req.headers.get("cf-connecting-ip") || xff[xff.length - 1] || "unknown";
   return createHash("sha256").update(ip + (process.env.RATE_SALT ?? "22n")).digest("hex").slice(0, 24);
 };
 
-/** True if this caller may proceed: at most `max` calls per `secs` seconds for `name`. Fails open if the database is down. */
+/** True if this caller may proceed: at most `max` calls per `secs` seconds for `name`. With `extra` (a phone, an address) the limit is per that value, whoever asks. Fails open if the database is down. */
 export async function allow(req: Request, name: string, max: number, secs: number, extra = ""): Promise<boolean> {
-  const key = `${name}:${who(req)}${extra ? ":" + createHash("sha256").update(extra.toLowerCase()).digest("hex").slice(0, 12) : ""}`;
+  const key = extra ? `${name}:v:${createHash("sha256").update(extra.toLowerCase()).digest("hex").slice(0, 24)}` : `${name}:${who(req)}`;
   if (supabaseConfigured()) {
     try { const { data, error } = await supabase().rpc("rate_hit", { p_key: key, p_max: max, p_secs: secs }); if (!error) return data === true; } catch { /* fall through to memory */ }
   }

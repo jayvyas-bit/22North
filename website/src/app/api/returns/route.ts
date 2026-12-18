@@ -1,3 +1,4 @@
+import { esc } from "../../../server/email-layout";
 import { z } from "zod";
 import { after } from "next/server";
 import { allow, tooMany } from "../../../server/ratelimit";
@@ -12,7 +13,6 @@ const Body = z.object({
   kind: z.enum(["refund", "replacement"]), reason: z.enum(["damaged", "wrong_item", "defective", "other"]), details: z.string().trim().min(1).max(2000),
   website: z.string().max(0).optional(),
 }).strict();
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const WINDOW_DAYS = 7;
 
 // A customer asks for a return or replacement. Needs the order number AND its email, like order lookup. Delivered or shipped orders only.

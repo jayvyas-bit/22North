@@ -23,13 +23,11 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 // When this file is hot-reloaded the old engine would keep playing with nobody holding its switch. Close it.
-const hot: { dispose?: (cb: () => void) => void } | undefined = undefined;
 if (typeof window !== "undefined") {
   const w = window as any;
   try { w.__22nStop?.(); } catch { /* already closed */ }
   w.__22nStop = () => { try { ctx?.close(); } catch { /* closed */ } };
 }
-hot?.dispose?.(() => { try { ctx?.close(); } catch { /* closed */ } });
 
 // ---- real recordings ----
 // Drop files into ./assets/sounds/ named: strike, snuff, tap, tick, slide-open, slide-close, breath, bell,

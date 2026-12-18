@@ -1,3 +1,4 @@
+import { esc } from "../../../server/email-layout";
 import { z } from "zod";
 import { after } from "next/server";
 import { allow, tooMany } from "../../../server/ratelimit";
@@ -10,7 +11,6 @@ const Body = z.object({
   name: z.string().trim().min(1).max(80), email: z.string().trim().toLowerCase().email().max(120), message: z.string().trim().min(1).max(4000),
   website: z.string().max(0).optional(), // honeypot: real people leave it empty
 });
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export async function POST(req: Request) {
   if (!(await allow(req, "contact", 5, 3600))) return tooMany();

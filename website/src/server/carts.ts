@@ -26,15 +26,20 @@ export async function clearCart(email: string) {
 export async function optOut(email: string) {
   if (!supabaseConfigured()) return;
   const e = email.toLowerCase();
-  await supabase().from("email_optout").upsert({ email: e });
+  const a = await supabase().from("email_optout").upsert({ email: e });
+  if (a.error) throw new Error(a.error.message); // the unsubscribe page must not say "done" when it was not
   await supabase().from("abandoned_carts").delete().eq("email", e);
+}
+/** Saved carts are personal data: forget the ones older than 3 days. */
+export async function purgeOldCarts() {
+  if (supabaseConfigured()) await supabase().from("abandoned_carts").delete().lt("saved_at", new Date(Date.now() - 3 * 864e5).toISOString());
 }
 // Carts saved 4 hours to 3 days ago, not yet reminded, no order from that email since.
 export async function dueCarts(): Promise<{ email: string; items: CartItem[] }[]> {
   if (!supabaseConfigured()) return [];
   const now = Date.now();
   const { data } = await supabase().from("abandoned_carts").select("email,items,saved_at").is("reminded_at", null)
-    .lt("saved_at", new Date(now - 4 * 3600e3).toISOString()).gt("saved_at", new Date(now - 3 * 864e5).toISOString()).limit(50);
+    .lt("saved_at", new Date(now - 4 * 3600e3).toISOString()).gt("saved_at", new Date(now - 3 * 864e5).toISOString()).order("saved_at", { ascending: true }).limit(50);
   const out: { email: string; items: CartItem[] }[] = [];
   for (const r of data ?? []) {
     const { count } = await supabase().from("orders").select("id", { count: "exact", head: true }).eq("email", r.email).gte("created_at", r.saved_at);
@@ -44,4 +49,7 @@ export async function dueCarts(): Promise<{ email: string; items: CartItem[] }[]
   }
   return out;
 }
-export const markReminded = async (email: string) => { await supabase().from("abandoned_carts").update({ reminded_at: new Date().toISOString() }).eq("email", email); };
+export const markReminded = async (email: string) => {
+  const { error } = await supabase().from("abandoned_carts").update({ reminded_at: new Date().toISOString() }).eq("email", email);
+  if (error) throw new Error(error.message); // otherwise the same person is emailed again tomorrow
+};

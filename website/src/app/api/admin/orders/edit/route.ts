@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../../../../server/admin";
 import { logAdmin } from "../../../../../server/audit";
 import { orders } from "../../../../../server/orders";
+import { report } from "../../../../../server/errors";
 import { refundPayment, razorpayConfigured } from "../../../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
@@ -38,12 +39,14 @@ export async function POST(req: Request) {
   if (o.method !== "online" || !ref?.startsWith("pay_") || !["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status)) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
   if (!razorpayConfigured()) return Response.json({ error: "razorpay_not_configured" }, { status: 503, headers: H });
   const left = o.totalPaise - (await orders.refunded(o.id));
-  if (p.data.amountPaise > left) return Response.json({ error: "too_much", leftPaise: left }, { status: 409, headers: H });
+  // Reserve the amount first (atomically, never above what was paid), so two clicks cannot refund the same money twice.
+  if ((await orders.addRefunded(o.id, p.data.amountPaise)) === null) return Response.json({ error: "too_much", leftPaise: left }, { status: 409, headers: H });
   try { await refundPayment(ref, p.data.amountPaise, o.id); } catch (e) {
+    await orders.addRefunded(o.id, -p.data.amountPaise).catch(() => {});
     console.error("partial refund failed:", e instanceof Error ? e.message : e);
+    await report(e, { where: "admin.partial_refund", extra: { order: o.id } });
     return Response.json({ error: "refund_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
   }
-  await orders.addRefunded(o.id, p.data.amountPaise);
   if (p.data.amountPaise === left) await orders.update(o.id, { status: "refunded" });
   await logAdmin(who.email, "partial refund", o.id, `₹${p.data.amountPaise / 100} of ₹${o.totalPaise / 100}`);
   return Response.json({ ok: true, leftPaise: left - p.data.amountPaise }, { headers: H });

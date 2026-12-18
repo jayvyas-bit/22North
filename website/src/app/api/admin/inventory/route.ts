@@ -48,7 +48,7 @@ export async function PATCH(req: Request) {
     const d = DETAILS.find((x) => p.data.key.startsWith(x.id + "-"));
     const w = await supabase().from("notify_requests").select("email").eq("line_key", p.data.key);
     if (!d || !w.data?.length) return;
-    const sent = [];
+    const sent: string[] = [];
     for (const r of w.data) if (await sendBackInStock(r.email, { name: d.name, slug: d.slug, tagline: d.tagline })) sent.push(r.email);
     if (sent.length) await supabase().from("notify_requests").delete().eq("line_key", p.data.key).in("email", sent);
   });

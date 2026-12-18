@@ -1,3 +1,5 @@
+import "server-only";
+import { report } from "./errors";
 import type { OrderView } from "./orders";
 import { orders } from "./orders";
 
@@ -21,7 +23,7 @@ export async function sendWhatsApp(kind: Kind, o: OrderView): Promise<boolean> {
     const a = await orders.address(o.id);
     if (!a || !/^[6-9]\d{9}$/.test(a.phone)) return false;
     const second = kind === "confirmed" ? `₹${Math.round(o.totalPaise / 100).toLocaleString("en-IN")}` : (o.trackingRef || "-");
-    const r = await fetch(`https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_ID}/messages`, {
+    const r = await fetch(`https://graph.facebook.com/v22.0/${process.env.WHATSAPP_PHONE_ID}/messages`, {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "content-type": "application/json" },
       body: JSON.stringify({
@@ -29,7 +31,7 @@ export async function sendWhatsApp(kind: Kind, o: OrderView): Promise<boolean> {
         template: { name: tpl, language: { code: "en" }, components: [{ type: "body", parameters: [{ type: "text", text: o.id }, { type: "text", text: second }] }] },
       }),
     });
-    if (!r.ok) console.error("whatsapp failed:", r.status, (await r.text()).slice(0, 200));
+    if (!r.ok) { const d = (await r.text()).slice(0, 200); console.error("whatsapp failed:", r.status, d); await report(new Error(`whatsapp ${r.status}: ${d}`), { where: "whatsapp.send", extra: { kind } }); }
     return r.ok;
   } catch (e) { console.error("whatsapp failed:", e instanceof Error ? e.message : e); return false; }
 }

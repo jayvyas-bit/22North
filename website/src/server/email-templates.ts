@@ -31,9 +31,9 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
   html: layout(s, {
     preheader: "Delivered. We hope it brings a quiet hour.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, eyebrow: "Delivered", title: "It has arrived.",
     body: p("We hope it brings a quiet hour to your home. Light a candle, let the incense settle, and tell us how it feels. A reply to this email goes straight to us.")
-      + (reviewUrl ? button("Share your review", reviewUrl) : button("Visit the shop", `${s.url}/collections`)) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}" style="color:#241C17">view invoice</a>.`),
+      + (reviewUrl ? button("Share your review", reviewUrl) : button("Visit the shop", `${s.url}/collections`)) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}?email=${encodeURIComponent(o.email)}" style="color:#241C17">view invoice</a>.`),
   }),
-  text: `Order ${o.id} has been delivered. We hope it brings a quiet hour.\n\n${reviewUrl ? `Review your order: ${reviewUrl}\n\n` : ""}Invoice: ${s.url}/invoice/${o.id}`,
+  text: `Order ${o.id} has been delivered. We hope it brings a quiet hour.\n\n${reviewUrl ? `Review your order: ${reviewUrl}\n\n` : ""}Invoice: ${s.url}/invoice/${o.id}?email=${encodeURIComponent(o.email)}`,
 });
 
 export const orderCancelled = (s: Site, o: TOrder): Msg => ({

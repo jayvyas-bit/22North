@@ -33,13 +33,14 @@ export async function POST(req: Request) {
   const priced = await priceCart(b.items, "online", b.pincode); // "online" so the cash-on-delivery limits do not apply to the owner
   if ("error" in priced) return Response.json({ error: priced.error }, { status: 422, headers: H });
   const cfg = await getSettings();
+  if (b.payment === "paid" && who.role !== "owner" && priced.subtotalPaise - Math.min(priced.subtotalPaise, (b.discountRupees ?? 0) * 100) <= 0) return Response.json({ error: "owner_only" }, { status: 403, headers: H }); // a staff member cannot mark a free order as paid
   if (b.shippingRupees !== undefined) priced.shippingPaise = b.shippingRupees * 100;
   priced.discountPaise = Math.min(priced.subtotalPaise, (b.discountRupees ?? 0) * 100);
   priced.codFeePaise = b.payment === "cod" ? cfg.codFeeRupees * 100 : 0;
   priced.totalPaise = priced.subtotalPaise - priced.discountPaise + priced.shippingPaise + priced.codFeePaise;
   const { items: _i, payment, paidVia, source, shippingRupees: _s, discountRupees: _d, note, idempotencyKey, ...cust } = b;
   const created = await orders.create(idempotencyKey, { status: "placed", input: { ...cust, method: payment === "cod" ? "cod" : "online" }, priced });
-  if ("error" in created) return Response.json({ error: "out_of_stock", lineKey: created.lineKey }, { status: 409, headers: H });
+  if ("error" in created) return Response.json(created.error === "out_of_stock" ? { error: "out_of_stock", lineKey: created.lineKey } : { error: created.error }, { status: 409, headers: H });
   if (!created.replay) {
     if (payment === "paid") { await orders.setPaymentRef(created.id, `manual:${paidVia ?? "other"}`); await orders.update(created.id, { status: "paid" }); }
     await orders.update(created.id, { note: [`Manual order (${source}${payment === "paid" ? `, paid by ${paidVia ?? "other means"}` : ", cash on delivery"}).`, note].filter(Boolean).join(" ") });

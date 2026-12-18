@@ -25,6 +25,16 @@ export async function createPaymentLink(o: { orderId: string; amountPaise: numbe
   return { id: j.id, url: j.short_url };
 }
 
+// The hosted URL of a link we already made, if it can still be paid. Lets a repeated checkout reuse it instead of making a second link.
+export async function existingPaymentLinkUrl(linkId: string): Promise<string | null> {
+  if (!linkId.startsWith("plink_")) return null;
+  const auth = "Basic " + btoa(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`);
+  const res = await fetch(`https://api.razorpay.com/v1/payment_links/${encodeURIComponent(linkId)}`, { headers: { authorization: auth } });
+  if (!res.ok) return null;
+  const j: any = await res.json().catch(() => ({}));
+  return j.status === "created" && typeof j.short_url === "string" ? j.short_url : null;
+}
+
 // Full refund of a captured payment back to the buyer's original method. Razorpay needs the pay_ id, not the payment-link id.
 export async function refundPayment(paymentId: string, amountPaise: number, orderId: string): Promise<{ id: string }> {
   const auth = "Basic " + btoa(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`);

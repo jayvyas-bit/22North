@@ -98,7 +98,7 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
   const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
-  const key = useMemo(() => crypto.randomUUID(), []);
+  const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
   const [more, setMore] = useState(false);
   const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
   const [looking, setLooking] = useState(false);
@@ -158,10 +158,11 @@ export default function Checkout() {
     setCodeBusy(false);
   }
   const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
+  useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code]);
   // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
   useEffect(() => {
     if (!lineSig || rules.email(f.email)) return;
-    const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 2000);
+    const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 6000); // after a pause, once the address is complete
     return () => window.clearTimeout(t);
   }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -191,10 +192,12 @@ export default function Checkout() {
     setBusy(true); setFail(""); setFix(null);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
+    let redirecting = false;
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
+        keyRef.current = crypto.randomUUID(); // a failed attempt must not be replayed as the same order
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
         if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
         else if (d.error === "out_of_stock") {
@@ -219,10 +222,10 @@ export default function Checkout() {
         return;
       }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
-      if (d.redirectUrl) { window.location.href = d.redirectUrl; return; } // hosted payment page
+      if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);
     } catch { setFail("We could not reach the server. Your cart is safe. Please try again."); }
-    finally { setBusy(false); }
+    finally { if (!redirecting) setBusy(false); }
   }
 
   const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (

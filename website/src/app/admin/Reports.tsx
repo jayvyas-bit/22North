@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import type { Api } from "./AdminViews";
 
@@ -19,7 +20,7 @@ export default function Reports({ api }: { api: Api }) {
     const head = ["Order", "Date", "Customer email", "State", "Payment", "Status", "Coupon", "Taxable value", "CGST", "SGST", "IGST", "Delivery (incl. GST)", "Discount", "Invoice total"];
     const f = (n: unknown) => (Number(n) / 100).toFixed(2);
     const lines = [head, ...r.rows.map((x) => [x.id, x.date, x.email, x.state, x.method === "cod" ? "Cash on delivery" : "Online", x.status, x.coupon, f(x.taxablePaise), f(x.cgstPaise), f(x.sgstPaise), f(x.igstPaise), f(x.shippingPaise), f(x.discountPaise), f(x.totalPaise)].map(String))];
-    const blob = new Blob([lines.map((l) => l.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const blob = new Blob([lines.map((l) => l.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `22north-sales-${from}-to-${to}.csv`; a.click();
   }
   const s = r?.summary;

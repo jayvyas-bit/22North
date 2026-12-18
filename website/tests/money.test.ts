@@ -49,8 +49,10 @@ test("an order is created once per idempotency key", async () => {
 test("a payment event is applied once; a repeat is ignored", async () => {
   const priced = ok(await priceCart([item], "online", "110001"));
   const c: any = await orders.create(crypto.randomUUID(), { status: "awaiting_payment", input: { ...input, method: "online" }, priced });
-  assert.equal(await orders.markPaid("evt_1", "payment.captured", c.id, "pay_1"), true);
-  assert.equal(await orders.markPaid("evt_1", "payment.captured", c.id, "pay_1"), false);
+  assert.equal(await orders.markPaid("evt_1", "payment.captured", c.id, "pay_1"), "paid");
+  assert.equal(await orders.markPaid("evt_1", "payment.captured", c.id, "pay_1"), "duplicate");
+  assert.equal(await orders.markPaid("evt_2", "payment.captured", c.id, "pay_1"), "already_paid");
+  assert.equal(await orders.markPaid("evt_3", "payment.captured", "22N-00000000", "pay_1"), "unknown_order");
   assert.equal((await orders.get(c.id))!.status, "paid");
 });
 test("refunds add up and are tracked per order", async () => {
@@ -89,4 +91,29 @@ test("bundle saving: 10% off one unit of a paired add-on, never alone, replaced 
   assert.equal(ok(await priceCart([candle, { ...dhoop, bundle: false }], "online", "110001")).discountPaise, 0); // not flagged
   assert.equal(ok(await priceCart([dhoop], "online", "110001")).discountPaise, 0); // nothing to pair with
   assert.equal(ok(await priceCart([candle, { key: "p1-1-0", qty: 1, bundle: true }], "online", "110001")).discountPaise, 0); // a candle does not pair with a candle
+});
+
+test("a refund can never go above what was paid, and a failed one can be released", async () => {
+  const priced = ok(await priceCart([item], "online", "110001"));
+  const c: any = await orders.create(crypto.randomUUID(), { status: "awaiting_payment", input: { ...input, method: "online" }, priced });
+  assert.equal(await orders.addRefunded(c.id, priced.totalPaise + 1), null);
+  assert.equal(await orders.addRefunded(c.id, priced.totalPaise), priced.totalPaise);
+  assert.equal(await orders.addRefunded(c.id, 1), null);
+  assert.equal(await orders.addRefunded(c.id, -priced.totalPaise), 0);
+});
+test("a paid order can be cancelled once; a shipped one cannot", async () => {
+  const priced = ok(await priceCart([item], "online", "110001"));
+  const c: any = await orders.create(crypto.randomUUID(), { status: "awaiting_payment", input: { ...input, method: "online" }, priced });
+  await orders.markPaid("evt_c1", "payment.captured", c.id, "pay_c");
+  assert.equal(await orders.cancel(c.id), true);
+  assert.equal(await orders.cancel(c.id), false);
+  const d: any = await orders.create(crypto.randomUUID(), { status: "placed", input, priced });
+  await orders.update(d.id, { status: "shipped" });
+  assert.equal(await orders.cancel(d.id), false);
+});
+test("a payment that arrives after the order was cancelled is still recorded", async () => {
+  const priced = ok(await priceCart([item], "online", "110001"));
+  const c: any = await orders.create(crypto.randomUUID(), { status: "awaiting_payment", input: { ...input, method: "online" }, priced });
+  await orders.cancel(c.id);
+  assert.equal(await orders.markPaid("evt_late", "payment.captured", c.id, "pay_late"), "late_paid");
 });

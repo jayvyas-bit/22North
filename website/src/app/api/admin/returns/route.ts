@@ -1,3 +1,4 @@
+import { esc } from "../../../../server/email-layout";
 import { z } from "zod";
 import { after } from "next/server";
 import { requireAdmin } from "../../../../server/admin";
@@ -7,7 +8,6 @@ import { sendEmail, emailConfigured } from "../../../../server/email";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export async function GET(req: Request) {
   if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });

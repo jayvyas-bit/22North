@@ -8,13 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint:tokens": "node scripts/check-tokens.mjs",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && wrangler dev",
-    "cf:deploy": "opennextjs-cloudflare build && wrangler deploy",
     "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\""
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.21.1",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
@@ -29,8 +25,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.0",
-    "wrangler": "^4.175.0"
+    "typescript": "^5.9.0"
   },
   "engines": {
     "node": ">=22.15"

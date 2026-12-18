@@ -60,7 +60,7 @@ export default function Account() {
               <div className="ac-row"><h3>{o.id}</h3><span className="ac-pill">{LABEL[o.status] ?? o.status}</span></div>
               <p>{new Date(o.createdAt).toLocaleDateString("en-IN")} · {inrPaise(o.totalPaise)}</p>
               <ul className="cx-list">{o.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
-              <p className="ac-links"><a href={`/track?id=${o.id}`}>Track</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}`}>Invoice</a>}{o.trackingRef && <span>Tracking: <b>{o.trackingRef}</b></span>}</p>
+              <p className="ac-links"><a href={`/track?id=${o.id}`}>Track</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}{o.trackingRef && <span>Tracking: <b>{o.trackingRef}</b></span>}</p>
             </div>))}</div>))}
 
         {tab === "addresses" && <Addresses addrs={addrs} defName={profile.name ?? ""} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />}

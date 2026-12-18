@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import OrderTools from "./OrderTools";
 
@@ -59,7 +60,7 @@ export function Orders({ rows, api, reload, say, initialQ }: { rows: Order[]; ap
   const shown = rows.filter((o) => (f === "all" || (f === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : o.status === f)) && (!q || (o.id + o.email + (o.trackingRef ?? "")).toLowerCase().includes(q.toLowerCase())));
   const csv = () => {
     const lines = [["Order", "Date", "Email", "Method", "Status", "Items", "Total", "Tracking"], ...shown.map((o) => [o.id, o.createdAt, o.email, o.method, o.status, o.lines.map((l) => `${l.name} x${l.qty}`).join("; "), String(o.totalPaise / 100), o.trackingRef ?? ""])];
-    const blob = new Blob([lines.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const blob = new Blob([lines.map((r) => r.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
   };
   const cur = rows.find((o) => o.id === open) ?? null;

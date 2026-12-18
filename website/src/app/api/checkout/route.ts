@@ -1,13 +1,14 @@
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
-import { findCoupon, redeemCoupon, spendGift, restoreGift } from "../../../server/coupons";
+import { findCoupon } from "../../../server/coupons";
 import { otpConfigured, checkToken } from "../../../server/otp";
 import { allow, tooMany } from "../../../server/ratelimit";
 import { clearCart } from "../../../server/carts";
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
-import { createPaymentLink, razorpayConfigured } from "../../../server/razorpay";
+import { report } from "../../../server/errors";
+import { createPaymentLink, existingPaymentLinkUrl, razorpayConfigured } from "../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -38,29 +39,33 @@ export async function POST(req: Request) {
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
 
   // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.
-  try { for (const id of await orders.stale(35)) await orders.cancel(id); } catch { /* never block a checkout on cleanup */ }
-  // A gift card is spent before the order exists, so two checkouts cannot use the same balance. It is given back if the order fails or this is a replay.
-  const gift = priced.couponCode && couponKind === "gift" ? priced.couponCode : null;
-  if (gift) {
-    const taken = await spendGift(gift, priced.discountPaise).catch(() => 0);
-    if (taken < priced.discountPaise) { if (taken > 0) await restoreGift(gift, taken).catch(() => {}); return json({ error: "coupon_invalid" }, 422); }
-  }
-  const created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced });
-  if (gift && ("error" in created || created.replay)) await restoreGift(gift, priced.discountPaise).catch(() => {});
-  if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
-  if (priced.couponCode && !gift && !created.replay) await redeemCoupon(priced.couponCode).catch(() => false);
+  try { await Promise.all((await orders.stale(35)).slice(0, 10).map((id) => orders.cancel(id))); } catch { /* never block a checkout on cleanup */ }
+  // Stock, coupon use and gift-card balance are all taken inside one database step: if any part fails, none of it sticks.
+  let created;
+  try { created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced, couponKind }); }
+  catch (err) { await report(err, { where: "checkout.create" }); return json({ error: "order_failed" }, 500); }
+  if ("error" in created) return created.error === "out_of_stock" ? json({ error: "out_of_stock", lineKey: created.lineKey }, 409) : json({ error: "coupon_invalid" }, 422);
   after(async () => { await clearCart(rest.email).catch(() => {}); });
-  const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
+  // A repeated request (double click, retry) returns the order as it was first priced, never the new request's numbers.
+  const total = created.totalPaise;
+  const body = { orderId: created.id, totalPaise: total, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
 
   if (rest.method === "online") {
+    if (created.replay && created.status !== "awaiting_payment") return json({ ...body, replay: true }, 200); // already paid or closed: nothing to pay
     try {
-      const link = await createPaymentLink({ orderId: created.id, amountPaise: priced.totalPaise, name: rest.name, email: rest.email, phone: rest.phone });
+      if (created.replay) {
+        const ref = await orders.paymentRef(created.id);
+        const url = ref ? await existingPaymentLinkUrl(ref) : null;
+        if (url) return json({ ...body, redirectUrl: url }, 200);
+      }
+      const link = await createPaymentLink({ orderId: created.id, amountPaise: total, name: rest.name, email: rest.email, phone: rest.phone });
       await orders.setPaymentRef(created.id, link.id);
       return json({ ...body, redirectUrl: link.url }, 201);
     } catch (err) {
       console.error("payment link failed:", err instanceof Error ? err.message : err);
-      await orders.cancel(created.id); // give the stock back
-      return json({ error: "payment_unavailable", detail: err instanceof Error ? err.message : undefined }, 502);
+      await report(err, { where: "checkout.payment_link", extra: { order: created.id } });
+      if (!created.replay) await orders.cancel(created.id).catch(() => false); // give the stock back
+      return json({ error: "payment_unavailable" }, 502);
     }
   }
   // Cash on delivery is final now. (Online orders are emailed once the payment webhook confirms them.)

@@ -1,4 +1,5 @@
 import "server-only";
+import { report } from "./errors";
 import { sendWhatsApp } from "./whatsapp";
 import type { OrderView } from "./orders";
 import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
@@ -13,17 +14,27 @@ const FROM = () => process.env.EMAIL_FROM || "22° North <onboarding@resend.dev>
 export const emailConfigured = () => !!process.env.RESEND_API_KEY;
 
 
-export async function sendEmail(m: { to: string; subject: string; html: string; text: string; replyTo?: string }): Promise<boolean> {
+export async function sendEmail(m: { to: string; subject: string; html: string; text: string; replyTo?: string; unsubscribeUrl?: string }): Promise<boolean> {
   if (!emailConfigured()) return false;
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: FROM(), to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
-    });
-    if (!res.ok) console.error("email failed", res.status, (await res.text()).slice(0, 200));
-    return res.ok;
-  } catch (e) { console.error("email error", e); return false; }
+  const replyTo = m.replyTo ?? (process.env.EMAIL_REPLY_TO || undefined);
+  const payload = JSON.stringify({
+    from: FROM(), to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(replyTo ? { reply_to: replyTo } : {}),
+    ...(m.unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${m.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+  });
+  // One retry for a network blip or a 5xx; never wait more than ~8s per try so a slow provider cannot hold a request open.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" }, body: payload, signal: AbortSignal.timeout(8000) });
+      if (res.ok) return true;
+      const detail = (await res.text()).slice(0, 200);
+      console.error("email failed", res.status, detail);
+      if (res.status < 500) { await report(new Error(`email ${res.status}: ${detail}`), { where: "email.send", extra: { subject: m.subject } }); return false; }
+    } catch (e) {
+      console.error("email error", e);
+      if (attempt === 1) await report(e, { where: "email.send", extra: { subject: m.subject } });
+    }
+  }
+  return false;
 }
 
 export const site = (): Site => ({ url: SITE(), address: process.env.NEXT_PUBLIC_STUDIO_ADDRESS, phone: process.env.NEXT_PUBLIC_PHONE, business: process.env.BUSINESS_NAME || undefined });

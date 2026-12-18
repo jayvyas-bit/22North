@@ -1,3 +1,4 @@
+import { allow, tooMany } from "../../../../../server/ratelimit";
 import { orders } from "../../../../../server/orders";
 import { hsnFor, SHIPPING_SAC } from "../../../../../server/hsn";
 
@@ -6,12 +7,13 @@ const H = { "cache-control": "no-store" };
 
 // Invoice data for one order. Same rule as order lookup: the order id AND its email. Prices are GST-inclusive, so tax is backed out of them.
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (!(await allow(req, "invoice", 30, 600))) return tooMany();
   const { id } = await ctx.params;
   const email = new URL(req.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
   const o = /^22N-[0-9A-F]{8}$/.test(id) ? await orders.get(id) : null;
   if (!o || !email || o.email.toLowerCase() !== email) return Response.json({ error: "not_found" }, { status: 404, headers: H });
   if (!["paid", "packed", "shipped", "delivered", "placed"].includes(o.status)) return Response.json({ error: "not_ready" }, { status: 409, headers: H });
-  const a = await orders.address(id);
+  const a = await orders.address(id).catch(() => null); // an address problem must not hide the whole invoice
   const invoiceNo = (await orders.invoiceNo(id).catch(() => null)) ?? o.id;
   const rate = Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
   const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim();

@@ -2,6 +2,7 @@ import { requireAdmin } from "../../../../server/admin";
 import { orders } from "../../../../server/orders";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const H = { "cache-control": "no-store" };
 const COUNTED = ["placed", "paid", "packed", "shipped", "delivered"]; // cancelled, refunded and unpaid online orders are not sales
 
@@ -15,12 +16,11 @@ export async function GET(req: Request) {
   const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim().toLowerCase();
   const all = await orders.list(2000);
   const sel = all.filter((o) => COUNTED.includes(o.status) && (!from || o.createdAt.slice(0, 10) >= from) && (!to || o.createdAt.slice(0, 10) <= to));
-  const refunded = await Promise.all(sel.map((o) => orders.refunded(o.id).catch(() => 0)));
-  const addr = await Promise.all(sel.map((o) => orders.address(o.id).catch(() => null)));
+  const extra = await orders.extras(sel.map((o) => o.id)).catch(() => new Map<string, { refundedPaise: number; state: string }>());
   const rows = sel.map((o, i) => {
-    const net = Math.max(0, o.totalPaise - refunded[i]); // partial refunds come off the sale
+    const net = Math.max(0, o.totalPaise - (extra.get(o.id)?.refundedPaise ?? 0)); // partial refunds come off the sale
     const taxable = Math.round((net * 100) / (100 + rate)), tax = net - taxable;
-    const state = addr[i]?.state ?? "";
+    const state = extra.get(o.id)?.state ?? "";
     const within = state.trim().toLowerCase() === sellerState;
     return { id: o.id, date: o.createdAt.slice(0, 10), email: o.email, state, method: o.method, status: o.status, coupon: o.couponCode ?? "", totalPaise: net, discountPaise: o.discountPaise ?? 0, shippingPaise: o.shippingPaise, taxablePaise: taxable, cgstPaise: within ? Math.floor(tax / 2) : 0, sgstPaise: within ? tax - Math.floor(tax / 2) : 0, igstPaise: within ? 0 : tax };
   });

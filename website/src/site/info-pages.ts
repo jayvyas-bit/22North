@@ -1,12 +1,13 @@
 // Plain-language page copy. The BIZ fields below are filled in by the owner before launch; anything still in [square brackets] is missing.
 const UPDATED = "Last updated 18 December 2026.";
+// Set NEXT_PUBLIC_BIZ_NAME / _ADDRESS / _GSTIN / _OFFICER / _EMAIL / _PHONE in Vercel; until then the [bracketed] placeholders show.
 const BIZ = {
-  name: "[Registered business name]", // the legal entity on your GST registration or shop licence
-  address: "[Registered business address]",
-  gstin: "[GSTIN, if registered]",
-  officer: "[Grievance Officer name]",
-  email: "hello@22north.in",
-  phone: "[Support phone number]",
+  name: process.env.NEXT_PUBLIC_BIZ_NAME || "[Registered business name]", // the legal entity on your GST registration or shop licence
+  address: process.env.NEXT_PUBLIC_BIZ_ADDRESS || "[Registered business address]",
+  gstin: process.env.NEXT_PUBLIC_BIZ_GSTIN || "[GSTIN, if registered]",
+  officer: process.env.NEXT_PUBLIC_BIZ_OFFICER || "[Grievance Officer name]",
+  email: process.env.NEXT_PUBLIC_BIZ_EMAIL || "hello@22north.in",
+  phone: process.env.NEXT_PUBLIC_BIZ_PHONE || "[Support phone number]",
 };
 export type Info = { slug: string; title: string; intro: string; sections: { h: string; p: string[] }[]; facts?: [string, string][] };
 
@@ -52,8 +53,8 @@ export const INFO: Info[] = [
     sections: [
       { h: "Who we are", p: [BIZ.name + " runs 22° North and is responsible for your personal data under India's Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000. Questions about your data go to " + BIZ.email + "."] },
       { h: "What we collect", p: ["When you order: your name, email, phone number and delivery address, what you bought, and how you paid. When you create an account: your email. When you use the site: basic technical information such as your browser and the pages you visit, to keep the site working and secure. We never see or store your card, UPI PIN or net banking details. Those go straight to our payment partner."] },
-      { h: "Why we use it", p: ["To take and deliver your order, send you order emails (confirmation, shipping and delivery), give you tracking, handle returns and refunds, keep tax and accounting records, prevent fraud, and answer your questions. We rely on your consent and on what is needed to complete the order. We do not use your details for advertising and we do not send marketing email unless you ask us to."] },
-      { h: "Who we share it with", p: ["Only the services we need to run the shop: Razorpay (payments), Shadowfax (delivery, which needs your name, phone and address), Supabase (our database), Resend (email) and Vercel (website hosting). They may only use your data to provide their service to us. We may also share information when the law requires it. We do not sell your data."] },
+      { h: "Why we use it", p: ["To take and deliver your order, send you order emails (confirmation, shipping and delivery), give you tracking, handle returns and refunds, keep tax and accounting records, prevent fraud, and answer your questions. We rely on your consent and on what is needed to complete the order. If you type your email at checkout and leave without ordering, we may send you one reminder about your cart; every such email has an unsubscribe link, and we delete the saved cart after 3 days. For cash on delivery we send a one-time code to your phone to confirm it is yours. If you tick the WhatsApp box, we message you order updates there. We do not use your details for advertising and we do not send marketing email unless you ask us to."] },
+      { h: "Who we share it with", p: ["Only the services we need to run the shop: Razorpay (payments), Shadowfax (delivery, which needs your name, phone and address), Supabase (our database), Resend (email), MSG91 (the one-time code for cash on delivery), Meta WhatsApp (only if you ticked the WhatsApp box), Sentry (error reports, which carry no personal details) and Vercel (website hosting and basic visit statistics). They may only use your data to provide their service to us. We may also share information when the law requires it. We do not sell your data."] },
       { h: "How long we keep it", p: ["Order and payment records are kept for as long as tax and accounting law requires, currently up to 6 years. Other details, such as an account with no orders, are deleted when you ask or when we no longer need them."] },
       { h: "Your rights", p: ["You can ask us to show you the data we hold, correct it, or delete it, withdraw your consent, nominate someone to act for you, and complain about how we handled your data. Write to " + BIZ.email + ", and we reply within 7 days. Deleting data we must keep by law, such as invoices, will wait until the legal period ends."] },
       { h: "Children", p: ["The shop is for adults. We do not knowingly collect data from anyone under 18 without a parent or guardian's permission."] },
@@ -76,7 +77,7 @@ export const INFO: Info[] = [
   { slug: "cookies", title: "Cookies and storage", intro: "We keep this to the minimum. " + UPDATED,
     sections: [
       { h: "What we store", p: ["Your cart, your sound and lights preferences, and your last order details (so the order page can show them) are saved in your browser so they are there when you return. If you sign in, a sign-in token is stored so you stay signed in."] },
-      { h: "What we do not use", p: ["We use no advertising or tracking cookies and we do not build a profile of you. Our payment partner and hosting provider may set cookies of their own that are needed to process payments securely and to keep the site running."] },
+      { h: "What we do not use", p: ["We use no advertising or tracking cookies unless you accept them in the cookie banner; if you do, Meta or Google measurement tags may load, and you can change your mind by clearing this site's data in your browser. We also use Vercel Analytics, which counts visits without cookies or personal profiles. Our payment partner and hosting provider may set cookies of their own that are needed to process payments securely and to keep the site running."] },
       { h: "Your choices", p: ["You can clear this information at any time from your browser settings. Your cart will then be empty and you will be signed out."] },
     ] },
   { slug: "grievance", title: "Grievance redressal", intro: "How to reach us with a complaint, and what to expect. " + UPDATED,
