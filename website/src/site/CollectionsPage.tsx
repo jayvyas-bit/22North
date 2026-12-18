@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "../ui";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -116,10 +117,10 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
               <p className="cp-spec">{p.sizes[0]}</p>
             </div>
           )}
-          <button type="button" className={`cp-add${added ? " cp-added" : ""}`} onClick={add}>
+          <Button size="sm" className={`cp-add${added ? " cp-added" : ""}`} onClick={add}>
             <span className="cp-add-a">{here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
-          </button>
+          </Button>
         </div>
       </div>
       <div className="cp-meta">

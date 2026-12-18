@@ -96,7 +96,8 @@
 /* tablet and mobile: the track stacks vertically */
 @container pp (max-width: 900px) {
   .pp .pp-track { flex-direction: column; height: auto; overflow: visible; }
-  .pp .pp-hero { width: 100%; grid-template-columns: 1fr; }
+  .pp .pp-hero { width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .pp .pp-hero-l, .pp .pp-hero-r { min-width: 0; }
   .pp .pp-hero-l { aspect-ratio: 4 / 5; }
   .pp .pp-hero-r { padding: 32px 20px 40px; }
   .pp .pp-name { font-size: clamp(56px, 16cqw, 96px); }

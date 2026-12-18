@@ -1,6 +1,7 @@
 "use client";
 import { inr } from "../lib/money";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "../ui";
 import "./cart.css";
 import { sfx } from "./sound";
 const candle = "/assets/candle-22n.webp";
@@ -80,7 +81,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
           <div className="cd-empty">
             <p className="cd-empty-t">Nothing lit yet.</p>
             <p className="cd-empty-s">Add something from the shelf and it will wait for you here.</p>
-            <button type="button" className="cd-solid" onClick={onClose}>Keep browsing</button>
+            <Button onClick={onClose}>Keep browsing</Button>
           </div>
         ) : (
           <>
@@ -121,7 +122,7 @@ export default function CartDrawer({ open, lines, freeAt, onClose, onQty, onRemo
               </div>
               <div className="cd-sub"><span>Subtotal</span><strong>{inr(total)}</strong></div>
               <p className="cd-note">Delivery from ₹49 (by pincode), free above ₹599. Cash on delivery adds ₹40. Prices include GST.</p>
-              <button type="button" className="cd-solid" onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</button>
+              <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
             </footer>

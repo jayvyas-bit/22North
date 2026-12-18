@@ -4,7 +4,7 @@
 .ft {
   --navy: var(--ink-900);
   --bg: var(--paper-50);
-  --pill: var(--white, #FFFDF7);
+  --pill: var(--white);
   box-sizing: border-box;
   width: 1440px;
   padding: 24px 0 32px;

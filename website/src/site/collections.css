@@ -40,7 +40,7 @@
 .cp .cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 16px; padding: 12px 24px 40px; }
 .cp .cp-tile { display: flex; flex-direction: column; gap: 16px; }
 .cp .cp-media { position: relative; display: block; aspect-ratio: 4 / 5; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); overflow: hidden; background: var(--tint); }
-.cp .cp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1); }
+.cp .cp-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s var(--ease-out), transform .8s var(--ease-out); }
 .cp .cp-img.cp-contain { object-fit: contain; padding: 12%; }
 .cp .cp-alt { opacity: 0; }
 .cp .cp-media:hover .cp-alt { opacity: 1; transform: scale(1.02); }
@@ -60,10 +60,7 @@
 .cp .cp-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .cp .cp-chip:focus-visible, .cp .cp-size:focus-visible, .cp .cp-add:focus-visible, .cp .cp-ritual:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
-.cp .cp-add { all: unset; box-sizing: border-box; position: relative; height: 44px; margin-top: 4px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--radius-sm); background: var(--navy); color: var(--bg); font-size: var(--text-md, 16px); cursor: pointer; transition: opacity .2s, transform .15s; overflow: hidden; }
-.cp .cp-add:hover { opacity: .9; }
-.cp .cp-add:active { transform: translateY(1px) scale(.97); transition-duration: .06s; }
-.cp .cp-add { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .2s; }
+.cp .cp-add { width: 100%; margin-top: 4px; overflow: hidden; }
 @property --ar { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* "Added" grows as a soft circle from where the shopper pressed */
 .cp .cp-add-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--navy); visibility: hidden; -webkit-mask-image: radial-gradient(circle at var(--ax, 50%) var(--ay, 50%), #000 calc(var(--ar) - 24px), transparent var(--ar)); mask-image: radial-gradient(circle at var(--ax, 50%) var(--ay, 50%), #000 calc(var(--ar) - 24px), transparent var(--ar)); }
@@ -115,8 +112,6 @@
 /* quieter, clearer tile: price beside the name, outlined add button, stronger small text, bigger tap targets */
 .cp .cp-namerow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .cp .cp-price { font-size: var(--text-lg, 18px); white-space: nowrap; }
-.cp .cp-add { background: var(--navy); color: var(--bg); border: 1px solid var(--navy); justify-content: center; }
-.cp .cp-add:hover { opacity: 1; background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
 .cp .cp-add-done { color: var(--bg); }
 .cp .cp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cp .cp-label, .cp .cp-flabel { color: color-mix(in srgb, var(--navy) 72%, transparent); font-size: var(--text-xs, 12px); }
@@ -128,7 +123,6 @@
 .cp .cp-break a:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 @media (max-width: 700px) {
   .cp .cp-chips-sm .cp-chip, .cp .cp-size, .cp .cp-ritual { min-height: 44px; }
-  .cp .cp-add { height: 48px; }
   .cp .cp-break { flex-direction: column; padding: 28px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cp * { transition: none !important; } }
@@ -141,7 +135,7 @@
 .cp .cp-quick:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .cp .cp-tile[data-open="true"] .cp-quick { transform: rotate(45deg); }
 .cp .cp-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 72px; border-radius: var(--radius-sm, 4px); background: var(--bg); border: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .25s, transform .25s, visibility 0s .25s; }
-.cp .cp-panel .cp-add { position: absolute; left: 16px; right: 72px; bottom: 16px; margin: 0; }
+.cp .cp-panel .cp-add { width: auto; position: absolute; left: 16px; right: 72px; bottom: 16px; margin: 0; }
 .cp .cp-tile[data-open="true"] .cp-panel, .cp .cp-tile:has(:focus-visible) .cp-panel { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; }
 @media (hover: hover) { .cp .cp-tile:hover .cp-panel { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; } }
 .cp .cp-chips { min-height: 0; }
@@ -175,12 +169,9 @@
 .cp .cp-tile[data-open="true"] .cp-quick,
 .cp .cp-tile:has(:focus-visible) .cp-quick { top: 12px; bottom: auto; }
 @media (hover: hover) { .cp .cp-tile:hover .cp-quick { top: 12px; bottom: auto; } }
-.cp .cp-panel .cp-add { right: 16px; }
+.cp .cp-panel .cp-add { width: auto; right: 16px; }
 
 /* solid primary button */
-.cp .cp-panel .cp-add { background: var(--navy); color: var(--bg); border-color: var(--navy); }
-.cp .cp-panel .cp-add:hover { background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
-.cp .cp-panel .cp-add.cp-added { background: var(--navy); color: var(--bg); }
 /* with a mouse the panel opens on hover, so the toggle only shows when it was opened by click */
 @media (hover: hover) { .cp .cp-tile:hover:not([data-open="true"]):not(:has(:focus-visible)) .cp-quick { opacity: 0; pointer-events: none; } }
 
@@ -255,7 +246,7 @@
 }
 
 /* product already in the cart: a quiet badge on its photo so it is never a surprise */
-.cp .cp-incart { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--navy); color: var(--bg); font-size: var(--text-xs, 12px); letter-spacing: 0.06em; text-transform: uppercase; animation: cpIn .35s cubic-bezier(.22,1,.36,1) both; }
+.cp .cp-incart { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--navy); color: var(--bg); font-size: var(--text-xs, 12px); letter-spacing: 0.06em; text-transform: uppercase; animation: cpIn .35s var(--ease-out) both; }
 .cp .cp-incart svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes cpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cp .cp-incart { animation: none; } }
@@ -302,8 +293,8 @@
 /* parallax card: a scene fades in behind the product on hover; the two layers drift against the pointer */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .cp .cp-media { --mx: 0; --my: 0; }
-  .cp .cp-alt { z-index: 0; opacity: 0; transform: scale(1.12) translate(calc(var(--mx) * 14px), calc(var(--my) * 14px)); transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .5s cubic-bezier(.22,1,.36,1); }
-  .cp .cp-prod { z-index: 1; border-radius: inherit; transition: transform .6s cubic-bezier(.22,1,.36,1), box-shadow .6s; }
+  .cp .cp-alt { z-index: 0; opacity: 0; transform: scale(1.12) translate(calc(var(--mx) * 14px), calc(var(--my) * 14px)); transition: opacity .6s var(--ease-out), transform .5s var(--ease-out); }
+  .cp .cp-prod { z-index: 1; border-radius: inherit; transition: transform .6s var(--ease-out), box-shadow .6s; }
   .cp .cp-media:hover .cp-alt { opacity: 1; transform: scale(1.12) translate(calc(var(--mx) * 14px), calc(var(--my) * 14px)); }
   .cp .cp-media:hover .cp-prod { transform: scale(.9) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); box-shadow: 0 24px 40px -18px rgba(36,28,23,.45); }
   .cp .cp-media:hover .cp-prod.cp-contain { box-shadow: none; transform: scale(.96) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "../site/page.css";
+import "./controls.css";
 import "./tokens.css";
 
 export type CardProps = { title: string; children?: ReactNode; href?: string };

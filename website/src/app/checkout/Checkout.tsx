@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePersistedLines } from "../../site/cart";
 import { useShell } from "../Shell";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
+import { Button } from "../../ui";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -32,6 +33,7 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
   const [hi, setHi] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const typed = useRef<{ s: string; t: number }>({ s: "", t: 0 });
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); onBlur(); } };
@@ -40,13 +42,13 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
   }, [open, onBlur]);
   useEffect(() => { if (open) list.current?.children[hi]?.scrollIntoView({ block: "nearest" }); }, [open, hi]);
   const openAt = () => { setHi(Math.max(0, STATES.indexOf(value))); setOpen(true); };
-  const pick = (v: string) => { onPick(v); setOpen(false); };
+  const pick = (v: string) => { typed.current.s = ""; onPick(v); setOpen(false); };
   const key = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) return openAt(); setHi((i) => Math.min(STATES.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open ? pick(STATES[hi]) : openAt(); }
     else if (e.key === "Escape" && open) { e.preventDefault(); setOpen(false); }
     else if (e.key === "Tab" && open) setOpen(false);
-    else if (e.key.length === 1) { const i = STATES.findIndex((s) => s.toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) { if (!open) setOpen(true); setHi(i); } }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { window.clearTimeout(typed.current.t); typed.current.s += e.key.toLowerCase(); typed.current.t = window.setTimeout(() => { typed.current.s = ""; }, 700); const q = typed.current.s; const i = STATES.findIndex((s) => s.toLowerCase().startsWith(q)); if (i >= 0) { if (!open) setOpen(true); setHi(i); } }
   };
   return (
     <div className="co-pick" ref={box}>
@@ -160,10 +162,10 @@ export default function Checkout() {
   }
 
   const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className={`co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
+    <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
       <label htmlFor={`co-${k}`}>{label}</label>
       <input id={`co-${k}`} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} {...props} />
-      {err[k] && <small id={`co-${k}-e`} role="alert">{err[k]}</small>}
+      {err[k] && <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small>}
     </div>
   );
 
@@ -209,7 +211,7 @@ export default function Checkout() {
               </div>
             </fieldset>
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
-            <button type="submit" className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <Button type="submit" size="lg" block className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
@@ -221,7 +223,7 @@ export default function Checkout() {
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <button type="submit" className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
+            <Button type="submit" size="lg" block className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
         </form>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Shell from "./Shell";
 import Loader from "../site/Loader";
+import AuthModal from "../site/auth";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../ui/tokens.css";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body style={{ margin: 0, background: "#F9F4E8" }}>
         <Loader />
         <Shell>{children}</Shell>
+        <AuthModal />
         <Analytics />
         <SpeedInsights />
       </body>

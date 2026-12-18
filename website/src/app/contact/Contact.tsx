@@ -2,6 +2,7 @@
 import { useState } from "react";
 import PageChrome from "../../site/PageChrome";
 import Link from "../../site/Link";
+import { Button, TextField } from "../../ui";
 
 // No mail service yet: the form opens the visitor's own mail app with the message filled in.
 export default function Contact() {
@@ -24,16 +25,10 @@ export default function Contact() {
       </ul>
       </div>
       <div className="cx-sr cx-sr-form">
-        <form className="cx-letter" onSubmit={submit}>
-          <p className="cx-l-salut">Dear 22° North,</p>
-          <label className="cx-l-lab" htmlFor="c-m">Your message</label>
-          <textarea id="c-m" value={msg} onChange={(e) => setMsg(e.target.value)} required rows={6} />
-          <div className="cx-l-sign">
-            <span>Yours,</span>
-            <label className="cx-l-lab" htmlFor="c-n">Your name</label>
-            <input id="c-n" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
-          </div>
-          <button className="cx-btn" type="submit">Open in my mail app</button>
+        <form className="cx-form" onSubmit={submit}>
+          <TextField label="Your name" id="c-n" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+          <TextField label="Your message" id="c-m" multiline rows={6} value={msg} onChange={(e) => setMsg(e.target.value)} required />
+          <Button type="submit">Open in my mail app</Button>
           {sent && <p className="cx-msg" role="status">Your mail app should have opened. If not, write to hello@22north.in.</p>}
         </form>
       </div>

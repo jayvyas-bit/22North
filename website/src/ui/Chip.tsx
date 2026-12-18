@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import "../site/page.css";
+import "./controls.css";
 import "./tokens.css";
 
 export type ChipProps = { selected?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "aria-pressed">;

@@ -4,8 +4,8 @@
 .cd *, .cd *::before, .cd *::after { box-sizing: border-box; }
 .cd .cd-scrim { position: absolute; inset: 0; background: rgba(36, 28, 23, 0.38); opacity: 0; transition: opacity .3s; }
 .cd[data-open="true"] .cd-scrim { opacity: 1; }
-.cd .cd-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); visibility: hidden; transition: transform .38s cubic-bezier(.22, 1, .36, 1), visibility 0s .38s; box-shadow: -18px 0 48px rgba(36, 28, 23, 0.14); }
-.cd[data-open="true"] .cd-panel { transform: none; visibility: visible; transition: transform .38s cubic-bezier(.22, 1, .36, 1); }
+.cd .cd-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--bg); display: flex; flex-direction: column; transform: translateX(100%); visibility: hidden; transition: transform .38s var(--ease-out), visibility 0s .38s; box-shadow: -18px 0 48px rgba(36, 28, 23, 0.14); }
+.cd[data-open="true"] .cd-panel { transform: none; visibility: visible; transition: transform .38s var(--ease-out); }
 .cd .cd-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--line); }
 .cd .cd-title { margin: 0; font-size: var(--text-2xl, 24px); font-weight: 500; }
 .cd .cd-title span { font-size: var(--text-lg, 18px); opacity: .6; }
@@ -37,19 +37,15 @@
 .cd .cd-foot { padding: 20px 24px 24px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; background: var(--bg); }
 .cd .cd-ship p { margin: 0 0 8px; font-size: var(--text-sm, 14px); opacity: .8; }
 .cd .cd-bar { height: 4px; border-radius: var(--radius-sm, 4px); background: var(--line); overflow: hidden; }
-.cd .cd-bar i { display: block; height: 100%; background: var(--navy); transition: width .4s cubic-bezier(.22, 1, .36, 1); }
+.cd .cd-bar i { display: block; height: 100%; background: var(--navy); transition: width .4s var(--ease-out); }
 .cd .cd-sub { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-lg, 18px); }
 .cd .cd-sub strong { font-weight: 500; font-size: var(--text-2xl, 24px); }
 .cd .cd-note { margin: 0; font-size: var(--text-sm, 14px); opacity: .65; }
-.cd .cd-solid { all: unset; box-sizing: border-box; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--navy); color: var(--bg); font-size: var(--text-md, 16px); cursor: pointer; transition: opacity .2s; }
-.cd .cd-solid:hover { opacity: .9; }
-.cd .cd-solid:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .cd .cd-soon { margin: 0; min-height: 18px; font-size: var(--text-sm, 14px); text-align: center; opacity: .75; }
 
 .cd .cd-empty { flex: 1; padding: 40px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .cd .cd-empty-t { margin: 0; font-size: var(--text-2xl, 24px); }
 .cd .cd-empty-s { margin: 0 0 14px; font-size: var(--text-md, 16px); opacity: .7; max-width: 28ch; }
-.cd .cd-empty .cd-solid { padding: 0 28px; }
 
 @media (prefers-reduced-motion: reduce) { .cd .cd-scrim, .cd .cd-panel, .cd .cd-bar i { transition: none !important; } }
 
@@ -75,8 +71,8 @@
 
 /* cart as a dropdown under the cart button, same family as the filter panel (cream, 6px, hairline, soft shadow) */
 .cd, .cd.cd-embed { position: absolute; inset: auto; top: 0; left: 50%; width: 0; height: 0; z-index: 60; pointer-events: none; }
-.cd .cd-panel, .cd.cd-embed .cd-panel { position: absolute; top: 64px; right: auto; bottom: auto; left: 0; width: min(400px, calc(100vw - 32px)); height: auto; max-height: min(640px, calc(100vh - 96px)); border-radius: var(--radius-md, 6px); border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent); background: color-mix(in srgb, var(--navy) 3%, var(--bg)); box-shadow: 0 18px 48px rgba(36, 28, 23, 0.14); overflow: hidden; transform: translate(-50%, -6px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1), visibility 0s .28s; }
-.cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1); }
+.cd .cd-panel, .cd.cd-embed .cd-panel { position: absolute; top: 64px; right: auto; bottom: auto; left: 0; width: min(400px, calc(100vw - 32px)); height: auto; max-height: min(640px, calc(100vh - 96px)); border-radius: var(--radius-md, 6px); border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent); background: color-mix(in srgb, var(--navy) 3%, var(--bg)); box-shadow: 0 18px 48px rgba(36, 28, 23, 0.14); overflow: hidden; transform: translate(-50%, -6px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .28s var(--ease-out), visibility 0s .28s; }
+.cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s, transform .28s var(--ease-out); }
 @property --pr { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* the dropdown opens as a soft circle growing from the cart button above it */
 .cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { -webkit-mask-image: radial-gradient(circle at 50% 0, #000 calc(var(--pr) - 40px), transparent var(--pr)); mask-image: radial-gradient(circle at 50% 0, #000 calc(var(--pr) - 40px), transparent var(--pr)); animation: cd-open .6s cubic-bezier(.33, 0, .2, 1) both; }
@@ -99,7 +95,7 @@
 .cd-toast { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: var(--radius-sm); background: var(--ink-900); color: var(--paper-50); font-size: var(--text-sm, 14px); box-shadow: 0 10px 30px rgba(0,0,0,.22); animation: cdToast .45s cubic-bezier(.2,.7,.2,1) both; max-width: calc(100vw - 32px); }
 .cd-toast-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cd-toast-b { all: unset; box-sizing: border-box; cursor: pointer; flex: none; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: var(--radius-sm, 4px); background: var(--paper-50); color: var(--ink-900); font-size: var(--text-xs, 12px); letter-spacing: .12em; text-transform: uppercase; }
-.cd-toast-b:hover { background: var(--white, #FFFDF7); }
+.cd-toast-b:hover { background: var(--white); }
 .cd-toast-b:focus-visible { outline: 2px solid var(--paper-50); outline-offset: 2px; }
 @keyframes cdToast { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .cd-toast { animation: none; } }
@@ -110,7 +106,7 @@
 .cd .cd-panel, .cd.cd-embed .cd-panel { clip-path: inset(0 0 100% 0 round 6px); transform: translate(-50%, -8px); transition: clip-path .32s cubic-bezier(.5, 0, .75, 0), opacity .22s .1s, transform .32s cubic-bezier(.5, 0, .75, 0), visibility 0s .34s; }
 .cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { clip-path: inset(0 0 0 0 round 6px); transform: translate(-50%, 0); transition: clip-path .6s cubic-bezier(.16, 1, .3, 1), opacity .2s, transform .6s cubic-bezier(.16, 1, .3, 1); }
 .cd .cd-head, .cd .cd-line, .cd .cd-foot, .cd .cd-empty { opacity: 0; transform: translateY(10px); transition: opacity .15s, transform .15s; }
-.cd[data-open="true"] .cd-head, .cd[data-open="true"] .cd-line, .cd[data-open="true"] .cd-foot, .cd[data-open="true"] .cd-empty { opacity: 1; transform: none; transition: opacity .45s cubic-bezier(.22, 1, .36, 1), transform .55s cubic-bezier(.22, 1, .36, 1); transition-delay: .12s; }
+.cd[data-open="true"] .cd-head, .cd[data-open="true"] .cd-line, .cd[data-open="true"] .cd-foot, .cd[data-open="true"] .cd-empty { opacity: 1; transform: none; transition: opacity .45s var(--ease-out), transform .55s var(--ease-out); transition-delay: .12s; }
 .cd[data-open="true"] .cd-line { transition-delay: .2s; }
 .cd[data-open="true"] .cd-line:nth-child(2) { transition-delay: .26s; }
 .cd[data-open="true"] .cd-line:nth-child(n+3) { transition-delay: .32s; }

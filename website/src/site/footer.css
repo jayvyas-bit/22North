@@ -6,8 +6,8 @@
 }
 
 .nf {
-  --cream: var(--white, #FFFDF7);
-  --navy: var(--indigo-700, #283268);
+  --cream: var(--white);
+  --navy: var(--indigo-700);
   --ember: var(--ember-600, #e2762d);
   box-sizing: border-box;
   width: 1440px;
@@ -75,7 +75,7 @@
 .nf-small ul + ul { }
 
 .nf-social { display: flex; gap: 12px; }
-.nf-social a { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1); }
+.nf-social a { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s var(--ease-out), transform .35s var(--ease-out); }
 .nf-social a:hover { background: var(--ember); }
 
 
@@ -131,7 +131,7 @@
 }
 
 /* smoke leans away from the pointer; individual `translate` composes with the keyframe transform */
-.nf-art .wisp { translate: calc(var(--bend, 0) * 1px) 0; transition: translate 1.4s cubic-bezier(.22,1,.36,1); }
+.nf-art .wisp { translate: calc(var(--bend, 0) * 1px) 0; transition: translate 1.4s var(--ease-out); }
 /* bottle shimmer: the warm marks breathe very slowly */
 .nf-art path.ember:not(.flame):not(.wisp) { animation: nf-shimmer 6s ease-in-out infinite; }
 @keyframes nf-shimmer { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }

@@ -10,7 +10,7 @@
   --navy: var(--ink-900);
   --bg: var(--paper-50);
   --on: var(--paper-50);
-  --pill: var(--white, #FFFDF7);
+  --pill: var(--white);
   --page: color-mix(in srgb, var(--ink-900) 8%, var(--paper-50));
   box-sizing: border-box;
   position: relative;
