@@ -5,10 +5,11 @@ import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Activity, S
 import Products from "./Products";
 import Shipping from "./Shipping";
 import ManualOrder from "./ManualOrder";
+import Reports from "./Reports";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "manual" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "activity" | "settings";
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["coupons", "Coupons"], ["activity", "Activity"], ["settings", "Settings"]];
+type Tab = "dashboard" | "orders" | "manual" | "reports" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "activity" | "settings";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["coupons", "Coupons"], ["activity", "Activity"], ["settings", "Settings"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -68,6 +69,7 @@ export default function Admin() {
             : tab === "inventory" ? <Inventory api={api} say={say} />
             : tab === "messages" ? <Messages api={api} say={say} />
             : tab === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { load(); go("orders"); }} />
+            : tab === "reports" ? <Reports api={api} />
             : tab === "shipping" ? <Shipping api={api} say={say} />
             : tab === "products" ? <Products api={api} say={say} />
             : tab === "coupons" ? <Coupons api={api} say={say} />
