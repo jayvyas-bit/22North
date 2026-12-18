@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { requireAdmin } from "../../../../server/admin";
+import { supabase, supabaseConfigured } from "../../../../server/supabase";
+
+export const dynamic = "force-dynamic";
+const H = { "cache-control": "no-store" };
+
+export async function GET(req: Request) {
+  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!supabaseConfigured()) return Response.json({ messages: [] }, { headers: H });
+  const { data, error } = await supabase().from("contact_messages").select("id,name,email,message,handled,created_at").order("created_at", { ascending: false }).limit(200);
+  if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
+  return Response.json({ messages: (data ?? []).map((m) => ({ id: m.id, name: m.name, email: m.email, message: m.message, handled: m.handled, createdAt: m.created_at })) }, { headers: H });
+}
+export async function PATCH(req: Request) {
+  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const p = z.object({ id: z.number().int().positive(), handled: z.boolean() }).strict().safeParse(await req.json().catch(() => null));
+  if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
+  const { error } = await supabase().from("contact_messages").update({ handled: p.data.handled }).eq("id", p.data.id);
+  return error ? Response.json({ error: "failed" }, { status: 500, headers: H }) : Response.json({ ok: true }, { headers: H });
+}
+export async function DELETE(req: Request) {
+  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const p = z.object({ id: z.number().int().positive() }).strict().safeParse(await req.json().catch(() => null));
+  if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
+  const { error } = await supabase().from("contact_messages").delete().eq("id", p.data.id);
+  return error ? Response.json({ error: "failed" }, { status: 500, headers: H }) : Response.json({ ok: true }, { headers: H });
+}

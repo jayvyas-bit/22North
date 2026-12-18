@@ -83,6 +83,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
     reload();
   }
   const canShip = !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
+  const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
   const canCancel = !!o.trackingRef && ["packed", "shipped"].includes(o.status);
   return <>
     <div className="ad-scrim" onClick={close} />
@@ -100,6 +101,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
         <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Shadowfax.")}>Ship with Shadowfax</button>}
           {canCancel && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Cancel the Shadowfax shipment ${o.trackingRef}?`) && patch({ action: "cancel_shipment" }, "Shipment cancelled.")}>Cancel shipment</button>}
+          {canRefund && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`) && patch({ action: "refund" }, "Refund sent. The customer has been emailed.")}>Refund {inrPaise(o.totalPaise)}</button>}
           <a className="ad-btn" href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Customer tracking page ↗</a>
           <a className="ad-btn" href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice ↗</a></div></div>
     </aside>
@@ -138,6 +140,27 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
         <td>{i.waiting || "–"}</td><td>{i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div></div>;
 }
 
+export function Messages({ api, say }: { api: Api; say: Say }) {
+  const [rows, setRows] = useState<{ id: number; name: string; email: string; message: string; handled: boolean; createdAt: string }[] | null>(null);
+  const [showDone, setShowDone] = useState(false);
+  const load = () => api("/api/admin/messages").then((r) => r.ok && setRows(r.data.messages));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function mark(id: number, handled: boolean) { const r = await api("/api/admin/messages", { method: "PATCH", body: JSON.stringify({ id, handled }) }); if (!r.ok) say("Could not update.", true); load(); }
+  async function del(id: number) { if (!window.confirm("Delete this message for good?")) return; const r = await api("/api/admin/messages", { method: "DELETE", body: JSON.stringify({ id }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
+  if (!rows) return <p className="ad-empty">Loading…</p>;
+  const open = rows.filter((m) => !m.handled), list = showDone ? rows : open;
+  return <div>
+    <div className="ad-tools"><span>{open.length} to answer</span><button className="ad-btn sm" onClick={() => setShowDone(!showDone)}>{showDone ? "Hide answered" : "Show answered"}</button></div>
+    {list.length === 0 ? <p className="ad-empty">{rows.length ? "All answered." : "No messages yet. Messages from the Contact page land here."}</p>
+      : list.map((m) => <div className="ad-panel" key={m.id} style={{ marginTop: 12 }}>
+        <div className="ad-row"><b>{m.name}</b><small>{when(m.createdAt)}</small></div>
+        <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{m.message}</p>
+        <div className="ad-tools"><a className="ad-btn sm pri" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: your message to 22° North")}`}>Reply to {m.email}</a>
+          <button className="ad-btn sm" onClick={() => mark(m.id, !m.handled)}>{m.handled ? "Mark as open" : "Mark as answered"}</button>
+          <button className="ad-btn sm bad" onClick={() => del(m.id)}>Delete</button></div>
+      </div>)}
+  </div>;
+}
 export function Settings({ sb, email, say }: { sb: any; email: string; say: Say }) {
   const [pw, setPw] = useState("");
   async function set(e: React.FormEvent) {
