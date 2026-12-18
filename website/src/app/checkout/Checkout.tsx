@@ -241,7 +241,7 @@ export default function Checkout() {
               <div className="co-row3">
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {field("city", "City", { autoComplete: "address-level2" })}
-                <div className={`co-f${err.state ? " bad" : ""}`}>
+                <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
                   <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
                   {err.state && <small role="alert">{err.state}</small>}
