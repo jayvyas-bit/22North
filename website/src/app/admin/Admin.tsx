@@ -21,7 +21,8 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
 
   async function patch(id: string, body: object) {
-    await fetch("/api/admin/orders", { method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ id, ...body }) });
+    const r = await fetch("/api/admin/orders", { method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ id, ...body }) });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); setMsg(e.error === "courier_not_configured" ? "Shadowfax is not set up yet." : e.error === "courier_failed" ? `Shadowfax refused it: ${e.detail ?? "no detail"}` : e.error === "not_ready" ? "Only paid or placed orders can be shipped." : "That did not work."); } else setMsg("");
     load();
   }
   if (!sb) return <main className="co"><section className="co-empty"><h1>Admin</h1><p>Supabase is not configured.</p></section></main>;
@@ -43,7 +44,8 @@ export default function Admin() {
             <td>{new Date(o.createdAt).toLocaleString("en-IN")}</td><td>{o.email}</td>
             <td>{o.lines.map((l: any, i: number) => <div key={i}>{l.name} × {l.qty}</div>)}</td><td>{inrPaise(o.totalPaise)}</td>
             <td><select value={o.status} onChange={(e) => patch(o.id, { status: e.target.value })}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s}>{s}</option>)}</select></td>
-            <td><input defaultValue={o.trackingRef ?? ""} onBlur={(e) => e.target.value !== (o.trackingRef ?? "") && patch(o.id, { trackingRef: e.target.value })} style={{ width: 140 }} /></td>
+            <td><input defaultValue={o.trackingRef ?? ""} key={o.trackingRef ?? ""} onBlur={(e) => e.target.value !== (o.trackingRef ?? "") && patch(o.id, { trackingRef: e.target.value })} style={{ width: 140 }} />
+              {!o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && <div><button type="button" onClick={() => patch(o.id, { action: "ship" })} style={{ marginTop: 6 }}>Ship with Shadowfax</button></div>}</td>
           </tr>))}</tbody></table></div>
     </main>
   );

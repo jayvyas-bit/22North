@@ -3,9 +3,11 @@ import { requireAdmin } from "../../../../server/admin";
 import { after } from "next/server";
 import { sendShipped } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
+import { createShipment, cancelShipment, shadowfaxConfigured } from "../../../../server/shadowfax";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment"]) }).strict();
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional() }).strict();
 
 export async function GET(req: Request) {
@@ -15,6 +17,31 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const text = await req.text();
+  let raw: unknown = null;
+  try { if (text.length < 2000) raw = JSON.parse(text); } catch { /* invalid */ }
+  const act = Act.safeParse(raw);
+  if (act.success) {
+    const o = await orders.get(act.data.id);
+    if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+    if (act.data.action === "cancel_shipment") {
+      if (!o.trackingRef || !shadowfaxConfigured()) return Response.json({ error: "no_shipment" }, { status: 409, headers: H });
+      try { await cancelShipment(o.trackingRef); await orders.update(o.id, { trackingRef: "" }); } catch (e) { return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H }); }
+      return Response.json({ ok: true }, { headers: H });
+    }
+    if (!shadowfaxConfigured()) return Response.json({ error: "courier_not_configured" }, { status: 503, headers: H });
+    if (o.trackingRef) return Response.json({ error: "already_shipped", awb: o.trackingRef }, { status: 409, headers: H });
+    if (!["paid", "placed", "packed"].includes(o.status)) return Response.json({ error: "not_ready", status: o.status }, { status: 409, headers: H });
+    const addr = await orders.address(o.id);
+    if (!addr) return Response.json({ error: "no_address" }, { status: 409, headers: H });
+    try {
+      const { awb } = await createShipment(o, addr);
+      await orders.update(o.id, { status: "packed", trackingRef: awb }); // "Shipped" is set when the courier reports pickup
+      return Response.json({ ok: true, awb }, { headers: H });
+    } catch (e) {
+      console.error("shipment failed:", e instanceof Error ? e.message : e);
+      return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
+    }
+  }
   let p: ReturnType<typeof Patch.safeParse> | null = null;
   try { if (text.length < 2000) p = Patch.safeParse(JSON.parse(text)); } catch { /* invalid */ }
   if (!p?.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });

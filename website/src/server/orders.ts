@@ -21,6 +21,8 @@ export interface OrderStore {
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
   update(id: string, patch: { status?: Status; trackingRef?: string }): Promise<boolean>;
+  /** Delivery address, for creating a courier shipment. Never sent to the browser. */
+  address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
 }
 
 const view = (r: any): OrderView => ({
@@ -82,7 +84,14 @@ supa.update = async (id, patch) => {
   return (data ?? []).length > 0;
 };
 
+supa.address = async (id) => {
+  const { data, error } = await supabase().from("orders").select("name, phone, line1, line2, city, state, pincode").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { name: data.name, phone: data.phone, line1: data.line1, line2: data.line2 ?? "", city: data.city, state: data.state, pincode: data.pincode } : null;
+};
+
 const mem = new Map<string, OrderView & { key: string }>();
+const memAddr = new Map<string, { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }>();
 const events = new Set<string>();
 const memory: OrderStore = {
   async create(key, o) {
@@ -90,6 +99,7 @@ const memory: OrderStore = {
     if (hit) return { id: hit.id, status: hit.status, replay: true };
     const id = "22N-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const p = o.priced;
+    memAddr.set(id, { name: o.input.name, phone: o.input.phone, line1: o.input.line1, line2: o.input.line2 ?? "", city: o.input.city, state: o.input.state, pincode: o.input.pincode });
     mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
     return { id, status: o.status, replay: false };
   },
@@ -100,6 +110,7 @@ const memory: OrderStore = {
   async stale() { return []; },
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
+  async address(id) { return memAddr.get(id) ?? null; },
   async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; return true; },
 };
 
