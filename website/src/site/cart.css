@@ -32,6 +32,11 @@
 .cd .cd-remove:hover { opacity: 1; }
 .cd .cd-remove:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .cd .cd-price { font-size: var(--text-lg, 18px); }
+.cd .cd-pair { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 18px 0 8px; }
+.cd .cd-pair .cd-thumb { width: 56px; height: 68px; }
+.cd .cd-pair .cd-name { font-size: var(--text-md, 16px); }
+.cd .cd-pair .cd-price { font-size: var(--text-md, 16px); opacity: .8; }
+.cd .cd-pair .cd-remove { align-self: flex-start; margin-top: 4px; text-decoration: none; }
 .cd .cd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .cd .cd-foot { padding: 20px 24px 24px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; background: var(--bg); }

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui";
 import "./cart.css";
 import { sfx } from "./sound";
-import { useShop } from "./catalog-context";
+import { useShop, useCatalog } from "./catalog-context";
+import Link from "./Link";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
 const incenseLit = "/assets/incense-lit.webp";
@@ -49,9 +50,16 @@ type Props = {
   onCheckout?: () => void;
 };
 
+// One quiet suggestion, shown as a pairing and not a sale: something from a different family than what is already in the bag.
+const PAIRS: Record<string, string[]> = { Candles: ["Dhoop", "Incense", "Home decor"], Incense: ["Candles", "Home decor"], Dhoop: ["Candles", "Home decor"], "Dhoop cones": ["Candles", "Home decor"], "Home decor": ["Candles", "Incense"] };
+
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
 export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
   const shop = useShop(), freeAt = shop.freeShippingRupees;
+  const catalog = useCatalog();
+  const inBag = new Set(lines.map((l) => l.key.split("-")[0]));
+  const lead = lines[0] && catalog.find((p) => p.id === lines[0].key.split("-")[0]);
+  const pair = lead && (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id)))[0];
   const closeRef = useRef<HTMLButtonElement>(null);
   const [soon, setSoon] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -112,6 +120,17 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                   <span className="cd-price">{inr(l.price * l.qty)}</span>
                 </li>
               ))}
+              {pair && lead && (
+                <li className="cd-pair" onClick={onClose}>
+                  <div className={`cd-thumb${pair.cartContain ? " cd-contain" : ""}`}><img src={pair.cartImg} alt="" loading="lazy" decoding="async" /></div>
+                  <div className="cd-info">
+                    <span className="cd-type">Pairs well with your {lead.name}</span>
+                    <span className="cd-name">{pair.name}</span>
+                    <Link to={`/products/${pair.slug}`} label={pair.name} className="cd-remove">View<span className="cd-sr"> {pair.name}</span></Link>
+                  </div>
+                  <span className="cd-price">{inr(pair.price)}</span>
+                </li>
+              )}
             </ul>
 
             <footer className="cd-foot">
