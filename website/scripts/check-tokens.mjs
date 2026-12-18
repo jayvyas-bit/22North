@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const BASELINE = { hex: 64, radius: 28, easing: 46, buttonResets: 9 };
+const BASELINE = { hex: 64, radius: 28, easing: 46, buttonResets: 8 };
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const css = walk("src").filter((f) => f.endsWith(".css") && !f.endsWith("tokens.css"));
 const text = css.map((f) => readFileSync(f, "utf8")).join("\n");
