@@ -1,5 +1,5 @@
 .ps { position: fixed; inset: 0; z-index: 1000; display: flex; pointer-events: none; }
-.ps-col { position: relative; flex: 1; height: 100%; overflow: hidden; background: var(--ps-bg); border-right: 1px solid color-mix(in srgb, var(--ps-ink) 9%, transparent); }
+.ps-col { will-change: transform; position: relative; flex: 1; height: 100%; overflow: hidden; background: var(--ps-bg); border-right: 1px solid color-mix(in srgb, var(--ps-ink) 9%, transparent); }
 .ps-col:last-child { border-right: 0; }
 .ps-word { position: absolute; top: 0; bottom: 0; width: 100vw; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(56px, 13vw, 220px); line-height: 1; letter-spacing: -.03em; color: var(--ps-ink); }
 @keyframes ps-down { from { transform: translateY(-101%); } to { transform: translateY(0); } }

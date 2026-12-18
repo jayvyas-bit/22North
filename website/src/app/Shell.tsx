@@ -44,6 +44,17 @@ export default function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8", pathname);
   useEffect(() => { startSoundOnFirstTouch(); }, []);
+  // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
+  useEffect(() => {
+    const warm = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='/']") as HTMLAnchorElement | null;
+      const h = a?.getAttribute("href");
+      if (h && !h.startsWith("//")) { try { router.prefetch(h); } catch { /* ignore */ } }
+    };
+    document.addEventListener("pointerover", warm, { passive: true });
+    document.addEventListener("touchstart", warm, { passive: true });
+    return () => { document.removeEventListener("pointerover", warm); document.removeEventListener("touchstart", warm); };
+  }, [router]);
   const footer = (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>

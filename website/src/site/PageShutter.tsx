@@ -4,7 +4,7 @@ import "./shutter.css";
 
 // Page-to-page transition, after the reference: six full-height pillars drop from the top and cover the page,
 // the destination's name runs across them as one line, the route changes underneath, then the pillars lift away.
-const N = 6, DOWN_MS = 500, STAGGER = 55, SWAP_AT = 800, UP_DELAY = 80, DONE_AT = 920;
+const N = 6, DOWN_MS = 380, STAGGER = 40, SWAP_AT = 600, UP_DELAY = 30, DONE_AT = 920;
 
 export function usePageShutter(bg: string, ink: string, path = "") {
   const [phase, setPhase] = useState<"idle" | "down" | "up">("idle");
