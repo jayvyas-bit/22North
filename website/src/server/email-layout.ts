@@ -22,7 +22,10 @@ export const facts = (rows: [string, string][]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${C.mute}">${esc(k)}</td><td style="padding:9px 0;border-bottom:1px solid ${C.line};text-align:right;font-family:${SERIF};font-size:17px;color:${C.ink}">${v}</td></tr>`).join("")}</table>`;
 
 const SLUGS: Record<string, string> = { "Stone Candle": "stone-candle", "Morning Sandal": "morning-sandal", "Temple Dhoop": "temple-dhoop", "Cone Dhoop": "cone-dhoop", "Clay Vessel": "clay-vessel", "Terracotta Jar": "terracotta-jar" };
-export const thumb = (s: Site, name: string) => (SLUGS[name] ? `${s.url}/email/${SLUGS[name]}.jpg` : null);
+// Products added in the admin have no pre-made email photo; they use their cart photo (the site is the base for relative paths).
+const ADDED = new Map<string, string>();
+export const registerPhotos = (items: { name: string; cartImg: string }[]) => { for (const d of items) ADDED.set(d.name, d.cartImg); };
+export const thumb = (s: Site, name: string) => (SLUGS[name] ? `${s.url}/email/${SLUGS[name]}.jpg` : ADDED.has(name) ? (ADDED.get(name)!.startsWith("http") ? ADDED.get(name)! : s.url + ADDED.get(name)) : null);
 export const photo = (s: Site, file: string, alt: string) => `<img src="${esc(s.url)}/email/${file}.jpg" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none">`;
 
 export type OrderLike = { id: string; method: "online" | "cod"; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; discountPaise?: number; couponCode?: string; lines: { name: string; option?: string; qty: number; unitPaise: number }[] };

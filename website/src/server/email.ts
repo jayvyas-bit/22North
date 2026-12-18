@@ -3,7 +3,8 @@ import { sendWhatsApp } from "./whatsapp";
 import type { OrderView } from "./orders";
 import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
 import { reviewUrl } from "./reviews";
-import type { Site } from "./email-layout";
+import { registerPhotos, type Site } from "./email-layout";
+import { getCatalog } from "./catalog";
 
 // Transactional email through Resend's HTTP API (no SDK). A failed email must never fail an order,
 // so every send swallows its error and logs it.
@@ -28,16 +29,18 @@ export async function sendEmail(m: { to: string; subject: string; html: string; 
 export const site = (): Site => ({ url: SITE(), address: process.env.NEXT_PUBLIC_STUDIO_ADDRESS, phone: process.env.NEXT_PUBLIC_PHONE, business: process.env.BUSINESS_NAME || undefined });
 const toCustomer = (o: OrderView, m: Msg, wa?: "confirmed" | "shipped" | "delivered") => Promise.all([sendEmail({ to: o.email, ...m }), wa ? sendWhatsApp(wa, o) : false]).then(([e]) => e);
 
-export const sendOrderConfirmation = (o: OrderView) => toCustomer(o, orderConfirmation(site(), o), "confirmed");
-export const sendShipped = (o: OrderView) => toCustomer(o, orderShipped(site(), o), "shipped");
-export const sendDelivered = (o: OrderView) => toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered");
-export const sendCancelled = (o: OrderView) => toCustomer(o, orderCancelled(site(), o));
-export const sendRefunded = (o: OrderView) => toCustomer(o, orderRefunded(site(), o));
+const warm = async () => { try { registerPhotos(await getCatalog({ includeHidden: true })); } catch { /* emails still send, just without a photo */ } };
+export const sendOrderConfirmation = async (o: OrderView) => (await warm(), toCustomer(o, orderConfirmation(site(), o), "confirmed"));
+export const sendShipped = async (o: OrderView) => (await warm(), toCustomer(o, orderShipped(site(), o), "shipped"));
+export const sendDelivered = async (o: OrderView) => (await warm(), toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered"));
+export const sendCancelled = async (o: OrderView) => (await warm(), toCustomer(o, orderCancelled(site(), o)));
+export const sendRefunded = async (o: OrderView) => (await warm(), toCustomer(o, orderRefunded(site(), o)));
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });
 
 // To the owner: a new order to pack. Goes to OWNER_EMAIL, else the first ADMIN_EMAILS address.
 export async function sendOwnerAlert(o: OrderView) {
   const to = process.env.OWNER_EMAIL || (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
   if (!to) return false;
+  await warm();
   return sendEmail({ to, replyTo: o.email, ...ownerAlert(site(), o) });
 }

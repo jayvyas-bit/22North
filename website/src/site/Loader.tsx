@@ -13,8 +13,8 @@ export default function Loader({ preview = false, image = "/assets/candle-22n.we
     if (preview) return;
     let seen = false;
     try { seen = !!sessionStorage.getItem("22n-loaded"); sessionStorage.setItem("22n-loaded", "1"); } catch { /* storage blocked */ }
-    const replay = new URLSearchParams(window.location.search).has("loader");
-    if ((seen && !replay) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("off"); return; }
+    const q = new URLSearchParams(window.location.search), replay = q.has("loader");
+    if ((seen && !replay) || q.has("noloader") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("off"); return; }
 
     Promise.all([
       ...imgs.map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => undefined); }),
