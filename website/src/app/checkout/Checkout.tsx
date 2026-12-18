@@ -305,9 +305,13 @@ export default function Checkout() {
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
           {sug.length > 0 && (
-            <section className="co-sug" aria-label="You may also like">
-              <h2>Pairs well with your order</h2>
-              <ul>{sug.map((p) => <li key={p.id}><span className={`co-th${p.cartContain ? " co-contain" : ""}`}><img src={p.cartImg} alt="" loading="lazy" decoding="async" /></span><span className="co-it"><b>{p.name}</b><small>{inr(p.price)}</small></span><button type="button" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button></li>)}</ul>
+            <section className="co-sug" aria-labelledby="co-sug-h">
+              <h2 id="co-sug-h">Pairs well with your {lines[0]?.name}</h2>
+              <ul>{sug.map((p) => <li key={p.id}>
+                <span className={`co-th${p.cartContain ? " co-contain" : ""}`}><img src={p.cartImg} alt="" loading="lazy" decoding="async" /></span>
+                <span className="co-it"><b>{p.name}</b><small>{p.note}</small>{ship > 0 && sub + p.price >= FREE_AT && <em>Adds free shipping</em>}</span>
+                <span className="co-sug-r"><span>{inr(p.price)}</span><button type="button" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button></span>
+              </li>)}</ul>
             </section>
           )}
           </div>

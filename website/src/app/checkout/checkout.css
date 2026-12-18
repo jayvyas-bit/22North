@@ -85,13 +85,17 @@
 .co-check { display: flex; align-items: center; gap: 10px; margin: -2px 0 0; font-size: var(--text-sm, 14px); cursor: pointer; min-height: 32px; }
 @media (pointer: coarse) { .co-check { min-height: var(--touch-min, 44px); } }
 .co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
-.co-sug { padding: 0 4px; }
-.co-sug h2 { margin: 0 0 4px; font-size: var(--text-sm, 14px); font-weight: 500; opacity: .7; }
+.co-sug { padding: 24px 28px 8px; background: color-mix(in srgb, var(--white) 55%, transparent); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
+.co-sug h2 { margin: 0 0 6px; font-size: var(--text-md, 16px); font-weight: 500; }
 .co-sug ul { list-style: none; margin: 0; padding: 0; }
-.co-sug li { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
-.co-sug .co-th { width: 48px; height: 58px; }
-.co-sug .co-it small { display: block; opacity: .7; }
-.co-sug button { all: unset; box-sizing: border-box; min-width: 64px; height: 36px; padding: 0 16px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); font-size: var(--text-sm, 14px); cursor: pointer; }
-.co-sug button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.co-sug li { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.co-sug li:first-child { border-top: 0; }
+.co-sug .co-th { width: 64px; height: 78px; }
+.co-sug .co-it small { display: block; margin-top: 2px; font-size: var(--text-sm, 14px); opacity: .65; }
+.co-sug .co-it em { display: block; margin-top: 4px; font-style: normal; font-size: var(--text-sm, 14px); color: var(--navy); }
+.co-sug-r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: var(--text-md, 16px); }
+.co-sug button { all: unset; box-sizing: border-box; min-width: 72px; height: 36px; padding: 0 18px; display: grid; place-items: center; border: 1px solid var(--navy); border-radius: var(--radius-pill, 999px); font-size: var(--text-sm, 14px); cursor: pointer; transition: background .2s, color .2s; }
+.co-sug button:hover { background: var(--navy); color: var(--white); }
 .co-sug button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 @media (pointer: coarse) { .co-sug button { height: var(--touch-min, 44px); } }
+@media (max-width: 900px) { .co-sug { padding: 20px 20px 4px; } }
