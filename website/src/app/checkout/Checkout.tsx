@@ -75,6 +75,7 @@ export default function Checkout() {
     const lead = lines[0] && catalog.find((p) => p.id === lines[0].key.split("-")[0]);
     return lead ? (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id))).slice(0, 2) : [];
   }, [lines, catalog]);
+  const sugThumb = (p: (typeof catalog)[number]) => thumbOf({ key: `${p.id}-0-0`, img: p.cartImg, contain: p.cartContain }); // the same product pictures the bag uses
   const addSug = (p: (typeof catalog)[number]) => {
     const sc = p.scents.length ? p.scents[0] : 0;
     setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1 }]);
@@ -308,9 +309,9 @@ export default function Checkout() {
             <section className="co-sug" aria-labelledby="co-sug-h">
               <h2 id="co-sug-h">Pairs well with your {lines[0]?.name}</h2>
               <ul>{sug.map((p) => <li key={p.id}>
-                <span className={`co-th${p.cartContain ? " co-contain" : ""}`}><img src={p.cartImg} alt="" loading="lazy" decoding="async" /></span>
+                <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
                 <span className="co-it"><b>{p.name}</b><small>{p.note}</small>{ship > 0 && sub + p.price >= FREE_AT && <em>Adds free shipping</em>}</span>
-                <span className="co-sug-r"><span>{inr(p.price)}</span><button type="button" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button></span>
+                <span className="co-sug-r"><span>{inr(p.price)}</span><Button type="button" size="sm" variant="ghost" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</Button></span>
               </li>)}</ul>
             </section>
           )}
