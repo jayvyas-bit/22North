@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
+import { after } from "next/server";
+import { sendBackInStock } from "../../../../server/email";
 import { DETAILS } from "../../../../site/product-data";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +33,19 @@ export async function PATCH(req: Request) {
   const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   if (!DETAILS.some((d) => p.data.key.startsWith(d.id + "-"))) return Response.json({ error: "unknown_item" }, { status: 422, headers: H });
+  const was = (await supabase().from("inventory").select("on_hand").eq("line_key", p.data.key).maybeSingle()).data?.on_hand ?? null;
   const q = p.data.onHand === null
     ? await supabase().from("inventory").delete().eq("line_key", p.data.key)
     : await supabase().from("inventory").upsert({ line_key: p.data.key, on_hand: p.data.onHand });
   if (q.error) return Response.json({ error: "failed" }, { status: 500, headers: H });
+  // Restocked from nothing: tell everyone who asked to be notified, once, then clear the list.
+  if (was === 0 && (p.data.onHand ?? 0) > 0) after(async () => {
+    const d = DETAILS.find((x) => p.data.key.startsWith(x.id + "-"));
+    const w = await supabase().from("notify_requests").select("email").eq("line_key", p.data.key);
+    if (!d || !w.data?.length) return;
+    const sent = [];
+    for (const r of w.data) if (await sendBackInStock(r.email, { name: d.name, slug: d.slug, tagline: d.tagline })) sent.push(r.email);
+    if (sent.length) await supabase().from("notify_requests").delete().eq("line_key", p.data.key).in("email", sent);
+  });
   return Response.json({ ok: true }, { headers: H });
 }

@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { sendShipped } from "../../../../server/email";
+import { sendShipped, sendDelivered } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
 import { mapStatus, webhookAuthOk } from "../../../../server/shadowfax";
 
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     after(async () => { const fresh = await orders.get(id); if (fresh) await sendShipped(fresh); });
   } else if (next === "delivered" && ["paid", "placed", "packed", "shipped"].includes(o.status)) {
     await orders.update(id, { status: "delivered" });
+    after(async () => { const fresh = await orders.get(id); if (fresh) await sendDelivered(fresh); });
   }
   return new Response("ok");
 }

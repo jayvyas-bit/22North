@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { after } from "next/server";
-import { sendShipped } from "../../../../server/email";
+import { sendShipped, sendDelivered, sendCancelled } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
 import { createShipment, cancelShipment, shadowfaxConfigured } from "../../../../server/shadowfax";
 
@@ -49,8 +49,11 @@ export async function PATCH(req: Request) {
   try { if (text.length < 2000) p = Patch.safeParse(JSON.parse(text)); } catch { /* invalid */ }
   if (!p?.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const { id, ...patch } = p.data;
-  const before = patch.status === "shipped" ? await orders.get(id) : null;
+  const before = patch.status ? await orders.get(id) : null;
   const ok = await orders.update(id, patch);
-  if (ok && before && before.status !== "shipped") after(async () => { const o = await orders.get(id); if (o) await sendShipped(o); });
+  if (ok && before && patch.status && before.status !== patch.status) {
+    const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? sendCancelled : null;
+    if (send) after(async () => { const o = await orders.get(id); if (o) await send(o); });
+  }
   return Response.json({ ok }, { headers: H });
 }
