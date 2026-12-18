@@ -218,7 +218,7 @@ export default function Checkout() {
           : "Something went wrong. Your cart is safe. Please try again.");
         return;
       }
-      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
+      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { window.location.href = d.redirectUrl; return; } // hosted payment page
       router.push(`/order/${d.orderId}`);
     } catch { setFail("We could not reach the server. Your cart is safe. Please try again."); }
