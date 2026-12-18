@@ -17,6 +17,7 @@ export async function sendWhatsApp(kind: Kind, o: OrderView): Promise<boolean> {
   const tpl = TEMPLATE[kind]();
   if (!whatsappConfigured() || !tpl) return false;
   try {
+    if (!(await orders.whatsappOptIn(o.id))) return false; // only customers who ticked the box at checkout
     const a = await orders.address(o.id);
     if (!a || !/^[6-9]\d{9}$/.test(a.phone)) return false;
     const second = kind === "confirmed" ? `₹${Math.round(o.totalPaise / 100).toLocaleString("en-IN")}` : (o.trackingRef || "-");

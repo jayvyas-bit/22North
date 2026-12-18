@@ -30,6 +30,8 @@ export interface OrderStore {
   addRefunded(id: string, paise: number): Promise<void>;
   /** Sequential GST invoice number, assigned on first request and then fixed. */
   invoiceNo(id: string): Promise<string | null>;
+  /** True only if the customer ticked the WhatsApp box at checkout. */
+  whatsappOptIn(id: string): Promise<boolean>;
   /** Delivery address, for creating a courier shipment. Never sent to the browser. */
   address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
 }
@@ -51,6 +53,7 @@ const supa = {
     if (error) throw new Error("place_order failed: " + error.message);
     if (data.error === "out_of_stock") return { error: "out_of_stock", lineKey: data.line_key };
     if (!data.replay && p.discountPaise > 0) await supabase().from("orders").update({ discount_paise: p.discountPaise, coupon_code: p.couponCode ?? null }).eq("id", data.id);
+    if (!data.replay && i.whatsapp) await supabase().from("orders").update({ whatsapp_optin: true }).eq("id", data.id); // a missing column must not fail the order
     return { id: data.id, status: data.status, replay: data.replay };
   },
   async get(id) {
@@ -110,6 +113,10 @@ supa.setAddress = async (id, a) => {
 supa.refunded = async (id) => { const { data } = await supabase().from("orders").select("refunded_paise").eq("id", id).maybeSingle(); return data?.refunded_paise ?? 0; };
 supa.addRefunded = async (id, paise) => { const cur = await supa.refunded(id); await supabase().from("orders").update({ refunded_paise: cur + paise }).eq("id", id); };
 
+supa.whatsappOptIn = async (id) => {
+  const { data, error } = await supabase().from("orders").select("whatsapp_optin").eq("id", id).maybeSingle();
+  return !error && data?.whatsapp_optin === true;
+};
 supa.address = async (id) => {
   const { data, error } = await supabase().from("orders").select("name, phone, line1, line2, city, state, pincode").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
@@ -118,6 +125,7 @@ supa.address = async (id) => {
 
 const mem = new Map<string, OrderView & { key: string }>();
 const memAddr = new Map<string, { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }>();
+const memWa = new Set<string>();
 const events = new Set<string>();
 const memInv = new Map<string, string>();
 const memRef = new Map<string, number>();
@@ -128,6 +136,7 @@ const memory: OrderStore = {
     if (hit) return { id: hit.id, status: hit.status, replay: true };
     const id = "22N-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const p = o.priced;
+    if (o.input.whatsapp) memWa.add(id);
     memAddr.set(id, { name: o.input.name, phone: o.input.phone, line1: o.input.line1, line2: o.input.line2 ?? "", city: o.input.city, state: o.input.state, pincode: o.input.pincode });
     mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, discountPaise: p.discountPaise, couponCode: p.couponCode, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
     return { id, status: o.status, replay: false };
@@ -140,6 +149,7 @@ const memory: OrderStore = {
   async stale() { return []; },
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
+  async whatsappOptIn(id) { return memWa.has(id); },
   async address(id) { return memAddr.get(id) ?? null; },
   async setAddress(id, a) { if (!mem.has(id)) return false; memAddr.set(id, a); return true; },
   async refunded(id) { return memRef.get(id) ?? 0; },

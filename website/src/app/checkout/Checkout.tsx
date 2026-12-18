@@ -87,6 +87,7 @@ export default function Checkout() {
   const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
   const key = useMemo(() => crypto.randomUUID(), []);
   const [more, setMore] = useState(false);
+  const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
   const [looking, setLooking] = useState(false);
   const [miss, setMiss] = useState(false);
   const auto = useRef({ city: true, state: true }); // only fill what the customer has not typed themselves
@@ -175,7 +176,7 @@ export default function Checkout() {
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
@@ -234,6 +235,7 @@ export default function Checkout() {
                 {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
                 {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10 })}
               </div>
+              <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
             </fieldset>
             <fieldset><legend>Delivery</legend>
               {field("name", "Full name", { autoComplete: "name" })}
@@ -262,17 +264,8 @@ export default function Checkout() {
             <Button type="submit" size="lg" block className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>
           <aside className="co-sum" aria-label="Order summary">
-            <h2>Your order</h2>
-            <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
-              <span className="co-qty">
-                <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
-                  <button type="button" aria-label={`Decrease quantity of ${l.name}`} disabled={l.qty <= 1} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
-                  <span aria-live="polite">{l.qty}</span>
-                  <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
-                </span>
-                <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
-              </span></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
-            <a href="/collections" className="co-more" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>+ Add something else</a>
+            <div className="co-sumhead"><h2>Your order</h2><a href="/collections" className="co-edit" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Edit bag</a></div>
+            <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}{l.qty > 1 ? `, qty ${l.qty}` : ""}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>

@@ -27,19 +27,6 @@
 .co-th img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
 .co-contain img { object-fit: contain; padding: 4px; box-sizing: border-box; }
 .co-th i { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-pill, 999px); background: var(--navy); color: var(--bg); font-family: inherit; font-style: normal; font-weight: 500; font-size: var(--text-xs, 12px); line-height: 20px; text-align: center; }
-.co-qty { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
-.co-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); }
-.co-stepper button { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
-.co-stepper button:disabled { opacity: .35; cursor: default; }
-.co-stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--navy) 8%, transparent); }
-.co-stepper button:focus-visible, .co-rm:focus-visible, .co-more:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-.co-stepper svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.co-stepper > span { min-width: 24px; text-align: center; font-size: var(--text-sm, 14px); }
-.co-rm { all: unset; font-size: var(--text-sm, 14px); border-bottom: 1px solid currentColor; cursor: pointer; opacity: .7; }
-.co-rm:hover { opacity: 1; }
-.co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.co-more { display: inline-block; margin: 0 0 16px; font-size: var(--text-sm, 14px); color: inherit; }
-@media (pointer: coarse) { .co-stepper button { width: var(--touch-min, 44px); height: var(--touch-min, 44px); } }
 .co-it small { display: block; opacity: .65; font-size: var(--text-sm, 14px); }
 .co-it b { font-weight: 500; }
 .co-sum dl { margin: 0 0 16px; }
@@ -82,3 +69,9 @@
 .co-applied { margin: 0; font-size: var(--text-sm, 14px); display: flex; gap: 8px; align-items: baseline; }
 .co-applied .co-add { margin: 0; }
 .co-otp { display: grid; gap: 8px; margin: 12px 0; }
+.co-sumhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+.co-sumhead h2 { margin: 0; }
+.co-edit { font-size: var(--text-sm, 14px); color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.co-edit:focus-visible, .co-check input:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.co-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: var(--text-sm, 14px); cursor: pointer; min-height: var(--touch-min, 44px); }
+.co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
