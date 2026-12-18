@@ -2,6 +2,8 @@ import { useLights, NIGHT_NAV, hasLightsWave, runLightsWave } from "./lights";
 import { useEffect, useRef, useState } from "react";
 import "./navbar.css";
 import { sfx, useSound } from "./sound";
+import { useNav } from "../../../../website/src/site/navctx";
+import { suggest } from "../../../../website/src/site/search-index";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultSearching?: boolean; defaultMenuOpen?: boolean; cartCount?: number; onCart?: () => void; onHome?: () => void };
 
@@ -42,6 +44,8 @@ export default function Navbar({ className, style, defaultSearching = false, def
     setLeaving(true);
     window.setTimeout(() => { setOpenState(false); setLeaving(false); }, 220);
   };
+  const nav = useNav();
+  const [sq, setSq] = useState("");
   const [searching, setSearching] = useState(defaultSearching);
   const [sOut, setSOut] = useState(false);
   const closeSearch = () => {

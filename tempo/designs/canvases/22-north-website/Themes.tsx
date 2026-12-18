@@ -110,6 +110,6 @@ export const ProductDark = PP({ ...navDark, "--bg": "#241C17", "--shade": "38%" 
 export const ProductMobileLight = PP(navLight, light, 390);
 
 // Stock states of the real product page.
-export const ProductSoldOutLight = () => <ProductPage style={navLight} width={1440} stockLeft={0} footer={<div className="fm" style={{ width: 1440 }}><style>{css}</style><Footer style={{ ...light, width: 1440 }} /></div>} />;
-export const ProductSoldOutMobile = () => <ProductPage style={navLight} width={390} stockLeft={0} footer={<div className="fm" style={{ width: 390 }}><style>{css}</style><Footer style={{ ...light, width: 390 }} /></div>} />;
-export const ProductLowStockLight = () => <ProductPage style={navLight} width={1440} stockLeft={3} footer={<div className="fm" style={{ width: 1440 }}><style>{css}</style><Footer style={{ ...light, width: 1440 }} /></div>} />;
+export const ProductSoldOutLight = () => <ProductPage style={navLight} width={1440} stockLeft={0} footer={<div className="fm" style={{ width: 1440 }}><style>{css}</style><FooterLit mode={light} width={1440} /></div>} />;
+export const ProductSoldOutMobile = () => <ProductPage style={navLight} width={390} stockLeft={0} footer={<div className="fm" style={{ width: 390 }}><style>{css}</style><FooterLit mode={light} width={390} /></div>} />;
+export const ProductLowStockLight = () => <ProductPage style={navLight} width={1440} stockLeft={3} footer={<div className="fm" style={{ width: 1440 }}><style>{css}</style><FooterLit mode={light} width={1440} /></div>} />;

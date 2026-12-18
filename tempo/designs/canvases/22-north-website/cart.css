@@ -77,6 +77,11 @@
 .cd, .cd.cd-embed { position: absolute; inset: auto; top: 0; left: 50%; width: 0; height: 0; z-index: 60; pointer-events: none; }
 .cd .cd-panel, .cd.cd-embed .cd-panel { position: absolute; top: 64px; right: auto; bottom: auto; left: 0; width: min(400px, calc(100vw - 32px)); height: auto; max-height: min(640px, calc(100vh - 96px)); border-radius: var(--radius-md, 6px); border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent); background: color-mix(in srgb, var(--navy) 3%, var(--bg)); box-shadow: 0 18px 48px rgba(36, 28, 23, 0.14); overflow: hidden; transform: translate(-50%, -6px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1), visibility 0s .28s; }
 .cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s, transform .28s cubic-bezier(.22, 1, .36, 1); }
+@property --pr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* the dropdown opens as a soft circle growing from the cart button above it */
+.cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { -webkit-mask-image: radial-gradient(circle at 50% 0, #000 calc(var(--pr) - 40px), transparent var(--pr)); mask-image: radial-gradient(circle at 50% 0, #000 calc(var(--pr) - 40px), transparent var(--pr)); animation: cd-open .6s cubic-bezier(.33, 0, .2, 1) both; }
+@keyframes cd-open { from { --pr: 0px; } to { --pr: 900px; } }
+@media (prefers-reduced-motion: reduce) { .cd[data-open="true"] .cd-panel, .cd.cd-embed[data-open="true"] .cd-panel { animation: none; -webkit-mask-image: none; mask-image: none; } }
 .cd .cd-head { padding: 16px 20px; }
 .cd .cd-title { font-size: var(--text-xl, 20px); }
 .cd .cd-list { padding: 0 20px; flex: 0 1 auto; }

@@ -1,7 +1,8 @@
 import LostBody from "../../../../website/src/site/LostBody";
 import { useState, type ReactNode } from "react";
 import Navbar from "./Navbar";
-import Footer from "./Storyboard1";
+import PageChrome, { CoPage, light, dark, navDark } from "./PageChrome";
+import { useLights, useLightsReveal } from "./lights";
 import CartDrawer, { type CartLine } from "./CartDrawer";
 import "./content-pages.css";
 import "./checkout.css";
@@ -11,25 +12,9 @@ import candle from "./assets/candle-22n.webp";
 import potter from "./assets/potter.jpg";
 
 // Static boards of checkout, cart, about, admin and the sold-out state. Copies of the live pages with data stubbed.
-const light = { "--navy": "#241C17", "--bg": "#F9F4E8" } as React.CSSProperties;
-const dark = { "--navy": "#F3E9D6", "--bg": "#241C17" } as React.CSSProperties;
-const fLight = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
-const fDark = { "--cream": "#241C17", "--navy": "#F3E9D6", "--ember": "#FCB414" } as React.CSSProperties;
-const fcss = `.fm .nf-art path[fill="#ffffff"] { fill: var(--cream); } .fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }`;
-const navDark = { "--navy": "#F3E9D6", "--bg": "#241C17", "--on": "#241C17", "--pill": "#40332B", "--page": "#150F0C" } as React.CSSProperties;
 const src = (i: string | { src: string }) => (typeof i === "string" ? i : i.src);
 
-const Chrome = ({ width, night, children, count = 0 }: { width: number; night?: boolean; children: ReactNode; count?: number }) => {
-  const [open, setOpen] = useState(false);
-  return (
-  <div className={`cx${night ? " cx-night" : ""}`} style={{ ...(night ? dark : light), width, position: "relative" }}>
-    <Navbar style={{ ...(night ? navDark : {}), width }} cartCount={count} onCart={() => setOpen((o) => !o)} />
-    <CartDrawer embedded open={open} lines={[]} freeAt={599} onClose={() => setOpen(false)} onQty={() => {}} onRemove={() => {}} />
-    <div className="cx-body">{children}</div>
-    <div className="fm" style={{ width }}><style>{fcss}</style><Footer style={{ ...(night ? fDark : fLight), width }} /></div>
-  </div>
-  );
-};
+const Chrome = PageChrome;
 const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <a href="#" className={`cx-btn${ghost ? " ghost" : ""}`}>{children}</a>;
 const mk = (Body: () => React.ReactElement, width: number, night = false, count = 0) => () => <Chrome width={width} night={night} count={count}><Body /></Chrome>;
 
@@ -42,7 +27,7 @@ const F = ({ label, v = "", bad }: { label: string; v?: string; bad?: string }) 
 const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: number; cod?: boolean; fail?: string; errors?: boolean }) => {
   const sub = ITEMS.reduce((s, i) => s + i.p * i.q, 0), ship = sub >= 599 ? 0 : 49, fee = cod ? 40 : 0, total = sub + ship + fee;
   return (
-    <main className="co" style={{ width, minHeight: 0, ...light }}>
+    <CoPage width={width}>
       <header className="co-top"><a href="#" className="co-logo">22° North</a><a href="#" className="co-back">Back to shop</a></header>
       <form className="co-grid" style={width < 900 ? { gridTemplateColumns: "1fr", gap: 32 } : { gridTemplateColumns: "minmax(0, 1fr) 400px", gap: 64 }} onSubmit={(e) => e.preventDefault()}>
         <div className="co-main">
@@ -83,7 +68,7 @@ const CheckoutForm = ({ width, cod = false, fail, errors = false }: { width: num
           <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
         </aside>
       </form>
-    </main>
+    </CoPage>
   );
 };
 export const CheckoutLight = () => <CheckoutForm width={1440} />;
@@ -92,10 +77,10 @@ export const CheckoutCod = () => <CheckoutForm width={1440} cod />;
 export const CheckoutErrors = () => <CheckoutForm width={1440} errors />;
 export const CheckoutFailed = () => <CheckoutForm width={1440} fail="The payment page could not be opened. Nothing was charged. Please try again." />;
 export const CheckoutEmpty = () => (
-  <main className="co" style={{ width: 1440, minHeight: 520, ...light }}>
+  <CoPage width={1440} minHeight={520}>
     <header className="co-top"><a href="#" className="co-logo">22° North</a><a href="#" className="co-back">Back to shop</a></header>
     <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="#">Continue shopping</a></section>
-  </main>
+  </CoPage>
 );
 
 /* ---------- Cart drawer ---------- */
@@ -105,9 +90,11 @@ const LINES: CartLine[] = [
 ];
 const DrawerBoard = ({ lines, width = 1440 }: { lines: CartLine[]; width?: number }) => {
   const [ls, setLs] = useState(lines);
+  const [lights] = useLights();
+  useLightsReveal();
   return (
-    <div className="cx" style={{ ...light, width, height: 820, position: "relative", overflow: "hidden" }}>
-      <Navbar style={{ width }} cartCount={ls.reduce((n, l) => n + l.qty, 0)} />
+    <div className={`cx${lights ? "" : " cx-night"}`} style={{ ...(lights ? light : dark), width, height: 820, position: "relative", overflow: "hidden" }}>
+      <Navbar style={{ ...(lights ? {} : navDark), width }} cartCount={ls.reduce((n, l) => n + l.qty, 0)} />
       <CartDrawer embedded open lines={ls} freeAt={599} onClose={() => {}} onQty={(k, q) => setLs((a) => a.map((l) => (l.key === k ? { ...l, qty: Math.max(1, q) } : l)))} onRemove={(k) => setLs((a) => a.filter((l) => l.key !== k))} />
     </div>
   );
@@ -142,7 +129,7 @@ const ROWS = [
   { id: "22N-A07B33F1", m: "Online", t: "10/12/2026, 7:05 pm", e: "meera@example.com", l: ["Stone Candle × 2"], tot: 1900, s: "paid", tr: "" },
 ];
 export const AdminOrders = () => (
-  <main className="co" style={{ width: 1440, minHeight: 0, ...light }}>
+  <CoPage width={1440}>
     <header className="co-top"><b>Orders</b><a href="#" className="co-back">Sign out</a></header>
     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
       <thead><tr style={{ textAlign: "left" }}><th>Order</th><th>When</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Tracking</th></tr></thead>
@@ -153,21 +140,21 @@ export const AdminOrders = () => (
           <td><input defaultValue={o.tr} style={{ width: 140 }} /></td>
         </tr>))}</tbody>
     </table>
-  </main>
+  </CoPage>
 );
 export const AdminSignIn = () => (
-  <main className="co" style={{ width: 1440, minHeight: 480, ...light }}>
+  <CoPage width={1440} minHeight={480}>
     <section className="co-empty"><h1>Admin</h1>
       <form onSubmit={(e) => e.preventDefault()}><div className="co-f"><label>Email</label><input defaultValue="owner@22north.in" /></div>
         <div className="co-sum" style={{ position: "static", padding: 0, border: 0, background: "none" }}><button>Send sign-in link</button></div></form>
     </section>
-  </main>
+  </CoPage>
 );
 export const AdminDenied = () => (
-  <main className="co" style={{ width: 1440, minHeight: 0, ...light }}>
+  <CoPage width={1440}>
     <header className="co-top"><b>Orders</b><a href="#" className="co-back">Sign out</a></header>
     <p className="co-fail">This account is not allowed here.</p>
-  </main>
+  </CoPage>
 );
 
 /* ---------- Dark and mobile variants of content pages ---------- */

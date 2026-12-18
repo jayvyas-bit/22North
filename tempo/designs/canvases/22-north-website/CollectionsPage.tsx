@@ -1,5 +1,4 @@
-import { flushSync } from "react-dom";
-import { useLights, NIGHT_PAGE, setLightsWave } from "./lights";
+import LitSurface from "./LitSurface";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./collections.css";
 import Navbar from "./Navbar";
@@ -59,7 +58,9 @@ function Tile({ stock = {}, p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { s
   const hoverOff = () => { stopHover.current?.(); stopHover.current = null; };
   const keyFor = (sc: number, sz: number) => `${p.id}-${p.scents.length ? sc : 0}-${sz}`;
   const here = qtyOf(keyFor(scent, size));
-  const add = () => {
+  const add = (e: React.MouseEvent<HTMLElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--ax", `${e.clientX - b.left}px`); e.currentTarget.style.setProperty("--ay", `${e.clientY - b.top}px`);
     sfx.tap();
     onAdd({ key: `${p.id}-${p.scents.length ? scent : 0}-${size}`, name: p.name, type: p.type, option: (p.scents.length ? SCENTS[scent].name : p.colour) + ", " + p.sizes[size], price, img: p.img, contain: p.contain }, (stage.current ?? document.body).getBoundingClientRect());
     setAdded(true);
@@ -134,27 +135,6 @@ function Tile({ stock = {}, p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { s
 
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
 export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct }: Props) {
-  const [lights, setLights] = useLights();
-  // Lights toggle: the new palette is revealed as a soft circle growing from the switch (browser view transition, no raster capture).
-  // Falls back to an instant swap where view transitions or motion are unavailable.
-  useEffect(() => {
-    setLightsWave((next, from) => {
-      const vt = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }).startViewTransition;
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!vt || calm) { setLights(next); return; }
-      const r = from?.getBoundingClientRect();
-      const x = r ? r.left + r.width / 2 : window.innerWidth / 2, y = r ? r.top + r.height / 2 : 0;
-      const end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-      const el = document.documentElement;
-      el.style.setProperty("--lx", `${x}px`); el.style.setProperty("--ly", `${y}px`);
-      const t = vt.call(document, () => flushSync(() => setLights(next)));
-      t.ready.then(() => el.animate(
-        { "--lr": ["0px", `${end + 160}px`] } as unknown as PropertyIndexedKeyframes,
-        { duration: 1100, easing: "cubic-bezier(.33,0,.2,1)", pseudoElement: "::view-transition-new(root)" },
-      )).catch(() => {});
-    });
-    return () => setLightsWave(null);
-  }, []);
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = useState<CartLine[]>(() => {
     try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
@@ -183,7 +163,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const shown = PRODUCTS.filter((p) => (ritual === "All" || p.rituals.includes(ritual)) && (typesPicked.length === 0 || typesPicked.includes(p.type)) && (scentsPicked.length === 0 || scentsPicked.some((i) => p.scents.includes(i))));
   const left = FREE_SHIPPING - total;
   return (
-    <div className="cp" ref={root} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
+    <LitSurface className="cp" ref={root} style={{ ...style, width }}>
       <div className="cp-navwrap">
       <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
       <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
@@ -220,6 +200,6 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       </section>
 
       {footer}
-    </div>
+    </LitSurface>
   );
 }
