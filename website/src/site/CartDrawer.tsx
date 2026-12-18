@@ -7,10 +7,10 @@ import { sfx } from "./sound";
 import { useShop } from "./catalog-context";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
-const incenseLit = "/assets/incense-lit.jpg";
-const terracotta = "/assets/terracotta.jpg";
-const clayWhite = "/assets/clay-white.jpg";
-const shelves = "/assets/clay-shelves.jpg";
+const incenseLit = "/assets/incense-lit.webp";
+const terracotta = "/assets/terracotta.webp";
+const clayWhite = "/assets/clay-white.webp";
+const shelves = "/assets/clay-shelves.webp";
 
 // A saved cart keeps image URLs from an older build, which can go stale. Thumbnails come from the product id instead.
 const THUMBS: Record<string, { src: string; contain?: boolean }> = {

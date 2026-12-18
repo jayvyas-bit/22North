@@ -25,7 +25,7 @@ export default function About() {
       
       <h1>Made slowly,<br />lit gently.</h1>
       <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in India.</p>
-      <img className="cx-fig" src="/assets/potter.jpg" alt="A potter inspecting her work in the studio" loading="lazy" decoding="async" />
+      <img className="cx-fig" src="/assets/potter.webp" alt="A potter inspecting her work in the studio" loading="lazy" decoding="async" />
 
       <section className="cx-sec">
         <h2>A line of latitude, and the sun above it.</h2>

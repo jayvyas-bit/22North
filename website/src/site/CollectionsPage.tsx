@@ -14,12 +14,12 @@ import type { Detail } from "./product-data";
 import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
-const incenseLit = "/assets/incense-lit.jpg";
-const terracotta = "/assets/terracotta.jpg";
-const clayWhite = "/assets/clay-white.jpg";
-const bamboo = "/assets/bamboo.jpg";
-const potter = "/assets/potter.jpg";
-const shelves = "/assets/clay-shelves.jpg";
+const incenseLit = "/assets/incense-lit.webp";
+const terracotta = "/assets/terracotta.webp";
+const clayWhite = "/assets/clay-white.webp";
+const bamboo = "/assets/bamboo.webp";
+const potter = "/assets/potter.webp";
+const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: () => void; onOpenProduct?: (id: string) => void };
 

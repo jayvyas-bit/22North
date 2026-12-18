@@ -42,6 +42,15 @@ export default function Consent() {
   const path = usePathname();
   const configured = !!(META || GA);
   useEffect(() => { setC(read()); setReady(true); }, []);
+  // Report uncaught browser errors to /api/errors (which forwards to Sentry when SENTRY_DSN is set). Capped at 5 per page load.
+  useEffect(() => {
+    let n = 0;
+    const send = (message: string, stack?: string) => { if (n++ >= 5) return; fetch("/api/errors", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ message: message.slice(0, 400), stack: stack?.slice(0, 3000), url: location.pathname }) }).catch(() => {}); };
+    const onErr = (e: ErrorEvent) => send(e.message, e.error?.stack);
+    const onRej = (e: PromiseRejectionEvent) => send(String(e.reason?.message ?? e.reason), e.reason?.stack);
+    addEventListener("error", onErr); addEventListener("unhandledrejection", onRej);
+    return () => { removeEventListener("error", onErr); removeEventListener("unhandledrejection", onRej); };
+  }, []);
   useEffect(() => { if (c === "yes" && configured) load(); }, [c, configured]);
   // Page views and the shop events that can be read from the address alone.
   useEffect(() => {

@@ -7,12 +7,13 @@ import { Button, TextField } from "../../ui";
 // Sends to our inbox. If the server cannot take it (no mail or database set up), fall back to the visitor's own mail app.
 export default function Contact() {
   const [name, setName] = useState(""), [email, setEmail] = useState(""), [msg, setMsg] = useState(""), [hp, setHp] = useState("");
+  const [ticket, setTicket] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "mail" | "failed">("");
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (state === "sending") return; setState("sending");
     try {
       const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, email, message: msg, website: hp }) });
-      if (r.ok) { setState("sent"); setMsg(""); return; }
+      if (r.ok) { setTicket((await r.json().catch(() => ({})))?.ticket ?? ""); setState("sent"); setMsg(""); return; }
       if (r.status === 503) { window.location.href = `mailto:hello@22north.in?subject=${encodeURIComponent("Message from " + name)}&body=${encodeURIComponent(msg)}`; setState("mail"); return; }
       setState("failed");
     } catch { setState("failed"); }
@@ -36,7 +37,7 @@ export default function Contact() {
           <TextField label="Your message" id="c-m" multiline rows={6} value={msg} onChange={(e) => setMsg(e.target.value)} required maxLength={4000} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
           <Button type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send message"}</Button>
-          {state === "sent" && <p className="cx-msg" role="status">Thank you. We have your message and will reply to {email}.</p>}
+          {state === "sent" && <p className="cx-msg" role="status">Thank you. We have your message{ticket ? ` (ticket ${ticket})` : ""} and will reply to {email}.</p>}
           {state === "mail" && <p className="cx-msg" role="status">Your mail app should have opened. If not, write to hello@22north.in.</p>}
           {state === "failed" && <p className="cx-msg cx-bad" role="alert">We could not send that. Please try again, or write to hello@22north.in.</p>}
         </form>

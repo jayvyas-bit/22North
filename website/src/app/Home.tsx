@@ -2,5 +2,5 @@
 import PageChrome from "../site/PageChrome";
 import HomeBody from "../site/HomeBody";
 
-const img = { hero: "/assets/incense-lit.jpg", candle: "/assets/candle-22n.webp", incense: "/assets/bamboo.jpg", dhoop: "/assets/terracotta.jpg", potter: "/assets/potter.jpg", flowers: "/assets/flowers-ritual.jpg", shelves: "/assets/clay-shelves.jpg" };
+const img = { hero: "/assets/incense-lit.webp", candle: "/assets/candle-22n.webp", incense: "/assets/bamboo.webp", dhoop: "/assets/terracotta.webp", potter: "/assets/potter.webp", flowers: "/assets/flowers-ritual.webp", shelves: "/assets/clay-shelves.webp" };
 export default function Home() { return <PageChrome active="home"><HomeBody img={img} /></PageChrome>; }

@@ -160,9 +160,9 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
     <div className="ad-tools"><span>{open.length} to answer</span><button className="ad-btn sm" onClick={() => setShowDone(!showDone)}>{showDone ? "Hide answered" : "Show answered"}</button></div>
     {list.length === 0 ? <p className="ad-empty">{rows.length ? "All answered." : "No messages yet. Messages from the Contact page land here."}</p>
       : list.map((m) => <div className="ad-panel" key={m.id} style={{ marginTop: 12 }}>
-        <div className="ad-row"><b>{m.name}</b><small>{when(m.createdAt)}</small></div>
+        <div className="ad-row"><b>{m.name} <small>T-{String(m.id).padStart(4, "0")}</small></b><small>{when(m.createdAt)}</small></div>
         <p style={{ whiteSpace: "pre-wrap", margin: "8px 0" }}>{m.message}</p>
-        <div className="ad-tools"><a className="ad-btn sm pri" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: your message to 22° North")}`}>Reply to {m.email}</a>
+        <div className="ad-tools"><a className="ad-btn sm pri" href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: your message to 22° North (T-${String(m.id).padStart(4, "0")})`)}`}>Reply to {m.email}</a>
           <button className="ad-btn sm" onClick={() => mark(m.id, !m.handled)}>{m.handled ? "Mark as open" : "Mark as answered"}</button>
           <button className="ad-btn sm bad" onClick={() => del(m.id)}>Delete</button></div>
       </div>)}
@@ -201,7 +201,38 @@ export function Coupons({ api, say }: { api: Api; say: Say }) {
           return <tr key={c.code}><td><b>{c.code}</b></td><td>{c.kind === "percent" ? `${c.value}%` : inrPaise(c.value * 100)}</td><td>{c.min_subtotal_rupees ? inrPaise(c.min_subtotal_rupees * 100) : "–"}</td>
             <td>{c.used}{c.max_uses !== null ? ` of ${c.max_uses}` : ""}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>
             <td>{!c.active ? <span className="ad-pill">Off</span> : over ? <span className="ad-pill warn">Used up</span> : gone ? <span className="ad-pill warn">Ended</span> : <span className="ad-pill ok">Live</span>}</td>
-            <td><div className="ad-tools"><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button><button className="ad-btn sm bad" onClick={() => del(c)}>Delete</button></div></td></tr>; })}</tbody></table></div>}</div></div>;
+            <td><div className="ad-tools"><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button><button className="ad-btn sm bad" onClick={() => del(c)}>Delete</button></div></td></tr>; })}</tbody></table></div>}</div>
+    <GiftCards api={api} say={say} /></div>;
+}
+type Gift = { code: string; initial_paise: number; balance_paise: number; recipient_email: string | null; note: string | null; expires_at: string | null; active: boolean };
+function GiftCards({ api, say }: { api: Api; say: Say }) {
+  const [rows, setRows] = useState<Gift[] | null>(null);
+  const [f, setF] = useState({ rupees: "", email: "", note: "", expires: "" });
+  const load = () => api("/api/admin/gift-cards").then((r) => r.ok && setRows(r.data.cards));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await api("/api/admin/gift-cards", { method: "POST", body: JSON.stringify({ rupees: Number(f.rupees), recipientEmail: f.email || null, note: f.note, expiresAt: f.expires ? new Date(f.expires + "T23:59:59+05:30").toISOString() : null }) });
+    if (r.ok) { say(`Gift card ${r.data.code} created. Send this code to the buyer.`); setF({ rupees: "", email: "", note: "", expires: "" }); load(); }
+    else say("Check the fields. Amount is 100 to 100000 rupees.", true);
+  }
+  async function toggle(c: Gift) { const r = await api("/api/admin/gift-cards", { method: "PATCH", body: JSON.stringify({ code: c.code, active: !c.active }) }); if (!r.ok) say("Could not update.", true); load(); }
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  return <div style={{ marginTop: 24 }}>
+    <form className="ad-panel" onSubmit={add}><h3>New gift card</h3>
+      <div className="ad-grid2">
+        <div><label className="ad-lab" htmlFor="gc-val">Amount, rupees</label><input id="gc-val" className="ad-in" type="number" min={100} max={100000} value={f.rupees} onChange={set("rupees")} required /></div>
+        <div><label className="ad-lab" htmlFor="gc-mail">Recipient email (optional, for your records)</label><input id="gc-mail" className="ad-in" type="email" value={f.email} onChange={set("email")} /></div>
+        <div><label className="ad-lab" htmlFor="gc-note">Note (optional)</label><input id="gc-note" className="ad-in" value={f.note} onChange={set("note")} maxLength={200} placeholder="Sold to Asha, Diwali gift" /></div>
+        <div><label className="ad-lab" htmlFor="gc-exp">Last day (optional)</label><input id="gc-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
+      </div>
+      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create gift card</button></div></form>
+    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">No gift cards yet. The buyer types the code in the discount code box at checkout.</p>
+      : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th>Left</th><th>Of</th><th>For</th><th>Ends</th><th>Status</th><th /></tr></thead>
+        <tbody>{rows.map((c) => { const gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
+          return <tr key={c.code}><td><b>{c.code}</b></td><td>{inrPaise(c.balance_paise)}</td><td>{inrPaise(c.initial_paise)}</td><td>{c.recipient_email || c.note || "–"}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>
+            <td>{!c.active ? <span className="ad-pill">Off</span> : c.balance_paise === 0 ? <span className="ad-pill warn">Spent</span> : gone ? <span className="ad-pill warn">Ended</span> : <span className="ad-pill ok">Live</span>}</td>
+            <td><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button></td></tr>; })}</tbody></table></div>}</div></div>;
 }
 export function Activity({ api }: { api: Api }) {
   const [rows, setRows] = useState<{ id: number; admin_email: string; action: string; target: string; detail: string; created_at: string }[] | null>(null);

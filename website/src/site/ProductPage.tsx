@@ -16,12 +16,12 @@ import { noteFor } from "./product-data";
 import { useCatalog, useDetail, useShop } from "./catalog-context";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
-const incenseLit = "/assets/incense-lit.jpg";
-const terracotta = "/assets/terracotta.jpg";
-const clayWhite = "/assets/clay-white.jpg";
-const potter = "/assets/potter.jpg";
-const shelves = "/assets/clay-shelves.jpg";
-const flowers = "/assets/flowers-ritual.jpg";
+const incenseLit = "/assets/incense-lit.webp";
+const terracotta = "/assets/terracotta.webp";
+const clayWhite = "/assets/clay-white.webp";
+const potter = "/assets/potter.webp";
+const shelves = "/assets/clay-shelves.webp";
+const flowers = "/assets/flowers-ritual.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: () => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
 

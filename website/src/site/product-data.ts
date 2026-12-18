@@ -11,8 +11,8 @@ export type Detail = {
 export const noteFor = (d: Pick<Detail, "notes">, scent: number) => typeof d.notes === "string" ? d.notes : d.notes[scent] ?? Object.values(d.notes)[0] ?? "";
 export const notesText = (d: Pick<Detail, "notes" | "scents">) => typeof d.notes === "string" ? d.notes : (d.scents.length ? d.scents : Object.keys(d.notes).map(Number)).map((sc) => noteFor(d, sc)).join(" ");
 const A = "/assets/";
-const candle = A + "candle-22n.webp", cone = A + "cone-holder-22n.webp", incenseLit = A + "incense-lit.jpg", terracotta = A + "terracotta.jpg",
-  clayWhite = A + "clay-white.jpg", potter = A + "potter.jpg", shelves = A + "clay-shelves.jpg", flowers = A + "flowers-ritual.jpg", bamboo = A + "bamboo.jpg";
+const candle = A + "candle-22n.webp", cone = A + "cone-holder-22n.webp", incenseLit = A + "incense-lit.webp", terracotta = A + "terracotta.webp",
+  clayWhite = A + "clay-white.webp", potter = A + "potter.webp", shelves = A + "clay-shelves.webp", flowers = A + "flowers-ritual.webp", bamboo = A + "bamboo.webp";
 
 export const DETAILS: Detail[] = [
   { id: "p1", note: "Poured by hand into stone", burnLabel: "30 hr burn", rituals: ["Evening", "Gifting"], slug: "stone-candle", name: "Stone Candle", title: "Reusable Candle", type: "Candles", tagline: "Poured by hand into stone, for the hour when the day lets go.", price: 950, size: "150 g", scents: [1, 3],

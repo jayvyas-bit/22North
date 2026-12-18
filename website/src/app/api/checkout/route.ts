@@ -1,6 +1,6 @@
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
-import { findCoupon, redeemCoupon } from "../../../server/coupons";
+import { findCoupon, redeemCoupon, spendGift, restoreGift } from "../../../server/coupons";
 import { otpConfigured, checkToken } from "../../../server/otp";
 import { allow, tooMany } from "../../../server/ratelimit";
 import { orders } from "../../../server/orders";
@@ -22,12 +22,13 @@ export async function POST(req: Request) {
   const { items, idempotencyKey, coupon: couponIn, otp, ...rest } = parsed.data;
   let priced = await priceCart(items, rest.method, rest.pincode);
   if ("error" in priced) return json({ error: priced.error }, 422);
+  let couponKind = "";
   if (couponIn) {
     const c = await findCoupon(couponIn, priced.subtotalPaise);
     if ("error" in c) return json({ error: "coupon_invalid" }, 422);
     const withCode = await priceCart(items, rest.method, rest.pincode, c);
     if ("error" in withCode) return json({ error: withCode.error }, 422);
-    priced = withCode;
+    priced = withCode; couponKind = c.kind;
   }
 
   if (rest.method === "cod" && otpConfigured() && !checkToken(rest.phone, otp)) return json({ error: "phone_unverified" }, 403);
@@ -37,9 +38,16 @@ export async function POST(req: Request) {
 
   // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.
   try { for (const id of await orders.stale(35)) await orders.cancel(id); } catch { /* never block a checkout on cleanup */ }
+  // A gift card is spent before the order exists, so two checkouts cannot use the same balance. It is given back if the order fails or this is a replay.
+  const gift = priced.couponCode && couponKind === "gift" ? priced.couponCode : null;
+  if (gift) {
+    const taken = await spendGift(gift, priced.discountPaise).catch(() => 0);
+    if (taken < priced.discountPaise) { if (taken > 0) await restoreGift(gift, taken).catch(() => {}); return json({ error: "coupon_invalid" }, 422); }
+  }
   const created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced });
+  if (gift && ("error" in created || created.replay)) await restoreGift(gift, priced.discountPaise).catch(() => {});
   if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
-  if (priced.couponCode && !created.replay) await redeemCoupon(priced.couponCode).catch(() => false);
+  if (priced.couponCode && !gift && !created.replay) await redeemCoupon(priced.couponCode).catch(() => false);
   const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
 
   if (rest.method === "online") {
