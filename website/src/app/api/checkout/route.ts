@@ -30,9 +30,10 @@ export async function POST(req: Request) {
       const link = await createPaymentLink({ orderId: created.id, amountPaise: priced.totalPaise, name: rest.name, email: rest.email, phone: rest.phone });
       await orders.setPaymentRef(created.id, link.id);
       return json({ ...body, redirectUrl: link.url }, 201);
-    } catch {
+    } catch (err) {
+      console.error("payment link failed:", err instanceof Error ? err.message : err);
       await orders.cancel(created.id); // give the stock back
-      return json({ error: "payment_unavailable" }, 502);
+      return json({ error: "payment_unavailable", detail: err instanceof Error ? err.message : undefined }, 502);
     }
   }
   // Cash on delivery is final now. (Online orders are emailed once the payment webhook confirms them.)

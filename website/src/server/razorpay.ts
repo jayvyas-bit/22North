@@ -16,7 +16,11 @@ export async function createPaymentLink(o: { orderId: string; amountPaise: numbe
       callback_url: `${site()}/order/${o.orderId}`, callback_method: "get",
     }),
   });
-  if (!res.ok) throw new Error("razorpay " + res.status);
+  if (!res.ok) {
+    // Keep Razorpay's own reason (it carries no secrets) so a failure can be diagnosed from logs and the response.
+    const e: any = await res.json().catch(() => ({}));
+    throw new Error(`razorpay ${res.status}: ${e?.error?.description ?? "no detail"}`);
+  }
   const j: any = await res.json();
   return { id: j.id, url: j.short_url };
 }
