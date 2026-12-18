@@ -1,5 +1,6 @@
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
+import { findCoupon, redeemCoupon } from "../../../server/coupons";
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
@@ -15,9 +16,16 @@ export async function POST(req: Request) {
   try { raw = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
   const parsed = CheckoutBody.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
-  const { items, idempotencyKey, ...rest } = parsed.data;
-  const priced = priceCart(items, rest.method, rest.pincode);
+  const { items, idempotencyKey, coupon: couponIn, ...rest } = parsed.data;
+  let priced = priceCart(items, rest.method, rest.pincode);
   if ("error" in priced) return json({ error: priced.error }, 422);
+  if (couponIn) {
+    const c = await findCoupon(couponIn, priced.subtotalPaise);
+    if ("error" in c) return json({ error: "coupon_invalid" }, 422);
+    const withCode = priceCart(items, rest.method, rest.pincode, c);
+    if ("error" in withCode) return json({ error: withCode.error }, 422);
+    priced = withCode;
+  }
 
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
 
@@ -25,7 +33,8 @@ export async function POST(req: Request) {
   try { for (const id of await orders.stale(35)) await orders.cancel(id); } catch { /* never block a checkout on cleanup */ }
   const created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced });
   if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
-  const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
+  if (priced.couponCode && !created.replay) await redeemCoupon(priced.couponCode).catch(() => false);
+  const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
 
   if (rest.method === "online") {
     try {

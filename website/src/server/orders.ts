@@ -6,7 +6,7 @@ import { supabase, supabaseConfigured } from "./supabase";
 export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shipped" | "delivered" | "cancelled" | "refunded";
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced };
 export type Created = { id: string; status: Status; replay: boolean } | { error: "out_of_stock"; lineKey: string };
-export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export interface OrderStore {
@@ -29,7 +29,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  codFeePaise: r.cod_fee_paise, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
+  codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -43,6 +43,7 @@ const supa = {
     } });
     if (error) throw new Error("place_order failed: " + error.message);
     if (data.error === "out_of_stock") return { error: "out_of_stock", lineKey: data.line_key };
+    if (!data.replay && p.discountPaise > 0) await supabase().from("orders").update({ discount_paise: p.discountPaise, coupon_code: p.couponCode ?? null }).eq("id", data.id);
     return { id: data.id, status: data.status, replay: data.replay };
   },
   async get(id) {
@@ -104,7 +105,7 @@ const memory: OrderStore = {
     const id = "22N-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const p = o.priced;
     memAddr.set(id, { name: o.input.name, phone: o.input.phone, line1: o.input.line1, line2: o.input.line2 ?? "", city: o.input.city, state: o.input.state, pincode: o.input.pincode });
-    mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
+    mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, discountPaise: p.discountPaise, couponCode: p.couponCode, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
     return { id, status: o.status, replay: false };
   },
   async get(id) { return mem.get(id) ?? null; },

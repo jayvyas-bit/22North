@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { inrPaise } from "../../lib/money";
 
-export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
 type Say = (t: string, bad?: boolean) => void;
 
@@ -95,7 +95,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         <select id="ad-st" className="ad-in" value={o.status} disabled={busy} onChange={(e) => patch({ status: e.target.value }, "Status updated.")}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s} value={s}>{LABEL(s)}</option>)}</select>
         <p style={{ color: "var(--ad-mute)", margin: "6px 0 0", fontSize: 12 }}>Setting Shipped emails the customer. Cancelling puts the stock back.</p></div>
       <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
-        <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div><div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
+        <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div>{!!o.discountPaise && <div className="ad-row"><span>Discount{o.couponCode ? ` (${o.couponCode})` : ""}</span><span>-{inrPaise(o.discountPaise)}</span></div>}<div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
         {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
       <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
         {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
@@ -165,6 +165,41 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
           <button className="ad-btn sm bad" onClick={() => del(m.id)}>Delete</button></div>
       </div>)}
   </div>;
+}
+type Coupon = { code: string; kind: "percent" | "flat"; value: number; min_subtotal_rupees: number; max_uses: number | null; used: number; expires_at: string | null; active: boolean };
+export function Coupons({ api, say }: { api: Api; say: Say }) {
+  const [rows, setRows] = useState<Coupon[] | null>(null);
+  const [f, setF] = useState({ code: "", kind: "percent", value: "", min: "", max: "", expires: "" });
+  const load = () => api("/api/admin/coupons").then((r) => r.ok && setRows(r.data.coupons));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const body = { code: f.code, kind: f.kind, value: Number(f.value), minSubtotalRupees: f.min ? Number(f.min) : 0, maxUses: f.max ? Number(f.max) : null, expiresAt: f.expires ? new Date(f.expires + "T23:59:59+05:30").toISOString() : null };
+    const r = await api("/api/admin/coupons", { method: "POST", body: JSON.stringify(body) });
+    if (r.ok) { say("Code created."); setF({ code: "", kind: "percent", value: "", min: "", max: "", expires: "" }); load(); }
+    else say(r.data?.error === "exists" ? "That code already exists." : "Check the fields. Codes are 3 to 24 letters or numbers, percent is 1 to 100.", true);
+  }
+  async function toggle(c: Coupon) { const r = await api("/api/admin/coupons", { method: "PATCH", body: JSON.stringify({ code: c.code, active: !c.active }) }); if (!r.ok) say("Could not update.", true); load(); }
+  async function del(c: Coupon) { if (!window.confirm(`Delete ${c.code}? Past orders keep their discount.`)) return; const r = await api("/api/admin/coupons", { method: "DELETE", body: JSON.stringify({ code: c.code }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  return <div>
+    <form className="ad-panel" onSubmit={add}><h3>New discount code</h3>
+      <div className="ad-grid2">
+        <div><label className="ad-lab" htmlFor="cp-code">Code</label><input id="cp-code" className="ad-in" value={f.code} onChange={set("code")} placeholder="WELCOME10" maxLength={24} required /></div>
+        <div><label className="ad-lab" htmlFor="cp-kind">Type</label><select id="cp-kind" className="ad-in" value={f.kind} onChange={set("kind")}><option value="percent">Percent off</option><option value="flat">Rupees off</option></select></div>
+        <div><label className="ad-lab" htmlFor="cp-val">{f.kind === "percent" ? "Percent" : "Rupees"}</label><input id="cp-val" className="ad-in" type="number" min={1} max={f.kind === "percent" ? 100 : 100000} value={f.value} onChange={set("value")} required /></div>
+        <div><label className="ad-lab" htmlFor="cp-min">Minimum order, rupees (optional)</label><input id="cp-min" className="ad-in" type="number" min={0} value={f.min} onChange={set("min")} /></div>
+        <div><label className="ad-lab" htmlFor="cp-max">Total uses allowed (optional)</label><input id="cp-max" className="ad-in" type="number" min={1} value={f.max} onChange={set("max")} /></div>
+        <div><label className="ad-lab" htmlFor="cp-exp">Last day (optional)</label><input id="cp-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
+      </div>
+      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create code</button></div></form>
+    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">No codes yet.</p>
+      : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th>Takes off</th><th>Minimum</th><th>Used</th><th>Ends</th><th>Status</th><th /></tr></thead>
+        <tbody>{rows.map((c) => { const over = c.max_uses !== null && c.used >= c.max_uses, gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
+          return <tr key={c.code}><td><b>{c.code}</b></td><td>{c.kind === "percent" ? `${c.value}%` : inrPaise(c.value * 100)}</td><td>{c.min_subtotal_rupees ? inrPaise(c.min_subtotal_rupees * 100) : "–"}</td>
+            <td>{c.used}{c.max_uses !== null ? ` of ${c.max_uses}` : ""}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>
+            <td>{!c.active ? <span className="ad-pill">Off</span> : over ? <span className="ad-pill warn">Used up</span> : gone ? <span className="ad-pill warn">Ended</span> : <span className="ad-pill ok">Live</span>}</td>
+            <td><div className="ad-tools"><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button><button className="ad-btn sm bad" onClick={() => del(c)}>Delete</button></div></td></tr>; })}</tbody></table></div>}</div></div>;
 }
 export function Activity({ api }: { api: Api }) {
   const [rows, setRows] = useState<{ id: number; admin_email: string; action: string; target: string; detail: string; created_at: string }[] | null>(null);

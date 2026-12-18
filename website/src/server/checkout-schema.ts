@@ -13,5 +13,6 @@ export const CheckoutBody = z.object({
   city: text(60),
   state: text(40),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "6-digit pincode"),
+  coupon: z.string().trim().max(40).optional(),
 }).strict();
 export type CheckoutInput = z.infer<typeof CheckoutBody>;

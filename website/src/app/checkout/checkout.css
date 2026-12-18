@@ -58,3 +58,8 @@
 .co.co-night { --white: #2B211B; --line: rgba(243,237,217,.22); --soft: rgba(243,237,217,.6); }
 .co.co-night .co-fail { background: #4A2018; color: #F6DDD6; }
 .co.co-night .co-pick li.hi { background: rgba(243,237,217,.1); }
+.co-code { margin: 0 0 16px; }
+.co-code-row { display: flex; gap: 8px; align-items: stretch; }
+.co-code-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+.co-applied { margin: 0; font-size: var(--text-sm, 14px); display: flex; gap: 8px; align-items: baseline; }
+.co-applied .co-add { margin: 0; }

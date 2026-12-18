@@ -1,6 +1,7 @@
 import "server-only";
 import { DETAILS } from "../site/product-data";
 import { shippingRatePaise } from "./zones";
+import { discountPaise, type Coupon } from "./coupons";
 
 // Every amount is an integer number of paise. Prices come from the catalogue here, never from the browser.
 // Shipping depends on the delivery zone (see zones.ts). COD_FEE is a placeholder until the payment provider is final.
@@ -10,9 +11,9 @@ export const MAX_QTY = 20;
 
 export type Method = "online" | "cod";
 export type PricedLine = { key: string; productId: string; slug: string; name: string; option: string; qty: number; unitPaise: number; linePaise: number };
-export type Priced = { lines: PricedLine[]; subtotalPaise: number; shippingPaise: number; codFeePaise: number; totalPaise: number };
+export type Priced = { lines: PricedLine[]; subtotalPaise: number; discountPaise: number; couponCode?: string; shippingPaise: number; codFeePaise: number; totalPaise: number };
 
-export function priceCart(items: { key: string; qty: number }[], method: Method, pincode?: string): Priced | { error: string } {
+export function priceCart(items: { key: string; qty: number }[], method: Method, pincode?: string, coupon?: Coupon): Priced | { error: string } {
   if (items.length === 0) return { error: "empty_cart" };
   const merged = new Map<string, number>();
   for (const it of items) merged.set(it.key, (merged.get(it.key) ?? 0) + it.qty);
@@ -28,7 +29,9 @@ export function priceCart(items: { key: string; qty: number }[], method: Method,
     lines.push({ key, productId: d.id, slug: d.slug, name: d.name, option: String(scent), qty, unitPaise, linePaise: unitPaise * qty });
   }
   const subtotalPaise = lines.reduce((n, l) => n + l.linePaise, 0);
+  const discount = coupon ? discountPaise(coupon, subtotalPaise) : 0;
+  // Free shipping is judged on the basket before the discount, so a code never makes delivery cost more.
   const shippingPaise = subtotalPaise >= FREE_SHIPPING_PAISE ? 0 : shippingRatePaise(pincode);
   const codFeePaise = method === "cod" ? COD_FEE_PAISE : 0;
-  return { lines, subtotalPaise, shippingPaise, codFeePaise, totalPaise: subtotalPaise + shippingPaise + codFeePaise };
+  return { lines, subtotalPaise, discountPaise: discount, couponCode: discount ? coupon?.code : undefined, shippingPaise, codFeePaise, totalPaise: subtotalPaise - discount + shippingPaise + codFeePaise };
 }

@@ -17,6 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const split = (gross: number) => { const taxable = Math.round((gross * 100) / (100 + rate)); return { taxable, tax: gross - taxable }; };
   const rows = [
     ...o.lines.map((l) => ({ label: `${l.name} × ${l.qty}`, gross: l.unitPaise * l.qty })),
+    ...(o.discountPaise ? [{ label: `Discount${o.couponCode ? ` (${o.couponCode})` : ""}`, gross: -o.discountPaise }] : []),
     ...(o.shippingPaise ? [{ label: "Delivery", gross: o.shippingPaise }] : []),
     ...(o.codFeePaise ? [{ label: "Pay on delivery fee", gross: o.codFeePaise }] : []),
   ].map((r) => ({ ...r, ...split(r.gross) }));

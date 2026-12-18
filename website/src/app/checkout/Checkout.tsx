@@ -122,7 +122,24 @@ export default function Checkout() {
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const ship = sub >= FREE_AT ? 0 : rate;
   const cod = method === "cod" ? COD_FEE : 0;
-  const total = sub + ship + cod;
+
+  // Discount code. The server decides what it is worth, both here and again at checkout.
+  const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false);
+  async function applyCode(raw: string, quiet = false) {
+    const c = raw.trim(); if (!c) return;
+    setCodeBusy(true); if (!quiet) setCodeMsg("");
+    try {
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
+      else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : "That code is not valid."); }
+    } catch { setCodeMsg("Could not check the code. Try again."); }
+    setCodeBusy(false);
+  }
+  const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
+  useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const disc = off ? off.paise / 100 : 0;
+  const total = sub - disc + ship + cod;
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const v = k === "phone" || k === "pincode" ? e.target.value.replace(/\D/g, "") : e.target.value;
@@ -143,7 +160,7 @@ export default function Checkout() {
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
@@ -158,6 +175,7 @@ export default function Checkout() {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
           setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
+        } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else setFail(d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
@@ -226,8 +244,16 @@ export default function Checkout() {
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
             <ul>{lines.map((l) => <li key={l.key}><span className="co-it"><b>{l.name}</b><small>{l.option}, qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+            <div className="cx-f co-code">
+              <label htmlFor="co-code">Discount code</label>
+              {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
+                : <div className="co-code-row"><input id="co-code" value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
+                  <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
+              {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
+            </div>
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
+              {disc > 0 && <div><dt>Discount ({off?.code})</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
