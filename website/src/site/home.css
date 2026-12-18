@@ -79,3 +79,11 @@
   @keyframes hmDriftLow { from { object-position: 50% 24%; } to { object-position: 50% 76%; } }
   @media (prefers-reduced-motion: reduce) { .hm-arch img, .hm-hours-img img { animation: none; } }
 }
+
+/* Category rows: a small arch of the product slides in on hover (fine pointers only). */
+.hm-row { position: relative; }
+.hm-row-img { display: none; }
+@media (hover: hover) and (min-width: 900px) {
+  .hm-row-img { display: block; position: absolute; right: 0; top: 50%; width: 76px; height: 100px; object-fit: cover; background: #ece6dc; border-radius: 999px 999px 4px 4px; opacity: 0; transform: translateY(-46%) scale(.96); pointer-events: none; transition: opacity .3s, transform .3s; }
+  .hm-row:hover .hm-row-img, .hm-row:focus-visible .hm-row-img { opacity: 1; transform: translateY(-50%) scale(1); }
+}

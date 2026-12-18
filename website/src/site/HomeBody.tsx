@@ -12,6 +12,7 @@ const CATS: [string, string][] = [
   ["Candles", "Poured into stone"],
   ["Decor", "Thrown in clay"],
 ];
+const PIC: Record<string, keyof HomeImg> = { Incense: "incense", Dhoop: "dhoop", Cones: "dhoop", Candles: "candle", Decor: "shelves" };
 const TYPE_OF: Record<string, string> = { Cones: "Dhoop cones", Decor: "Home decor" };
 const HOURS: { name: string; when: string; line: string; pick: string; price: string; slug: string; img: keyof HomeImg }[] = [
   { name: "Morning", when: "Before the day starts", line: "Sandal and light woods, burned while the house is still asleep.", pick: "Morning Sandal", price: "₹450", slug: "morning-sandal", img: "flowers" },
@@ -65,7 +66,7 @@ export default function HomeBody({ img }: { img: HomeImg }) {
         <h2>Everything<br />we make.</h2>
         <ul>
           {CATS.map(([n, d]) => (
-            <li key={n}><Link to={`/collections?type=${encodeURIComponent(TYPE_OF[n] ?? n)}`} label={n} className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span></Link></li>
+            <li key={n}><Link to={`/collections?type=${encodeURIComponent(TYPE_OF[n] ?? n)}`} label={n} className="hm-row"><span className="hm-row-n">{n}</span><span className="hm-row-d">{d}</span><img className="hm-row-img" src={img[PIC[n]]} alt="" loading="lazy" decoding="async" /></Link></li>
           ))}
         </ul>
       </section>
