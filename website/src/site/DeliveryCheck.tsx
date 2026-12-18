@@ -9,6 +9,9 @@ const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n
 export default function DeliveryCheck({ preview }: { preview?: string }) {
   const [pin, setPin] = useState(preview ?? "");
   const [res, setRes] = useState<{ place: string } | null>(preview ? { place: "Mumbai, Maharashtra" } : null);
+  // Remember the pincode so checkout can prefill it, and so the shopper does not retype it on the next product.
+  useEffect(() => { if (!preview) try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setPin(v); } catch {} }, [preview]);
+  useEffect(() => { if (!preview && /^[1-9]\d{5}$/.test(pin)) try { localStorage.setItem("22n-pin", pin); } catch {} }, [pin, preview]);
   useEffect(() => {
     if (preview || !/^[1-9]\d{5}$/.test(pin)) { if (!preview) setRes(null); return; }
     const ctl = new AbortController();

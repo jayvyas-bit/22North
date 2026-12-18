@@ -76,8 +76,10 @@ export default function Checkout() {
     if (!user || prefilled.current) return;
     prefilled.current = true;
     const a = profile.addresses?.[0];
-    setF((p) => ({ ...p, email: p.email || user.email || "", name: p.name || a?.name || profile.name || "", phone: p.phone || a?.phone || profile.phone || "", line1: p.line1 || a?.line1 || "", line2: p.line2 || a?.line2 || "", city: p.city || a?.city || "", state: p.state || a?.state || "", pincode: p.pincode || a?.pincode || "" }));
+    setF((p) => ({ ...p, email: p.email || user.email || "", name: p.name || a?.name || profile.name || "", phone: p.phone || a?.phone || profile.phone || "", line1: p.line1 || a?.line1 || "", line2: p.line2 || a?.line2 || "", city: p.city || a?.city || "", state: p.state || a?.state || "", pincode: a?.pincode || p.pincode }));
   }, [user, profile]);
+  // The pincode typed on a product page ("Delivery to") carries over, so the shopper does not enter it twice.
+  useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
   const [busy, setBusy] = useState(false);
