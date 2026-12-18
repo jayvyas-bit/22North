@@ -1,6 +1,8 @@
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
 import { orders } from "../../../server/orders";
+import { after } from "next/server";
+import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
 import { createPaymentLink, razorpayConfigured } from "../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
@@ -33,5 +35,7 @@ export async function POST(req: Request) {
       return json({ error: "payment_unavailable" }, 502);
     }
   }
+  // Cash on delivery is final now. (Online orders are emailed once the payment webhook confirms them.)
+  if (!created.replay) after(async () => { const o = await orders.get(created.id); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o)]); });
   return json(body, 201);
 }

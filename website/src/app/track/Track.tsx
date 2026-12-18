@@ -1,6 +1,6 @@
 "use client";
 import { Button, TextField } from "../../ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageChrome from "../../site/PageChrome";
 import TrackJourney from "../../site/TrackJourney";
 
@@ -9,6 +9,7 @@ const FLOW = ["placed", "packed", "shipped", "delivered"];
 
 export default function Track() {
   const [id, setId] = useState(""), [email, setEmail] = useState(""), [res, setRes] = useState<any>(null), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { const q = new URLSearchParams(location.search).get("id"); if (q && /^22N-[0-9A-F]{8}$/i.test(q)) setId(q.toUpperCase()); }, []);
   async function look(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(""); setRes(null);
     try {

@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sendOrderConfirmation, sendOwnerAlert } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
 import { verifySignature } from "../../../../server/razorpay";
 
@@ -18,7 +20,9 @@ export async function POST(req: Request) {
     const orderId = link?.reference_id;
     const order = orderId ? await orders.get(orderId) : null;
     // Amount must match what we priced, or the event is ignored (and logged by Razorpay as delivered).
-    if (order && link.amount_paid === order.totalPaise) await orders.markPaid(eventId, ev.event, orderId, pay?.id ?? link.id);
+    if (order && link.amount_paid === order.totalPaise && (await orders.markPaid(eventId, ev.event, orderId, pay?.id ?? link.id))) {
+      after(async () => { const o = await orders.get(orderId); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o)]); });
+    }
   }
   return new Response("ok");
 }

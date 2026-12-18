@@ -62,12 +62,13 @@ export default function Checkout() {
   const { go } = useShell();
   const router = useRouter();
   const [lit] = useLights();
-  const [lines] = usePersistedLines(true, []);
+  const [lines, setLines] = usePersistedLines(true, []);
   const [f, setF] = useState<F>(empty);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
+  const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
   const key = useMemo(() => crypto.randomUUID(), []);
   const [more, setMore] = useState(false);
   const [looking, setLooking] = useState(false);
@@ -117,20 +118,33 @@ export default function Checkout() {
     setErr(e2);
     const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
     if (first) { document.getElementById(`co-${first}`)?.focus(); return; }
-    setBusy(true); setFail("");
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and cart are safe. Reconnect and try again."); return; }
+    setBusy(true); setFail(""); setFix(null);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
       const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
       const d = await r.json();
       if (!r.ok) {
-        setFail(d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
-          : d.error === "out_of_stock" ? "Sorry, one of your items just sold out. Please review your cart."
+        const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
+        if (d.error === "out_of_stock") {
+          const name = lines.find((l) => l.key === d.lineKey)?.name;
+          setFail(`Sorry, ${name ?? "one of your items"} just sold out.`);
+          setFix({ label: name ? `Remove ${name} and continue` : "Review my cart", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
+        } else if (["unknown_item", "unknown_option", "bad_quantity"].includes(d.error)) {
+          setFail("Something in your cart is no longer available or has changed.");
+          setFix({ label: "Empty my cart and start again", run: () => { gone()(); go("Collections", "/collections"); } });
+        } else if (d.error === "invalid" && Array.isArray(d.fields)) {
+          const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
+          setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
+          setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
+        } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
+        else setFail(d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
           : "Something went wrong. Your cart is safe. Please try again.");
         return;
       }
-      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email })); localStorage.removeItem("22n-cart"); } catch { /* storage blocked */ }
+      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { window.location.href = d.redirectUrl; return; } // hosted payment page
       router.push(`/order/${d.orderId}`);
     } catch { setFail("We could not reach the server. Your cart is safe. Please try again."); }
@@ -186,7 +200,7 @@ export default function Checkout() {
                 <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>
               </div>
             </fieldset>
-            {fail && <p className="co-fail" role="alert">{fail}</p>}
+            {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
             <button type="submit" className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</button>
           </div>
           <aside className="co-sum" aria-label="Order summary">

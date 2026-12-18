@@ -10,17 +10,19 @@ type Saved = { email?: string; orderId: string; totalPaise: number; shippingPais
 export default function Confirmed({ id }: { id: string }) {
   const [o, setO] = useState<Saved | null>(null);
   const [status, setStatus] = useState<string>("");
+  const [checked, setChecked] = useState(false), [gaveUp, setGaveUp] = useState(false), [unknown, setUnknown] = useState(false);
+  const valid = /^22N-[0-9A-F]{8}$/.test(id);
   useEffect(() => {
     if (!o?.email) return;
     let tries = 0, t: ReturnType<typeof setTimeout>;
     const poll = async () => { // the webhook may land a few seconds after the redirect back
-      try { const r = await fetch(`/api/orders/${id}?email=${encodeURIComponent(o.email!)}`); if (r.ok) { const d = await r.json(); setStatus(d.status); if (d.status !== "awaiting_payment") return; } } catch { /* retry */ }
-      if (++tries < 12) t = setTimeout(poll, 2500);
+      try { const r = await fetch(`/api/orders/${id}?email=${encodeURIComponent(o.email!)}`); if (r.ok) { const d = await r.json(); setStatus(d.status); if (d.status !== "awaiting_payment") { if (d.status !== "cancelled") { try { localStorage.removeItem("22n-cart"); } catch { /* storage blocked */ } } return; } } else if (r.status === 404) { setUnknown(true); return; } } catch { /* retry */ }
+      if (++tries < 12) t = setTimeout(poll, 2500); else setGaveUp(true);
     };
     poll();
     return () => clearTimeout(t);
   }, [o?.email, id]);
-  useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("22n-last-order") || "null"); if (s?.orderId === id) setO(s); } catch { /* storage blocked */ } }, [id]);
+  useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("22n-last-order") || "null"); if (s?.orderId === id) setO(s); } catch { /* storage blocked */ } setChecked(true); }, [id]);
   // Arriving from checkout, the confirmation opens as a soft circle growing from the pay button.
   useEffect(() => {
     let o: string | null = null;
@@ -42,11 +44,26 @@ export default function Confirmed({ id }: { id: string }) {
     setLink(error ? "failed" : "sent");
   }
   const waiting = status === "awaiting_payment";
+  if (!valid || unknown || (checked && !o)) {
+    // Opened from a link, another device or a bad address: never claim an order we cannot see.
+    return (
+      <PageChrome>
+        <div className="cx-search"><div className="cx-sq">
+          <h1>{!valid || unknown ? "We cannot find that order" : "Looking for an order?"}</h1>
+          <p className="cx-lede">{!valid || unknown ? "Check the number in your confirmation email, or track it with the email you used." : "Use your order number and email to see where it is."}</p>
+        </div>
+        <div className="cx-sr cx-sr-form"><div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link to={valid ? `/track?id=${id}` : "/track"} label="Track" className="cx-btn">Track an order</Link>
+          <Link to="/collections" label="Collections" className="cx-btn ghost">Continue shopping</Link>
+        </div></div></div>
+      </PageChrome>
+    );
+  }
   return (
     <PageChrome>
       <div className="cx-search"><div className="cx-sq">
         <h1>{waiting ? "Confirming your payment" : "Order placed"}</h1>
-        <p className="cx-lede">Thank you. Your order number is <b>{id}</b>. {waiting ? "We are waiting for your bank to confirm. This page updates by itself." : "We will email you when it ships."}</p>
+        <p className="cx-lede">{status === "cancelled" ? "This order was cancelled and nothing was charged. Your cart is still saved if you want to try again." : <>Thank you. Your order number is <b>{id}</b>. {waiting ? "We are waiting for your bank to confirm. This page updates by itself." : "We will email you when it ships."}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
       </div>
       <div className="cx-sr cx-sr-form cx-placed">
         {o && <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}>{o.lines.map((l) => <li key={l.name}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.linePaise)}</span></li>)}<li style={{ fontWeight: 500 }}><span>Total{o.codFeePaise ? " (pay on delivery)" : ""}</span><span>{inrPaise(o.totalPaise)}</span></li></ul>}
