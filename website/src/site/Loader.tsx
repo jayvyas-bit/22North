@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import "./loader.css";
 
 /** Loading screen: the wordmark splits, a photo opens in the gap as the percent climbs, the gap shuts to a bar and the screen lifts away. Once per visit; skipped for reduced motion. */
-export default function Loader({ preview = false, image = "/assets/candle-22n.webp" }: { preview?: boolean; image?: string }) {
+export default function Loader({ preview = false, image = "/assets/candle-22n.webp", images }: { preview?: boolean; image?: string; images?: string[] }) {
+  const imgs = images ?? (image === "/assets/candle-22n.webp" ? [image, "/assets/incense-lit.jpg", "/assets/terracotta.jpg"] : [image]);
   const [phase, setPhase] = useState<"on" | "shut" | "out" | "off">("on");
   const [p, setP] = useState(preview ? 0.62 : 0);
   const ready = useRef(false);
@@ -15,10 +16,8 @@ export default function Loader({ preview = false, image = "/assets/candle-22n.we
     const replay = new URLSearchParams(window.location.search).has("loader");
     if ((seen && !replay) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPhase("off"); return; }
 
-    const im = new Image();
-    im.src = image;
     Promise.all([
-      im.decode().catch(() => undefined),
+      ...imgs.map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => undefined); }),
       document.readyState === "complete" ? Promise.resolve() : new Promise<void>((r) => window.addEventListener("load", () => r(), { once: true })),
     ]).then(() => { ready.current = true; });
 
@@ -34,7 +33,7 @@ export default function Loader({ preview = false, image = "/assets/candle-22n.we
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [preview, image]);
+  }, [preview]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (phase === "shut") { const a = window.setTimeout(() => setPhase("out"), 380); return () => clearTimeout(a); }
@@ -53,7 +52,7 @@ export default function Loader({ preview = false, image = "/assets/candle-22n.we
     <div className={`ld${phase === "shut" ? " ld-shut" : ""}${phase === "out" ? " ld-shut ld-out" : ""}${preview ? " ld-preview" : ""}`} style={{ "--p": p } as React.CSSProperties} role="status" aria-label={`Loading ${pct}%`}>
       <div className="ld-mark" aria-hidden="true">
         <span className="ld-a">22°</span>
-        <span className="ld-gap"><img src={image} alt="" /></span>
+        <span className="ld-gap">{imgs.map((src, i) => <img key={src} src={src} alt="" className={i === Math.min(imgs.length - 1, Math.floor(p * imgs.length)) ? "on" : ""} />)}</span>
         <span className="ld-b">North</span>
       </div>
       <p className="ld-l" aria-hidden="true">(Loading)</p>

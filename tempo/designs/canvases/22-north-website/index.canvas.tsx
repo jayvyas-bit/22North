@@ -2,7 +2,10 @@ import { CheckoutLight, CheckoutMobile, CheckoutCod, CheckoutErrors, CheckoutFai
 import { Canvas, Storyboard } from "tempo-sdk/canvas";
 import Loader from "../../../../website/src/site/Loader";
 import loaderImg from "./assets/candle-22n.webp";
-const LoaderPreview = () => <div style={{ position: "relative", width: 1000, height: 640, overflow: "hidden" }}><Loader preview image={typeof loaderImg === "string" ? loaderImg : (loaderImg as { src: string }).src} /></div>;
+import loaderImg2 from "./assets/incense-lit.jpg";
+import loaderImg3 from "./assets/terracotta.jpg";
+const srcOf = (m: unknown) => (typeof m === "string" ? m : (m as { src: string }).src);
+const LoaderPreview = () => <div style={{ position: "relative", width: 1000, height: 640, overflow: "hidden" }}><Loader preview images={[srcOf(loaderImg), srcOf(loaderImg2), srcOf(loaderImg3)]} /></div>;
 import {
   NavbarLight, NavbarDark, NavbarSearchLight, NavbarSearchDark, NavbarMenuLight, NavbarMenuDark, NavbarMenuMobileLight, NavbarMobileLight, NavbarMobileDark,
   FooterLight, FooterDark, FooterTabletLight, FooterTabletDark,
