@@ -7,10 +7,11 @@ import Shipping from "./Shipping";
 import ManualOrder from "./ManualOrder";
 import Reports from "./Reports";
 import Returns from "./Returns";
+import Setup from "./Setup";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings";
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["settings", "Settings"]];
+type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["settings", "Settings"], ["setup", "Setup check"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -74,6 +75,7 @@ export default function Admin() {
             : shown === "returns" ? <Returns api={api} say={say} />
             : shown === "messages" ? <Messages api={api} say={say} />
             : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { load(); go("orders"); }} />
+            : shown === "setup" ? <Setup api={api} />
             : shown === "reports" ? <Reports api={api} />
             : shown === "shipping" ? <Shipping api={api} say={say} />
             : shown === "products" ? <Products api={api} say={say} />
