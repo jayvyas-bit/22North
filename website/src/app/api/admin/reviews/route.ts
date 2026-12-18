@@ -7,13 +7,13 @@ export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   if (!supabaseConfigured()) return Response.json({ reviews: [] }, { headers: H });
   const { data } = await supabase().from("reviews").select("*").order("created_at", { ascending: false }).limit(200);
   return Response.json({ reviews: data ?? [] }, { headers: H });
 }
 export async function PATCH(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ id: z.number().int().positive(), status: z.enum(["approved", "rejected", "pending"]) }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
@@ -22,7 +22,7 @@ export async function PATCH(req: Request) {
   return error ? Response.json({ error: "failed" }, { status: 500, headers: H }) : Response.json({ ok: true }, { headers: H });
 }
 export async function DELETE(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ id: z.number().int().positive() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });

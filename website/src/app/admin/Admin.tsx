@@ -16,7 +16,7 @@ export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
-  const [rows, setRows] = useState<Order[] | null>(null), [me, setMe] = useState(""), [denied, setDenied] = useState(false);
+  const [rows, setRows] = useState<Order[] | null>(null), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState(""); // search carried from Customers to Orders
 
@@ -37,7 +37,7 @@ export default function Admin() {
     if (!token) return;
     const r = await api("/api/admin/orders");
     if (r.status === 403) { setDenied(true); return; }
-    if (r.ok) { setDenied(false); setRows(r.data.orders); setMe(r.data.email); } else setToast({ t: "Could not load orders.", bad: true });
+    if (r.ok) { setDenied(false); setRows(r.data.orders); setMe(r.data.email); setRole(r.data.role === "staff" ? "staff" : "owner"); } else setToast({ t: "Could not load orders.", bad: true });
   }, [token, api]);
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
@@ -48,35 +48,38 @@ export default function Admin() {
   if (!token) return <SignIn sb={sb} />;
   if (denied) return <div className="ad ad-auth"><div className="ad-card"><h1>No access</h1><p className="ad-sub">This account is not on the admin list. Ask the owner to add your email to ADMIN_EMAILS.</p><button className="ad-btn pri" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
 
+  const STAFF: Tab[] = ["orders", "manual", "inventory", "messages", "returns", "reviews"];
+  const tabs = role === "staff" ? TABS.filter(([k]) => STAFF.includes(k)) : TABS;
+  const shown: Tab = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
   const go = (t: Tab) => { setTab(t); setMenu(false); };
   return (
     <div className="ad ad-shell">
       <aside className={"ad-side" + (menu ? " open" : "")} aria-label="Admin menu">
         <div className="ad-logo">22° North<small>Admin</small></div>
-        {TABS.map(([k, l]) => <button key={k} className="ad-nav" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && toShip > 0 && <span className="ad-badge">{toShip}</span>}</button>)}
+        {tabs.map(([k, l]) => <button key={k} className="ad-nav" aria-current={shown === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && toShip > 0 && <span className="ad-badge">{toShip}</span>}</button>)}
         <div style={{ flex: 1 }} />
         <a className="ad-nav" href="/" target="_blank" rel="noreferrer">View website ↗</a>
         <button className="ad-nav" onClick={() => sb.auth.signOut()}>Sign out</button>
       </aside>
       <div className="ad-main">
         <header className="ad-top">
-          <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{TABS.find((t) => t[0] === tab)![1]}</h1></div>
+          <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{TABS.find((t) => t[0] === shown)![1]}</h1></div>
           <div className="ad-who"><span>{me}</span><button className="ad-btn sm" onClick={load}>Refresh</button></div>
         </header>
         <div className="ad-page">
-          {rows === null ? <p className="ad-empty">Loading…</p> : tab === "dashboard" ? <Dashboard rows={rows} api={api} go={go} />
-            : tab === "orders" ? <Orders rows={rows} api={api} reload={load} say={say} initialQ={q} />
-            : tab === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
-            : tab === "inventory" ? <Inventory api={api} say={say} />
-            : tab === "returns" ? <Returns api={api} say={say} />
-            : tab === "messages" ? <Messages api={api} say={say} />
-            : tab === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { load(); go("orders"); }} />
-            : tab === "reports" ? <Reports api={api} />
-            : tab === "shipping" ? <Shipping api={api} say={say} />
-            : tab === "products" ? <Products api={api} say={say} />
-            : tab === "coupons" ? <Coupons api={api} say={say} />
-            : tab === "reviews" ? <Reviews api={api} say={say} />
-            : tab === "activity" ? <Activity api={api} />
+          {rows === null ? <p className="ad-empty">Loading…</p> : shown === "dashboard" ? <Dashboard rows={rows} api={api} go={go} />
+            : shown === "orders" ? <Orders rows={rows} api={api} reload={load} say={say} initialQ={q} />
+            : shown === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
+            : shown === "inventory" ? <Inventory api={api} say={say} />
+            : shown === "returns" ? <Returns api={api} say={say} />
+            : shown === "messages" ? <Messages api={api} say={say} />
+            : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { load(); go("orders"); }} />
+            : shown === "reports" ? <Reports api={api} />
+            : shown === "shipping" ? <Shipping api={api} say={say} />
+            : shown === "products" ? <Products api={api} say={say} />
+            : shown === "coupons" ? <Coupons api={api} say={say} />
+            : shown === "reviews" ? <Reviews api={api} say={say} />
+            : shown === "activity" ? <Activity api={api} />
             : <Settings sb={sb} email={me} say={say} />}
         </div>
       </div>

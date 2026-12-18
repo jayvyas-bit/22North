@@ -10,7 +10,7 @@ const H = { "cache-control": "no-store" };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   if (!supabaseConfigured()) return Response.json({ items: [] }, { headers: H });
   const { data, error } = await supabase().from("return_requests").select("id,order_id,email,kind,reason,details,status,admin_note,created_at").order("created_at", { ascending: false }).limit(300);
   if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
 
 // Set the status and a note. Approving or rejecting also emails the customer the note. Refunds themselves are done from the order (Orders, Refund).
 export async function PATCH(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ id: z.number().int().positive(), status: z.enum(["requested", "approved", "rejected", "completed"]), note: z.string().trim().max(1000).default("") }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });

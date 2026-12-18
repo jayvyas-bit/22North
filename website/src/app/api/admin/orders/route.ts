@@ -13,14 +13,14 @@ const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional(), note: z.string().max(2000).optional() }).strict();
 
 export async function GET(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return Response.json({ address: await orders.address(id) }, { headers: H });
-  return Response.json({ email: who.email, orders: await orders.list(500) }, { headers: H });
+  return Response.json({ email: who.email, role: who.role, orders: await orders.list(500) }, { headers: H });
 }
 export async function PATCH(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const text = await req.text();
   let raw: unknown = null;
@@ -30,6 +30,7 @@ export async function PATCH(req: Request) {
     const o = await orders.get(act.data.id);
     if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
     if (act.data.action === "refund") {
+      if (who.role !== "owner") return Response.json({ error: "owner_only" }, { status: 403, headers: H }); // money goes out only on an owner's say
       const ref = await orders.paymentRef(o.id);
       if (o.method !== "online" || !ref?.startsWith("pay_") || !["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status)) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
       if (!razorpayConfigured()) return Response.json({ error: "razorpay_not_configured" }, { status: 503, headers: H });
@@ -68,6 +69,7 @@ export async function PATCH(req: Request) {
   try { if (text.length < 2000) p = Patch.safeParse(JSON.parse(text)); } catch { /* invalid */ }
   if (!p?.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const { id, ...patch } = p.data;
+  if (who.role !== "owner" && patch.status === "refunded") return Response.json({ error: "owner_only" }, { status: 403, headers: H });
   const before = patch.status ? await orders.get(id) : null;
   const ok = await orders.update(id, patch);
   if (ok) await logAdmin(who.email, patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ?? patch.trackingRef ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));

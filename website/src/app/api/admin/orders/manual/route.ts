@@ -25,7 +25,7 @@ const Body = z.object({
 
 // An order taken outside the website (WhatsApp, a call, a stall). Priced from the catalogue like any other order, so stock is held and the invoice, tracking and shipping all work.
 export async function POST(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return Response.json({ error: "invalid", fields: p.error.issues.map((i) => i.path.join(".")) }, { status: 422, headers: H });

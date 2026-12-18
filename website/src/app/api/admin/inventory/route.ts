@@ -12,7 +12,7 @@ const KEY = /^p\d+-\d+-0$/;
 
 // Every product option with its tracked stock. null = not tracked (made to order, unlimited).
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const stock = new Map<string, number>();
   const waiting = new Map<string, number>();
   if (supabaseConfigured()) {
@@ -31,7 +31,7 @@ export async function GET(req: Request) {
 
 // Set the stock for one option, or pass onHand: null to stop tracking it.
 export async function PATCH(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
