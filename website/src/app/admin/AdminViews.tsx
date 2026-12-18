@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { inrPaise } from "../../lib/money";
 
-export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
 type Say = (t: string, bad?: boolean) => void;
 
@@ -82,6 +82,8 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
     if (r.ok) say(okMsg); else { const e = r.data?.error; say(e === "courier_not_configured" ? "Shadowfax is not set up yet." : e === "courier_failed" ? `Shadowfax refused it: ${r.data.detail ?? "no detail"}` : e === "no_shipment" ? "There is no shipment to cancel." : e === "not_ready" ? "Only paid or placed orders can be shipped." : e === "already_shipped" ? "Already has a shipment." : "That did not work.", true); }
     reload();
   }
+  const [note, setNote] = useState(o.note ?? "");
+  useEffect(() => { setNote(o.note ?? ""); }, [o.id, o.note]);
   const canShip = !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
   const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
   const canCancel = !!o.trackingRef && ["packed", "shipped"].includes(o.status);
@@ -97,6 +99,9 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
       <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
         {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
+      <div className="ad-panel"><h3>Internal note</h3><p style={{ margin: "0 0 8px", color: "var(--ad-mute)", fontSize: 12 }}>Only you and your team see this. The customer never does.</p>
+        <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
       <div className="ad-panel"><h3>Shipping</h3>
         {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
         <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Shadowfax.")}>Ship with Shadowfax</button>}
@@ -160,6 +165,14 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
           <button className="ad-btn sm bad" onClick={() => del(m.id)}>Delete</button></div>
       </div>)}
   </div>;
+}
+export function Activity({ api }: { api: Api }) {
+  const [rows, setRows] = useState<{ id: number; admin_email: string; action: string; target: string; detail: string; created_at: string }[] | null>(null);
+  useEffect(() => { api("/api/admin/activity").then((r) => r.ok && setRows(r.data.entries)); }, [api]);
+  if (!rows) return <p className="ad-empty">Loading…</p>;
+  return <div className="ad-panel">{rows.length === 0 ? <p className="ad-empty">Nothing yet. Status changes, shipments, refunds, notes, stock edits and message handling are recorded here.</p>
+    : <div className="ad-tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Order or item</th><th>Detail</th></tr></thead>
+      <tbody>{rows.map((e) => <tr key={e.id}><td>{when(e.created_at)}</td><td>{e.admin_email}</td><td>{e.action}</td><td>{e.target || "–"}</td><td>{e.detail || "–"}</td></tr>)}</tbody></table></div>}</div>;
 }
 export function Settings({ sb, email, say }: { sb: any; email: string; say: Say }) {
   const [pw, setPw] = useState("");

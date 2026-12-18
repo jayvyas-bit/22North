@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
+import { logAdmin } from "../../../../server/audit";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
 import { after } from "next/server";
 import { sendBackInStock } from "../../../../server/email";
@@ -29,7 +30,8 @@ export async function GET(req: Request) {
 
 // Set the stock for one option, or pass onHand: null to stop tracking it.
 export async function PATCH(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   if (!DETAILS.some((d) => p.data.key.startsWith(d.id + "-"))) return Response.json({ error: "unknown_item" }, { status: 422, headers: H });
@@ -38,6 +40,7 @@ export async function PATCH(req: Request) {
     ? await supabase().from("inventory").delete().eq("line_key", p.data.key)
     : await supabase().from("inventory").upsert({ line_key: p.data.key, on_hand: p.data.onHand });
   if (q.error) return Response.json({ error: "failed" }, { status: 500, headers: H });
+  await logAdmin(who.email, "stock", p.data.key, p.data.onHand === null ? "made to order" : `${was ?? "untracked"} to ${p.data.onHand}`);
   // Restocked from nothing: tell everyone who asked to be notified, once, then clear the list.
   if (was === 0 && (p.data.onHand ?? 0) > 0) after(async () => {
     const d = DETAILS.find((x) => p.data.key.startsWith(x.id + "-"));

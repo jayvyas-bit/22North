@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
-import { Dashboard, Orders, Customers, Inventory, Messages, Settings, type Order, type Api } from "./AdminViews";
+import { Dashboard, Orders, Customers, Inventory, Messages, Activity, Settings, type Order, type Api } from "./AdminViews";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "customers" | "inventory" | "messages" | "settings";
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["customers", "Customers"], ["inventory", "Inventory"], ["messages", "Messages"], ["settings", "Settings"]];
+type Tab = "dashboard" | "orders" | "customers" | "inventory" | "messages" | "activity" | "settings";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["customers", "Customers"], ["inventory", "Inventory"], ["messages", "Messages"], ["activity", "Activity"], ["settings", "Settings"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -64,6 +64,7 @@ export default function Admin() {
             : tab === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
             : tab === "inventory" ? <Inventory api={api} say={say} />
             : tab === "messages" ? <Messages api={api} say={say} />
+            : tab === "activity" ? <Activity api={api} />
             : <Settings sb={sb} email={me} say={say} />}
         </div>
       </div>

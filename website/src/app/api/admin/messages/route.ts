@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
+import { logAdmin } from "../../../../server/audit";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,20 @@ export async function GET(req: Request) {
   return Response.json({ messages: (data ?? []).map((m) => ({ id: m.id, name: m.name, email: m.email, message: m.message, handled: m.handled, createdAt: m.created_at })) }, { headers: H });
 }
 export async function PATCH(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ id: z.number().int().positive(), handled: z.boolean() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const { error } = await supabase().from("contact_messages").update({ handled: p.data.handled }).eq("id", p.data.id);
+  if (!error) await logAdmin(who.email, p.data.handled ? "message answered" : "message reopened", String(p.data.id));
   return error ? Response.json({ error: "failed" }, { status: 500, headers: H }) : Response.json({ ok: true }, { headers: H });
 }
 export async function DELETE(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = z.object({ id: z.number().int().positive() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const { error } = await supabase().from("contact_messages").delete().eq("id", p.data.id);
+  if (!error) await logAdmin(who.email, "message deleted", String(p.data.id));
   return error ? Response.json({ error: "failed" }, { status: 500, headers: H }) : Response.json({ ok: true }, { headers: H });
 }
