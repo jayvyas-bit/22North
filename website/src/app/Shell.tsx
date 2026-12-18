@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Storyboard1 from "../site/Storyboard1";
 import { usePageShutter } from "../site/PageShutter";
@@ -55,16 +55,19 @@ export default function Shell({ children }: { children: ReactNode }) {
     document.addEventListener("touchstart", warm, { passive: true });
     return () => { document.removeEventListener("pointerover", warm); document.removeEventListener("touchstart", warm); };
   }, [router]);
-  const footer = (
+  const footer = useMemo(() => (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>
       <Storyboard1 style={{ ...light, ...(lit ? {} : NIGHT_FOOTER), width }} />
     </div>
-  );
-  const go = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
+  ), [width, lit]);
+  const goRef = useRef<(label: string, to: string) => void>(() => {});
+  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
+  const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <C.Provider value={{ width, footer, go }}>
-      <NavCtx.Provider value={{ go }}>
+    <C.Provider value={ctx}>
+      <NavCtx.Provider value={nav}>
       <div style={{ display: "flex", justifyContent: "center" }}>{children}</div>
       {shutter.node}
       </NavCtx.Provider>
