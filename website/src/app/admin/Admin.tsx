@@ -1,53 +1,103 @@
 "use client";
-import { Button, TextField } from "../../ui";
-import { inrPaise } from "../../lib/money";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
-import "../checkout/checkout.css";
+import { Dashboard, Orders, Customers, Inventory, Settings, type Order, type Api } from "./AdminViews";
+import "./admin.css";
 
-const STATUSES = ["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"];
+type Tab = "dashboard" | "orders" | "customers" | "inventory" | "settings";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["customers", "Customers"], ["inventory", "Inventory"], ["settings", "Settings"]];
 
 export default function Admin() {
   const sb = browserSupabase();
-  const [token, setToken] = useState<string | null>(null), [email, setEmail] = useState(""), [sent, setSent] = useState(false);
-  const [rows, setRows] = useState<any[] | null>(null), [msg, setMsg] = useState("");
+  const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
+  const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
+  const [rows, setRows] = useState<Order[] | null>(null), [me, setMe] = useState(""), [denied, setDenied] = useState(false);
+  const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
+  const [q, setQ] = useState(""); // search carried from Customers to Orders
 
-  useEffect(() => { sb?.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)); const { data } = sb?.auth.onAuthStateChange((_e, s) => setToken(s?.access_token ?? null)) ?? { data: null }; return () => data?.subscription.unsubscribe(); }, [sb]);
+  useEffect(() => {
+    sb?.auth.getSession().then(({ data }) => { setToken(data.session?.access_token ?? null); setReady(true); });
+    const { data } = sb?.auth.onAuthStateChange((_e, s) => setToken(s?.access_token ?? null)) ?? { data: null };
+    if (!sb) setReady(true);
+    return () => data?.subscription.unsubscribe();
+  }, [sb]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
+
+  const api: Api = useCallback(async (path, init) => {
+    const r = await fetch(path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data: j };
+  }, [token]);
   const load = useCallback(async () => {
     if (!token) return;
-    const r = await fetch("/api/admin/orders", { headers: { authorization: `Bearer ${token}` } });
-    if (r.ok) { setRows((await r.json()).orders); setMsg(""); } else setMsg("This account is not allowed here.");
-  }, [token]);
-  useEffect(() => { load(); }, [load]);
+    const r = await api("/api/admin/orders");
+    if (r.status === 403) { setDenied(true); return; }
+    if (r.ok) { setDenied(false); setRows(r.data.orders); setMe(r.data.email); } else setToast({ t: "Could not load orders.", bad: true });
+  }, [token, api]);
+  useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
+  const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
+  const toShip = useMemo(() => (rows ?? []).filter((o) => ["paid", "placed"].includes(o.status) && !o.trackingRef).length, [rows]);
 
-  async function patch(id: string, body: object) {
-    const r = await fetch("/api/admin/orders", { method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ id, ...body }) });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); setMsg(e.error === "courier_not_configured" ? "Shadowfax is not set up yet." : e.error === "courier_failed" ? `Shadowfax refused it: ${e.detail ?? "no detail"}` : e.error === "no_shipment" ? "There is no Shadowfax shipment to cancel." : e.error === "not_ready" ? "Only paid or placed orders can be shipped." : "That did not work."); } else setMsg("");
-    load();
-  }
-  if (!sb) return <main className="co"><section className="co-empty"><h1>Admin</h1><p>Supabase is not configured.</p></section></main>;
-  if (!token) return (
-    <main className="co"><section className="co-empty"><h1>Admin</h1>
-      {sent ? <p>Check your email for the sign-in link.</p> : <form onSubmit={async (e) => { e.preventDefault(); await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/admin" } }); setSent(true); }}>
-        <TextField label="Email" id="ad-em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Button type="submit">Send sign-in link</Button></form>}
-    </section></main>
-  );
+  if (!ready) return <div className="ad" />;
+  if (!sb) return <div className="ad ad-auth"><div className="ad-card"><h1>Admin</h1><p className="ad-sub">Sign-in is not set up yet. Add the Supabase keys in Vercel.</p></div></div>;
+  if (!token) return <SignIn sb={sb} />;
+  if (denied) return <div className="ad ad-auth"><div className="ad-card"><h1>No access</h1><p className="ad-sub">This account is not on the admin list. Ask the owner to add your email to ADMIN_EMAILS.</p><button className="ad-btn pri" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
+
+  const go = (t: Tab) => { setTab(t); setMenu(false); };
   return (
-    <main className="co"><header className="co-top"><b>Orders</b><a href="#" className="co-back" onClick={(e) => { e.preventDefault(); sb.auth.signOut(); }}>Sign out</a></header>
-      {msg && <p className="co-fail">{msg}</p>}
-      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-        <thead><tr style={{ textAlign: "left" }}><th>Order</th><th>When</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Tracking</th></tr></thead>
-        <tbody>{(rows ?? []).map((o) => (
-          <tr key={o.id} style={{ borderTop: "1px solid var(--line)", verticalAlign: "top" }}>
-            <td>{o.id}<br /><small>{o.method === "cod" ? "COD" : "Online"}</small></td>
-            <td>{new Date(o.createdAt).toLocaleString("en-IN")}</td><td>{o.email}</td>
-            <td>{o.lines.map((l: any, i: number) => <div key={i}>{l.name} × {l.qty}</div>)}</td><td>{inrPaise(o.totalPaise)}</td>
-            <td><select value={o.status} onChange={(e) => patch(o.id, { status: e.target.value })}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s}>{s}</option>)}</select></td>
-            <td><input defaultValue={o.trackingRef ?? ""} key={o.trackingRef ?? ""} onBlur={(e) => e.target.value !== (o.trackingRef ?? "") && patch(o.id, { trackingRef: e.target.value })} style={{ width: 140 }} />
-              {!o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && <div><button type="button" onClick={() => patch(o.id, { action: "ship" })} style={{ marginTop: 6 }}>Ship with Shadowfax</button></div>}
-              {o.trackingRef && ["packed", "shipped"].includes(o.status) && <div><button type="button" onClick={() => { if (window.confirm(`Cancel the Shadowfax shipment ${o.trackingRef}? This cannot be undone.`)) patch(o.id, { action: "cancel_shipment" }); }} style={{ marginTop: 6 }}>Cancel shipment</button></div>}</td>
-          </tr>))}</tbody></table></div>
-    </main>
+    <div className="ad ad-shell">
+      <aside className={"ad-side" + (menu ? " open" : "")} aria-label="Admin menu">
+        <div className="ad-logo">22° North<small>Admin</small></div>
+        {TABS.map(([k, l]) => <button key={k} className="ad-nav" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && toShip > 0 && <span className="ad-badge">{toShip}</span>}</button>)}
+        <div style={{ flex: 1 }} />
+        <a className="ad-nav" href="/" target="_blank" rel="noreferrer">View website ↗</a>
+        <button className="ad-nav" onClick={() => sb.auth.signOut()}>Sign out</button>
+      </aside>
+      <div className="ad-main">
+        <header className="ad-top">
+          <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{TABS.find((t) => t[0] === tab)![1]}</h1></div>
+          <div className="ad-who"><span>{me}</span><button className="ad-btn sm" onClick={load}>Refresh</button></div>
+        </header>
+        <div className="ad-page">
+          {rows === null ? <p className="ad-empty">Loading…</p> : tab === "dashboard" ? <Dashboard rows={rows} api={api} go={go} />
+            : tab === "orders" ? <Orders rows={rows} api={api} reload={load} say={say} initialQ={q} />
+            : tab === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
+            : tab === "inventory" ? <Inventory api={api} say={say} />
+            : <Settings sb={sb} email={me} say={say} />}
+        </div>
+      </div>
+      {toast && <div className={"ad-toast" + (toast.bad ? " bad" : "")} role="status">{toast.t}</div>}
+    </div>
+  );
+}
+
+function SignIn({ sb }: { sb: NonNullable<ReturnType<typeof browserSupabase>> }) {
+  const [mode, setMode] = useState<"password" | "link">("password");
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [sent, setSent] = useState(false);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr(""); setBusy(true);
+    if (mode === "password") {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) setErr("That email and password did not match. If you have not set a password yet, use the email link.");
+    } else {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/admin", shouldCreateUser: false } });
+      if (error) setErr("We could not send the link. Check the email address."); else setSent(true);
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="ad ad-auth">
+      <div className="ad-brand"><b>22° North</b><p>Run the shop from one place.</p><small>Orders, shipping, stock and customers.</small></div>
+      <form className="ad-card" onSubmit={submit}>
+        <h1>Sign in</h1><p className="ad-sub">Admin access only.</p>
+        <div className="ad-tabs" role="tablist"><button type="button" role="tab" aria-selected={mode === "password"} onClick={() => { setMode("password"); setSent(false); setErr(""); }}>Password</button><button type="button" role="tab" aria-selected={mode === "link"} onClick={() => { setMode("link"); setErr(""); }}>Email link</button></div>
+        {sent ? <p className="ad-okmsg" role="status">Check your inbox for the sign-in link.</p> : <>
+          <label className="ad-lab" htmlFor="ad-e">Email</label><input id="ad-e" className="ad-in" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          {mode === "password" && <><label className="ad-lab" htmlFor="ad-p">Password</label><input id="ad-p" className="ad-in" type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></>}
+          <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Please wait…" : mode === "password" ? "Sign in" : "Send sign-in link"}</button></div>
+          {err && <p className="ad-err" role="alert">{err}</p>}
+        </>}
+      </form>
+    </div>
   );
 }

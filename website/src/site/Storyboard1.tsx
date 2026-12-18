@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import "./footer.css";
 
 const smallA = ["Our Story", "Care & Safety", "Track an order"];
-const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", "Shipping & Returns": "/shipping-and-returns", Returns: "/returns", Refunds: "/refunds", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
-const smallB = ["Shipping & Returns", "Returns", "Refunds", "Privacy Policy", "Terms", "Cookies"];
+const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
+const smallB = ["Shipping & Delivery", "Returns", "Cancellation & Refunds", "Privacy Policy", "Terms", "Cookies", "Grievance"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 // Real profile URLs, set once the accounts exist. Until then the icons are hidden rather than linking nowhere.
 const SOCIAL_URL: Record<string, string | undefined> = { Instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/22north.in", YouTube: process.env.NEXT_PUBLIC_YOUTUBE_URL || "https://www.youtube.com/@22north" };
@@ -115,11 +115,11 @@ export default function Footer({ className, style }: { className?: string; style
             <address className="nf-info">
               <section>
                 <h2>Studio</h2>
-                <p>Studio address line<br />India<br />Mon–Sat, 10am–6pm</p>
+                <p>{process.env.NEXT_PUBLIC_STUDIO_ADDRESS ?? "Ahmedabad"}<br />India<br />Mon–Sat, 10am–6pm</p>
               </section>
               <section>
                 <h2>Write</h2>
-                <p><a href="mailto:hello@22north.in">hello@22north.in</a><br /><a href="tel:+910000000000">+91 00000 00000</a></p>
+                <p><a href="mailto:hello@22north.in">hello@22north.in</a>{process.env.NEXT_PUBLIC_PHONE && <><br /><a href={`tel:${process.env.NEXT_PUBLIC_PHONE.replace(/[^+\d]/g, "")}`}>{process.env.NEXT_PUBLIC_PHONE}</a></>}</p>
               </section>
               <section>
                 <h2>Gifting</h2>

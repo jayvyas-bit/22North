@@ -1,0 +1,29 @@
+import { orders } from "../../../../../server/orders";
+
+export const dynamic = "force-dynamic";
+const H = { "cache-control": "no-store" };
+
+// Invoice data for one order. Same rule as order lookup: the order id AND its email. Prices are GST-inclusive, so tax is backed out of them.
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  const email = new URL(req.url).searchParams.get("email")?.trim().toLowerCase() ?? "";
+  const o = /^22N-[0-9A-F]{8}$/.test(id) ? await orders.get(id) : null;
+  if (!o || !email || o.email.toLowerCase() !== email) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+  if (!["paid", "packed", "shipped", "delivered", "placed"].includes(o.status)) return Response.json({ error: "not_ready" }, { status: 409, headers: H });
+  const a = await orders.address(id);
+  const rate = Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
+  const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim();
+  const within = !!a && a.state.trim().toLowerCase() === sellerState.toLowerCase();
+  const split = (gross: number) => { const taxable = Math.round((gross * 100) / (100 + rate)); return { taxable, tax: gross - taxable }; };
+  const rows = [
+    ...o.lines.map((l) => ({ label: `${l.name} × ${l.qty}`, gross: l.unitPaise * l.qty })),
+    ...(o.shippingPaise ? [{ label: "Delivery", gross: o.shippingPaise }] : []),
+    ...(o.codFeePaise ? [{ label: "Pay on delivery fee", gross: o.codFeePaise }] : []),
+  ].map((r) => ({ ...r, ...split(r.gross) }));
+  return Response.json({
+    id: o.id, date: o.createdAt, method: o.method, totalPaise: o.totalPaise, rate, within, rows,
+    taxablePaise: rows.reduce((n, r) => n + r.taxable, 0), taxPaise: rows.reduce((n, r) => n + r.tax, 0),
+    buyer: a ? { name: a.name, phone: a.phone, address: [a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", "), state: a.state } : null,
+    seller: { name: process.env.BUSINESS_NAME ?? "", address: process.env.BUSINESS_ADDRESS ?? "", gstin: process.env.BUSINESS_GSTIN ?? "", state: sellerState },
+  }, { headers: H });
+}

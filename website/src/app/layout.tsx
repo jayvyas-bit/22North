@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Shell from "./Shell";
 import Loader from "../site/Loader";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../ui/tokens.css";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://22north-website.vercel.app";
@@ -21,6 +23,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body style={{ margin: 0, background: "#F9F4E8" }}>
         <Loader />
         <Shell>{children}</Shell>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

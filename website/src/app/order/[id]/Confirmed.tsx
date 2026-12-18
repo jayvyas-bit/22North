@@ -44,6 +44,22 @@ export default function Confirmed({ id }: { id: string }) {
     setLink(error ? "failed" : "sent");
   }
   const waiting = status === "awaiting_payment";
+  // Back from Razorpay on another tab or device: there is no saved cart, but Razorpay's redirect says it was paid. Thank them without claiming more.
+  const paidRedirect = checked && !o && valid && !unknown && typeof location !== "undefined" && new URLSearchParams(location.search).get("razorpay_payment_link_status") === "paid";
+  if (paidRedirect) {
+    return (
+      <PageChrome>
+        <div className="cx-search"><div className="cx-sq">
+          <h1>Thank you.</h1>
+          <p className="cx-lede">Your payment went through. Your order number is <b>{id}</b>. A confirmation is on its way to your email, and we will write again when it ships.</p>
+        </div>
+        <div className="cx-sr cx-sr-form"><div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
+          <Link to={`/track?id=${id}`} label="Track" className="cx-btn ghost">Track this order</Link>
+        </div></div></div>
+      </PageChrome>
+    );
+  }
   if (!valid || unknown || (checked && !o)) {
     // Opened from a link, another device or a bad address: never claim an order we cannot see.
     return (
@@ -70,6 +86,7 @@ export default function Confirmed({ id }: { id: string }) {
         <div style={{ display: "flex", gap: 12, justifyContent: "flex-start", flexWrap: "wrap" }}>
           <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
           <Link to="/track" label="Track" className="cx-btn ghost">Track this order</Link>
+          {o?.email && !waiting && status !== "cancelled" && <a className="cx-btn ghost" href={`/invoice/${id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice</a>}
         </div>
         {o?.email && (
           <p className="cx-msg" style={{ marginTop: 28, textAlign: "left" }} role="status">

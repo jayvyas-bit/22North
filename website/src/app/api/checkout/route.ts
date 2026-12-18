@@ -21,6 +21,8 @@ export async function POST(req: Request) {
 
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
 
+  // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.
+  try { for (const id of await orders.stale(35)) await orders.cancel(id); } catch { /* never block a checkout on cleanup */ }
   const created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced });
   if ("error" in created) return json({ error: "out_of_stock", lineKey: created.lineKey }, 409);
   const body = { orderId: created.id, totalPaise: priced.totalPaise, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };

@@ -11,8 +11,11 @@ const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional() }).strict();
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
-  return Response.json({ orders: await orders.list(100) }, { headers: H });
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const id = new URL(req.url).searchParams.get("address");
+  if (id && /^22N-[0-9A-F]{8}$/.test(id)) return Response.json({ address: await orders.address(id) }, { headers: H });
+  return Response.json({ email: who.email, orders: await orders.list(500) }, { headers: H });
 }
 export async function PATCH(req: Request) {
   if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });

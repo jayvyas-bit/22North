@@ -12,7 +12,8 @@ export async function POST(req: Request) {
   let json: unknown; try { json = JSON.parse(raw); } catch { return Response.json({ error: "bad_request" }, { status: 400, headers: H }); }
   const p = Body.safeParse(json);
   if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
-  if (supabaseConfigured()) {
+  if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H }); // never claim we saved it
+  {
     const { error } = await supabase().from("notify_requests").upsert({ line_key: p.data.lineKey, email: p.data.email }, { onConflict: "line_key,email", ignoreDuplicates: true });
     if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
   }

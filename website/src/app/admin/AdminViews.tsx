@@ -1,0 +1,153 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { inrPaise } from "../../lib/money";
+
+export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; trackingRef: string | null; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
+type Say = (t: string, bad?: boolean) => void;
+
+const STATUSES = ["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"];
+const TONE: Record<string, string> = { awaiting_payment: "warn", placed: "info", paid: "info", packed: "warn", shipped: "info", delivered: "ok", cancelled: "bad", refunded: "bad" };
+const LABEL = (s: string) => s === "awaiting_payment" ? "Awaiting payment" : s[0].toUpperCase() + s.slice(1);
+const Pill = ({ s }: { s: string }) => <span className={"ad-pill " + (TONE[s] ?? "")}>{LABEL(s)}</span>;
+const REVENUE = ["placed", "paid", "packed", "shipped", "delivered"]; // orders that count as sales
+const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+export function Dashboard({ rows, api, go }: { rows: Order[]; api: Api; go: (t: any) => void }) {
+  const [low, setLow] = useState<{ name: string; scent: number; onHand: number }[]>([]);
+  useEffect(() => { api("/api/admin/inventory").then((r) => r.ok && setLow(r.data.items.filter((i: any) => i.onHand !== null && i.onHand <= 5).sort((a: any, b: any) => a.onHand - b.onHand))); }, [api]);
+  const s = useMemo(() => {
+    const now = Date.now(), D = 86_400_000;
+    const sales = rows.filter((o) => REVENUE.includes(o.status));
+    const inRange = (a: number, b: number) => sales.filter((o) => { const t = now - new Date(o.createdAt).getTime(); return t >= a * D && t < b * D; });
+    const cur = inRange(0, 30), prev = inRange(30, 60);
+    const sum = (x: Order[]) => x.reduce((n, o) => n + o.totalPaise, 0);
+    const bars = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * D); const k = day(d); return { label: d.getDate(), v: sum(sales.filter((o) => day(new Date(o.createdAt)) === k)) }; });
+    return { rev: sum(cur), prevRev: sum(prev), n: cur.length, prevN: prev.length, aov: cur.length ? Math.round(sum(cur) / cur.length) : 0, bars, max: Math.max(1, ...bars.map((b) => b.v)),
+      toShip: rows.filter((o) => ["paid", "placed"].includes(o.status) && !o.trackingRef).length, inTransit: rows.filter((o) => o.status === "shipped" || (o.status === "packed" && o.trackingRef)).length,
+      awaiting: rows.filter((o) => o.status === "awaiting_payment").length, cod: cur.filter((o) => o.method === "cod").length };
+  }, [rows]);
+  const delta = (a: number, b: number) => b === 0 ? (a > 0 ? "new" : "") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
+  const K = ({ l, v, d }: { l: string; v: string; d?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={d?.startsWith("▼") ? "ad-down" : "ad-up"}>{d}</span></div>;
+  return <>
+    <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} d={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} d={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(s.aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
+    <div className="ad-grid2">
+      <div className="ad-panel"><h3>Revenue, last 14 days</h3><div className="ad-bars">{s.bars.map((b, i) => <div key={i} title={inrPaise(b.v)}><i style={{ height: `${(b.v / s.max) * 100}%` }} />{b.label}</div>)}</div></div>
+      <div className="ad-panel"><h3>Needs attention</h3>
+        <div className="ad-row"><span>Ready to ship</span><button className="ad-btn sm" onClick={() => go("orders")}>{s.toShip}</button></div>
+        <div className="ad-row"><span>In transit</span><b>{s.inTransit}</b></div>
+        <div className="ad-row"><span>Waiting for payment</span><b>{s.awaiting}</b></div>
+        <h3 style={{ marginTop: 14 }}>Low stock</h3>
+        {low.length === 0 ? <p style={{ margin: 0 }} className="ad-empty">Nothing low.</p> : low.map((l, i) => <div className="ad-row" key={i}><span>{l.name} #{l.scent}</span><span className={"ad-pill " + (l.onHand === 0 ? "bad" : "warn")}>{l.onHand === 0 ? "Sold out" : l.onHand + " left"}</span></div>)}
+      </div>
+    </div>
+    <div className="ad-panel"><h3>Latest orders</h3><OrderTable rows={rows.slice(0, 6)} onOpen={() => go("orders")} /></div>
+  </>;
+}
+
+function OrderTable({ rows, onOpen }: { rows: Order[]; onOpen: (o: Order) => void }) {
+  if (!rows.length) return <p className="ad-empty">No orders yet.</p>;
+  return <div className="ad-tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+    <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => onOpen(o)}><td><b>{o.id}</b></td><td>{when(o.createdAt)}</td><td>{o.email}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? "COD" : "Online"}</td><td><Pill s={o.status} /></td></tr>)}</tbody></table></div>;
+}
+
+export function Orders({ rows, api, reload, say, initialQ }: { rows: Order[]; api: Api; reload: () => void; say: Say; initialQ: string }) {
+  const [f, setF] = useState("all"), [q, setQ] = useState(initialQ), [open, setOpen] = useState<string | null>(null);
+  const counts = useMemo(() => { const c: Record<string, number> = { all: rows.length, ship: rows.filter((o) => ["paid", "placed"].includes(o.status) && !o.trackingRef).length }; for (const o of rows) c[o.status] = (c[o.status] ?? 0) + 1; return c; }, [rows]);
+  const shown = rows.filter((o) => (f === "all" || (f === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : o.status === f)) && (!q || (o.id + o.email + (o.trackingRef ?? "")).toLowerCase().includes(q.toLowerCase())));
+  const csv = () => {
+    const lines = [["Order", "Date", "Email", "Method", "Status", "Items", "Total", "Tracking"], ...shown.map((o) => [o.id, o.createdAt, o.email, o.method, o.status, o.lines.map((l) => `${l.name} x${l.qty}`).join("; "), String(o.totalPaise / 100), o.trackingRef ?? ""])];
+    const blob = new Blob([lines.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
+  };
+  const cur = rows.find((o) => o.id === open) ?? null;
+  const chips: [string, string][] = [["all", "All"], ["ship", "To ship"], ["awaiting_payment", "Awaiting payment"], ...STATUSES.map((s): [string, string] => [s, LABEL(s)])];
+  return <>
+    <div className="ad-tools"><input className="ad-in" placeholder="Search order, email or tracking" aria-label="Search orders" value={q} onChange={(e) => setQ(e.target.value)} /><button className="ad-btn" onClick={csv}>Export CSV</button></div>
+    <div className="ad-chips">{chips.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => <button key={k} className="ad-chip" aria-pressed={f === k} onClick={() => setF(k)}>{l} {counts[k] ?? 0}</button>)}</div>
+    <div className="ad-panel"><OrderTable rows={shown} onOpen={(o) => setOpen(o.id)} /></div>
+    {cur && <Drawer o={cur} api={api} reload={reload} say={say} close={() => setOpen(null)} />}
+  </>;
+}
+
+function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: () => void; say: Say; close: () => void }) {
+  const [addr, setAddr] = useState<any>(null), [busy, setBusy] = useState(false);
+  useEffect(() => { setAddr(null); api(`/api/admin/orders?address=${o.id}`).then((r) => r.ok && setAddr(r.data.address)); }, [o.id, api]);
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [close]);
+  async function patch(body: object, okMsg: string) {
+    setBusy(true);
+    const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: o.id, ...body }) });
+    setBusy(false);
+    if (r.ok) say(okMsg); else { const e = r.data?.error; say(e === "courier_not_configured" ? "Shadowfax is not set up yet." : e === "courier_failed" ? `Shadowfax refused it: ${r.data.detail ?? "no detail"}` : e === "no_shipment" ? "There is no shipment to cancel." : e === "not_ready" ? "Only paid or placed orders can be shipped." : e === "already_shipped" ? "Already has a shipment." : "That did not work.", true); }
+    reload();
+  }
+  const canShip = !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
+  const canCancel = !!o.trackingRef && ["packed", "shipped"].includes(o.status);
+  return <>
+    <div className="ad-scrim" onClick={close} />
+    <aside className="ad-drawer" role="dialog" aria-label={`Order ${o.id}`}>
+      <header><div><h2>{o.id}</h2><small>{when(o.createdAt)} · {o.method === "cod" ? "Cash on delivery" : "Paid online"}</small></div><button className="ad-btn sm" onClick={close} aria-label="Close">✕</button></header>
+      <div><label className="ad-lab" htmlFor="ad-st" style={{ marginTop: 0 }}>Status</label>
+        <select id="ad-st" className="ad-in" value={o.status} disabled={busy} onChange={(e) => patch({ status: e.target.value }, "Status updated.")}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s} value={s}>{LABEL(s)}</option>)}</select>
+        <p style={{ color: "var(--ad-mute)", margin: "6px 0 0", fontSize: 12 }}>Setting Shipped emails the customer. Cancelling puts the stock back.</p></div>
+      <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
+        <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div><div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
+        {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
+      <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
+        {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
+      <div className="ad-panel"><h3>Shipping</h3>
+        {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
+        <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Shadowfax.")}>Ship with Shadowfax</button>}
+          {canCancel && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Cancel the Shadowfax shipment ${o.trackingRef}?`) && patch({ action: "cancel_shipment" }, "Shipment cancelled.")}>Cancel shipment</button>}
+          <a className="ad-btn" href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Customer tracking page ↗</a>
+          <a className="ad-btn" href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice ↗</a></div></div>
+    </aside>
+  </>;
+}
+
+export function Customers({ rows, open }: { rows: Order[]; open: (email: string) => void }) {
+  const [q, setQ] = useState("");
+  const list = useMemo(() => {
+    const m = new Map<string, { email: string; n: number; spent: number; last: string }>();
+    for (const o of rows) { const k = o.email.toLowerCase(); const c = m.get(k) ?? { email: k, n: 0, spent: 0, last: o.createdAt };
+      c.n++; if (REVENUE.includes(o.status)) c.spent += o.totalPaise; if (o.createdAt > c.last) c.last = o.createdAt; m.set(k, c); }
+    return [...m.values()].sort((a, b) => b.spent - a.spent);
+  }, [rows]);
+  const shown = list.filter((c) => c.email.includes(q.toLowerCase()));
+  return <><div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span style={{ color: "var(--ad-mute)" }}>{list.length} customers, {list.filter((c) => c.n > 1).length} repeat</span></div>
+    <div className="ad-panel">{shown.length === 0 ? <p className="ad-empty">No customers yet.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
+      <tbody>{shown.map((c) => <tr key={c.email} className="click" onClick={() => open(c.email)}><td>{c.email}</td><td>{c.n}{c.n > 1 && <> <span className="ad-pill ok">repeat</span></>}</td><td>{inrPaise(c.spent)}</td><td>{when(c.last)}</td></tr>)}</tbody></table></div>}</div></>;
+}
+
+type Item = { key: string; name: string; type: string; scent: number; pricePaise: number; onHand: number | null; waiting: number };
+export function Inventory({ api, say }: { api: Api; say: Say }) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const load = () => api("/api/admin/inventory").then((r) => r.ok && setItems(r.data.items));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function save(key: string, onHand: number | null) {
+    const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand }) });
+    say(r.ok ? "Stock saved." : "Could not save stock.", !r.ok); load();
+  }
+  if (!items) return <p className="ad-empty">Loading…</p>;
+  return <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Set how many you have. An option with no number is made to order and never sells out. Customers can ask to be told when a sold-out item is back; that count shows under Waiting.</p>
+    <div className="ad-tablewrap"><table><thead><tr><th>Product</th><th>Option</th><th>Price</th><th>In stock</th><th>Waiting</th><th /></tr></thead>
+      <tbody>{items.map((i) => <tr key={i.key}><td>{i.name}<br /><small style={{ color: "var(--ad-mute)" }}>{i.type}</small></td><td>{i.scent ? `Scent ${i.scent}` : "Standard"}</td><td>{inrPaise(i.pricePaise)}</td>
+        <td>{i.onHand === null ? <span className="ad-pill">Made to order</span> : <input className="ad-in" style={{ width: 90 }} type="number" min={0} defaultValue={i.onHand} key={i.onHand} aria-label={`Stock for ${i.name}`} onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} />}
+          {i.onHand === 0 && <> <span className="ad-pill bad">Sold out</span></>}{i.onHand !== null && i.onHand > 0 && i.onHand <= 5 && <> <span className="ad-pill warn">Low</span></>}</td>
+        <td>{i.waiting || "–"}</td><td>{i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div></div>;
+}
+
+export function Settings({ sb, email, say }: { sb: any; email: string; say: Say }) {
+  const [pw, setPw] = useState("");
+  async function set(e: React.FormEvent) {
+    e.preventDefault();
+    if (pw.length < 10) return say("Use at least 10 characters.", true);
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) say("Could not set the password. Sign in again and retry.", true); else { say("Password saved. You can now sign in with it."); setPw(""); }
+  }
+  return <div className="ad-grid2"><div className="ad-panel"><h3>Your account</h3><div className="ad-row"><span>Signed in as</span><b>{email}</b></div>
+    <form onSubmit={set}><label className="ad-lab" htmlFor="ad-np">Set or change password</label><input id="ad-np" className="ad-in" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="At least 10 characters" />
+      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Save password</button></div></form></div>
+    <div className="ad-panel"><h3>Who can sign in</h3><p style={{ margin: 0, color: "var(--ad-mute)" }}>Only emails listed in the ADMIN_EMAILS setting in Vercel can open this panel. To add a teammate, add their email there (comma separated), create them in Supabase under Authentication, then redeploy.</p></div></div>;
+}
