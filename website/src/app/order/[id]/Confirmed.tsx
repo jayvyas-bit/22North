@@ -12,6 +12,8 @@ type Saved = { email?: string; orderId: string; totalPaise: number; shippingPais
 export default function Confirmed({ id }: { id: string }) {
   const [o, setO] = useState<Saved | null>(null);
   const [status, setStatus] = useState<string>("");
+  const [placed, setPlaced] = useState("");
+  useEffect(() => { setPlaced(new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date())); }, []);
   const [checked, setChecked] = useState(false), [gaveUp, setGaveUp] = useState(false), [unknown, setUnknown] = useState(false);
   const valid = /^22N-[0-9A-F]{8}$/.test(id);
   useEffect(() => {
@@ -78,20 +80,22 @@ export default function Confirmed({ id }: { id: string }) {
         <p className="oc-eyebrow">{cancelled ? "Order cancelled" : waiting ? "Awaiting payment" : "Order confirmed"}</p>
         <h1>{cancelled ? "Nothing was charged." : waiting ? "Confirming your payment" : "Thank you."}</h1>
         <p className="oc-lede">{cancelled ? "Your cart is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>Your order is placed.{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
-        <p className="oc-no">Order <b>{id}</b></p>
         {o && (
-          <section className="oc-card" aria-label="Order summary">
-            <ul>{o.lines.map((l) => { const pic = o.pics?.[l.name]; return (
-              <li key={l.name}>
-                <span className={`oc-th${pic?.contain ? " oc-contain" : ""}`}>{pic && <img src={pic.src} alt="" />}</span>
-                <span className="oc-nm">{l.name}<small>Quantity {l.qty}</small></span>
-                <span className="oc-pr">{inrPaise(l.linePaise)}</span>
-              </li>); })}</ul>
-            <p className="oc-tot"><span>{cod ? "To pay on delivery" : "Total"}</span><b>{inrPaise(o.totalPaise)}</b></p>
-            <p className="oc-fine">{[o.shippingPaise ? `Shipping ${inrPaise(o.shippingPaise)}` : "Free shipping", cod ? `includes ${inrPaise(o.codFeePaise)} delivery fee` : "", o.discountPaise ? `you saved ${inrPaise(o.discountPaise)}` : ""].filter(Boolean).join(" · ")}</p>
+          <section className="oc-slip" aria-label="Receipt">
+            <header><span>22° North</span><span>{placed}</span></header>
+            <p className="oc-no">Order <b>{id}</b></p>
+            <ul>{o.lines.map((l) => (
+              <li key={l.name}><span>{l.name}{l.qty > 1 ? ` × ${l.qty}` : ""}</span><i /><span>{inrPaise(l.linePaise)}</span></li>))}</ul>
+            <dl>
+              {o.subtotalPaise != null && <><dt>Subtotal</dt><dd>{inrPaise(o.subtotalPaise)}</dd></>}
+              {!!o.discountPaise && <><dt>Saving</dt><dd>-{inrPaise(o.discountPaise)}</dd></>}
+              <dt>Shipping</dt><dd>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</dd>
+              {cod && <><dt>Pay on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></>}
+            </dl>
+            <p className="oc-tot"><span>{cod ? "To pay on delivery" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
+            {o.to && !cancelled && (
+              <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Ships in 2 to 3 days</p>)}
           </section>)}
-        {o?.to && !cancelled && (
-          <p className="oc-to">Delivering to {o.to.name}, {o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}, {o.to.city} {o.to.pincode}. Ships in 2 to 3 days{cod ? "; pay the courier on delivery" : ""}.</p>)}
         <div className="oc-actions">
           <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
           <span>
