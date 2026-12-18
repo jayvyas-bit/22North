@@ -1,5 +1,6 @@
 "use client";
 import { inr } from "../lib/money";
+import { PAIRS } from "./bundle";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui";
 import "./cart.css";
@@ -37,7 +38,7 @@ export function AddedToast({ note, onView, onDone }: { note: AddedNote; onView: 
   );
 }
 
-export type CartLine = { key: string; name: string; type: string; option: string; price: number; qty: number; img: string; contain?: boolean };
+export type CartLine = { bundle?: boolean; key: string; name: string; type: string; option: string; price: number; qty: number; img: string; contain?: boolean };
 
 
 type Props = {
@@ -50,8 +51,6 @@ type Props = {
   onCheckout?: () => void;
 };
 
-// One quiet suggestion, shown as a pairing and not a sale: something from a different family than what is already in the bag.
-export const PAIRS: Record<string, string[]> = { Candles: ["Dhoop", "Incense", "Home decor"], Incense: ["Candles", "Home decor"], Dhoop: ["Candles", "Home decor"], "Dhoop cones": ["Candles", "Home decor"], "Home decor": ["Candles", "Incense"] };
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
 export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {

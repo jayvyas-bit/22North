@@ -8,7 +8,8 @@ import { useShop, useCatalog } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import { useAuth } from "../../site/auth";
-import { thumbOf, PAIRS } from "../../site/CartDrawer";
+import { thumbOf } from "../../site/CartDrawer";
+import { PAIRS, bundleSaving, bundleEligible } from "../../site/bundle";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -78,7 +79,7 @@ export default function Checkout() {
   const sugThumb = (p: (typeof catalog)[number]) => thumbOf({ key: `${p.id}-0-0`, img: p.cartImg, contain: p.cartContain }); // the same product pictures the bag uses
   const addSug = (p: (typeof catalog)[number]) => {
     const sc = p.scents.length ? p.scents[0] : 0;
-    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1 }]);
+    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
   const [f, setF] = useState<F>(empty);
   const { user, profile } = useAuth();
@@ -164,7 +165,10 @@ export default function Checkout() {
     return () => window.clearTimeout(t);
   }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
-  const disc = off ? off.paise / 100 : 0;
+  // Bundle saving: 10% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
+  const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
+  const bundleOff = lines.reduce((n, l) => l.bundle && bundleEligible(typeOf(l), lines.filter((o) => o.key !== l.key).map(typeOf)) ? n + bundleSaving(l.price) : n, 0);
+  const disc = off ? off.paise / 100 : bundleOff;
   const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
   useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
   const total = sub - disc + ship + cod;
@@ -188,7 +192,7 @@ export default function Checkout() {
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: key, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
@@ -296,7 +300,7 @@ export default function Checkout() {
             </div>
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
-              {disc > 0 && <div><dt>Discount ({off?.code})</dt><dd>-{inr(disc)}</dd></div>}
+              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
@@ -310,8 +314,8 @@ export default function Checkout() {
               <h2 id="co-sug-h">Pairs well with your {lines[0]?.name}</h2>
               <ul>{sug.map((p) => <li key={p.id}>
                 <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
-                <span className="co-it"><b>{p.name}</b><small>{p.note}</small>{ship > 0 && sub + p.price >= FREE_AT && <em>Adds free shipping</em>}</span>
-                <span className="co-sug-r"><span>{inr(p.price)}</span><Button type="button" size="sm" variant="ghost" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</Button></span>
+                <span className="co-it"><b>{p.name}</b><small>{p.note}</small>{!off && <em>Save {inr(bundleSaving(p.price))} with your {lines[0]?.name}</em>}{ship > 0 && sub + p.price >= FREE_AT && <em>Adds free shipping</em>}</span>
+                <span className="co-sug-r"><span>{!off && <s>{inr(p.price)}</s>} {inr(p.price - (off ? 0 : bundleSaving(p.price)))}</span><Button type="button" size="sm" variant="ghost" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</Button></span>
               </li>)}</ul>
             </section>
           )}

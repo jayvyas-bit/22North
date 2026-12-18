@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const CheckoutBody = z.object({
-  items: z.array(z.object({ key: z.string().max(40), qty: z.number().int().min(1).max(20) })).min(1).max(30),
+  items: z.array(z.object({ key: z.string().max(40), qty: z.number().int().min(1).max(20), bundle: z.boolean().optional() })).min(1).max(30),
   method: z.enum(["online", "cod"]),
   idempotencyKey: z.string().uuid(),
   email: z.string().trim().toLowerCase().email().max(120),

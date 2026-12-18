@@ -98,3 +98,4 @@
 .co-sug-r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: var(--text-md, 16px); }
 .co-sug .cx-btn { --_h: var(--control-h, 48px); min-width: 80px; }
 @media (max-width: 900px) { .co-sug { padding: 20px 20px 4px; } }
+.co-sug s { opacity: .55; margin-right: 4px; font-size: var(--text-sm, 14px); }
