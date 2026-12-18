@@ -82,7 +82,8 @@
 .co-rm:hover { opacity: 1; }
 .co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (pointer: coarse) { .co-stepper button { width: var(--touch-min, 44px); height: var(--touch-min, 44px); } }
-.co-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: var(--text-sm, 14px); cursor: pointer; min-height: var(--touch-min, 44px); }
+.co-check { display: flex; align-items: center; gap: 10px; margin: -2px 0 0; font-size: var(--text-sm, 14px); cursor: pointer; min-height: 32px; }
+@media (pointer: coarse) { .co-check { min-height: var(--touch-min, 44px); } }
 .co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
 .co-sug { padding: 0 4px; }
 .co-sug h2 { margin: 0 0 4px; font-size: var(--text-sm, 14px); font-weight: 500; opacity: .7; }
