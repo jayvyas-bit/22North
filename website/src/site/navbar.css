@@ -70,10 +70,13 @@
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 }
-.nb-center button:focus-visible, .nb-menu:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
-.nb .nb-center .nb-grid { width: 44px; border-radius: var(--radius-sm) 0 0 var(--radius-sm); border-right: 0; }
+.nb-center button:focus-visible { outline: 2px solid var(--navy); outline-offset: -3px; }
+.nb-menu:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.nb-center { border: 1px solid color-mix(in srgb, var(--navy) 50%, var(--bg)); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg); }
+.nb .nb-center button { border: 0; border-radius: 0; }
+.nb .nb-center .nb-grid { width: 44px; }
 .nb .nb-grid svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.nb .nb-center .nb-exp { width: 108px; margin-left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; border-left: 0; padding-left: 0; font-size: var(--text-md, 16px); font-weight: 400; }
+.nb .nb-center .nb-exp { width: 108px; margin-left: 0; padding-left: 0; font-size: var(--text-md, 16px); font-weight: 400; }
 
 .nb-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
 .nb-links { display: flex; gap: 4px; }
