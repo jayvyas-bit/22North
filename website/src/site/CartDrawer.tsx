@@ -17,7 +17,7 @@ const THUMBS: Record<string, { src: string; contain?: boolean }> = {
   p1: { src: candle, contain: true }, p2: { src: incenseLit }, p3: { src: terracotta },
   p4: { src: cone, contain: true }, p5: { src: clayWhite }, p6: { src: shelves },
 };
-const thumbOf = (l: { key: string; img: string; contain?: boolean }) => THUMBS[l.key.split("-")[0]] ?? { src: l.img, contain: l.contain };
+export const thumbOf = (l: { key: string; img: string; contain?: boolean }) => THUMBS[l.key.split("-")[0]] ?? { src: l.img, contain: l.contain };
 
 export type AddedNote = { id: number; text: string } | null;
 // Quiet confirmation under the cart button, in place of throwing the whole cart open on every add.

@@ -8,6 +8,7 @@ import { useShop } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import { useAuth } from "../../site/auth";
+import { thumbOf } from "../../site/CartDrawer";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -260,7 +261,7 @@ export default function Checkout() {
           </div>
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
-            <ul>{lines.map((l) => <li key={l.key}><span className="co-it"><b>{l.name}</b><small>{l.option}, qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+            <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}, qty {l.qty}</small></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
