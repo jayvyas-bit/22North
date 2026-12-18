@@ -1,8 +1,8 @@
-.oc { max-width: 460px; margin: 0 auto; padding: 56px 20px 80px; text-align: center; }
+.oc { max-width: 460px; margin: 0 auto; padding: 0 20px 56px; text-align: center; }
 .oc-eyebrow { margin: 0 0 16px; font-size: var(--text-xs, 12px); letter-spacing: .2em; text-transform: uppercase; opacity: .55; }
 .oc h1 { margin: 0; font-size: clamp(32px, 5vw, 40px); font-weight: 400; line-height: 1.1; }
 .oc-lede { margin: 14px auto 0; max-width: 360px; font-size: var(--text-md, 16px); line-height: 1.5; opacity: .75; }
-.oc-slip { position: relative; margin-top: 36px; padding: 28px 28px 32px; background: var(--white); border: 1px solid var(--line); border-bottom: 0; text-align: left; font-size: var(--text-sm, 14px); font-variant-numeric: tabular-nums; --tooth: conic-gradient(from -45deg at bottom, transparent, var(--white) 1deg 89deg, transparent 90deg); }
+.oc-slip { position: relative; margin-top: 24px; padding: 28px 28px 32px; background: var(--white); border: 1px solid var(--line); border-bottom: 0; text-align: left; font-size: var(--text-sm, 14px); font-variant-numeric: tabular-nums; --tooth: conic-gradient(from -45deg at bottom, transparent, var(--white) 1deg 89deg, transparent 90deg); }
 .oc-slip::after { content: ""; position: absolute; left: -1px; right: -1px; top: 100%; height: 10px; background: linear-gradient(-135deg, var(--white) 5px, transparent 0) 0 0 / 14px 10px, linear-gradient(135deg, var(--white) 5px, transparent 0) 0 0 / 14px 10px; filter: drop-shadow(0 1px 0 var(--line)); }
 .oc-slip header { display: flex; justify-content: space-between; font-size: var(--text-xs, 12px); letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
 .oc-no { margin: 14px 0 0; padding-bottom: 16px; border-bottom: 1px dashed var(--line); font-size: var(--text-sm, 14px); }
