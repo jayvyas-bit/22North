@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const parsed = CheckoutBody.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
   const { items, idempotencyKey, ...rest } = parsed.data;
-  const priced = priceCart(items, rest.method);
+  const priced = priceCart(items, rest.method, rest.pincode);
   if ("error" in priced) return json({ error: priced.error }, 422);
 
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);

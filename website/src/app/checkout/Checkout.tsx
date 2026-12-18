@@ -8,7 +8,7 @@ import { useLights, NIGHT_PAGE } from "../../site/lights";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
-const FREE_AT = 599, SHIP = 49, COD_FEE = 40;
+const FREE_AT = 599, SHIP_DEFAULT = 49, COD_FEE = 40;
 const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
 
 type F = { email: string; phone: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string };
@@ -99,8 +99,16 @@ export default function Checkout() {
     return () => ctl.abort();
   }, [f.pincode]);
 
+  // Delivery depends on the pincode's zone. Until it is known we show the lowest rate; the server recalculates at checkout.
+  const [rate, setRate] = useState(SHIP_DEFAULT);
+  useEffect(() => {
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); return; }
+    const ctl = new AbortController();
+    fetch(`/api/shipping?pincode=${f.pincode}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => { if (d?.shippingPaise) setRate(d.shippingPaise / 100); }).catch(() => {});
+    return () => ctl.abort();
+  }, [f.pincode]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
-  const ship = sub >= FREE_AT ? 0 : SHIP;
+  const ship = sub >= FREE_AT ? 0 : rate;
   const cod = method === "cod" ? COD_FEE : 0;
   const total = sub + ship + cod;
 
