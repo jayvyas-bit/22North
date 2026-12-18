@@ -87,15 +87,16 @@
 .co-check { display: flex; align-items: center; gap: 10px; margin: -2px 0 0; font-size: var(--text-sm, 14px); cursor: pointer; min-height: 32px; }
 @media (pointer: coarse) { .co-check { min-height: var(--touch-min, 44px); } }
 .co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
-.co-sug { padding: 24px 28px 8px; background: color-mix(in srgb, var(--white) 55%, transparent); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
-.co-sug h2 { margin: 0 0 6px; font-size: var(--text-md, 16px); font-weight: 500; }
-.co-sug ul { list-style: none; margin: 0; padding: 0; }
-.co-sug li { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.co-sug { padding: 28px 28px 12px; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
+.co-sug h2 { margin: 0; font-size: var(--text-md, 16px); font-weight: 500; }
+.co-sug-sub { margin: 4px 0 0; font-size: var(--text-sm, 14px); opacity: .6; }
+.co-sug ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.co-sug li { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-top: 1px solid var(--line); }
 .co-sug li:first-child { border-top: 0; }
-.co-sug .co-th { width: 64px; height: 78px; }
-.co-sug .co-it small { display: block; margin-top: 2px; font-size: var(--text-sm, 14px); opacity: .65; }
-.co-sug .co-it em { display: block; margin-top: 4px; font-style: normal; font-size: var(--text-sm, 14px); color: var(--navy); }
-.co-sug-r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: var(--text-md, 16px); }
-.co-sug .cx-btn { --_h: var(--control-h, 48px); min-width: 80px; }
-@media (max-width: 900px) { .co-sug { padding: 20px 20px 4px; } }
-.co-sug s { opacity: .55; margin-right: 4px; font-size: var(--text-sm, 14px); }
+.co-sug .co-th { width: 72px; height: 88px; }
+.co-sug .co-it { flex: 1; min-width: 0; }
+.co-sug .co-it b { display: block; font-weight: 500; }
+.co-sug .co-it small { display: block; margin-top: 4px; font-size: var(--text-sm, 14px); opacity: .6; }
+.co-add { margin: 0; align-self: center; display: inline-flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 4px; border: 0; background: none; color: var(--navy); font: inherit; font-size: var(--text-sm, 14px); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
+.co-add:hover { opacity: .65; }
+@media (max-width: 900px) { .co-sug { padding: 22px 20px 8px; } }
