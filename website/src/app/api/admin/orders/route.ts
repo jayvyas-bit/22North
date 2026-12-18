@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
+import { logAdmin } from "../../../../server/audit";
 import { after } from "next/server";
 import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
@@ -9,7 +10,7 @@ import { createShipment, cancelShipment, shadowfaxConfigured } from "../../../..
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]) }).strict();
-const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional() }).strict();
+const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional(), note: z.string().max(2000).optional() }).strict();
 
 export async function GET(req: Request) {
   const who = await requireAdmin(req);
@@ -19,7 +20,8 @@ export async function GET(req: Request) {
   return Response.json({ email: who.email, orders: await orders.list(500) }, { headers: H });
 }
 export async function PATCH(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const who = await requireAdmin(req);
+  if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const text = await req.text();
   let raw: unknown = null;
   try { if (text.length < 2000) raw = JSON.parse(text); } catch { /* invalid */ }
@@ -36,12 +38,13 @@ export async function PATCH(req: Request) {
         return Response.json({ error: "refund_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
       }
       await orders.update(o.id, { status: "refunded" });
+      await logAdmin(who.email, "refund", o.id, `₹${o.totalPaise / 100}`);
       after(async () => { const f = await orders.get(o.id); if (f) await sendRefunded(f); });
       return Response.json({ ok: true }, { headers: H });
     }
     if (act.data.action === "cancel_shipment") {
       if (!o.trackingRef || !shadowfaxConfigured()) return Response.json({ error: "no_shipment" }, { status: 409, headers: H });
-      try { await cancelShipment(o.trackingRef); await orders.update(o.id, { trackingRef: "" }); } catch (e) { return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H }); }
+      try { await cancelShipment(o.trackingRef); await orders.update(o.id, { trackingRef: "" }); await logAdmin(who.email, "cancel shipment", o.id, o.trackingRef); } catch (e) { return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H }); }
       return Response.json({ ok: true }, { headers: H });
     }
     if (!shadowfaxConfigured()) return Response.json({ error: "courier_not_configured" }, { status: 503, headers: H });
@@ -51,7 +54,8 @@ export async function PATCH(req: Request) {
     if (!addr) return Response.json({ error: "no_address" }, { status: 409, headers: H });
     try {
       const { awb } = await createShipment(o, addr);
-      await orders.update(o.id, { status: "packed", trackingRef: awb }); // "Shipped" is set when the courier reports pickup
+      await orders.update(o.id, { status: "packed", trackingRef: awb });
+      await logAdmin(who.email, "ship", o.id, awb); // "Shipped" is set when the courier reports pickup
       return Response.json({ ok: true, awb }, { headers: H });
     } catch (e) {
       console.error("shipment failed:", e instanceof Error ? e.message : e);
@@ -64,6 +68,7 @@ export async function PATCH(req: Request) {
   const { id, ...patch } = p.data;
   const before = patch.status ? await orders.get(id) : null;
   const ok = await orders.update(id, patch);
+  if (ok) await logAdmin(who.email, patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ?? patch.trackingRef ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
   if (ok && before && patch.status && before.status !== patch.status) {
     const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? sendCancelled : null;
     if (send) after(async () => { const o = await orders.get(id); if (o) await send(o); });

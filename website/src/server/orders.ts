@@ -116,7 +116,7 @@ const memory: OrderStore = {
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
   async address(id) { return memAddr.get(id) ?? null; },
-  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; return true; },
+  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; return true; },
 };
 
 export const orders: OrderStore = supabaseConfigured() ? supa : memory;
