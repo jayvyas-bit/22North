@@ -210,3 +210,15 @@
 .nb .nb-sug a { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; color: var(--navy); text-decoration: none; border-radius: var(--radius-sm, 4px); }
 .nb .nb-sug a:hover, .nb .nb-sug a:focus-visible { background: color-mix(in srgb, var(--navy) 8%, transparent); }
 .nb .nb-sug small { opacity: .7; }
+
+/* Icon-only pills (sound, lights, account): label stays for screen readers */
+.nb .nb-link.nb-icon { padding: 0; width: 44px; justify-content: center; gap: 0; }
+.nb .nb-link.nb-icon .nb-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The three icon pills sit together as one group, with a hairline gap, after the text links */
+.nb .nb-group { display: inline-flex; gap: 2px; margin-left: 4px; animation: nbLinks 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.nb .nb-group .nb-link { animation: none; }
+.nb .nb-group .nb-link:first-child { border-radius: var(--radius-sm) 4px 4px var(--radius-sm); }
+.nb .nb-group .nb-link:last-child { border-radius: 4px var(--radius-sm) var(--radius-sm) 4px; }
+.nb .nb-group .nb-link:not(:first-child):not(:last-child) { border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .nb .nb-group { animation: none; } }

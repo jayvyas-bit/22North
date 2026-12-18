@@ -18,6 +18,7 @@ const ICONS: Record<string, string[]> = {
   collections: ["M4.5 4.5h6v6h-6z", "M13.5 4.5h6v6h-6z", "M4.5 13.5h6v6h-6z", "M13.5 13.5h6v6h-6z"],
   about: ["M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z", "M12 11v5", "M12 7.8v.1"],
   contact: ["M4 6.5h16v11H4z", "M4.5 7l7.5 6 7.5-6"],
+  account: ["M12 3.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M4.5 20.5c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5"],
 };
 const Icon = ({ n }: { n: string }) => <svg className="nb-ico" viewBox="0 0 24 24" aria-hidden="true">{ICONS[n].map((d) => <path key={d} d={d} />)}</svg>;
 
@@ -142,17 +143,22 @@ export default function Navbar({ className, style, defaultSearching = false, def
       <nav className="nb-right" aria-label="Main">
         {open && (
           <div className={`nb-links${leaving ? " nb-links-out" : ""}`}>
-            <button type="button" className="nb-link nb-tog" aria-pressed={sound} onClick={() => setSound(!sound)}>
-              <Icon n={sound ? "soundOn" : "soundOff"} />sound {sound ? "on" : "off"}
-            </button>
-            <button type="button" className="nb-link nb-tog" aria-pressed={lights} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
-              <Icon n={lights ? "lightsOn" : "lightsOff"} />lights {lights ? "on" : "off"}
-            </button>
-            {LINKS.map((l) => (
+            {LINKS.filter((l) => l.label !== "account").map((l) => (
               <a key={l.label} href={l.href} className="nb-link" aria-current={l.label === active ? "page" : undefined} onClick={(e) => goTo(e, l.label, l.href)}>
-                <Icon n={l.label} />{l.label}
+                <Icon n={l.label} /><span className="nb-lbl">{l.label}</span>
               </a>
             ))}
+            <div className="nb-group" role="group" aria-label="Settings and account">
+              <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={sound} title={`Sound ${sound ? "on" : "off"}`} onClick={() => setSound(!sound)}>
+                <Icon n={sound ? "soundOn" : "soundOff"} /><span className="nb-lbl">sound {sound ? "on" : "off"}</span>
+              </button>
+              <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={lights} title={`Lights ${lights ? "on" : "off"}`} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
+                <Icon n={lights ? "lightsOn" : "lightsOff"} /><span className="nb-lbl">lights {lights ? "on" : "off"}</span>
+              </button>
+              <a href="/account" className="nb-link nb-icon" title="Account" aria-current={active === "account" ? "page" : undefined} onClick={(e) => goTo(e, "account", "/account")}>
+                <Icon n="account" /><span className="nb-lbl">account</span>
+              </a>
+            </div>
           </div>
         )}
         <button type="button" className={`nb-menu${open && !leaving ? " nb-menu-x" : ""}`} aria-label={open && !leaving ? "Close menu" : "Menu"} aria-expanded={open && !leaving} onClick={() => setOpen(leaving ? true : !open)}>
