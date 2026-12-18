@@ -48,13 +48,6 @@ function ScentIcon({ id }: { id: number }) {
   return <svg className="pp-sc" viewBox="0 0 24 24" aria-hidden="true">{g}</svg>;
 }
 
-const SCENTS = [
-  { name: "Sandalwood", color: "#B98B5A", note: "Warm, creamy, slow" },
-  { name: "The White Hour", color: "#C98F8A", note: "Tuberose, White musk" },
-  { name: "Oud", color: "#5A4636", note: "Deep, resinous, dark" },
-  { name: "The Temple", color: "#DCC57A", note: "Night flowers, clean" },
-  { name: "Vetiver", color: "#7C8466", note: "Cool earth after rain" },
-];
 
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
 function NotifyMe({ lineKey }: { lineKey: string }) {
@@ -76,6 +69,7 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
 export default function ProductPage({ style, width = 1440, footer, defaultAdded = 0, persist = false, onHome, onCheckout, slug = "stone-candle", onOpenProduct, stockLeft }: Props) {
   const DETAILS = useCatalog();
   const shop = useShop();
+  const SCENTS = shop.fragrances;
   const P = useDetail(slug);
   const auth = useAuth();
   const saved = (auth.profile.wishlist ?? []).includes(slug);

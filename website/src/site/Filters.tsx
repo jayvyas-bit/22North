@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import "./filters.css";
+import { useShop } from "./catalog-context";
 const incenseImg = "/assets/incense-lit.webp";
 const dhoopImg = "/assets/terracotta.webp";
 const coneImg = "/assets/cone-holder-22n.webp";
@@ -17,12 +18,12 @@ const TYPES = [
   { name: "Dhoop cones", img: coneImg },
   { name: "Home decor", img: decorImg },
 ];
-const SCENTS = ["Sandalwood", "Rose", "Oud", "Jasmine", "Vetiver"];
 
 // Floating white panel over the page: photo tiles for type, chips for scent and availability,
 // and one Filter button at the bottom centre that opens and closes it.
 // Closed, it is a single Filter button at the bottom centre.
 export default function FiltersTiles({ className, style, defaultOpen = true, defaultPicked = ["Incense", "Sandalwood"], picked: pickedProp, onPick, inline }: Props) {
+  const SCENTS = useShop().fragrances.map((f) => f.name);
   const [open, setOpen] = useState(defaultOpen);
   const [own, setOwn] = useState<string[]>(defaultPicked);
   const picked = pickedProp ?? own;

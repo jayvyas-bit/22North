@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { inrPaise } from "../../lib/money";
 import type { Api } from "./AdminViews";
 import type { ProductDataIn } from "../../site/product-schema";
+import type { ShopSettings } from "../../site/shop-settings";
+import Fragrances from "./Fragrances";
 
 type Say = (t: string, bad?: boolean) => void;
 type Item = ProductDataIn & { id: string; slug: string; active: boolean; source: "code" | "edited" | "added"; notes: string | Record<number, string> };
 type Form = Omit<ProductDataIn, "notes" | "price" | "story"> & { price: string; story: [string, string]; notes: Record<string, string>; single: string };
-const FRAGRANCES = ["Sandalwood", "Rose", "Oud", "Jasmine", "Vetiver"];
 const RITUALS = ["Morning", "Evening", "Gifting"] as const;
 const SOURCE = { code: "Original", edited: "Edited", added: "Added" } as const;
 const slugOf = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -53,30 +54,33 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [canEdit, setCanEdit] = useState(true);
   const [edit, setEdit] = useState<{ id: string | null; slug: string; active: boolean; f: Form } | null>(null);
-  const load = () => api("/api/admin/products").then((r) => { if (r.ok) { setItems(r.data.items); setCanEdit(r.data.canEdit); } else say("Could not load products.", true); });
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [cfg, setCfg] = useState<ShopSettings | null>(null);
+  const load = () => api("/api/admin/settings").then((r) => { if (r.ok) setCfg(r.data.settings); });
+  const loadProducts = () => api("/api/admin/products").then((r) => { if (r.ok) { setItems(r.data.items); setCanEdit(r.data.canEdit); } else say("Could not load products.", true); });
+  useEffect(() => { loadProducts(); load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!items) return <p className="ad-empty">Loading…</p>;
-  if (edit) return <Editor api={api} say={say} state={edit} setState={setEdit} onDone={() => { setEdit(null); load(); }} />;
+  if (!items || !cfg) return <p className="ad-empty">Loading…</p>;
+  if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); }} />;
 
   async function toggle(d: Item) {
     const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, active: !d.active }) });
-    say(r.ok ? (d.active ? "Hidden from the shop." : "Showing in the shop.") : "Could not update.", !r.ok); load();
+    say(r.ok ? (d.active ? "Hidden from the shop." : "Showing in the shop.") : "Could not update.", !r.ok); loadProducts();
   }
   async function remove(d: Item) {
     const msg = d.source === "added" ? `Delete ${d.name}? Past orders keep their details.` : `Put ${d.name} back to the original?`;
     if (!window.confirm(msg)) return;
     const r = await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ id: d.id }) });
-    say(r.ok ? "Done." : "Could not do that.", !r.ok); load();
+    say(r.ok ? "Done." : "Could not do that.", !r.ok); loadProducts();
   }
   return <div>
     {!canEdit && <div className="ad-panel" style={{ marginBottom: 12 }}><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>}
     <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button></div>
+    <Fragrances key={JSON.stringify(cfg.fragrances)} api={api} say={say} settings={cfg} canEdit={canEdit} onSaved={(fr) => setCfg({ ...cfg, fragrances: fr })} />
     <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Type</th><th>Price</th><th>Fragrances</th><th>Status</th><th /></tr></thead>
       <tbody>{items.map((d) => <tr key={d.id}>
         <td><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
         <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td>{d.type}</td><td>{inrPaise(d.price * 100)}</td>
-        <td>{d.scents.length ? d.scents.map((s) => FRAGRANCES[s]).join(", ") : "–"}</td>
+        <td>{d.scents.length ? d.scents.map((s) => cfg.fragrances[s]?.name).join(", ") : "–"}</td>
         <td>{d.active ? <span className="ad-pill ok">Showing</span> : <span className="ad-pill warn">Hidden</span>} <span className="ad-pill">{SOURCE[d.source]}</span></td>
         <td><div className="ad-tools">
           <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}>Edit</button>
@@ -87,7 +91,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   </div>;
 }
 
-function Editor({ api, say, state, setState, onDone }: { api: Api; say: Say; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
+function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api: Api; say: Say; names: string[]; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
   const { f } = state, isNew = state.id === null;
   const [busy, setBusy] = useState(false), [up, setUp] = useState(false);
   const set = (patch: Partial<Form>) => setState({ ...state, f: { ...f, ...patch } });

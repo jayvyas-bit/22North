@@ -23,14 +23,6 @@ const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: () => void; onOpenProduct?: (id: string) => void };
 
-const SCENTS = [
-  { name: "Sandalwood", color: "#B98B5A" },
-  { name: "Rose", color: "#C98F8A" },
-  { name: "Oud", color: "#5A4636" },
-  { name: "Jasmine", color: "#DCC57A" },
-  { name: "Vetiver", color: "#7C8466" },
-];
-
 type Product = { id: string; type: string; name: string; note: string; price: number; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
 const toTile = (d: Detail): Product => ({ id: d.id, type: d.type, name: d.name, note: d.note, price: d.price, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
@@ -39,6 +31,7 @@ const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
 function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+  const SCENTS = useShop().fragrances;
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
   const [added, setAdded] = useState(false);
@@ -132,7 +125,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
 export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct, onCheckout }: Props) {
   const PRODUCTS = useCatalog().map(toTile);
-  const FREE_SHIPPING = useShop().freeShippingRupees;
+  const { freeShippingRupees: FREE_SHIPPING, fragrances: SCENTS } = useShop();
   const [lights] = useLights();
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
@@ -142,9 +135,10 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
   const root = useRef<HTMLDivElement>(null);
   const addLine = (l: Omit<CartLine, "qty">, from: DOMRect) => {
+    // The line is added at once so it is saved even if the shopper leaves straight away; the animation, bell and toast follow when it lands.
+    setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
     flyToCart(root.current, from, l.img, l.contain, () => {
       if (total < FREE_SHIPPING && total + l.price >= FREE_SHIPPING) window.setTimeout(sfx.bell, 250);
-      setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x) : [...ls, { ...l, qty: 1 }]);
       setNote({ id: Date.now(), text: `Added: ${l.name}` });
     }, persist);
   };

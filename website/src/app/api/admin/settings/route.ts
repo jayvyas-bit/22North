@@ -19,9 +19,10 @@ export async function PUT(req: Request) {
   const p = ShopSettingsSchema.safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const before = await getSettings();
-  const { error } = await supabase().from("settings").upsert({ key: "shop", value: p.data, updated_at: new Date().toISOString() });
+  const next = { ...p.data, fragrances: p.data.fragrances ?? before.fragrances }; // the shipping form does not send fragrances; keep what is saved
+  const { error } = await supabase().from("settings").upsert({ key: "shop", value: next, updated_at: new Date().toISOString() });
   if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
-  const changed = (Object.keys(p.data) as (keyof typeof p.data)[]).filter((k) => JSON.stringify(p.data[k]) !== JSON.stringify(before[k]));
+  const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(before[k]));
   await logAdmin(who.email, "settings", "shop", changed.join(", ") || "no change");
   dropSettingsCache();
   revalidatePath("/", "layout");
