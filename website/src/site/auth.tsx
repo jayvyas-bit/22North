@@ -26,7 +26,7 @@ export function useAuth() {
   return { sb, user, token, ready, profile, save, signedIn: !!user };
 }
 
-export const openAuth = (mode: "in" | "up" = "in", next?: string) => window.dispatchEvent(new CustomEvent("22n-auth", { detail: { mode, next } }));
+export const openAuth = (mode: "in" | "up" = "in", next?: string, prefill?: { email?: string; name?: string }) => window.dispatchEvent(new CustomEvent("22n-auth", { detail: { mode, next, ...prefill } }));
 
 type Mode = "in" | "up" | "forgot";
 export default function AuthModal() {
@@ -38,7 +38,7 @@ export default function AuthModal() {
   const close = useCallback(() => { setOpen(false); setErr(""); setNote(""); setPw(""); }, []);
 
   useEffect(() => {
-    const on = (e: Event) => { const d = (e as CustomEvent).detail ?? {}; setMode(d.mode === "up" ? "up" : "in"); setNext(d.next); setErr(""); setNote(""); setOpen(true); };
+    const on = (e: Event) => { const d = (e as CustomEvent).detail ?? {}; setMode(d.mode === "up" ? "up" : "in"); setNext(d.next); if (d.email) setEmail(d.email); if (d.name) setName(d.name); setErr(""); setNote(""); setOpen(true); };
     window.addEventListener("22n-auth", on);
     return () => window.removeEventListener("22n-auth", on);
   }, []);

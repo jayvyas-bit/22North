@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
 import { browserSupabase } from "../../../site/supabase-browser";
+import { openAuth } from "../../../site/auth";
 import "./confirmed.css";
 
 type Saved = { email?: string; orderId: string; totalPaise: number; shippingPaise: number; codFeePaise: number; subtotalPaise?: number; discountPaise?: number; lines: { name: string; qty: number; linePaise: number }[]; to?: { name: string; line1: string; line2?: string; city: string; state: string; pincode: string }; pics?: Record<string, { src: string; contain?: boolean }> };
@@ -37,13 +38,6 @@ export default function Confirmed({ id }: { id: string }) {
     root.addEventListener("animationend", done, { once: true });
     return () => { root.removeEventListener("animationend", done); root.classList.remove("cx-reveal"); };
   }, []);
-  const [link, setLink] = useState<"" | "sending" | "sent" | "failed">("");
-  async function saveToAccount(email: string) {
-    const sb = browserSupabase(); if (!sb) return;
-    setLink("sending");
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/account" } });
-    setLink(error ? "failed" : "sent");
-  }
   const waiting = status === "awaiting_payment";
   // Back from Razorpay on another tab or device: there is no saved cart, but Razorpay's redirect says it was paid. Thank them without claiming more.
   const paidRedirect = checked && !o && valid && !unknown && typeof location !== "undefined" && new URLSearchParams(location.search).get("razorpay_payment_link_status") === "paid";
@@ -114,10 +108,11 @@ export default function Confirmed({ id }: { id: string }) {
           </span>
         </div>
         {o?.email && (
-          <p className="oc-acct" role="status">
-            {link === "sent" ? <>We emailed a link to {o.email}. It opens your orders and sets up your account.</>
-              : browserSupabase() ? <>Keep your orders in one place. <button type="button" className="oc-link" disabled={link === "sending"} onClick={() => saveToAccount(o.email!)}>{link === "sending" ? "Sending…" : "Email me a sign-in link"}</button>{link === "failed" && " We could not send it. Please try again."}</>
-              : <>Keep your orders in one place. <Link to={`/account?email=${encodeURIComponent(o.email)}`} label="Account" className="oc-link">Sign in with {o.email}</Link></>}
+          <p className="oc-acct">
+            Keep your orders, addresses and wishlist in one place.{" "}
+            {browserSupabase()
+              ? <button type="button" className="oc-link" onClick={() => openAuth("up", "/account", { email: o.email, name: o.to?.name })}>Create an account</button>
+              : <Link to={`/account?email=${encodeURIComponent(o.email)}`} label="Account" className="oc-link">Sign in with {o.email}</Link>}
           </p>)}
       </main>
     </PageChrome>
