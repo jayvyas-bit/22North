@@ -1,15 +1,16 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
-import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Activity, Settings, type Order, type Api } from "./AdminViews";
+import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Order, type Api } from "./AdminViews";
 import Products from "./Products";
 import Shipping from "./Shipping";
 import ManualOrder from "./ManualOrder";
 import Reports from "./Reports";
+import Returns from "./Returns";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "manual" | "reports" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "activity" | "settings";
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["coupons", "Coupons"], ["activity", "Activity"], ["settings", "Settings"]];
+type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings";
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["settings", "Settings"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -67,12 +68,14 @@ export default function Admin() {
             : tab === "orders" ? <Orders rows={rows} api={api} reload={load} say={say} initialQ={q} />
             : tab === "customers" ? <Customers rows={rows} open={(email) => { setQ(email); go("orders"); }} />
             : tab === "inventory" ? <Inventory api={api} say={say} />
+            : tab === "returns" ? <Returns api={api} say={say} />
             : tab === "messages" ? <Messages api={api} say={say} />
             : tab === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { load(); go("orders"); }} />
             : tab === "reports" ? <Reports api={api} />
             : tab === "shipping" ? <Shipping api={api} say={say} />
             : tab === "products" ? <Products api={api} say={say} />
             : tab === "coupons" ? <Coupons api={api} say={say} />
+            : tab === "reviews" ? <Reviews api={api} say={say} />
             : tab === "activity" ? <Activity api={api} />
             : <Settings sb={sb} email={me} say={say} />}
         </div>
