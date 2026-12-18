@@ -8,8 +8,12 @@
 .oc-no { margin: 14px 0 0; padding-bottom: 16px; border-bottom: 1px dashed var(--line); font-size: var(--text-sm, 14px); }
 .oc-no b { font-weight: 500; letter-spacing: .04em; }
 .oc-slip ul { list-style: none; margin: 0; padding: 16px 0; border-bottom: 1px dashed var(--line); }
-.oc-slip li { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: var(--text-md, 16px); }
-.oc-slip li i { flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-4px); }
+.oc-slip li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: var(--text-md, 16px); }
+.oc-slip li i { flex: 1; border-bottom: 1px dotted var(--line); }
+.oc-th { flex: none; width: 48px; height: 60px; overflow: hidden; background: var(--bg-soft, rgba(0,0,0,.04)); }
+.oc-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.oc-th.oc-contain img { object-fit: contain; padding: 4px; }
+.oc-nm { min-width: 0; }
 .oc-slip dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 0; margin: 0; padding: 16px 0; border-bottom: 1px dashed var(--line); opacity: .75; }
 .oc-slip dd { margin: 0; text-align: right; }
 .oc-tot { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 0; font-size: var(--text-lg, 18px); }

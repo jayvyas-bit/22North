@@ -85,7 +85,7 @@ export default function Confirmed({ id }: { id: string }) {
             <header><span>22° North</span><span>{placed}</span></header>
             <p className="oc-no">Order <b>{id}</b></p>
             <ul>{o.lines.map((l) => (
-              <li key={l.name}><span>{l.name}{l.qty > 1 ? ` × ${l.qty}` : ""}</span><i /><span>{inrPaise(l.linePaise)}</span></li>))}</ul>
+              <li key={l.name}>{o.pics?.[l.name] && <span className={`oc-th${o.pics[l.name].contain ? " oc-contain" : ""}`}><img src={o.pics[l.name].src} alt="" /></span>}<span className="oc-nm">{l.name}{l.qty > 1 ? ` × ${l.qty}` : ""}</span><i /><span>{inrPaise(l.linePaise)}</span></li>))}</ul>
             <dl>
               {o.subtotalPaise != null && <><dt>Subtotal</dt><dd>{inrPaise(o.subtotalPaise)}</dd></>}
               {!!o.discountPaise && <><dt>Saving</dt><dd>-{inrPaise(o.discountPaise)}</dd></>}
