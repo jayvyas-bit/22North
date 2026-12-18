@@ -24,3 +24,10 @@ export function useLights(): [boolean, (v: boolean) => void] {
 export const NIGHT_PAGE = { "--navy": "#F3EDD9", "--bg": "#1F1713" } as CSSProperties;
 export const NIGHT_NAV = { "--navy": "#F3EDD9", "--bg": "#1F1713", "--on": "#1F1713", "--pill": "#40332B", "--page": "#150F0C" } as CSSProperties;
 export const NIGHT_FOOTER = { "--cream": "#1F1713", "--navy": "#F3EDD9", "--ember": "#FCB414" } as CSSProperties;
+
+// Distortion wave: a page registers a handler; the lights toggle hands it the next value and its own button.
+type Wave = (next: boolean, from: HTMLElement | null) => void;
+let waveHandler: Wave | null = null;
+export const setLightsWave = (h: Wave | null) => { waveHandler = h; };
+export const hasLightsWave = () => waveHandler !== null;
+export const runLightsWave: Wave = (next, from) => { waveHandler?.(next, from); };

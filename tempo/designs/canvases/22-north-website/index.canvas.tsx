@@ -9,8 +9,7 @@ import {
   FooterMobileLight, FooterMobileDark,
   FiltersTilesLight, FiltersTilesDark, FiltersTilesMobileLight,
   CollectionsLight, CollectionsLightAdded, CollectionsDark, CollectionsMobileLight,
-  ProductLight, ProductDark, ProductMobileLight, ProductSoldOutLight as SoldOutLight, ProductSoldOutMobile as SoldOutMobile, ProductLowStockLight as LowStockLight,
-} from "./Themes";
+  ProductLight, ProductDark, ProductMobileLight, ProductSoldOutLight as SoldOutLight, ProductSoldOutMobile as SoldOutMobile, ProductLowStockLight as LowStockLight, CollectionsW1280, CollectionsW1366, CollectionsW1440, CollectionsW1528, CollectionsW1728, CollectionsW1920, CollectionsW2560 } from "./Themes";
 import {
   ContactLight, ContactMobile, TrackLight, TrackMobile, SearchLight, FindLight, FindMobile, CraftLight,
   HomeLight, HomeDark, HomeMobile, PlacedLight, PlacedDark, NotFoundLight, InfoLight, SignInLight, AccountLight,
@@ -61,6 +60,13 @@ export default function NorthWebsiteCanvas() {
       <Storyboard id="collections-added-light" name="Collections · Added to cart" component={CollectionsLightAdded} layout={{ x: 1560, y: 14000 }} />
       <Storyboard id="collections-dark" name="Collections · Dark" component={CollectionsDark} layout={{ x: 3120, y: 14000 }} />
       <Storyboard id="collections-mobile-light" name="Collections · Mobile" component={CollectionsMobileLight} layout={{ x: 4680, y: 14000 }} />
+      <Storyboard id="collections-1280" name="Collections · 1280" component={CollectionsW1280} layout={{ x: 0, y: 17000 }} />
+      <Storyboard id="collections-1366" name="Collections · 1366" component={CollectionsW1366} layout={{ x: 1440, y: 17000 }} />
+      <Storyboard id="collections-1440" name="Collections · 1440" component={CollectionsW1440} layout={{ x: 2966, y: 17000 }} />
+      <Storyboard id="collections-1528" name="Collections · 1528" component={CollectionsW1528} layout={{ x: 4566, y: 17000 }} />
+      <Storyboard id="collections-1728" name="Collections · 1728" component={CollectionsW1728} layout={{ x: 6254, y: 17000 }} />
+      <Storyboard id="collections-1920" name="Collections · 1920" component={CollectionsW1920} layout={{ x: 8142, y: 17000 }} />
+      <Storyboard id="collections-2560" name="Collections · 2560" component={CollectionsW2560} layout={{ x: 10222, y: 17000 }} />
       <Storyboard id="product-light" name="Product · Light" component={ProductLight} layout={{ x: 0, y: 17900 }} />
       <Storyboard id="product-dark" name="Product · Dark" component={ProductDark} layout={{ x: 1560, y: 17900 }} />
       <Storyboard id="product-mobile-light" name="Product · Mobile" component={ProductMobileLight} layout={{ x: 3120, y: 17900 }} />

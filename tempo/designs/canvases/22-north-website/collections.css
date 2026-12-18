@@ -203,8 +203,7 @@
 
 /* columns follow the page width: 2 on tablets, 3 on laptops, 4 and 5 on large screens */
 @container cp (min-width: 701px) and (max-width: 960px) { .cp .cp-grid { grid-template-columns: repeat(2, 1fr); } }
-@container cp (min-width: 1800px) { .cp .cp-grid { grid-template-columns: repeat(4, 1fr); } }
-@container cp (min-width: 2400px) { .cp .cp-grid { grid-template-columns: repeat(5, 1fr); } }
+@container cp (min-width: 2200px) { .cp .cp-grid { grid-template-columns: repeat(6, 1fr); } }
 
 /* nothing matches */
 .cp .cp-empty { grid-column: 1 / -1; padding: 72px 0 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -306,3 +305,10 @@
   .cp .cp-media:hover .cp-prod { transform: scale(.9) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); box-shadow: 0 24px 40px -18px rgba(36,28,23,.45); }
   .cp .cp-media:hover .cp-prod.cp-contain { box-shadow: none; transform: scale(.96) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); }
 }
+
+/* lights toggle: old and new page stack; the new one is revealed through a soft-edged circle growing from the switch */
+@property --lr { syntax: "<length>"; inherits: true; initial-value: 4000px; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; -webkit-mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 0), #000 calc(var(--lr) - 160px), transparent var(--lr)); mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 0), #000 calc(var(--lr) - 160px), transparent var(--lr)); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

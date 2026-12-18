@@ -3,6 +3,7 @@ import Navbar from "./Navbar";
 import FiltersTiles from "./Filters";
 import CollectionsPage from "./CollectionsPage";
 import ProductPage from "./ProductPage";
+import FooterLit from "./FooterLit";
 
 // One component per mode and breakpoint, so each can sit on its own artboard.
 const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
@@ -72,7 +73,7 @@ const CP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: n
     footer={
       <div className="fm" style={{ width }}>
         <style>{css}</style>
-        <Footer style={{ ...footerMode, width }} />
+        <FooterLit mode={footerMode} width={width} />
       </div>
     }
   />
@@ -81,6 +82,14 @@ export const CollectionsLight = CP(navLight, light, 1440);
 export const CollectionsLightAdded = CP(navLight, light, 1440, 2);
 export const CollectionsDark = CP({ ...navDark, "--bg": "#241C17" } as React.CSSProperties, dark, 1440);
 export const CollectionsMobileLight = CP(navLight, light, 390);
+export const CollectionsW1280 = CP(navLight, light, 1280);
+export const CollectionsW1366 = CP(navLight, light, 1366);
+export const CollectionsW1440 = CP(navLight, light, 1440);
+export const CollectionsW1528 = CP(navLight, light, 1528);
+export const CollectionsW1728 = CP(navLight, light, 1728);
+export const CollectionsW1920 = CP(navLight, light, 1920);
+export const CollectionsW2560 = CP(navLight, light, 2560);
+
 
 // Product details page: same navbar, cart and footer as Collections.
 const PP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: number, added = 0) => () => (
@@ -91,7 +100,7 @@ const PP = (mode: React.CSSProperties, footerMode: React.CSSProperties, width: n
     footer={
       <div className="fm" style={{ width }}>
         <style>{css}</style>
-        <Footer style={{ ...footerMode, width }} />
+        <FooterLit mode={footerMode} width={width} />
       </div>
     }
   />

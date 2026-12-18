@@ -203,8 +203,7 @@
 
 /* columns follow the page width: 2 on tablets, 3 on laptops, 4 and 5 on large screens */
 @container cp (min-width: 701px) and (max-width: 960px) { .cp .cp-grid { grid-template-columns: repeat(2, 1fr); } }
-@container cp (min-width: 1800px) { .cp .cp-grid { grid-template-columns: repeat(4, 1fr); } }
-@container cp (min-width: 2400px) { .cp .cp-grid { grid-template-columns: repeat(5, 1fr); } }
+@container cp (min-width: 2200px) { .cp .cp-grid { grid-template-columns: repeat(6, 1fr); } }
 
 /* nothing matches */
 .cp .cp-empty { grid-column: 1 / -1; padding: 72px 0 96px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }

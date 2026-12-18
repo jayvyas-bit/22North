@@ -1,4 +1,5 @@
-import { useLights, NIGHT_PAGE } from "./lights";
+import { flushSync } from "react-dom";
+import { useLights, NIGHT_PAGE, setLightsWave } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./collections.css";
 import Navbar from "./Navbar";
@@ -133,7 +134,27 @@ function Tile({ stock = {}, p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { s
 
 // Collections page: split header, ritual filter, quick-buy tiles (scent, size, add to cart in the tile), quiet basket nudge.
 export default function CollectionsPage({ style, width = 1440, footer, defaultRitual = "All", defaultAdded = 0, persist = false, onOpenProduct }: Props) {
-  const [lights] = useLights();
+  const [lights, setLights] = useLights();
+  // Lights toggle: the new palette is revealed as a soft circle growing from the switch (browser view transition, no raster capture).
+  // Falls back to an instant swap where view transitions or motion are unavailable.
+  useEffect(() => {
+    setLightsWave((next, from) => {
+      const vt = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }).startViewTransition;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!vt || calm) { setLights(next); return; }
+      const r = from?.getBoundingClientRect();
+      const x = r ? r.left + r.width / 2 : window.innerWidth / 2, y = r ? r.top + r.height / 2 : 0;
+      const end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const el = document.documentElement;
+      el.style.setProperty("--lx", `${x}px`); el.style.setProperty("--ly", `${y}px`);
+      const t = vt.call(document, () => flushSync(() => setLights(next)));
+      t.ready.then(() => el.animate(
+        { "--lr": ["0px", `${end + 160}px`] } as unknown as PropertyIndexedKeyframes,
+        { duration: 1100, easing: "cubic-bezier(.33,0,.2,1)", pseudoElement: "::view-transition-new(root)" },
+      )).catch(() => {});
+    });
+    return () => setLightsWave(null);
+  }, []);
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = useState<CartLine[]>(() => {
     try { const s = !persist ? null : JSON.parse(localStorage.getItem("22n-cart") || "null"); if (Array.isArray(s)) return s.filter((l) => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string"); } catch {}
