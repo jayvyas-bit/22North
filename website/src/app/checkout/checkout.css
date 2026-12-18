@@ -97,8 +97,8 @@
 .co-sug .co-it { flex: 1; min-width: 0; }
 .co-sug .co-it b { display: block; font-weight: 500; }
 .co-sug .co-it small { display: block; margin-top: 4px; font-size: var(--text-sm, 14px); opacity: .6; }
-.co-add { margin: 0; align-self: center; display: inline-flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 4px; border: 0; background: none; color: var(--navy); font: inherit; font-size: var(--text-sm, 14px); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
-.co-add:hover { opacity: .65; }
+.co-sug-add { margin: 0; align-self: center; display: inline-flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 4px; border: 0; background: none; color: var(--navy); font: inherit; font-size: var(--text-sm, 14px); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
+.co-sug-add:hover { opacity: .65; }
 @media (max-width: 900px) { .co-sug { padding: 22px 20px 8px; } }
 .co-px { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
 .co-px s { font-size: var(--text-sm, 14px); opacity: .5; }
