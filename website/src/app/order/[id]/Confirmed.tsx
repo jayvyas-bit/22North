@@ -87,19 +87,11 @@ export default function Confirmed({ id }: { id: string }) {
                 <span className="oc-nm">{l.name}<small>Quantity {l.qty}</small></span>
                 <span className="oc-pr">{inrPaise(l.linePaise)}</span>
               </li>); })}</ul>
-            <dl>
-              {o.subtotalPaise != null && o.subtotalPaise !== o.totalPaise && <><dt>Subtotal</dt><dd>{inrPaise(o.subtotalPaise)}</dd></>}
-              {!!o.discountPaise && <><dt>Saving</dt><dd>-{inrPaise(o.discountPaise)}</dd></>}
-              <dt>Shipping</dt><dd>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</dd>
-              {cod && <><dt>Pay on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></>}
-              <dt className="oc-tot">{cod ? "To pay on delivery" : "Total"}</dt><dd className="oc-tot">{inrPaise(o.totalPaise)}</dd>
-            </dl>
+            <p className="oc-tot"><span>{cod ? "To pay on delivery" : "Total"}</span><b>{inrPaise(o.totalPaise)}</b></p>
+            <p className="oc-fine">{[o.shippingPaise ? `Shipping ${inrPaise(o.shippingPaise)}` : "Free shipping", cod ? `includes ${inrPaise(o.codFeePaise)} delivery fee` : "", o.discountPaise ? `you saved ${inrPaise(o.discountPaise)}` : ""].filter(Boolean).join(" · ")}</p>
           </section>)}
         {o?.to && !cancelled && (
-          <section className="oc-meta">
-            <div><h2>Delivering to</h2><p>{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}</p></div>
-            <div><h2>Arrives</h2><p>Ships in 2 to 3 days.<br />{cod ? "Pay the courier on delivery." : "Paid online."}</p></div>
-          </section>)}
+          <p className="oc-to">Delivering to {o.to.name}, {o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}, {o.to.city} {o.to.pincode}. Ships in 2 to 3 days{cod ? "; pay the courier on delivery" : ""}.</p>)}
         <div className="oc-actions">
           <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
           <span>
