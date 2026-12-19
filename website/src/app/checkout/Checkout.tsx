@@ -68,6 +68,20 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
   );
 }
 
+/* The quiet reassurance lines under the main button. The pay step drops the two that the delivery line already covers. */
+function Trust({ codFee, pay }: { codFee: number; pay: boolean }) {
+  return <ul className="co-trust">
+    {!pay && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Dispatched in 2 to 3 working days.</span></li>}
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li>
+    {!pay && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg><span>Cash on delivery available, {inr(codFee)} extra.</span></li>}
+  </ul>;
+}
+
+// Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
+const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
+const DETAILS_KEY = "22n-details";
+
 export default function Checkout() {
   const shop = useShop(), FREE_AT = shop.freeShippingRupees, SHIP_DEFAULT = shop.zoneRupees.A, COD_FEE = shop.codFeeRupees;
   const { go } = useShell();
@@ -95,6 +109,14 @@ export default function Checkout() {
   // Two steps on one page so nothing typed or chosen is lost: first the bag, then details and payment. "#pay" lets Back and reload behave.
   const [step, setStep] = useState<"bag" | "pay">("bag");
   useEffect(() => { const sync = () => setStep(location.hash === "#pay" ? "pay" : "bag"); sync(); addEventListener("popstate", sync); return () => removeEventListener("popstate", sync); }, []);
+  const hasLines = lines.length > 0;
+  useEffect(() => { if (hasLines) evt(step === "bag" ? "bag_view" : "pay_view"); }, [step, hasLines]);
+  useEffect(() => {
+    if (step !== "pay") return;
+    const gone = () => { if (document.visibilityState === "hidden" && !placed.current) evt("leave_pay", lastField.current || "none"); };
+    document.addEventListener("visibilitychange", gone);
+    return () => document.removeEventListener("visibilitychange", gone);
+  }, [step]);
   const pushedPay = useRef(false); // true only when this page pushed #pay itself, so Back is safe
   const toPay = () => { history.pushState(null, "", "#pay"); pushedPay.current = true; setStep("pay"); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
   const toBag = () => { if (pushedPay.current) { pushedPay.current = false; history.back(); } else { history.replaceState(null, "", location.pathname + location.search); setStep("bag"); } window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
@@ -111,6 +133,18 @@ export default function Checkout() {
   }, [user, profile]);
   // The pincode typed on a product page ("Delivery to") carries over, so the shopper does not enter it twice.
   useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
+  // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
+  const [remembered, setRemembered] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) || "null");
+      if (!saved || typeof saved !== "object") return;
+      setF((p) => { const n = { ...p }; (Object.keys(empty) as (keyof F)[]).forEach((k) => { if (!p[k] && typeof saved[k] === "string") n[k] = saved[k]; }); return n; });
+      setRemembered(true);
+    } catch { /* storage blocked or corrupt */ }
+  }, []);
+  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setRemembered(false); };
+  const lastField = useRef(""), placed = useRef(false);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
   const [busy, setBusy] = useState(false);
@@ -156,6 +190,7 @@ export default function Checkout() {
     return () => ctl.abort();
   }, [f.pincode]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const pinOk = /^[1-9]\d{5}$/.test(f.pincode), place = [f.city, f.state].filter(Boolean).join(", ");
   const ship = sub >= FREE_AT ? 0 : rate;
   const cod = method === "cod" ? COD_FEE : 0;
 
@@ -209,9 +244,9 @@ export default function Checkout() {
     const e2 = Object.fromEntries((Object.keys(rules) as (keyof F)[]).map((k) => [k, rules[k](f[k])])) as Record<keyof F, string>;
     setErr(e2);
     const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
-    if (first) { document.getElementById(`co-${first}`)?.focus(); return; }
+    if (first) { evt("field_error", first); document.getElementById(`co-${first}`)?.focus(); return; }
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and cart are safe. Reconnect and try again."); return; }
-    setBusy(true); setFail(""); setFix(null);
+    setBusy(true); setFail(""); setFix(null); evt("order_try", method);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     let redirecting = false;
@@ -219,6 +254,7 @@ export default function Checkout() {
       const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
+        evt("order_fail", String(d.error ?? "unknown").replace(/[^\w-]/g, "").slice(0, 40));
         keyRef.current = crypto.randomUUID(); // a failed attempt must not be replayed as the same order
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
         if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
@@ -245,6 +281,8 @@ export default function Checkout() {
           : "Something went wrong. Your cart is safe. Please try again.");
         return;
       }
+      placed.current = true; evt("order_ok", method);
+      try { localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); } catch { /* storage blocked */ }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);
@@ -284,11 +322,12 @@ export default function Checkout() {
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
-        <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} noValidate>
+        <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
                     <div className="co-main">
             <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
             <h1>Checkout</h1>
             <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
+            {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
               <div className="co-row2">
                 {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
@@ -297,11 +336,6 @@ export default function Checkout() {
               <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
             </fieldset>
             <fieldset><legend>Delivery</legend>
-              {field("name", "Full name", { autoComplete: "name" })}
-              {field("line1", "Address", { autoComplete: "address-line1" })}
-              {more || f.line2
-                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
-                : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
               <div className="co-row3">
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {field("city", "City", { autoComplete: "address-level2" })}
@@ -311,6 +345,12 @@ export default function Checkout() {
                   {err.state && <small role="alert">{err.state}</small>}
                 </div>
               </div>
+              {pinOk && !looking && <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span></p>}
+              {field("name", "Full name", { autoComplete: "name" })}
+              {field("line1", "Address", { autoComplete: "address-line1" })}
+              {more || f.line2
+                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
+                : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
             </fieldset>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
@@ -360,7 +400,8 @@ export default function Checkout() {
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
-            {step === "bag" ? <ul className="co-trust"><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Dispatched in 2 to 3 working days.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg><span>Cash on delivery available, {inr(COD_FEE)} extra.</span></li></ul> : <p className="co-note">Prices include taxes. Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver.</p>}
+            {step !== "bag" && <p className="co-note">Prices include taxes.{pinOk ? " Delivery usually takes 3 to 7 working days after dispatch." : " Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver."}</p>}
+            <Trust codFee={COD_FEE} pay={step !== "bag"} />
             </div>
             {step === "bag" && <a href="/collections" className="co-cont" onClick={toShop}>Continue shopping</a>}
             </div>
