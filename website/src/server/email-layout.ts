@@ -14,9 +14,9 @@ const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, st
 
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
-export const p = (s: string) => `<p style="margin:0 0 18px;text-align:left;font-family:${SERIF};font-size:17px;line-height:1.7;color:${C.ink}">${s}</p>`;
+export const p = (s: string) => `<p style="margin:0 0 18px;text-align:left;font-family:${SANS};font-size:15px;line-height:1.8;color:#3B3029">${s}</p>`;
 /** The opening line under the headline: short, centered, a touch larger. */
-export const lede = (s: string) => `<p style="margin:0 0 26px;text-align:center;font-family:${SERIF};font-size:19px;line-height:1.6;color:${C.ink}">${s}</p>`;
+export const lede = (s: string) => `<p style="margin:0 0 28px;text-align:center;font-family:${SANS};font-size:17px;line-height:1.75;color:${C.ink}">${s}</p>`;
 export const small = (s: string) => `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.mute}">${s}</p>`;
 export const label = (s: string) => `<p style="margin:0 0 6px;font-family:${SANS};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.emberText}">${esc(s)}</p>`;
 export const rule = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:1px;line-height:1px;font-size:1px;background:${C.line}">&nbsp;</td></tr></table>`;
@@ -86,7 +86,7 @@ ${gap(30)}${rule}${gap(18)}
 ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
 </td></tr></table></td></tr>
 <tr><td style="background:${C.ink};padding:30px 28px 26px" align="center">
-<p style="margin:0 0 14px;font-family:${SERIF};font-style:italic;font-size:18px;color:${C.card}">Made by hand in India.</p>
+<p style="margin:0 0 14px;font-family:${SERIF};font-size:18px;letter-spacing:.04em;color:${C.card}">Made by hand in India.</p>
 <p style="margin:0 0 16px;font-family:${SANS};font-size:12px;letter-spacing:.06em;line-height:1.9;color:#B9AB96">${flink("Shop", "/collections")} ${flink("Track an order", "/track")} ${flink("Shipping &amp; returns", "/shipping-and-returns")} ${flink("Privacy", "/privacy-policy")} ${flink("Terms", "/terms")}</p>
 <p style="margin:0;font-family:${SANS};font-size:11px;line-height:1.7;color:#8F8372">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</p></td></tr>
 </table></td></tr></table>
