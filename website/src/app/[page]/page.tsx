@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { INFO } from "../../site/info-pages";
 import { applyPolicy } from "../../site/content-schema";
 import { getContent } from "../../server/content";
+import { pageMeta } from "../../lib/seo";
 import InfoView from "./InfoView";
 
 export const dynamicParams = false;
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ page: str
   const { page } = await params;
   const base = INFO.find((x) => x.slug === page);
   const i = base && applyPolicy(base, await getContent()); // wording the owner edited in Admin > Site content
-  return { title: i?.title, description: i?.intro };
+  return i ? pageMeta(i.title, i.intro, `/${i.slug}`) : {};
 }
 export default async function Page({ params }: { params: Promise<{ page: string }> }) {
   const { page } = await params;

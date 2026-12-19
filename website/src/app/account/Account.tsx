@@ -38,7 +38,7 @@ export default function Account() {
 
   const first = (profile.name || user!.email || "").split(/[ @]/)[0];
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
-  const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired"; paise: number; at: string; orderId: string | null }[] } | null>(null);
+  const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired" | "adjusted"; paise: number; at: string; orderId: string | null; note?: string }[] } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
   const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
@@ -83,7 +83,7 @@ export default function Account() {
               {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
               {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first North Rituals arrive when an order is delivered.</p> : (
-                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" ? "+" : "−"}{e.paise / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : "expired"}{e.orderId ? ` · order ${e.orderId}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
+                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0) ? "+" : "−"}{Math.abs(e.paise) / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : e.kind === "adjusted" ? (e.paise > 0 ? "added by 22° North" : "taken back") : "expired"}{e.orderId ? ` · order ${e.orderId}` : e.note ? ` · ${e.note}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
             </>)}
 
           {tab === "orders" && (

@@ -92,6 +92,19 @@ export const cartReminder = (s: Site, lines: { name: string; qty: number }[], un
   text: `You left these at 22° North:\n${lines.map((l) => `${l.name} x ${l.qty}`).join("\n")}\n\nReturn to checkout: ${s.url}/checkout\n\nNo more reminders: ${unsubUrl}`,
 });
 
+export const ritualsExpiring = (s: Site, paise: number, expiresAt: string, unsubUrl: string): Msg => {
+  const n = paise / 100, when = new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
+  return {
+    subject: `${n} North Rituals expire on ${when}`,
+    html: layout(s, {
+      preheader: `Use them by ${when}.`, hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "North Rituals", title: `${n} Rituals, until ${when}.`,
+      body: lede(`You have ${inr(paise)} to spend on your next order. They lapse on ${esc(when)}, and a lapsed Ritual cannot be brought back.`) + p("Tick “Use my North Rituals” at checkout and they come off the price of your goods.") + button("Spend them", `${s.url}/collections`)
+        + small(`One reminder per batch. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Stop these emails</a>.`),
+    }),
+    text: `You have ${n} North Rituals that expire on ${when}. Use them at checkout: ${s.url}/collections\n\nStop these emails: ${unsubUrl}`,
+  };
+};
+
 // For the owner: plain and quick to scan. No photograph, no shop row.
 export const ownerAlert = (s: Site, o: TOrder): Msg => ({
   subject: `New order ${o.id}: ${inr(o.totalPaise)} (${paidOnline(o) ? "paid" : "pay on delivery"})`,

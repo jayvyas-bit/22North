@@ -85,6 +85,30 @@ export default function HomeBody({ img, copy }: { img: HomeImg; copy?: HomeCopy 
         </div>
       </section>
 
+      <Subscribe />
     </>
+  );
+}
+
+function Subscribe() {
+  const [email, setEmail] = useState(""); const [hp, setHp] = useState("");
+  const [st, setSt] = useState<"idle" | "busy" | "ok" | "err">("idle");
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault(); if (st === "busy") return; setSt("busy");
+    try { const r = await fetch("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, website: hp }) }); setSt(r.ok ? "ok" : "err"); } catch { setSt("err"); }
+  };
+  return (
+    <section className="hm-sub" aria-labelledby="hm-sub-h">
+      <h2 id="hm-sub-h">Hear about the next batch</h2>
+      <p>Small batches sell out. Leave your email and we will write when something new is poured. Nothing else.</p>
+      {st === "ok" ? <p className="hm-sub-ok" role="status">Thank you. We will write when the next batch is ready.</p> : (
+        <form onSubmit={go} noValidate>
+          <label className="hm-sub-l" htmlFor="hm-sub-e">Email address</label>
+          <input id="hm-sub-e" type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); if (st === "err") setSt("idle"); }} placeholder="you@example.com" />
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+          <button type="submit" disabled={st === "busy"}>{st === "busy" ? "Saving…" : "Keep me posted"}</button>
+          {st === "err" && <p className="hm-sub-err" role="alert">That did not go through. Check the address and try again.</p>}
+        </form>)}
+    </section>
   );
 }

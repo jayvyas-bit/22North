@@ -197,7 +197,7 @@ export default function Checkout() {
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
   const ship = sub >= FREE_AT ? 0 : rate;
-  const dlvEl = pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p> : null;
+  const dlvEl = pinOk && !looking && miss && !f.city ? <p className="co-dlv" role="alert"><b>We could not find that pincode</b><span>Check the six digits, or type your city and state below and we will check delivery when you place the order.</span></p> : pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p> : null;
   const cod = method === "cod" ? COD_FEE : 0;
 
   // Discount code. The server decides what it is worth, both here and again at checkout.

@@ -77,6 +77,34 @@ export function Customers({ api, open, say, role = "owner" }: { api: Api; open: 
   </div>;
 }
 
+type RitualData = { balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; adjustments: { paise: number; reason: string; by: string; at: string }[]; days: number };
+/** North Rituals for one customer: what they hold, when it lapses, and a way to add or take some back. */
+function Rituals({ email, api, canEdit, say }: { email: string; api: Api; canEdit: boolean; say?: Say }) {
+  const ask = useConfirm();
+  const [d, setD] = useState<RitualData | null>(null), [bad, setBad] = useState(false), [amt, setAmt] = useState(""), [why, setWhy] = useState(""), [busy, setBusy] = useState(false);
+  const load = () => api(`/api/admin/rituals?email=${encodeURIComponent(email)}`).then((r) => { if (r.ok) { setD(r.data); setBad(false); } else setBad(true); });
+  useEffect(() => { setD(null); setAmt(""); setWhy(""); load(); }, [email]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = Number(amt), valid = Number.isInteger(n) && n !== 0 && Math.abs(n) <= 5000 && why.trim().length >= 3;
+  async function apply() {
+    if (!valid || !ask(`${n > 0 ? "Add" : "Take back"} ${Math.abs(n)} North Rituals ${n > 0 ? "for" : "from"} ${email}?`)) return;
+    setBusy(true);
+    const r = await api("/api/admin/rituals", { method: "POST", body: JSON.stringify({ email, rupees: n, reason: why.trim() }) });
+    setBusy(false);
+    if (r.ok) { say?.(r.data.appliedPaise === 0 ? "Nothing to take back: they have no Rituals left." : "North Rituals updated."); setAmt(""); setWhy(""); load(); } else say?.("Could not update. The latest database update (migration 0025) may be missing.", true);
+  }
+  return <section aria-labelledby="p2c-nr"><h3 id="p2c-nr" className="p2c-h">North Rituals</h3>
+    {bad ? <p className="p2c-mute">Could not load their Rituals.</p> : !d ? <SkeletonRows rows={2} cols={2} /> : <>
+      <p className="p2c-facts"><b>{d.balancePaise / 100}</b> to spend{d.lots.length ? `. ${d.lots.map((l) => `${l.remainingPaise / 100} until ${day(l.expiresAt)}`).join(", ")}.` : "."} Rituals are earned when an order is delivered, and taken back if it is refunded in full.</p>
+      {d.adjustments.length > 0 && <ul className="p2c-hist">{d.adjustments.slice(0, 5).map((a, i) => <li key={i}><div><b>{a.paise > 0 ? "+" : "−"}{Math.abs(a.paise) / 100}</b><small className="p2c-sub">{a.reason}{a.by && a.by !== "system" ? `, by ${a.by}` : ""}</small></div><div className="p2c-hist-r"><small className="p2c-sub">{day(a.at)}</small></div></li>)}</ul>}
+      {canEdit && <div className="p2c-addtag">
+        <input className="p2c-input" type="number" inputMode="numeric" placeholder="+100 or -100" aria-label="Rituals to add or take back" value={amt} onChange={(e) => setAmt(e.target.value)} style={{ maxWidth: 130 }} />
+        <input className="p2c-input" placeholder="Reason (the customer sees this in their history)" aria-label="Reason" maxLength={120} value={why} onChange={(e) => setWhy(e.target.value)} />
+        <Button variant="outline" onClick={apply} disabled={!valid || busy}>{busy ? "Saving..." : "Apply"}</Button></div>}
+      {canEdit && <p className="p2c-mute">Added Rituals last {d.days} days. Use a minus to take some back.</p>}
+    </>}
+  </section>;
+}
+
 function CustomerPanel({ c, api, close, openOrders, canEdit, say, saved }: { c: Customer; api: Api; close: () => void; openOrders: (email: string) => void; canEdit: boolean; say?: Say; saved: (tags: string[], note: string) => void }) {
   const ask = useConfirm();
   const [rows, setRows] = useState<Order[] | null>(null), [tags, setTags] = useState(c.tags), [note, setNote] = useState(c.note), [tag, setTag] = useState(""), [busy, setBusy] = useState(false);
@@ -110,6 +138,7 @@ function CustomerPanel({ c, api, close, openOrders, canEdit, say, saved }: { c: 
           <div><Button disabled={busy || !dirty} onClick={save}>{busy ? "Saving..." : dirty ? "Save tags and note" : "Saved"}</Button></div></>
           : note ? <p className="p2c-note">{note}</p> : <p className="p2c-mute">No note.</p>}
       </section>
+      <Rituals email={c.email} api={api} canEdit={canEdit} say={say} />
       <section aria-labelledby="p2c-oh"><h3 id="p2c-oh" className="p2c-h">Order history</h3>
         {!rows ? <SkeletonRows rows={3} cols={2} /> : rows.length === 0 ? <p className="p2c-mute">No orders found for this email.</p>
           : <ul className="p2c-hist">{rows.map((o) => <li key={o.id}><div><b>{o.id}</b><small className="p2c-sub">{when(o.createdAt)}, {itemsText(o)}</small></div><div className="p2c-hist-r"><b>{inrPaise(o.totalPaise)}</b><StatusPill tone={ORDER_TONE[o.status] ?? "neutral"}>{orderLabel(o.status)}</StatusPill></div></li>)}</ul>}

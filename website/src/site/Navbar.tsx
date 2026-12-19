@@ -29,7 +29,7 @@ const Roll = ({ text }: { text: string }) => (
   <span className="nb-roll" aria-hidden="true">
     {Array.from(text).map((c, i) => (
       <span className="nb-rc" key={i} style={{ "--i": i } as React.CSSProperties}>
-        <span className="nb-rc-in"><span>{c === " " ? "\u00a0" : c}</span><span>{c === " " ? "\u00a0" : c}</span></span>
+        <span className="nb-rc-in" data-c={c === " " ? "\u00a0" : c}><span>{c === " " ? "\u00a0" : c}</span></span>
       </span>
     ))}
   </span>
@@ -132,7 +132,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
       </div>
 
       <div className={`nb-center${pulse ? " nb-pulse" : ""}`} role="group" aria-label="Cart">
-        <button type="button" className="nb-grid" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"} onClick={onCart}>
+        <button type="button" className="nb-grid" aria-hidden="true" tabIndex={-1} onClick={onCart}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5.5 8.5h13l-1 11.5h-11z" />
             <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />

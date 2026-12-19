@@ -12,7 +12,9 @@ export default function Search() {
   const q = (useSearchParams().get("q") ?? "").trim().slice(0, 80);
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = (s: string) => terms.every((t) => s.toLowerCase().includes(t));
-  const products = terms.length ? DETAILS.filter((d) => hit(`${d.name} ${d.type} ${d.tagline} ${d.story.join(" ")} ${notesText(d)}`)) : [];
+  // Name and type matches come first; fragrance notes and the tagline count too, but the long story text does not (it only mentions other scents in passing).
+  const rank = (d: (typeof DETAILS)[number]) => hit(`${d.name} ${d.type}`) ? 0 : hit(`${d.tagline} ${notesText(d)}`) ? 1 : 2;
+  const products = terms.length ? DETAILS.map((d) => ({ d, r: rank(d) })).filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => x.d) : [];
   const pages = terms.length ? INFO.filter((i) => hit(`${i.title} ${i.intro}`)) : [];
   return (
     <PageChrome>
@@ -28,7 +30,7 @@ export default function Search() {
         </div>
         <div className="cx-sr">
           {!q && <p className="cx-count">Popular right now</p>}
-          {(q ? products : DETAILS.slice(0, 4)).map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type}, {inr(d.price)}</small></span></Link>)}
+          {(q ? products : DETAILS.slice(0, 4)).map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type}, {inr(d.price)}{q && rank(d) === 1 ? `, scent notes match “${q}”` : ""}</small></span></Link>)}
           {pages.map((i) => <Link key={i.slug} to={`/${i.slug}`} label={i.title} className="cx-res"><span><b>{i.title}</b><small>{i.intro}</small></span></Link>)}
         </div>
       </div>

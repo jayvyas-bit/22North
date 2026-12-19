@@ -255,3 +255,10 @@
 @container nb (max-width: 560px) {
   .nb-logo { display: inline-flex; align-items: center; min-height: 44px; margin: -13px 0; padding: 0 6px; margin-left: -6px; }
 }
+
+/* the roll's second glyph is generated, so the label is read and copied once ("Cart", not "CCaarrtt") */
+.nb .nb-rc-in::after { content: attr(data-c); display: block; }
+/* the bag icon and the label are one control: a single outline, one hover */
+.nb .nb-center .nb-grid { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.nb .nb-center .nb-exp { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.nb .nb-center:hover button { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }

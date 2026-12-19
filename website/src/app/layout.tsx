@@ -37,8 +37,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SettingsProvider value={settings}><CatalogProvider products={products}><Shell>{children}</Shell></CatalogProvider></SettingsProvider>
         <AuthModal />
         <Consent />
-        {process.env.NODE_ENV === "production" && <Analytics />}
-        {process.env.NODE_ENV === "production" && <SpeedInsights />}
+        {process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1" && <Analytics />}
+        {process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1" && <SpeedInsights />}
       </body>
     </html>
   );

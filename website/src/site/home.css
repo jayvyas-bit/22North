@@ -88,3 +88,14 @@
   .hm-row:hover .hm-row-img, .hm-row:focus-visible .hm-row-img { opacity: 1; transform: translateY(-50%) scale(1); }
 }
 .hm-more { display: inline-block; padding: 12px 0; }
+
+.hm-sub{max-width:560px;margin:0 auto;padding:72px 20px 88px;text-align:center;position:relative}
+.hm-sub h2{font-family:inherit;font-weight:400;font-size:28px;margin:0 0 12px}
+.hm-sub p{margin:0 0 20px;opacity:.75;line-height:1.5}
+.hm-sub form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.hm-sub-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hm-sub input[type=email]{flex:1 1 260px;min-height:48px;padding:0 14px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;border-radius:0}
+.hm-sub button{min-height:48px;padding:0 22px;border:1px solid var(--umber-900);background:var(--umber-900);color:var(--cream-200);cursor:pointer;font:inherit}
+.hm-sub button:disabled{opacity:.6;cursor:default}
+.hm-sub-err{flex-basis:100%;margin:6px 0 0!important;color:#b3261e;opacity:1!important}
+.hm-sub-ok{font-size:17px;opacity:1!important}
