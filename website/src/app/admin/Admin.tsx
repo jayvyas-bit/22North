@@ -10,13 +10,14 @@ import Returns from "./Returns";
 import Setup from "./Setup";
 import Team from "./Team";
 import { MfaEnroll, MfaVerify } from "./Mfa";
+import PackList from "./PackList";
 import Palette from "./Palette";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
-const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["team", "shipping", "settings", "setup"]]];
+type Tab = "dashboard" | "orders" | "manual" | "pack" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
+const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "pack", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["team", "shipping", "settings", "setup"]]];
 const WARM: Partial<Record<Tab, string>> = { dashboard: "/api/admin/orders?view=dashboard", orders: "/api/admin/orders?page=1&status=&q=", customers: "/api/admin/orders?view=customers", inventory: "/api/admin/inventory", messages: "/api/admin/messages", coupons: "/api/admin/coupons", reviews: "/api/admin/reviews", activity: "/api/admin/activity", products: "/api/admin/products" };
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["pack", "Pack list"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
 
 export default function Admin() {
   const sb = browserSupabase();
@@ -80,7 +81,7 @@ export default function Admin() {
   if (gate === "verify") return <MfaVerify sb={sb} onDone={() => { setGate(null); load(); }} />;
   if (gate === "enroll") return <MfaEnroll sb={sb} onDone={() => { setGate(null); load(); }} />;
 
-  const STAFF: Tab[] = ["orders", "manual", "inventory", "messages", "returns", "reviews"];
+  const STAFF: Tab[] = ["orders", "pack", "manual", "inventory", "messages", "returns", "reviews"];
   const tabs = role === "staff" ? TABS.filter(([k]) => STAFF.includes(k)) : TABS;
   const shown: Tab = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
   const go = (t: Tab) => { setTab(t); setMenu(false); };
@@ -103,6 +104,7 @@ export default function Admin() {
         <div className="ad-page">
           <div key={shown + rev}>{ov === null ? <Skeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
             : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} />
+            : shown === "pack" ? <PackList api={api} tick={tick} />
             : shown === "customers" ? <Customers api={api} open={(email) => { setQ(email); go("orders"); }} />
             : shown === "inventory" ? <Inventory api={api} say={say} />
             : shown === "returns" ? <Returns api={api} say={say} />
