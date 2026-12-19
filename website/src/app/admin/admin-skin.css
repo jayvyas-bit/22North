@@ -1,0 +1,34 @@
+/* shadcn look for screens not yet moved to real shadcn components. Uses the shadcn tokens from admin-tw.css. */
+.adm .ad{--ad-bg:transparent;--ad-panel:var(--card);--ad-ink:var(--foreground);--ad-mute:var(--muted-foreground);--ad-line:var(--border);--ad-accent:var(--primary);--ad-ok:oklch(.527 .154 150);--ad-warn:oklch(.555 .163 48);--ad-bad:var(--destructive);
+  min-height:0;background:transparent;font:14px/1.5 inherit;font-family:inherit;color:var(--foreground)}
+.adm .ad-page{padding:0;max-width:none;margin:0;display:block}.adm .ad-page>div{display:grid;gap:16px;align-content:start}
+.adm .ad-panel{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:var(--radius-xl);padding:16px 20px;box-shadow:0 1px 2px #0000000d}
+.adm .ad-panel h3{font-size:14px;font-weight:600;margin-bottom:12px}
+.adm .ad-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--input);background:var(--background);border-radius:var(--radius-md);font-size:14px;font-weight:500;box-shadow:0 1px 2px #0000000d;transition:background .15s}
+.adm .ad-btn:hover{background:var(--accent);color:var(--accent-foreground)}.adm .ad-btn:disabled{opacity:.5;pointer-events:none}
+.adm .ad-btn.sm{height:32px;padding:0 12px;font-size:13px}
+.adm .ad-btn.pri{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}.adm .ad-btn.pri:hover{background:color-mix(in oklab,var(--primary) 90%,transparent)}
+.adm .ad-btn.bad{color:var(--destructive);border-color:color-mix(in oklab,var(--destructive) 30%,var(--border))}
+.adm .ad-in{height:36px;border:1px solid var(--input);border-radius:var(--radius-md);padding:0 12px;background:transparent;font-size:14px;box-shadow:0 1px 2px #0000000d;transition:box-shadow .15s,border-color .15s}
+.adm textarea.ad-in,.adm .ad-ta{height:auto;padding:8px 12px}
+.adm .ad-in:focus,.adm .ad-in:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50%,transparent)}
+.adm .ad-lab{font-size:14px;font-weight:500;margin:14px 0 6px}
+.adm .ad-chips{border-bottom:0;gap:6px}
+.adm .ad-chip{border:1px solid var(--border);background:var(--background);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:500;color:var(--muted-foreground)}
+.adm .ad-chip:hover{background:var(--accent);color:var(--accent-foreground)}
+.adm .ad-chip[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.adm .ad th{background:transparent;position:static;font-size:13px;font-weight:500;color:var(--muted-foreground);padding:10px 12px;border-bottom:1px solid var(--border)}
+.adm .ad td{padding:12px;border-bottom:1px solid var(--border)}
+.adm .ad tr.click:hover td{background:color-mix(in oklab,var(--muted) 60%,transparent)}
+.adm .ad-pill{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;background:var(--secondary);color:var(--secondary-foreground)}
+.adm .ad-pill.ok{background:oklch(.95 .05 150);color:oklch(.4 .12 150)}.adm .ad-pill.warn{background:oklch(.96 .06 85);color:oklch(.45 .12 60)}
+.adm .ad-pill.bad{background:oklch(.95 .04 25);color:oklch(.45 .18 27)}.adm .ad-pill.info{background:oklch(.95 .03 250);color:oklch(.42 .14 255)}
+.adm .ad-empty{color:var(--muted-foreground)}
+.adm .ad-bars i{background:var(--primary);border-radius:4px 4px 0 0}
+.adm .ad-task{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--background)}.adm .ad-task:hover{background:var(--accent)}
+.adm .ad-alert{background:oklch(.98 .03 85);border-color:oklch(.9 .07 85)}
+.adm .ad-scrim{background:#0006}
+.adm .ad-drawer{background:var(--background);border-left:1px solid var(--border)}
+.adm .ad-badge{background:var(--primary);color:var(--primary-foreground)}
+.adm .ad-photo{border-radius:var(--radius-lg);background:var(--card)}
+.adm .ad-sticky{background:var(--background)}

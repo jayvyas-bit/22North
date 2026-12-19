@@ -1,0 +1,17 @@
+import { orders } from "../../../../server/orders";
+import { supabase, supabaseConfigured } from "../../../../server/supabase";
+
+export const dynamic = "force-dynamic";
+const H = { "cache-control": "no-store" };
+
+// Signed-in customers see the orders placed with their (confirmed) email address.
+export async function GET(req: Request) {
+  if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H });
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
+  const { data, error } = await supabase().auth.getUser(token);
+  const email = data?.user?.email;
+  if (error || !email || !data.user?.email_confirmed_at) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
+  const list = await orders.byEmail(email, 50);
+  return Response.json({ email, orders: list.map(({ email: _e, note: _n, ...o }) => o) }, { headers: H });
+}

@@ -1,0 +1,12 @@
+.lost-row { display: flex; gap: clamp(10px, 2.4cqw, 28px); align-items: flex-end; margin: 0 0 20px; }
+.lost-c { all: unset; box-sizing: border-box; position: relative; width: clamp(44px, 6cqw, 72px); height: clamp(110px, 14cqw, 150px); cursor: pointer; display: block; }
+.lost-c:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.lost-b { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--navy) 16%, var(--bg)); border: 1px solid var(--line); }
+.lost-w { position: absolute; left: 50%; bottom: 62%; width: 2px; height: 14px; margin-left: -1px; background: var(--navy); }
+.lost-f { position: absolute; left: 50%; bottom: calc(62% + 12px); width: 14px; height: 26px; margin-left: -7px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: var(--ember, #E0A010); transform-origin: 50% 100%; transform: scale(0); transition: transform .18s; }
+.lost-c[data-lit="true"] .lost-f { transform: scale(1); animation: lostFlick 1.6s ease-in-out infinite alternate; }
+@keyframes lostFlick { to { transform: scale(.94, 1.06) rotate(2deg); } }
+.lost-c[data-lit="false"] .lost-b { opacity: .6; }
+.lost-s { margin: 0 0 20px; min-height: 1.4em; font-size: var(--text-sm, 14px); }
+.lost-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .lost-c[data-lit="true"] .lost-f { animation: none; } }

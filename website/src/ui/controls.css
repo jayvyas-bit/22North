@@ -1,0 +1,28 @@
+/* The one button and the one text field. Every surface (info pages, product, cart, checkout, admin) uses these recipes.
+   Sizes: sm 44 (touch minimum), md 52 (default), lg 60 (thumb-first, phones). Colours come from --navy/--bg, so night mode and per-scent themes just work. */
+.cx-btn { --_h: var(--button-h, 52px); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3, 12px); box-sizing: border-box; min-height: var(--_h); padding: 0 var(--space-5, 24px); border: 1.5px solid var(--navy); border-radius: var(--radius-sm, 4px); background: var(--navy); color: var(--bg); font: inherit; font-size: var(--text-lg, 18px); line-height: 1; letter-spacing: 0; text-transform: none; text-decoration: none; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color var(--dur-base, 240ms), color var(--dur-base, 240ms), transform .2s; }
+.cx-btn--sm { --_h: var(--touch-min, 44px); font-size: var(--text-md, 16px); padding: 0 var(--space-4, 16px); }
+.cx-btn--lg { --_h: 60px; font-size: var(--text-xl, 20px); }
+.cx-btn--block { display: flex; width: 100%; }
+.cx-btn:visited { color: var(--bg); }
+.cx-btn:not(.ghost):not(:disabled):hover { background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
+.cx-btn:active:not(:disabled) { transform: translateY(1px) scale(.98); transition-duration: .06s; }
+.cx-btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.cx-btn:disabled { opacity: .55; cursor: progress; }
+.cx-btn.ghost { background: transparent; color: var(--navy); }
+.cx-btn.ghost:visited { color: var(--navy); }
+.cx-btn.ghost:hover { background: var(--navy); color: var(--bg); }
+.cx-btn-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .cx-btn--resp { --_h: 60px; font-size: var(--text-xl, 20px); } }
+@media (prefers-reduced-motion: reduce) { .cx-btn { transition: none; } }
+
+.cx-form { display: flex; flex-direction: column; gap: var(--space-4, 16px); max-width: 480px; }
+.cx-f { display: flex; flex-direction: column; gap: var(--space-2, 8px); }
+.cx-f label { font-size: var(--text-sm, 14px); }
+.cx-f input, .cx-f textarea, .cx-f select { font: inherit; font-size: var(--text-md, 16px); color: inherit; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); padding: 13px 14px; min-height: var(--control-h, 50px); box-sizing: border-box; width: 100%; }
+.cx-f textarea { min-height: 120px; resize: vertical; }
+.cx-f input:focus, .cx-f textarea:focus, .cx-f select:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
+.cx-f input[aria-invalid="true"], .cx-f textarea[aria-invalid="true"] { border-color: var(--clay-600); }
+.cx-f small { font-size: var(--text-sm, 14px); }
+.cx-f small.cx-err { color: var(--clay-600); }
+.cx-f small.cx-hint { opacity: .65; }

@@ -1,0 +1,48 @@
+"use client";
+import { Button, TextField } from "../../ui";
+import { useEffect, useState } from "react";
+import PageChrome from "../../site/PageChrome";
+import TrackJourney from "../../site/TrackJourney";
+
+const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Order placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
+const FLOW = ["placed", "packed", "shipped", "delivered"];
+
+export default function Track() {
+  const [id, setId] = useState(""), [email, setEmail] = useState(""), [res, setRes] = useState<any>(null), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { const q = new URLSearchParams(location.search).get("id"); if (q && /^22N-[0-9A-F]{8}$/i.test(q)) setId(q.toUpperCase()); }, []);
+  async function look(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setMsg(""); setRes(null);
+    try {
+      const r = await fetch(`/api/orders/${encodeURIComponent(id.trim().toUpperCase())}?email=${encodeURIComponent(email.trim())}`);
+      if (r.ok) setRes(await r.json()); else setMsg("We could not find an order with that number and email.");
+    } catch { setMsg("We could not reach the server. Please try again."); } finally { setBusy(false); }
+  }
+  const at = res ? Math.max(0, FLOW.indexOf(res.status === "paid" ? "placed" : res.status)) : 0;
+  return (
+    <PageChrome>
+      
+      <div className="cx-search">
+      <div className="cx-sq">
+      <h1>Where is it?</h1>
+      <p className="cx-lede">No account needed. Use the order number from your confirmation.</p>
+      </div>
+      <div className="cx-sr cx-sr-form cx-sr-stack">
+        <form className="cx-form" onSubmit={look}>
+          <TextField label="Order number" id="t-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="22N-XXXXXXXX" required />
+          <TextField label="Email" id="t-em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Button type="submit" disabled={busy}>{busy ? "Looking…" : "Track"}</Button>
+          {msg && <p className="cx-msg cx-bad" role="alert">{msg}</p>}
+        </form>
+        {res && (
+          <div className="cx-trk" aria-live="polite">
+            {["cancelled", "refunded", "awaiting_payment"].includes(res.status)
+              ? <h3>{LABEL[res.status] ?? res.status}</h3>
+              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} />}
+            <ul className="cx-trk-items">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
+          </div>
+        )}
+      </div>
+      </div>
+    </PageChrome>
+  );
+}

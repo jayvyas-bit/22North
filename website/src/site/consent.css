@@ -1,0 +1,4 @@
+.ck { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 90; max-width: 560px; margin: 0 auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 16px 20px; background: var(--bg); color: var(--navy); border: 1px solid currentColor; font-size: 14px; line-height: 1.5; }
+.ck p { margin: 0; flex: 1 1 260px; }
+.ck a { color: inherit; text-decoration: underline; }
+.ck-row { display: flex; gap: 8px; }

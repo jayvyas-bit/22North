@@ -1,0 +1,59 @@
+/* 22° North design tokens. The single source of truth for the look.
+   Values mirror what the site already uses (page.css, navbar.css, footer.css); components read these names.
+   Night mode swaps the semantic tokens only; raw palette steps never change. */
+:root {
+  /* palette */
+  --ink-900: #241C17;      /* body text, primary button */
+  --paper-50: #F9F4E8;     /* page background */
+  --ember-500: #E0A010;    /* flame, accents (light) */
+  --ember-400: #FCB414;    /* flame, accents (dark) */
+  --cream-200: #F3E9D6;    /* text on dark */
+  --umber-900: #241C17;   /* dark page background (matches page.css .cx-night) */
+  --umber-950: #150F0C;    /* dark page, deepest */
+  --umber-700: #40332B;    /* dark raised surface */
+  --clay-100: #F6DDD6;     /* error surface */
+  --clay-900: #6E1F10;     /* error text */
+  --clay-600: #A8321E;     /* error border and field text */
+  --ember-600: #E2762D;    /* footer / icon ember */
+  --indigo-700: #283268;   /* product-page panel */
+  --white: #FFFDF7;        /* surfaces; warm, never pure white */
+
+  /* semantic (light) */
+  --navy: var(--ink-900);
+  --bg: var(--paper-50);
+  --line: rgba(36, 28, 23, .2);
+  --ember: var(--ember-500);
+
+  /* type */
+  --font-body: "transat", "Helvetica Neue", sans-serif;
+  --font-display: "Redmarsh", serif;
+  --text-xs: 12px; --text-sm: 14px; --text-md: 16px; --text-lg: 18px; --text-xl: 20px; --text-2xl: 24px; --text-3xl: 32px;
+  --fs-small: 14px; --fs-body: 16px; --fs-lede: clamp(16px, 1.6cqw, 20px);
+  --fs-h3: 24px; --fs-h2: clamp(26px, 3.4cqw, 40px); --fs-h1: clamp(44px, 8cqw, 96px);
+  --track-button: .14em;
+
+  /* space (4px base) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 72px;
+
+  /* shape */
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-pill: 999px;
+
+  /* sizing */
+  --control-h: 48px; --button-h: 52px; --chip-h: 48px; --touch-min: 44px; --page-max: 1200px; --gutter: clamp(16px, 3vw, 48px);
+
+  /* elevation */
+  --shadow-drawer: 0 24px 64px rgba(36, 28, 23, .22);
+
+  /* motion */
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --dur-fast: 150ms; --dur-base: 240ms; --dur-slow: 700ms;
+}
+.cx-night, [data-theme="night"] {
+  --navy: var(--cream-200);
+  --bg: var(--umber-900);
+  --line: rgba(243, 233, 214, .22);
+  --ember: var(--ember-400);
+}
+
+/* Design rule: never leave a single word alone on the last line (an orphan). */
+h1, h2, h3, h4, blockquote { text-wrap: balance; }
+p, li, dd, figcaption, small, label { text-wrap: pretty; }

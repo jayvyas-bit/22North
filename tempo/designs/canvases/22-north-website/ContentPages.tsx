@@ -1,0 +1,147 @@
+import TrackJourney from "../../../../website/src/site/TrackJourney";
+import type { ReactNode } from "react";
+import PageChrome from "./PageChrome";
+import "./content-pages.css";
+import incenseLit from "./assets/incense-lit.jpg";
+import terracotta from "./assets/terracotta.jpg";
+import candle from "./assets/candle-22n.webp";
+import bamboo from "./assets/bamboo.jpg";
+import potter from "./assets/potter.jpg";
+import flowers from "./assets/flowers-ritual.jpg";
+import shelves from "./assets/clay-shelves.jpg";
+import LostBody from "../../../../website/src/site/LostBody";
+import HomeBody from "../../../../website/src/site/HomeBody";
+
+// Static boards of the content pages (contact, track, search, find, craft, order placed, 404, info).
+// Copies of the live site's pages in website/src/app, with the navigation and data stubbed.
+
+const Chrome = PageChrome;
+const Btn = ({ children, ghost }: { children: ReactNode; ghost?: boolean }) => <a href="#" className={`cx-btn${ghost ? " ghost" : ""}`}>{children}</a>;
+
+const ContactBody = () => (<>
+  <div className="cx-search"><div className="cx-sq">
+  <h1>Write to us.</h1>
+  <p className="cx-lede">We read every message. Monday to Saturday, 10am to 6pm.</p>
+  <ul className="cx-routes">
+    <li><span>Where is my order?</span><a>Track an order</a></li>
+    <li><span>Weddings, festivals, corporate gifts</span><a>gifts@22north.in</a></li>
+  </ul></div>
+  <div className="cx-sr cx-sr-form">
+    <form className="cx-letter">
+      <p className="cx-l-salut">Dear 22° North,</p>
+      <label className="cx-l-lab">Your message</label>
+      <textarea rows={6} />
+      <div className="cx-l-sign"><span>Yours,</span><label className="cx-l-lab">Your name</label><input /></div>
+      <button type="button" className="cx-btn">Open in my mail app</button>
+    </form>
+  </div></div>
+</>);
+
+const FLOW = ["Order placed", "Packed", "Shipped", "Delivered"];
+const TrackBody = () => (<>
+  <div className="cx-search"><div className="cx-sq">
+  <h1>Where is it?</h1>
+  <p className="cx-lede">No account needed. Use the order number from your confirmation.</p></div>
+  <div className="cx-sr cx-sr-form cx-sr-stack">
+    <form className="cx-form">
+      <div className="cx-f"><label>Order number</label><input defaultValue="22N-4F9A21C7" /></div>
+      <div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div>
+      <button type="button" className="cx-btn">Track</button>
+    </form>
+    <div className="cx-trk">
+      <TrackJourney at={2} tracking="DL123456789IN" />
+      <ul className="cx-trk-items"><li><span>Stone Candle</span><span>× 1</span></li><li><span>Morning Sandal</span><span>× 2</span></li></ul>
+    </div>
+  </div></div>
+</>);
+
+const Res = ({ img, name, sub }: { img: string | { src: string }; name: string; sub: string }) => <a href="#" className="cx-res"><img src={typeof img === "string" ? img : img.src} alt="" /><span><b>{name}</b><small>{sub}</small></span></a>;
+const SearchBody = () => (<div className="cx-search">
+  <div className="cx-sq">
+    <h1>“sandal”</h1>
+    <p className="cx-count">2 results</p>
+    <p className="cx-lede">Try “candle” or “dhoop”.</p>
+  </div>
+  <div className="cx-sr">
+    <Res img={incenseLit} name="Morning Sandal" sub="Incense, ₹450" />
+    <Res img={terracotta} name="Temple Dhoop" sub="Dhoop, ₹540" />
+  </div>
+</div>);
+
+const FindBody = () => (<div className="cx-ritual"><div className="cx-center">
+  <p className="cx-stepno">Your light</p>
+  <h1>Stone Candle</h1>
+  <p className="cx-lede">Matches your feel.</p>
+  <Res img={candle} name="See it" sub="Warm, woody, slow-burning." />
+  <p><button type="button" className="cx-back">Start again</button></p>
+</div></div>);
+
+const STEPS: [string, string][] = [["Wax", "Soy and beeswax, melted slowly and never boiled, so the scent stays soft."], ["Scent", "Fragrance oil is stirred in at a set temperature, then left to rest."], ["Pour", "Each vessel is filled by hand, one at a time, on a steady surface."], ["Cure", "The candle sets and rests for days. A slow cure gives an even burn."], ["Trim the wick", "Before you light it, trim the wick to 5 mm."]];
+const CraftBody = () => (<>
+  <h1>Five slow steps.</h1>
+  <p className="cx-lede">This is how a candle gets from raw wax to the shelf by your bed.</p>
+  <div className="cx-steps">{STEPS.map(([t, d]) => <div className="cx-step" key={t}><div><h2 style={{ fontSize: 28 }}>{t}</h2><p>{d}</p></div></div>)}</div>
+</>);
+
+const PlacedBody = () => (
+  <div className="cx-search"><div className="cx-sq">
+    <h1>Order placed</h1>
+    <p className="cx-lede">Thank you. Your order number is <b>22N-4F9A21C7</b>. We will email you when it ships.</p>
+  </div>
+  <div className="cx-sr cx-sr-form cx-placed">
+    <ul className="cx-list" style={{ textAlign: "left", marginBottom: 24 }}><li><span>Stone Candle × 1</span><span>₹950</span></li><li><span>Morning Sandal × 2</span><span>₹900</span></li><li style={{ fontWeight: 500 }}><span>Total</span><span>₹1,850</span></li></ul>
+    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}><Btn>Continue shopping</Btn><Btn ghost>Track this order</Btn></div>
+    <p className="cx-msg" style={{ marginTop: 28 }}>Want your orders in one place? <a className="cx-link" href="#">Email a link to asha@example.com</a>. No password.</p>
+  </div></div>
+);
+const NotFoundBody = () => <LostBody preview />;
+const InfoBody = () => (<>
+  <h1>Shipping and returns</h1>
+  <p className="cx-lede">We ship across India. Rates and times are confirmed once our courier is signed.</p>
+  <dl className="cx-facts">{[["₹599", "ships free"], ["₹49", "below that"], ["2–3 days", "to dispatch"], ["7 days", "to return"]].map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+  <div className="cx-prose">
+    <section><h2>Shipping</h2><p>Orders of ₹599 or more ship free. Below that, shipping is ₹49. We dispatch within 2 to 3 working days and send tracking by email.</p></section>
+    <section><h2>Pay on delivery</h2><p>Cash on delivery is available with an extra handling fee, shown at checkout before you place the order.</p></section>
+    <section><h2>Returns</h2><p>If something arrives damaged or wrong, write to hello@22north.in within 7 days with a photo and we will replace or refund it.</p></section>
+  </div>
+  <p className="cx-closing">Questions? Write to <a href="mailto:hello@22north.in">hello@22north.in</a></p>
+</>);
+const AccountBody = () => (<>
+  <h1>Your orders.</h1>
+  <div className="cx-grid">
+    <div className="cx-card"><h3>22N-4F9A21C7</h3><p>Shipped, ₹1,850<br />12/12/2026</p><ul className="cx-list"><li><span>Stone Candle</span><span>× 1</span></li></ul><p>Tracking: <b>DL123456789IN</b></p></div>
+    <div className="cx-card"><h3>22N-81C0D2E5</h3><p>Delivered, ₹540<br />02/11/2026</p><ul className="cx-list"><li><span>Temple Dhoop</span><span>× 1</span></li></ul></div>
+  </div>
+</>);
+const SignInBody = () => (<div className="cx-search">
+  <div className="cx-sq">
+    <h1>Your orders.</h1>
+    <p className="cx-lede">New or returning, it is the same step. Enter your email and we send a link. No password, and you never need an account to buy.</p>
+  </div>
+  <div className="cx-sr cx-sr-form">
+    <form className="cx-form"><div className="cx-f"><label>Email</label><input defaultValue="asha@example.com" /></div><button type="button" className="cx-btn">Email me a link</button></form>
+  </div>
+</div>);
+
+const mk = (Body: () => React.ReactElement, width: number, night = false) => () => <Chrome width={width} night={night}><Body /></Chrome>;
+export const ContactLight = mk(ContactBody, 1440);
+export const ContactMobile = mk(ContactBody, 390);
+export const TrackLight = mk(TrackBody, 1440);
+export const TrackMobile = mk(TrackBody, 390);
+export const SearchLight = mk(SearchBody, 1440);
+export const FindLight = mk(FindBody, 1440);
+export const FindMobile = mk(FindBody, 390);
+export const CraftLight = mk(CraftBody, 1440);
+export const PlacedLight = mk(PlacedBody, 1440);
+export const PlacedDark = mk(PlacedBody, 1440, true);
+export const NotFoundLight = mk(NotFoundBody, 1440);
+export const InfoLight = mk(InfoBody, 1440);
+export const SignInLight = mk(SignInBody, 1440);
+export const AccountLight = mk(AccountBody, 1440);
+
+// Home page: shared markup with the live site (website/src/site/HomeBody.tsx).
+const homeImg = { hero: incenseLit, candle, incense: bamboo, dhoop: terracotta, potter, flowers, shelves };
+const HomeBodyBoard = () => <HomeBody img={homeImg} />;
+export const HomeLight = mk(HomeBodyBoard, 1440);
+export const HomeDark = mk(HomeBodyBoard, 1440, true);
+export const HomeMobile = mk(HomeBodyBoard, 390);

@@ -29,3 +29,7 @@ tempo/dist/
 # Local secrets
 .env
 .env.local
+
+# design reference scratch folders
+.refA/
+.refE/
