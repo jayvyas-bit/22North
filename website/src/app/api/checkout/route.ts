@@ -7,6 +7,7 @@ import { clearCart } from "../../../server/carts";
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
+import { alertLowStock } from "../../../server/lowstock";
 import { report } from "../../../server/errors";
 import { createPaymentLink, existingPaymentLinkUrl, razorpayConfigured } from "../../../server/razorpay";
 
@@ -69,6 +70,6 @@ export async function POST(req: Request) {
     }
   }
   // Cash on delivery is final now. (Online orders are emailed once the payment webhook confirms them.)
-  if (!created.replay) after(async () => { const o = await orders.get(created.id); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o)]); });
+  if (!created.replay) after(async () => { const o = await orders.get(created.id); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o), alertLowStock(o.id)]); });
   return json(body, 201);
 }
