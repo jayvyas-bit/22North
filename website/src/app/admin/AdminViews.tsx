@@ -33,7 +33,6 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   const s = d.stats, max = Math.max(1, ...s.bars.map((b) => b.v)), aov = s.n ? Math.round(s.rev / s.n) : 0;
   const delta = (a: number, b: number) => b === 0 ? "" : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
   const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
-  const todo: [string, number, string][] = [["Ready to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
   const lowN = low.length;
   const tasks: [string, number, string, string][] = [["COD to confirm", counts.cod_confirm ?? 0, "orders", "Cash on delivery orders to confirm with the customer before shipping"], ["to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
   const open = tasks.filter((t) => t[1] > 0);
@@ -44,10 +43,7 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
     <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} dd={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} dd={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
     <div className="ad-grid2">
       <div className="ad-panel"><h3>Revenue, last 14 days</h3><div className="ad-bars">{s.bars.map((b, i) => <div key={i} title={inrPaise(b.v)}><i style={{ height: `${(b.v / max) * 100}%` }} />{b.label}</div>)}</div></div>
-      <div className="ad-panel"><h3>Needs attention</h3>
-        {todo.map(([l, n, t]) => <div className="ad-row" key={l}><span>{l}</span><button className="ad-btn sm" disabled={!n} onClick={() => go(t)}>{n}</button></div>)}
-        <div className="ad-row"><span>Shipped, on the way</span><b>{counts.shipped ?? 0}</b></div>
-        <h3 style={{ marginTop: 14 }}>Low stock</h3>
+      <div className="ad-panel"><h3>Low stock</h3>
         {low.length === 0 ? <p style={{ margin: 0 }} className="ad-empty">Nothing low.</p> : <>{low.slice(0, 6).map((l, i) => <div className="ad-row" key={i}><span>{l.name}{l.scentName && l.scentName !== "Standard" ? `, ${l.scentName}` : ""}</span><span className={"ad-pill " + (l.onHand === 0 ? "bad" : "warn")}>{l.onHand === 0 ? "Sold out" : l.onHand + " left"}</span></div>)}
           {low.length > 6 && <button className="ad-btn sm" style={{ marginTop: 8 }} onClick={() => go("inventory")}>See all {low.length}</button>}</>}
       </div>
@@ -139,22 +135,10 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
     <div className="ad-scrim" onClick={close} />
     <aside className="ad-drawer" role="dialog" aria-label={`Order ${o.id}`}>
       <header><div><h2>{o.id}</h2><small>{when(o.createdAt)} · {o.method === "cod" ? "Cash on delivery" : "Paid online"}</small></div><button className="ad-btn sm" onClick={close} aria-label="Close">✕</button></header>
-      <div><label className="ad-lab" htmlFor="ad-st" style={{ marginTop: 0 }}>Status</label>
-        <select id="ad-st" className="ad-in" value={o.status} disabled={busy} onChange={(e) => patch({ status: e.target.value }, "Status updated.")}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s} value={s}>{LABEL(s)}</option>)}</select>
-        <p style={{ color: "var(--ad-mute)", margin: "6px 0 0", fontSize: 12 }}>Setting Shipped emails the customer. Cancelling puts the stock back.</p></div>
-      <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
-        <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div>{!!o.discountPaise && <div className="ad-row"><span>Discount{o.couponCode ? ` (${o.couponCode})` : ""}</span><span>-{inrPaise(o.discountPaise)}</span></div>}<div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
-        {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
-      <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
-        {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
       {o.method === "cod" && !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && <div className={"ad-panel" + (needsCod ? " ad-alert" : "")}><h3>Cash on delivery</h3>
         {o.codConfirmed ? <div className="ad-row"><span className="ad-pill ok">Confirmed with customer</span><button className="ad-btn sm" disabled={cb} onClick={async () => { setCb(true); await patch({ codConfirmed: false }, "Marked as not confirmed."); setCb(false); }}>Undo</button></div>
           : <><p style={{ margin: "0 0 8px" }}>Call or WhatsApp {addr?.phone ? <b>{addr.phone}</b> : "the customer"} to confirm the address and that they will pay on delivery. Then tick it here so it can ship.</p>
             <div className="ad-tools">{addr?.phone && <a className="ad-btn" href={`tel:${addr.phone}`}>Call</a>}{addr?.phone && <a className="ad-btn" target="_blank" rel="noreferrer" href={`https://wa.me/${String(addr.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`}>WhatsApp</a>}<button className="ad-btn pri" disabled={cb} onClick={async () => { setCb(true); await patch({ codConfirmed: true }, "Confirmed. It can be shipped now."); setCb(false); }}>Customer confirmed</button></div></>}</div>}
-      <OrderTools o={o} addr={addr} api={api} say={say} reload={reload} />
-      <div className="ad-panel"><h3>Internal note</h3><p style={{ margin: "0 0 8px", color: "var(--ad-mute)", fontSize: 12 }}>Only you and your team see this. The customer never does.</p>
-        <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
-        <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
       <div className="ad-panel"><h3>Shipping</h3>
         {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
         <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => (!needsCod || window.confirm("This COD order is not confirmed with the customer yet. Ship anyway?")) && patch({ action: "ship" }, "Shipment created with Delhivery.")}>Ship with Delhivery</button>}
@@ -162,6 +146,20 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
           {canRefund && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`) && patch({ action: "refund" }, "Refund sent. The customer has been emailed.")}>Refund {inrPaise(o.totalPaise)}</button>}
           <a className="ad-btn" href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Customer tracking page ↗</a>
           <a className="ad-btn" href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice ↗</a></div></div>
+      <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
+        {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
+      <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
+        <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div>{!!o.discountPaise && <div className="ad-row"><span>Discount{o.couponCode ? ` (${o.couponCode})` : ""}</span><span>-{inrPaise(o.discountPaise)}</span></div>}<div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
+        {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
+      <details className="ad-more"><summary>More: status, refund, note</summary><div className="ad-morebody">
+      <div><label className="ad-lab" htmlFor="ad-st" style={{ marginTop: 0 }}>Status</label>
+        <select id="ad-st" title="Setting Shipped emails the customer. Cancelling puts the stock back." className="ad-in" value={o.status} disabled={busy} onChange={(e) => patch({ status: e.target.value }, "Status updated.")}>{[...new Set([o.status, ...STATUSES])].map((s) => <option key={s} value={s}>{LABEL(s)}</option>)}</select>
+        </div>
+      <OrderTools o={o} addr={addr} api={api} say={say} reload={reload} />
+      <div className="ad-panel"><h3>Internal note <small className="ad-mute">(never shown to the customer)</small></h3>
+        <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
+      </div></details>
     </aside>
   </>;
 }
