@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     </div>
   ), [width, lit]);
   const goRef = useRef<(label: string, to: string) => void>(() => {});
-  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
+  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } router.push(to); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };  // go straight there; the old page-shutter animation added about 1.5s to every click (shutter.go(label, ...) still works if it is wanted back)
   const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
   const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
   return (
