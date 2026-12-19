@@ -13,7 +13,7 @@ import { starsEarnedPaise } from "../../site/stars-rule";
 import { StarMark } from "../../site/NorthStar";
 import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
-import { PAIRS, bundleSaving, bundleEligible } from "../../site/bundle";
+import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -184,7 +184,7 @@ export default function Checkout() {
     return () => window.clearTimeout(t);
   }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Bundle saving: 10% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
+  // Bundle saving: 5% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
   const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
   const bundleOff = lines.reduce((n, l) => l.bundle && bundleEligible(typeOf(l), lines.filter((o) => o.key !== l.key).map(typeOf)) ? n + bundleSaving(l.price) : n, 0);
   const starOff = useStars && !off ? Math.min(starBal / 100, sub) : 0;
@@ -260,7 +260,7 @@ export default function Checkout() {
   const sugEl = sug.length > 0 ? (
     <section className="co-sug" aria-labelledby="co-sug-h">
       <h2 id="co-sug-h">Complete your bag</h2>
-      {!off && <p className="co-sug-sub">10% off when added to this order</p>}
+      {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
       <ul>{sug.map((p) => <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
         <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Stars</small></span>

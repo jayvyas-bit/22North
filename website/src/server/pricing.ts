@@ -35,7 +35,7 @@ export async function priceCart(items: { key: string; qty: number; bundle?: bool
     lines.push({ key, productId: d.id, slug: d.slug, name: d.name, option: d.scents.length ? (cfg.fragrances[scent]?.name ?? "") : "", qty, unitPaise, linePaise: unitPaise * qty });
   }
   const subtotalPaise = lines.reduce((n, l) => n + l.linePaise, 0);
-  // Bundle saving: 10% off ONE unit of an add-on flagged as a bundle, only while a paired product is in the bag.
+  // Bundle saving: 5% off ONE unit of an add-on flagged as a bundle, only while a paired product is in the bag.
   // A discount code replaces it (the two never stack).
   const bundleDiscount = lines.reduce((n, l) => bundled.has(l.key) && bundleEligible(types.get(l.key)!, lines.filter((o) => o.key !== l.key).map((o) => types.get(o.key)!)) ? n + bundleSaving(l.unitPaise / 100) * 100 : n, 0);
   const discount = coupon ? discountPaise(coupon, subtotalPaise) : bundleDiscount;

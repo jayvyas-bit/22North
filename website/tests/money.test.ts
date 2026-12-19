@@ -82,11 +82,11 @@ test("a gift card takes off its balance, never more than the basket", () => {
   assert.equal(discountPaise({ code: "GC-AAAA-BBBB", kind: "gift", value: 500_000, minSubtotalPaise: 0 }, 100_000), 100_000);
 });
 
-test("bundle saving: 10% off one unit of a paired add-on, never alone, replaced by a code", async () => {
+test("bundle saving: 5% off one unit of a paired add-on, never alone, replaced by a code", async () => {
   const candle = { key: "p1-1-0", qty: 1 }, dhoop = { key: "p3-0-0", qty: 2, bundle: true };
   const both = ok(await priceCart([candle, dhoop], "online", "110001"));
   const unit = both.lines.find((l) => l.key === "p3-0-0")!.unitPaise;
-  assert.equal(both.discountPaise, Math.floor(unit / 1000) * 100); // one unit only, whole rupees
+  assert.equal(both.discountPaise, Math.floor(unit / 2000) * 100); // one unit only, whole rupees
   assert.equal(both.totalPaise, both.subtotalPaise - both.discountPaise + both.shippingPaise);
   assert.equal(ok(await priceCart([candle, { ...dhoop, bundle: false }], "online", "110001")).discountPaise, 0); // not flagged
   assert.equal(ok(await priceCart([dhoop], "online", "110001")).discountPaise, 0); // nothing to pair with
