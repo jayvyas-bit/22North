@@ -94,7 +94,7 @@ export default function Confirmed({ id }: { id: string }) {
             </dl>
             <p className="oc-tot"><span>{cod ? "To pay on delivery" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
             {o.to && !cancelled && (
-              <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Ships in 2 to 3 days</p>)}
+              <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Dispatched in 2 to 3 working days</p>)}
           </section>)}
         <div className="oc-actions">
           <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
