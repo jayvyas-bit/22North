@@ -332,7 +332,7 @@ export default function Checkout() {
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
-            <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
+            <p className="co-guest">No account needed. We use your details to deliver this order.</p>
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
               <div className="co-row2">
