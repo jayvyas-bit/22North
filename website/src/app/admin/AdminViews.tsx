@@ -271,23 +271,23 @@ export function Coupons({ api, say }: { api: Api; say: Say }) {
   async function del(c: Coupon) { if (!window.confirm(`Delete ${c.code}? Past orders keep their discount.`)) return; const r = await api("/api/admin/coupons", { method: "DELETE", body: JSON.stringify({ code: c.code }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return <div>
-    <form className="ad-panel" onSubmit={add}><h3>New discount code</h3>
+    <details className="ad-panel ad-more"><summary>+ New discount code</summary><form onSubmit={add} className="ad-morebody">
       <div className="ad-grid2">
         <div><label className="ad-lab" htmlFor="cp-code">Code</label><input id="cp-code" className="ad-in" value={f.code} onChange={set("code")} placeholder="WELCOME10" maxLength={24} required /></div>
         <div><label className="ad-lab" htmlFor="cp-kind">Type</label><select id="cp-kind" className="ad-in" value={f.kind} onChange={set("kind")}><option value="percent">Percent off</option><option value="flat">Rupees off</option></select></div>
         <div><label className="ad-lab" htmlFor="cp-val">{f.kind === "percent" ? "Percent" : "Rupees"}</label><input id="cp-val" className="ad-in" type="number" min={1} max={f.kind === "percent" ? 100 : 100000} value={f.value} onChange={set("value")} required /></div>
-        <div><label className="ad-lab" htmlFor="cp-min">Minimum order, rupees (optional)</label><input id="cp-min" className="ad-in" type="number" min={0} value={f.min} onChange={set("min")} /></div>
+        <div><label className="ad-lab" htmlFor="cp-min">Minimum order, ₹ (optional)</label><input id="cp-min" className="ad-in" type="number" min={0} value={f.min} onChange={set("min")} /></div>
         <div><label className="ad-lab" htmlFor="cp-max">Total uses allowed (optional)</label><input id="cp-max" className="ad-in" type="number" min={1} value={f.max} onChange={set("max")} /></div>
         <div><label className="ad-lab" htmlFor="cp-exp">Last day (optional)</label><input id="cp-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
       </div>
-      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create code</button></div></form>
+      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create code</button></div></form></details>
     <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <Sk /> : rows.length === 0 ? <p className="ad-empty">No codes yet.</p>
       : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th>Takes off</th><th>Minimum</th><th>Used</th><th>Ends</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((c) => { const over = c.max_uses !== null && c.used >= c.max_uses, gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
           return <tr key={c.code}><td><b>{c.code}</b></td><td>{c.kind === "percent" ? `${c.value}%` : inrPaise(c.value * 100)}</td><td>{c.min_subtotal_rupees ? inrPaise(c.min_subtotal_rupees * 100) : "–"}</td>
             <td>{c.used}{c.max_uses !== null ? ` of ${c.max_uses}` : ""}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>
             <td>{!c.active ? <span className="ad-pill">Off</span> : over ? <span className="ad-pill warn">Used up</span> : gone ? <span className="ad-pill warn">Ended</span> : <span className="ad-pill ok">Live</span>}</td>
-            <td><div className="ad-tools"><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button><button className="ad-btn sm bad" onClick={() => del(c)}>Delete</button></div></td></tr>; })}</tbody></table></div>}</div>
+            <td><div className="ad-tools"><button className="ad-btn sm" onClick={() => toggle(c)}>{c.active ? "Turn off" : "Turn on"}</button><button className="ad-btn sm ic bad" title="Delete code" aria-label={`Delete ${c.code}`} onClick={() => del(c)}><Ic n="trash" /></button></div></td></tr>; })}</tbody></table></div>}</div>
     <GiftCards api={api} say={say} /></div>;
 }
 type Gift = { code: string; initial_paise: number; balance_paise: number; recipient_email: string | null; note: string | null; expires_at: string | null; active: boolean };

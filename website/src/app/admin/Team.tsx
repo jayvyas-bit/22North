@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Hint } from "./Icons";
 import type { Api } from "./AdminViews";
 
 type Say = (t: string, bad?: boolean) => void;
@@ -24,7 +25,7 @@ export default function Team({ api, say, me }: { api: Api; say: Say; me: string 
   return <div>
     <form className="ad-panel" style={{ marginBottom: 12 }} onSubmit={add}>
       <h3>Add a team member</h3>
-      <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>Staff can handle orders, stock, messages, returns and reviews. Owners can do everything, including this page. Shoppers' accounts never get admin access unless you add them here.</p>
+      <Hint label="Who can do what">Staff can handle orders, stock, messages, returns and reviews. Owners can do everything, including this page. Shoppers' accounts never get admin access unless you add them here.</Hint>
       <div className="ad-tools"><input className="ad-in" type="email" required placeholder="name@example.com" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <select className="ad-in" aria-label="Role" style={{ width: "auto" }} value={role} onChange={(e) => setRole(e.target.value as "owner" | "staff")}><option value="staff">Staff</option><option value="owner">Owner</option></select>
         <button className="ad-btn pri" disabled={busy || !d.canEdit}>{busy ? "Adding…" : "Add"}</button></div>
