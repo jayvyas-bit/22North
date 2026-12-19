@@ -287,3 +287,19 @@ a.co-th{display:block;text-decoration:none}
 /* Type balance: Redmarsh for names and money, transat for the words that describe or act. */
 .co-sum dt{font-family:var(--font-body,"transat",system-ui,sans-serif);font-weight:400;letter-spacing:0}
 .co-sum .co-total dt{font-weight:500}
+
+/* Line item polish: lighter names and prices, a quiet stepper, a calm Remove, controls aligned to the photo. */
+.co-bagstep .co-it b{font-size:17px}
+.co-price,.co-px strong{font-size:17px}
+@media (hover:hover) and (pointer:fine){
+  .co-bagstep .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-bagstep .co-stepper button{width:32px;height:32px}
+  .co-bagstep .co-stepper button:disabled{opacity:.35}
+}
+.co-bagstep .co-rm{border-bottom:0;text-decoration:none;opacity:.6}
+.co-bagstep .co-rm:hover,.co-bagstep .co-rm:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}
+@media (pointer:coarse){.co-bagstep .co-rm{text-decoration:underline;text-underline-offset:4px}}
+@media (min-width:901px){
+  .co-bagstep .co-sum li > .co-it{align-self:stretch;display:flex;flex-direction:column}
+  .co-bagstep .co-sum li > .co-it .co-qty{margin-top:auto}
+}
