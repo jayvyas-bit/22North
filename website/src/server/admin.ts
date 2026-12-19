@@ -22,6 +22,18 @@ export async function adminStatus(req: Request): Promise<{ who: AdminWho | null;
   if (!supabaseConfigured()) return none;
   const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token) return none;
+  const hit = seen.get(token);
+  if (hit && hit.until > Date.now()) return hit.v;
+  const v = await lookup(token);
+  if (seen.size > 200) seen.clear();
+  if (v.who) seen.set(token, { until: Date.now() + 20_000, v }); // only successes are cached; a removed admin is out within 20 seconds
+  return v;
+}
+
+// Every admin click used to cost two network round trips (verify the login, read the team table). Cached briefly per token.
+const seen = new Map<string, { until: number; v: { who: AdminWho | null; mfaBlocked: boolean } }>();
+async function lookup(token: string): Promise<{ who: AdminWho | null; mfaBlocked: boolean }> {
+  const none = { who: null, mfaBlocked: false };
   const { data, error } = await supabase().auth.getUser(token);
   const email = data?.user?.email?.toLowerCase();
   if (error || !email || !data.user?.email_confirmed_at) return none;

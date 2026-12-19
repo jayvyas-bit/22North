@@ -76,3 +76,17 @@
 .ad-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;flex-wrap:wrap}
 @media (max-width:760px){.ad-gs{display:none}}
 .ad-grouprow td{background:var(--ad-bg,#f5f3ee);padding-top:10px;padding-bottom:10px}
+
+/* Phase 1: speed and shell */
+.ad-skel{display:grid;gap:14px}.ad-sk{height:88px;border-radius:10px;background:linear-gradient(90deg,#ece9e2 25%,#f6f4ef 37%,#ece9e2 63%);background-size:400% 100%;animation:adsk 1.2s ease infinite}.ad-sk.w1{height:28px;width:220px}.ad-sk.tall{height:320px}.ad-skrow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@keyframes adsk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media (prefers-reduced-motion:reduce){.ad-sk{animation:none}}
+.ad-gsbtn{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:min(380px,40vw);padding:9px 12px;border:1px solid var(--ad-line);border-radius:8px;background:var(--ad-bg);color:var(--ad-mute);font:inherit;cursor:pointer;text-align:left}
+.ad-gsbtn kbd{font:11px ui-monospace,monospace;border:1px solid var(--ad-line);border-radius:4px;padding:1px 5px;background:#fff}
+.ad-palbg{position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:50;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+.ad-pal{width:min(560px,92vw);background:var(--ad-panel);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:12px}
+.ad-pal ul{list-style:none;margin:8px 0 0;padding:0;max-height:50vh;overflow:auto}
+.ad-pal li button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;border:0;background:none;border-radius:8px;font:inherit;color:var(--ad-ink);cursor:pointer;text-align:left}
+.ad-pal li button.on{background:var(--ad-bg)}.ad-pal li small{color:var(--ad-mute)}
+.ad-logo{display:flex;align-items:center;justify-content:space-between}.ad-slimbtn{border:0;background:none;color:inherit;cursor:pointer;font-size:16px;opacity:.7}
+@media (min-width:861px){.ad-shell.slim{grid-template-columns:64px 1fr}.ad-shell.slim .ad-nl,.ad-shell.slim .ad-grp,.ad-shell.slim .ad-badge{display:none}.ad-shell.slim .ad-nav{text-align:center;overflow:hidden}.ad-shell.slim .ad-nav::before{content:attr(title);display:block;font-size:11px;letter-spacing:.02em}.ad-shell.slim .ad-logo{justify-content:center}}

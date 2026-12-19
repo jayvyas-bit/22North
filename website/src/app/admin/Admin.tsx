@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
 import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
 import Products from "./Products";
@@ -10,19 +10,23 @@ import Returns from "./Returns";
 import Setup from "./Setup";
 import Team from "./Team";
 import { MfaEnroll, MfaVerify } from "./Mfa";
+import Palette from "./Palette";
 import "./admin.css";
 
 type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
 const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["team", "shipping", "settings", "setup"]]];
+const WARM: Partial<Record<Tab, string>> = { dashboard: "/api/admin/orders?view=dashboard", orders: "/api/admin/orders?page=1&status=&q=", customers: "/api/admin/orders?view=customers", inventory: "/api/admin/inventory", messages: "/api/admin/messages", coupons: "/api/admin/coupons", reviews: "/api/admin/reviews", activity: "/api/admin/activity", products: "/api/admin/products" };
 const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
 
 export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
-  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [gq, setGq] = useState(""), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
+  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState(""); // search carried from Customers to Orders
+  const [pal, setPal] = useState(false), [slim, setSlim] = useState(() => { try { return localStorage.getItem("ad-slim") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("ad-slim", slim ? "1" : "0"); } catch { /* storage blocked */ } }, [slim]);
 
   useEffect(() => {
     sb?.auth.getSession().then(({ data }) => { setToken(data.session?.access_token ?? null); setReady(true); });
@@ -30,19 +34,34 @@ export default function Admin() {
     if (!sb) setReady(true);
     return () => data?.subscription.unsubscribe();
   }, [sb]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { e.preventDefault(); document.getElementById("ad-gs")?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPal((v) => !v); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { e.preventDefault(); setPal(true); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
 
-  const api: Api = useCallback(async (path, init) => {
+  // Stale-while-revalidate: a page you have seen before opens instantly from memory, then quietly refreshes.
+  // If the fresh data differs, the page is re-mounted once (rev) so it shows it. Any save (non-GET) empties the cache.
+  const cache = useRef(new Map<string, { at: number; res: { ok: boolean; status: number; data: any } }>());
+  const [rev, setRev] = useState(0);
+  const raw = useCallback(async (path: string, init?: RequestInit) => {
     const r = await fetch(path, { ...init, headers: init?.body instanceof FormData ? { authorization: `Bearer ${token}` } : { authorization: `Bearer ${token}`, "content-type": "application/json" } });
     const j = await r.json().catch(() => ({}));
     return { ok: r.ok, status: r.status, data: j };
   }, [token]);
+  const api: Api = useCallback(async (path, init) => {
+    const get = !init?.method || init.method === "GET";
+    if (!get) { cache.current.clear(); return raw(path, init); }
+    if (init?.cache === "no-store") return raw(path, init);
+    const hit = cache.current.get(path);
+    const fetchIt = async () => { const res = await raw(path, init); if (res.ok) cache.current.set(path, { at: Date.now(), res }); return res; };
+    if (!hit) return fetchIt();
+    if (Date.now() - hit.at > 5000) fetchIt().then((res) => { if (res.ok && JSON.stringify(res.data) !== JSON.stringify(hit.res.data)) setRev((v) => v + 1); });
+    return hit.res;
+  }, [raw]);
+  const prefetch = useCallback((path: string) => { if (!cache.current.has(path)) raw(path).then((res) => { if (res.ok) cache.current.set(path, { at: Date.now(), res }); }); }, [raw]);
   const load = useCallback(async () => {
     if (!token) return;
     const aal = await sb?.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal?.data && aal.data.nextLevel === "aal2" && aal.data.currentLevel !== "aal2") { setGate("verify"); return; }
-    const r = await api("/api/admin/orders?view=overview");
+    const r = await api("/api/admin/orders?view=overview", { cache: "no-store" });
     if (r.status === 401 && r.data?.error === "mfa_required") { setGate("enroll"); return; }
     setGate(null);
     if (r.status === 403) { setDenied(true); return; }
@@ -50,7 +69,7 @@ export default function Admin() {
   }, [token, api, sb]);
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
-  const reload = useCallback(() => { load(); setTick((t) => t + 1); }, [load]);
+  const reload = useCallback(() => { cache.current.clear(); load(); setTick((t) => t + 1); }, [load]);
 
   if (!ready) return <div className="ad" />;
   if (!sb) return <div className="ad ad-auth"><div className="ad-card"><h1>Admin</h1><p className="ad-sub">Sign-in is not set up yet. Add the Supabase keys in Vercel.</p></div></div>;
@@ -66,11 +85,11 @@ export default function Admin() {
   const shown: Tab = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
   const go = (t: Tab) => { setTab(t); setMenu(false); };
   return (
-    <div className="ad ad-shell">
+    <div className={"ad ad-shell" + (slim ? " slim" : "")}>
       <aside className={"ad-side" + (menu ? " open" : "")} aria-label="Admin menu">
-        <div className="ad-logo">22° North<small>Admin</small></div>
+        <div className="ad-logo"><span className="ad-nl">22° North<small>Admin</small></span><button className="ad-slimbtn" aria-label={slim ? "Expand menu" : "Collapse menu"} onClick={() => setSlim(!slim)}>{slim ? "»" : "«"}</button></div>
         {GROUPS.map(([g, keys]) => { const items = tabs.filter(([k]) => keys.includes(k)); if (!items.length) return null;
-          return <div key={g || "top"} className="ad-group">{g && <div className="ad-grp">{g}</div>}{items.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-nav" aria-current={shown === k ? "page" : undefined} onClick={() => go(k)}>{l}{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>; })}
+          return <div key={g || "top"} className="ad-group">{g && <div className="ad-grp">{g}</div>}{items.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-nav" title={l} aria-current={shown === k ? "page" : undefined} onClick={() => go(k)} onMouseEnter={() => WARM[k] && prefetch(WARM[k]!)} onFocus={() => WARM[k] && prefetch(WARM[k]!)}><span className="ad-nl">{l}</span>{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>; })}
         <div style={{ flex: 1 }} />
         <a className="ad-nav" href="/" target="_blank" rel="noreferrer">View website ↗</a>
         <button className="ad-nav" onClick={() => sb.auth.signOut()}>Sign out</button>
@@ -78,11 +97,11 @@ export default function Admin() {
       <div className="ad-main">
         <header className="ad-top">
           <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{TABS.find((t) => t[0] === shown)![1]}</h1></div>
-          <form className="ad-gs" onSubmit={(e) => { e.preventDefault(); if (gq.trim()) { setQ(gq.trim()); go("orders"); } }}><input className="ad-in" placeholder="Find an order, customer or pincode  ( / )" aria-label="Find an order" value={gq} onChange={(e) => setGq(e.target.value)} id="ad-gs" /></form>
+          <button className="ad-gs ad-gsbtn" onClick={() => setPal(true)} aria-label="Search and jump">Search orders, customers, pages <kbd>⌘K</kbd></button>
           <div className="ad-who"><span>{me}</span><button className="ad-btn sm" onClick={reload}>Refresh</button></div>
         </header>
         <div className="ad-page">
-          {ov === null ? <p className="ad-empty">Loading…</p> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
+          <div key={shown + rev}>{ov === null ? <Skeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
             : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} />
             : shown === "customers" ? <Customers api={api} open={(email) => { setQ(email); go("orders"); }} />
             : shown === "inventory" ? <Inventory api={api} say={say} />
@@ -97,9 +116,10 @@ export default function Admin() {
             : shown === "coupons" ? <Coupons api={api} say={say} />
             : shown === "reviews" ? <Reviews api={api} say={say} />
             : shown === "activity" ? <Activity api={api} />
-            : <Settings sb={sb} email={me} say={say} />}
+            : <Settings sb={sb} email={me} say={say} />}</div>
         </div>
       </div>
+      {pal && <Palette api={api} tabs={tabs} onClose={() => setPal(false)} goTab={(t) => { go(t as Tab); setPal(false); }} openOrders={(query) => { setQ(query); go("orders"); setPal(false); }} />}
       {toast && <div className={"ad-toast" + (toast.bad ? " bad" : "")} role="status">{toast.t}</div>}
     </div>
   );
@@ -151,4 +171,8 @@ function NewPassword({ sb, onDone }: { sb: NonNullable<ReturnType<typeof browser
     <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Saving…" : "Save and continue"}</button></div>
     {err && <p className="ad-err" role="alert">{err}</p>}
   </form></div>;
+}
+
+function Skeleton() {
+  return <div className="ad-skel" aria-busy="true" aria-label="Loading"><div className="ad-sk w1" /><div className="ad-skrow"><div className="ad-sk" /><div className="ad-sk" /><div className="ad-sk" /><div className="ad-sk" /></div><div className="ad-sk tall" /></div>;
 }
