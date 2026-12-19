@@ -271,3 +271,12 @@ a.co-th{display:block;text-decoration:none}
 .co-bagstep .co-th,.co .co-paysum,.co .co-paybar,.co-stickybag button{border-radius:4px}
 .co-bagstep .co-sug,.co-sum{border-radius:4px}
 @media (max-width:900px){.co-cont{margin-bottom:20px}}
+
+/* Continue shopping sits under the summary card, inside a sticky wrapper so it follows the card. */
+.co-rail{min-width:0}
+.co-cont{display:block;margin:18px 0 0;text-align:center}
+@media (min-width:901px){
+  .co-bagstep .co-rail{grid-column:2;grid-row:1/span 5;position:sticky;top:24px;align-self:start}
+  .co-bagstep .co-bagr{grid-column:auto;grid-row:auto;position:static}
+}
+@media (max-width:900px){.co-cont{margin:16px 0 24px}}
