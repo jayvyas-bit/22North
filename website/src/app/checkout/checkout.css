@@ -254,3 +254,21 @@
   .co:has(.co-bagstep){display:flex;flex-direction:column;padding-bottom:72px}
   .co:has(.co-bagstep) .co-bagstep{margin-block:auto}
 }
+
+/* Audit fixes: linked items, Continue shopping, bigger Total, touch targets, flat reward card, one corner radius. */
+.co-it b a{color:inherit;text-decoration:none}
+.co-it b a:hover{text-decoration:underline;text-underline-offset:4px}
+.co-it b a:focus-visible,.co-cont:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:2px}
+a.co-th{display:block;text-decoration:none}
+.co-cont{display:inline-block;margin-top:18px;font-size:14px;color:inherit;text-underline-offset:4px}
+.co-cont::before{content:"\2190";margin-right:8px}
+.co-sum dt{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-sum .co-total{margin-top:10px}
+.co-sum .co-total dt,.co-sum .co-total dd{font-size:22px !important}
+@media (pointer:coarse){.co-rm{position:relative}.co-rm::before{content:"";position:absolute;inset:-14px -8px}}
+.co .co-earn{background:#f6eedd}
+.co-earn-glint{display:none}
+.co-bagstep{border-radius:4px}
+.co-bagstep .co-th,.co .co-paysum,.co .co-paybar,.co-stickybag button{border-radius:4px}
+.co-bagstep .co-sug,.co-sum{border-radius:4px}
+@media (max-width:900px){.co-cont{margin-bottom:20px}}

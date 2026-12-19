@@ -13,6 +13,7 @@ import { starsEarnedPaise } from "../../site/stars-rule";
 import { StarMark } from "../../site/NorthStar";
 import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
+import { slugFor } from "../../site/catalog";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
 import "./checkout.css";
 
@@ -270,11 +271,15 @@ export default function Checkout() {
     </section>
   ) : null;
 
+  const toShop = (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go("Collections", "/collections"); };
+  const pdp = (l: { key: string }) => `/products/${slugFor(l.key.split("-")[0])}`;
+  const toPdp = (path: string) => (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go("Products", path); };
+
   return (
     <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
       <header className="co-top">
-        <a href="/" className="co-logo" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>22° North</a>
-        <a href="/" className="co-back" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Back to shop</a>
+        <a href="/collections" className="co-logo" onClick={toShop}>22° North</a>
+        <a href="/collections" className="co-back" onClick={toShop}>Back to shop</a>
       </header>
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
@@ -323,7 +328,7 @@ export default function Checkout() {
             {step !== "bag" && <h2>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>}
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <div className="co-bagl">
-            <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
+            <ul>{lines.map((l) => <li key={l.key}><a href={pdp(l)} onClick={toPdp(pdp(l))} tabIndex={-1} aria-hidden="true" className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></a><span className="co-it"><b><a href={pdp(l)} onClick={toPdp(pdp(l))}>{l.name}</a></b><small>{l.option}</small>
               {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
               <span className="co-qty">
                 <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
@@ -333,6 +338,7 @@ export default function Checkout() {
                 </span>
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>
+            {step === "bag" && <a href="/collections" className="co-cont" onClick={toShop}>Continue shopping</a>}
             </div>
             <div className="co-bagr">
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />

@@ -28,7 +28,6 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
           ? `Yours when this order arrives. Worth ₹${shown}, good for ${STAR_DAYS} days.`
           : <>Worth ₹{shown}. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to keep them.</>}</small>
       </span>
-      <i className="co-earn-glint" aria-hidden="true" />
     </div>
   );
 }
