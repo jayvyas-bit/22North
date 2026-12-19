@@ -32,7 +32,7 @@ export async function priceCart(items: { key: string; qty: number; bundle?: bool
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return { error: "bad_quantity" };
     const unitPaise = d.price * 100;
     types.set(key, d.type);
-    lines.push({ key, productId: d.id, slug: d.slug, name: d.name, option: String(scent), qty, unitPaise, linePaise: unitPaise * qty });
+    lines.push({ key, productId: d.id, slug: d.slug, name: d.name, option: d.scents.length ? (cfg.fragrances[scent]?.name ?? "") : "", qty, unitPaise, linePaise: unitPaise * qty });
   }
   const subtotalPaise = lines.reduce((n, l) => n + l.linePaise, 0);
   // Bundle saving: 10% off ONE unit of an add-on flagged as a bundle, only while a paired product is in the bag.

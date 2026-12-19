@@ -67,8 +67,8 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
     if (!r.ok) return;
     const m: typeof stock = {};
     setInv(r.data.items);
-    for (const i of r.data.items as { key: string; onHand: number | null }[]) {
-      const id = i.key.split("-").slice(0, -2).join("-").slice(1), x = (m[id] ??= { tracked: 0, low: 0, out: 0, options: 0 });
+    for (const i of r.data.items as { key: string; productId: string; onHand: number | null }[]) {
+      const id = i.productId, x = (m[id] ??= { tracked: 0, low: 0, out: 0, options: 0 });
       x.options++; if (i.onHand !== null) { x.tracked++; if (i.onHand === 0) x.out++; else if (i.onHand <= 5) x.low++; }
     }
     setStock(m);
@@ -96,7 +96,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const order = [...cols.map((c) => c.name), ...Object.keys(counts).filter((t) => !known.has(t))];
   const back = (to: typeof nav) => <nav className="ad-crumbs" aria-label="Breadcrumb"><button onClick={() => setNav({})}>Products</button>{to.page && <><span>/</span><b>{to.page === "frag" ? "Fragrances" : "Collections"}</b></>}{to.c && <><span>/</span>{to.p ? <button onClick={() => setNav({ c: to.c })}>{to.c}</button> : <b>{to.c}</b>}</>}{to.p && <><span>/</span><b>{items.find((d) => d.id === to.p)?.name}</b></>}</nav>;
   const dot = (d: Item) => <span className={"ad-dot " + (d.active ? "ok" : "off")} title={d.active ? "Showing in the shop" : "Hidden from the shop"} />;
-  const sk = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-mute">Made to order</span>; if (x.out) return <span className="ad-pill bad">{x.out} sold out</span>; if (x.low) return <span className="ad-pill warn">{x.low} low</span>; return <span className="ad-pill ok">In stock</span>; };
+  const sk = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-pill warn">Set stock</span>; if (x.out) return <span className="ad-pill bad">{x.out} sold out</span>; if (x.low) return <span className="ad-pill warn">{x.low} low</span>; return <span className="ad-pill ok">In stock</span>; };
   const add = <button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: { ...blank(), type: nav.c ?? "" } })}>+ Add product</button>;
   const row = (d: Item) => <tr key={d.id} className="ad-click" tabIndex={0} onClick={() => setNav({ c: d.type, p: d.id })} onKeyDown={(e) => e.key === "Enter" && setNav({ c: d.type, p: d.id })}>
     <td style={{ width: 56 }}><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
@@ -123,9 +123,9 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
         </div></div>
       <div className="ad-panel"><div className="ad-tools" style={{ padding: "10px 16px 0", justifyContent: "space-between" }}><b>Options and SKUs</b><button className="ad-btn sm" onClick={() => setNav({ page: "frag" })}>Fragrance names</button></div><div className="ad-tablewrap"><table><thead><tr><th>Option</th><th>SKU</th><th>Price</th><th>Stock</th></tr></thead><tbody>
         {opts.length === 0 && <tr><td colSpan={4} className="ad-empty">No options yet.</td></tr>}
-        {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td>{o.onHand === null ? <span className="ad-mute">Made to order</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
+        {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td>{o.onHand === null ? <span className="ad-pill warn">Set stock</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
       </tbody></table></div></div>
-      <Hint label="Where do I change stock?">Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there.</Hint></div>;
+      <Hint label="Where do I change stock?">Stock for each fragrance is set in the Inventory tab. Until you set a number there, a new product is never counted as sold out.</Hint></div>;
   }
 
   const list = items.filter((d) => (!nav.c || d.type === nav.c) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())));

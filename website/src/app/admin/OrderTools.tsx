@@ -17,7 +17,7 @@ function printSlip(o: Order, a: Addr) {
     <div class="lab"><small>SHIP TO</small><div class="big">${esc(a.name)}</div>${esc([a.line1, a.line2].filter(Boolean).join(", "))}<br>${esc(a.city)}, ${esc(a.state)} <b>${esc(a.pincode)}</b><br>Phone: ${esc(a.phone)}
       <hr><small>FROM</small><br>22° North${from ? "<br>" + esc(from) : ""}<hr><b>${esc(o.id)}</b>${o.trackingRef ? ` · AWB ${esc(o.trackingRef)}` : ""}<br>${o.method === "cod" ? `<span class="big">COLLECT ${esc(inrPaise(o.totalPaise))} (COD)</span>` : "PREPAID"}</div>
     <h1>Packing slip</h1><small>Order ${esc(o.id)} · ${esc(new Date(o.createdAt).toLocaleDateString("en-IN"))}</small>
-    <table><tr><th>Item</th><th>Qty</th></tr>${o.lines.map((l) => `<tr><td>${esc(l.name)}${l.option ? ` <small>${esc(l.option)}</small>` : ""}</td><td>${l.qty}</td></tr>`).join("")}</table>
+    <table><tr><th>Item</th><th>Qty</th></tr>${o.lines.map((l) => `<tr><td>${esc(l.name)}${l.option && !/^\d+$/.test(l.option) ? ` <small>${esc(l.option)}</small>` : ""}</td><td>${l.qty}</td></tr>`).join("")}</table>
     <p>Thank you for choosing 22° North.</p>`);
   w.document.close();
 }

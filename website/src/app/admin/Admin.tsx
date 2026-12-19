@@ -44,9 +44,13 @@ export default function Admin() {
   const cache = useRef(new Map<string, { at: number; res: { ok: boolean; status: number; data: any } }>());
   const [rev, setRev] = useState(0);
   const raw = useCallback(async (path: string, init?: RequestInit) => {
-    const r = await fetch(path, { ...init, headers: init?.body instanceof FormData ? { authorization: `Bearer ${token}` } : { authorization: `Bearer ${token}`, "content-type": "application/json" } });
-    const j = await r.json().catch(() => ({}));
-    return { ok: r.ok, status: r.status, data: j };
+    // A stalled request must never leave a screen stuck on "Saving…": give up after a while and report it like any other failure.
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), init?.body instanceof FormData ? 120_000 : 30_000);
+    try {
+      const r = await fetch(path, { ...init, signal: ctl.signal, headers: init?.body instanceof FormData ? { authorization: `Bearer ${token}` } : { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, data: j };
+    } catch { return { ok: false, status: 0, data: { error: "network" } }; } finally { clearTimeout(timer); }
   }, [token]);
   const api: Api = useCallback(async (path, init) => {
     const get = !init?.method || init.method === "GET";

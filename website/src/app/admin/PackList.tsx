@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { Api, Order } from "./AdminViews";
+import { optionName } from "./Icons";
+import { useShop } from "../../site/catalog-context";
 
 const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && (o.method !== "cod" || !!o.codConfirmed);
 
 /** Packing day: everything waiting to be packed, totalled by item and fragrance, with one printable slip per order. */
 export default function PackList({ api, tick }: { api: Api; tick: number }) {
+  const fnames = useShop().fragrances.map((x) => x.name);
   const [rows, setRows] = useState<Order[] | null>(null), [err, setErr] = useState(false);
   useEffect(() => {
     let live = true;
@@ -24,7 +27,7 @@ export default function PackList({ api, tick }: { api: Api; tick: number }) {
 
   const totals = useMemo(() => {
     const m = new Map<string, { name: string; option: string; qty: number }>();
-    for (const o of rows ?? []) for (const l of o.lines) { const k = l.name + "|" + l.option; const e = m.get(k); if (e) e.qty += l.qty; else m.set(k, { name: l.name, option: l.option, qty: l.qty }); }
+    for (const o of rows ?? []) for (const l of o.lines) { const opt = optionName(l.option, fnames), k = l.name + "|" + opt; const e = m.get(k); if (e) e.qty += l.qty; else m.set(k, { name: l.name, option: opt, qty: l.qty }); }
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name) || a.option.localeCompare(b.option));
   }, [rows]);
 
@@ -39,7 +42,7 @@ export default function PackList({ api, tick }: { api: Api; tick: number }) {
     <div className="ad-slips">{rows.map((o) => <section key={o.id} className="ad-panel ad-slip">
       <h3>{o.id} {o.method === "cod" && <span className="ad-pill warn">COD</span>}</h3>
       <p className="ad-mute" style={{ margin: "0 0 8px" }}>{o.name || o.email} · {[o.city, o.pincode].filter(Boolean).join(" ")}</p>
-      <ul>{o.lines.map((l, i) => <li key={i}><b>{l.qty} ×</b> {l.name}{l.option ? `, ${l.option}` : ""}</li>)}</ul>
+      <ul>{o.lines.map((l, i) => <li key={i}><b>{l.qty} ×</b> {l.name}{optionName(l.option, fnames) ? `, ${optionName(l.option, fnames)}` : ""}</li>)}</ul>
       {o.note && <p className="ad-slipnote">Note: {o.note}</p>}
     </section>)}</div>
   </>;

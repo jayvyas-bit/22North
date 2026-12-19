@@ -50,7 +50,7 @@ export async function PATCH(req: Request) {
     ? await supabase().from("inventory").delete().eq("line_key", p.data.key)
     : await supabase().from("inventory").upsert({ line_key: p.data.key, on_hand: p.data.onHand });
   if (q.error) return Response.json({ error: "failed" }, { status: 500, headers: H });
-  await logAdmin(who.email, "stock", p.data.key, p.data.onHand === null ? "made to order" : `${was ?? "untracked"} to ${p.data.onHand}${p.data.reason ? " · " + p.data.reason : ""}`);
+  await logAdmin(who.email, "stock", p.data.key, p.data.onHand === null ? "made to order" : `${was ?? "not set"} to ${p.data.onHand}${p.data.reason ? " · " + p.data.reason : ""}`);
   // Restocked from nothing: tell everyone who asked to be notified, once, then clear the list.
   if (was === 0 && (p.data.onHand ?? 0) > 0) after(async () => {
     const d = DETAILS.find((x) => p.data.key.startsWith(x.id + "-"));

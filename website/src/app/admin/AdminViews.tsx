@@ -1,5 +1,6 @@
 "use client";
-import { Hint, Ic } from "./Icons";
+import { Hint, Ic, optionName } from "./Icons";
+import { useShop } from "../../site/catalog-context";
 import { MfaPanel } from "./Mfa";
 import { useEffect, useRef, useState } from "react";
 import { csvCell } from "./csv";
@@ -114,6 +115,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: R
 }
 
 function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: () => void; say: Say; close: () => void }) {
+  const fnames = useShop().fragrances.map((x) => x.name);
   const [addr, setAddr] = useState<any>(null), [busy, setBusy] = useState(false);
   useEffect(() => { setAddr(null); api(`/api/admin/orders?address=${o.id}`).then((r) => r.ok && setAddr(r.data.address)); }, [o.id, api]);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [close]);
@@ -148,7 +150,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
           <a className="ad-btn" href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice ↗</a></div></div>
       <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
         {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
-      <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
+      <div className="ad-panel"><h3>Items</h3>{o.lines.map((l, i) => <div className="ad-row" key={i}><span>{l.name}{optionName(l.option, fnames) ? `, ${optionName(l.option, fnames)}` : ""} × {l.qty}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}<hr style={{ border: 0, borderTop: "1px solid var(--ad-line)" }} />
         <div className="ad-row"><span>Subtotal</span><span>{inrPaise(o.subtotalPaise)}</span></div>{!!o.discountPaise && <div className="ad-row"><span>Discount{o.couponCode ? ` (${o.couponCode})` : ""}</span><span>-{inrPaise(o.discountPaise)}</span></div>}<div className="ad-row"><span>Shipping</span><span>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</span></div>
         {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
       <details className="ad-more"><summary>More: status, refund, note</summary><div className="ad-morebody">
@@ -212,7 +214,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
   const tracked = items.filter((i) => i.onHand !== null);
   return <div>
     <div className="ad-kpis">
-      <div className="ad-kpi"><small>Options tracked</small><b>{tracked.length}</b><small>of {items.length}</small></div>
+      <div className="ad-kpi"><small>With a stock count</small><b>{tracked.length}</b><small>of {items.length}</small></div>
       <div className="ad-kpi"><small>Low stock (5 or fewer)</small><b>{tracked.filter((i) => i.onHand! > 0 && i.onHand! <= 5).length}</b></div>
       <div className="ad-kpi"><small>Sold out</small><b>{tracked.filter((i) => i.onHand === 0).length}</b></div>
       <div className="ad-kpi"><small>Customers waiting</small><b>{items.reduce((n, i) => n + i.waiting, 0)}</b></div>
@@ -230,7 +232,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
           <td><span className="ad-stk"><button className="ad-btn sm" aria-label={`One less ${i.name}`} disabled={!i.onHand} onClick={() => save(i.key, (i.onHand ?? 0) - 1)}>−</button><input className="ad-in" style={{ width: 70 }} type="number" min={0} placeholder="Set" defaultValue={i.onHand ?? ""} key={i.onHand ?? "unset"} aria-label={`Stock for ${i.name}`} onBlur={(e) => { if (e.target.value === "") return; const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} /><button className="ad-btn sm" aria-label={`One more ${i.name}`} onClick={() => save(i.key, (i.onHand ?? 0) + 1)}>+</button></span>
             {i.onHand === 0 && <> <span className="ad-pill bad">Sold out</span></>}{i.onHand !== null && i.onHand > 0 && i.onHand <= 5 && <> <span className="ad-pill warn">Low</span></>}</td>
           <td>{i.waiting || "–"}</td><td><button className="ad-btn sm ic" title="Stock history" aria-label={`Stock history for ${i.name}`} onClick={() => showHist(i.key)}><Ic n="activity" /></button></td></tr>)}</tbody></table></div>}</div>
-    {hist && <div className="ad-panel"><h3>Stock history, {hist.key}</h3>{hist.rows.length === 0 ? <p className="ad-empty">No manual changes recorded yet. Sales take stock automatically and are not listed here.</p> : hist.rows.map((h, k) => <div className="ad-row" key={k}><span>{h.detail}</span><span className="ad-mute">{h.who} · {when(h.at)}</span></div>)}</div>}</div>;
+    {hist && <div className="ad-panel" ref={(el) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" })}><h3>Stock history, {items.find((x) => x.key === hist.key)?.name} {items.find((x) => x.key === hist.key)?.scentName ?? ""}</h3>{hist.rows.length === 0 ? <p className="ad-empty">No manual changes recorded yet. Sales take stock automatically and are not listed here.</p> : hist.rows.map((h, k) => <div className="ad-row" key={k}><span>{h.detail}</span><span className="ad-mute">{h.who} · {when(h.at)}</span></div>)}</div>}</div>;
 }
 
 export function Messages({ api, say }: { api: Api; say: Say }) {
