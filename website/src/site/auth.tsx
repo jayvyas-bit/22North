@@ -99,13 +99,6 @@ export default function AuthModal() {
     const { error } = await sb!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + (next ?? "/account") } });
     if (error) { setBusy(false); setErr("Google sign-in is not available right now."); }
   }
-  async function magic() {
-    if (!email.trim()) { setErr("Enter your email first."); return; }
-    setErr(""); setBusy(true);
-    const { error } = await sb!.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: location.origin + (next ?? "/account") } });
-    setBusy(false);
-    if (error) setErr("We could not send the link. Check the email address."); else setNote("We emailed you a sign-in link. No password needed.");
-  }
   const title = mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Reset password";
   return (
     <div className="au-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -124,7 +117,6 @@ export default function AuthModal() {
             <button className="au-go" disabled={busy}>{busy ? "Please wait…" : title}</button>
             {err && <p className="au-err" role="alert">{err}</p>}
             {mode !== "forgot" && <><p className="au-or"><span>or</span></p><button type="button" className="au-alt au-google" disabled={busy} onClick={google}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.6-3.9 2.6-6.6Z"/><path d="M12 21c2.4 0 4.5-.8 5.9-2.2L15 16.6c-.8.5-1.8.9-3 .9-2.300 0-4.300-1.600-5-3.700H4v2.300A9 9 0 0 0 12 21Z"/><path d="M7 13.800a5.400 5.400 0 0 1 0-3.600V7.900H4a9 9 0 0 0 0 8.200l3-2.300Z"/><path d="M12 6.600c1.300 0 2.500.5 3.400 1.300l2.500-2.500A9 9 0 0 0 4 7.900l3 2.300c.7-2.100 2.700-3.600 5-3.600Z"/></svg>Continue with Google</button></>}
-            {mode === "in" && <button type="button" className="au-alt" disabled={busy} onClick={magic}>Email me a sign-in link instead</button>}
           </form>)}
         <p className="au-foot">
           {mode === "in" ? <>New here? <button type="button" className="au-link" onClick={() => { setMode("up"); setErr(""); setNote(""); }}>Create an account</button></>
