@@ -156,23 +156,14 @@
 .co-earn-txt .co-add{display:inline;margin:0;font-size:inherit;line-height:inherit;color:#2b2118;opacity:1}
 
 /* Bag step: reward line, delivery check and trust lines. */
-.co-reward{display:flex;align-items:center;gap:14px;max-width:1180px;margin:8px auto 0;padding:12px 16px;border:1px solid var(--line);border-radius:4px;background:#fbf3e4;font-size:14px}
-.co-reward > span{font-weight:500;white-space:nowrap}
-.co-reward small{opacity:.7;white-space:nowrap}
-.co-track{position:relative;flex:1;height:4px;border-radius:2px;background:rgba(36,28,23,.14);overflow:hidden}
-.co-track b{position:absolute;inset:0 auto 0 0;background:#8a5a2b;border-radius:2px;transition:width .6s cubic-bezier(.22,.61,.36,1)}
 .co-eta{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;font-size:14px}
 .co-eta small{opacity:.72}
 .co-pinrow input{width:100%;box-sizing:border-box;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit}
 .co-trust{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;opacity:.72}
 .co-trust li{display:block;padding:0;border:0;font-size:13px}
-@media (prefers-reduced-motion:reduce){.co-track b{transition:none}}
 @media (min-width:901px){.co-bagstep{margin-top:0}}
-.co-bagstep .co-reward{justify-self:stretch;width:100%;box-sizing:border-box}
 .co-sum .co-trust li{display:block;padding:0;border:0;min-height:0;font-size:13px}
 @media (max-width:900px){
-  .co-bagstep .co-reward{order:-3;margin:0;flex-wrap:wrap;gap:8px}
-  .co-bagstep .co-reward .co-track{flex-basis:100%;order:3}
   .co-bagstep .co-bagh{order:-2}
 }
 .co-earn-star,.co-stars svg{color:#C74025}
@@ -180,9 +171,9 @@
 /* Desktop bag: everything sits in one container, the summary rail as a tinted panel inside it. */
 @media (min-width:901px){
   .co-bagstep{box-sizing:border-box;width:100%;max-width:1278px;margin-inline:auto;grid-template-columns:minmax(0,1fr);padding:36px 48px 44px;background:#fffefb;border:1px solid var(--line);border-radius:6px;margin-top:16px}
-  .co-bagstep .co-reward{background:#fbf3e4;margin:0}
   .co-bagstep .co-bagr{background:#faf5ea;border-color:rgba(36,28,23,.12)}
   .co-bagstep .co-pinrow input,.co-bagstep .co-code input{background:#fffefb}
   .co-bagstep .co-earn{background:#fffefb}
   .co-bagstep .co-sug{padding-top:28px}
 }
+.co-bagstep .co-bagr dl + .co-note{margin:0 0 14px}

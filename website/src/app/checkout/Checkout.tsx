@@ -280,7 +280,6 @@ export default function Checkout() {
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} noValidate>
-          {step === "bag" && <div className="co-reward" role="status"><span>{ship > 0 ? `${inr(FREE_AT - sub)} from free shipping.` : "Shipping is on us."}</span><i className="co-track" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(sub / FREE_AT * 100))}%` }} /></i><small>{inr(Math.min(sub, FREE_AT))} / {inr(FREE_AT)}</small></div>}
           {step === "bag" && <h1 className="co-bagh">{firstName ? `${firstName}, your bag` : "Your bag"}</h1>}
           <div className="co-main">
             <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
@@ -358,7 +357,7 @@ export default function Checkout() {
               {step === "pay" && cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(step === "bag" ? sub - disc + ship : total)}</dd></div>
             </dl>
-            {ship > 0 && step === "pay" && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
             {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
             {step === "bag" ? <ul className="co-trust"><li>Pay securely. We never ask for your PIN or OTP.</li><li>Easy returns within 7 days.</li><li>Cash on delivery available.</li></ul> : <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>}
             </div>
