@@ -232,3 +232,8 @@
   .co-stepper button{width:44px;height:44px}
   .co-rm{position:relative}.co-rm::before{content:"";position:absolute;inset:-14px -8px}
 }
+
+/* One price style everywhere: regular weight, same size, tabular figures. The old price is just lighter and struck. */
+.co-price,.co-px strong,.co-px s{font-weight:400;font-size:16px;font-variant-numeric:tabular-nums}
+.co-px strong{color:inherit}
+.co-px s{opacity:.5}
