@@ -3,7 +3,7 @@ import { signedInEmail, starLots, starHistory } from "../../../../server/stars";
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 
-// The signed-in customer's live Rays: total, and when each batch expires.
+// The signed-in customer's live North Embers: total, and when each batch expires.
 export async function GET(req: Request) {
   const email = await signedInEmail(req);
   if (!email) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });

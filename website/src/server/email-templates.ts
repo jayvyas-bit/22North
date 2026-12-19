@@ -32,7 +32,7 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
   html: layout(s, {
     preheader: "Delivered. Time to light the first one.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, title: "It has reached you.",
     body: p("Light the first one this evening, maybe with a cup of chai. Then tell us how it smells. Reply to this email and a real person will read it.")
-      + (starsEarnedPaise(o.subtotalPaise, o.discountPaise) > 0 ? p(`We have added ${starsEarnedPaise(o.subtotalPaise, o.discountPaise) / 100} Rays to your account. Each is worth ₹1 off your next order, and they last ${STAR_DAYS} days.`) : "")
+      + (starsEarnedPaise(o.subtotalPaise, o.discountPaise) > 0 ? p(`We have added ${starsEarnedPaise(o.subtotalPaise, o.discountPaise) / 100} North Embers to your account. Each is worth ₹1 off your next order, and they last ${STAR_DAYS} days.`) : "")
       + (reviewUrl ? button("Share your review", reviewUrl) : button("Visit the shop", `${s.url}/collections`)) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}?email=${encodeURIComponent(o.email)}" style="color:#241C17">view invoice</a>.`),
   }),
   text: `Order ${o.id} has been delivered. Time to light the first one.\n\n${reviewUrl ? `Review your order: ${reviewUrl}\n\n` : ""}Invoice: ${s.url}/invoice/${o.id}?email=${encodeURIComponent(o.email)}`,

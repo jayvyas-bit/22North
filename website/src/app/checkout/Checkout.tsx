@@ -161,7 +161,7 @@ export default function Checkout() {
   const [otpAsk, setOtpAsk] = useState(false), [otpTok, setOtpTok] = useState(""), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
   const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
   const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
-  // Rays: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
+  // North Embers: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
   const [starBal, setStarBal] = useState(0), [useStars, setUseStars] = useState(false);
   useEffect(() => { if (!token) { setStarBal(0); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => setStarBal(d?.balancePaise ?? 0)).catch(() => {}); }, [token]);
   const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false);
@@ -232,7 +232,7 @@ export default function Checkout() {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
           setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
-        } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your Rays balance has changed, so the total is different. Please review it and place the order again.");
+        } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Embers balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
@@ -264,7 +264,7 @@ export default function Checkout() {
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
       <ul>{sug.map((p) => <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
-        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} Rays</small></span>
+        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Embers</small></span>
         <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
       </li>)}</ul>
     </section>
@@ -336,23 +336,18 @@ export default function Checkout() {
             {step === "bag" && sugEl}
             </div>
             <div className="co-bagr">
-            {step === "bag" && <div className="co-eta">
-              <b>Ships in 2 to 3 days</b>
-              <div className="co-pinrow"><input id="co-pin" inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="Delivery pincode" aria-label="Delivery pincode" value={f.pincode} onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); setF((x) => ({ ...x, pincode: v })); try { if (/^[1-9]\d{5}$/.test(v)) localStorage.setItem("22n-pin", v); } catch {} }} /></div>
-              <small>{/^[1-9]\d{5}$/.test(f.pincode) ? (ship ? `Delivery to ${f.pincode}: ${inr(ship)}.` : `Delivery to ${f.pincode}: free.`) : "Enter your pincode to see the delivery charge."}</small>
-            </div>}
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
                 : <div className="co-code-row"><input id="co-code" value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
                   <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
-              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my Rays <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Embers <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
-              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "Rays" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
+              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Embers" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
               {step === "pay" && cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(step === "bag" ? sub - disc + ship : total)}</dd></div>
