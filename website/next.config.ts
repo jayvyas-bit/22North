@@ -20,7 +20,7 @@ const config: NextConfig = {
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
   async redirects() {
     const to = (a: string, b: string) => ({ source: a, destination: b, permanent: true });
-    return [to("/care", "/care-and-safety"), to("/shipping", "/shipping-and-returns"), to("/privacy", "/privacy-policy"), to("/gifting", "/contact"), to("/signin", "/account"), to("/sign-in", "/account")];
+    return [to("/care", "/care-and-safety"), to("/shipping", "/shipping-and-returns"), to("/privacy", "/privacy-policy"), to("/gifting", "/contact"), to("/signin", "/account"), to("/sign-in", "/account"), to("/cart", "/collections"), to("/wishlist", "/collections"), to("/gifts", "/contact"), to("/gift", "/contact"), to("/index", "/"), ...[["candles", "Candles"], ["incense", "Incense"], ["dhoop", "Dhoop"], ["cones", "Dhoop cones"], ["dhoop-cones", "Dhoop cones"], ["decor", "Home decor"], ["home-decor", "Home decor"]].map(([a, b]) => to(`/collections/${a}`, `/collections?type=${encodeURIComponent(b)}`))];
   },
   async headers() {
     return [{ source: "/:path*", headers: [

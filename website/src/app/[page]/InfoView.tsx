@@ -12,6 +12,7 @@ export default function InfoView({ info }: { info: Info }) {
       <div className="cx-prose">
         {info.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p.map((t) => <p key={t}>{t}</p>)}</section>)}
       </div>
+      {info.slug === "returns" && <p className="cx-closing"><a href="/returns/request"><b>Start a return</b></a> and tell us what happened. You will get a reply within 2 working days.</p>}
       <p className="cx-closing">Questions? Write to <a href="mailto:hello@22north.in">hello@22north.in</a></p>
     </PageChrome>
   );

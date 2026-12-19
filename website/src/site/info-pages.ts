@@ -35,7 +35,7 @@ export const INFO: Info[] = [
     sections: [
       { h: "What you can return", p: ["Items that arrive damaged, broken, leaking, defective or different from what you ordered. Tell us within 7 days of delivery."] },
       { h: "What we cannot take back", p: ["Candles, incense, dhoop and cones that have been burnt, opened or used, because of hygiene and safety. Items damaged after delivery, and items marked final sale, are also not returnable. We do not accept returns because you changed your mind about a scent, as scent is personal and we cannot resell opened products."] },
-      { h: "How to start a return", p: ["Write to " + BIZ.email + " with your order number (it looks like 22N-XXXXXXXX), a short note on the problem, and clear photos of the item and the packaging. Keep the original box until we reply."] },
+      { h: "How to start a return", p: ["Use the Start a return form on this page, or write to " + BIZ.email + " with your order number (it looks like 22N-XXXXXXXX), a short note on the problem, and clear photos of the item and the packaging. Keep the original box until we reply."] },
       { h: "What happens next", p: ["We reply within 2 working days. If we approve your request we either send a replacement at no cost or refund you. If an item has to come back to us, we arrange the pickup from your address and you pay nothing."] },
       { h: "Refunds", p: ["See our Cancellation and refunds page for how and when your money comes back."] },
     ] },
