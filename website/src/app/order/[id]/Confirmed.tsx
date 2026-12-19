@@ -79,7 +79,7 @@ export default function Confirmed({ id }: { id: string }) {
       <main className="oc">
         <p className="oc-eyebrow">{cancelled ? "Order cancelled" : waiting ? "Awaiting payment" : "Order confirmed"}</p>
         <h1>{cancelled ? "Nothing was charged." : waiting ? "Confirming your payment" : "Thank you."}</h1>
-        <p className="oc-lede">{cancelled ? "Your cart is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>Your order is placed.{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
+        <p className="oc-lede">{cancelled ? "Your bag is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>Your order is placed.{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
         {o && (
           <section className="oc-slip" aria-label="Receipt">
             <header><span>22° North</span><span>{placed}</span></header>

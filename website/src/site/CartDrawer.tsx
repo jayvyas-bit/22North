@@ -72,9 +72,9 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
 
   return (
     <div className={`cd${embedded ? " cd-embed" : ""}`} data-open={open} aria-hidden={!open}>
-            <aside className="cd-panel" role="dialog" aria-label="Your cart" inert={!open}>
+            <aside className="cd-panel" role="dialog" aria-label="Your bag" inert={!open}>
         <header className="cd-head">
-          <h2 className="cd-title">Your cart{count > 0 && <span> ({count})</span>}</h2>
+          <h2 className="cd-title">Your bag{count > 0 && <span> ({count})</span>}</h2>
           <button ref={closeRef} type="button" className="cd-x" aria-label="Close cart" onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -135,7 +135,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                 <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout("pay"); else setSoon(true); }}>Checkout</Button>
               </div>
               <p className="cd-guest">No account needed to check out.</p>
-              <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
+              <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your bag is saved." : ""}</p>
             </footer>
           </>
         )}

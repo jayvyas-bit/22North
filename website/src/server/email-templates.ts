@@ -71,9 +71,9 @@ export const backInStock = (s: Site, product: { name: string; slug: string; tagl
 export const cartReminder = (s: Site, lines: { name: string; qty: number }[], unsubUrl: string): Msg => ({
   subject: "You left something at 22° North",
   html: layout(s, {
-    preheader: "Your cart is still waiting.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, title: "Your cart is still here.",
+    preheader: "Your bag is still waiting.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, title: "Your bag is still here.",
     body: p("You left these behind:") + p(lines.map((l) => `${esc(l.name)}${l.qty > 1 ? ` &times; ${l.qty}` : ""}`).join("<br>"))
-      + p("Open the shop on the same phone or computer and your cart will be there. We pour in small batches, so they do sell out.") + button("Back to checkout", `${s.url}/checkout`)
+      + p("Open the shop on the same phone or computer and your bag will be there. We pour in small batches, so they do sell out.") + button("Back to checkout", `${s.url}/checkout`)
       + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
   }),
   text: `You left these at 22° North:\n${lines.map((l) => `${l.name} x ${l.qty}`).join("\n")}\n\nReturn to checkout: ${s.url}/checkout\n\nNo more reminders: ${unsubUrl}`,

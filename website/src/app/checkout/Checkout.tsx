@@ -245,7 +245,7 @@ export default function Checkout() {
     setErr(e2);
     const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
     if (first) { evt("field_error", first); document.getElementById(`co-${first}`)?.focus(); return; }
-    if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and cart are safe. Reconnect and try again."); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and bag are safe. Reconnect and try again."); return; }
     setBusy(true); setFail(""); setFix(null); evt("order_try", method);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
@@ -262,23 +262,23 @@ export default function Checkout() {
           loadStock();
           const name = lines.find((l) => l.key === d.lineKey)?.name;
           setFail(`Sorry, ${name ?? "one of your items"} just sold out.`);
-          setFix({ label: name ? `Remove ${name} and continue` : "Review my cart", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
+          setFix({ label: name ? `Remove ${name} and continue` : "Review my bag", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
         } else if (["unknown_item", "unknown_option", "bad_quantity"].includes(d.error)) {
-          setFail("Something in your cart is no longer available or has changed.");
-          setFix({ label: "Empty my cart and start again", run: () => { gone()(); go("Collections", "/collections"); } });
+          setFail("Something in your bag is no longer available or has changed.");
+          setFix({ label: "Empty my bag and start again", run: () => { gone()(); go("Collections", "/collections"); } });
         } else if (d.error === "invalid" && Array.isArray(d.fields)) {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
           setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
         } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Rituals balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
-        } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
+        } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
           : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
           : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
-          : "Something went wrong. Your cart is safe. Please try again.");
+          : "Something went wrong. Your bag is safe. Please try again.");
         return;
       }
       placed.current = true; evt("order_ok", method);
@@ -286,7 +286,7 @@ export default function Checkout() {
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);
-    } catch { setFail("We could not reach the server. Your cart is safe. Please try again."); }
+    } catch { setFail("We could not reach the server. Your bag is safe. Please try again."); }
     finally { if (!redirecting) setBusy(false); }
   }
 
@@ -320,7 +320,7 @@ export default function Checkout() {
         <a href="/collections" className="co-logo" onClick={toShop}>22° North</a>
       </header>
       {lines.length === 0 ? (
-        <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
+        <section className="co-empty"><h1>Your bag is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
                     <div className="co-main">
@@ -360,7 +360,7 @@ export default function Checkout() {
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
-            <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>
           <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
@@ -399,7 +399,7 @@ export default function Checkout() {
               {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
-            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
+            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to checkout · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
             {step !== "bag" && <p className="co-note">Prices include taxes.{pinOk ? " Delivery usually takes 3 to 7 working days after dispatch." : " Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver."}</p>}
             <Trust codFee={COD_FEE} pay={step !== "bag"} />
             </div>
@@ -407,7 +407,7 @@ export default function Checkout() {
             </div>
             {step === "bag" && sugEl}
           </aside>
-          {step === "bag" && <div className="co-stickybag"><Button type="button" size="lg" block disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button></div>}
+          {step === "bag" && <div className="co-stickybag"><Button type="button" size="lg" block disabled={blocked.length > 0} onClick={toPay}>Continue to checkout · {inr(sub - disc + ship)}</Button></div>}
           </div>
         </form>
       )}
