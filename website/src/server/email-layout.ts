@@ -3,7 +3,7 @@
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const inr = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export const C = { bg: "#EFE6D3", card: "#FBF7EE", ink: "#241C17", mute: "#7A6C5F", line: "#DDD0B8", ember: "#B8731C" };
+export const C = { bg: "#EFE6D3", card: "#FBF7EE", ink: "#241C17", mute: "#7A6C5F", line: "#DDD0B8", ember: "#B8731C", emberText: "#8F5A12" };
 const SERIF = "Redmarsh,Georgia,'Times New Roman',serif";
 const SANS = "transat,'Helvetica Neue',Helvetica,Arial,sans-serif";
 
@@ -14,9 +14,11 @@ const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, st
 
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
-export const p = (s: string) => `<p style="margin:0 0 18px;text-align:center;font-family:${SERIF};font-size:18px;line-height:1.65;color:${C.ink}">${s}</p>`;
+export const p = (s: string) => `<p style="margin:0 0 18px;text-align:left;font-family:${SERIF};font-size:17px;line-height:1.7;color:${C.ink}">${s}</p>`;
+/** The opening line under the headline: short, centered, a touch larger. */
+export const lede = (s: string) => `<p style="margin:0 0 26px;text-align:center;font-family:${SERIF};font-size:19px;line-height:1.6;color:${C.ink}">${s}</p>`;
 export const small = (s: string) => `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.mute}">${s}</p>`;
-export const label = (s: string) => `<p style="margin:0 0 6px;font-family:${SANS};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.ember}">${esc(s)}</p>`;
+export const label = (s: string) => `<p style="margin:0 0 6px;font-family:${SANS};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.emberText}">${esc(s)}</p>`;
 export const rule = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:1px;line-height:1px;font-size:1px;background:${C.line}">&nbsp;</td></tr></table>`;
 export const gap = (n = 24) => `<div style="height:${n}px;line-height:${n}px;font-size:1px">&nbsp;</div>`;
 
@@ -25,6 +27,9 @@ export const button = (text: string, url: string) =>
 
 export const facts = (rows: [string, string][], tight = false) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 ${tight ? 0 : 22}px">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${C.mute}">${esc(k)}</td><td style="padding:9px 0;border-bottom:1px solid ${C.line};text-align:right;font-family:${SERIF};font-size:17px;color:${C.ink}">${v}</td></tr>`).join("")}</table>`;
+
+/** A list of things with a photo each (used by the cart reminder). */
+export const items = (s: Site, rows: { name: string; qty: number }[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.map((l, i) => { const t = thumb(s, l.name); return `<tr><td style="padding:12px 0;${i < rows.length - 1 ? `border-bottom:1px solid ${C.line}` : ""}">${t ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:16px"><img src="${esc(t)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border:0;border-radius:2px"></td><td valign="middle">` : ""}<span style="font-family:${SERIF};font-size:18px;color:${C.ink}">${esc(l.name)}</span>${l.qty > 1 ? `<br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">Qty ${l.qty}</span>` : ""}${t ? "</td></tr></table>" : ""}</td></tr>`; }).join("")}</table>`;
 
 // ---- Designed blocks -------------------------------------------------------------------------------------------
 const SHOP: Record<string, string> = { "Stone Candle": "stone-candle", "Morning Sandal": "morning-sandal", "Temple Dhoop": "temple-dhoop", "Cone Dhoop": "cone-dhoop", "Clay Vessel": "clay-vessel", "Terracotta Jar": "terracotta-jar" };
@@ -45,7 +50,7 @@ export const panel = (title: string, text: string) => `<table role="presentation
 export const shopStrip = (s: Site, heading: string, skip: string[] = []) => {
   const picks = Object.keys(SHOP).filter((n) => !skip.includes(n) && thumb(s, n)).slice(0, 3);
   if (!picks.length) return "";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 0"><tr><td style="padding:22px 0 14px;border-top:1px solid ${C.line}" align="center"><p style="margin:0;font-family:${SANS};font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:${C.ember}">${esc(heading)}</p></td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${picks.map((n, i) => `<td width="33%" valign="top" align="center" style="padding:0 ${i < picks.length - 1 ? 6 : 0}px 0 ${i > 0 ? 6 : 0}px"><a href="${esc(s.url)}/products/${SHOP[n]}" style="text-decoration:none"><img src="${esc(thumb(s, n)!)}" width="170" height="150" alt="${esc(n)}" style="display:block;width:100%;height:150px;object-fit:cover;border:0;border-radius:2px"><p style="margin:10px 0 0;font-family:${SERIF};font-size:16px;color:${C.ink}">${esc(n)}</p></a></td>`).join("")}</tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:34px 0 0"><tr><td style="padding:22px 0 14px;border-top:1px solid ${C.line}" align="center"><p style="margin:0;font-family:${SANS};font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:${C.emberText}">${esc(heading)}</p></td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${picks.map((n, i) => `<td width="33%" valign="top" align="center" style="padding:0 ${i < picks.length - 1 ? 6 : 0}px 0 ${i > 0 ? 6 : 0}px"><a href="${esc(s.url)}/products/${SHOP[n]}" style="text-decoration:none"><img src="${esc(thumb(s, n)!)}" width="170" height="150" alt="${esc(n)}" style="display:block;width:100%;height:150px;object-fit:cover;border:0;border-radius:2px"><p style="margin:10px 0 0;font-family:${SERIF};font-size:16px;color:${C.ink}">${esc(n)}</p></a></td>`).join("")}</tr></table>`;
 };
 
 const SLUGS: Record<string, string> = { "Stone Candle": "stone-candle", "Morning Sandal": "morning-sandal", "Temple Dhoop": "temple-dhoop", "Cone Dhoop": "cone-dhoop", "Clay Vessel": "clay-vessel", "Terracotta Jar": "terracotta-jar" };
@@ -65,7 +70,7 @@ export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.op
 
 export function layout(s: Site, o: { preheader: string; title: string; body: string; eyebrow?: string; hero?: { file: string; alt: string } }) {
   const flink = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="display:inline-block;padding:0 9px;white-space:nowrap;color:#E4D8C2;text-decoration:none">${t}</a>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"><style>@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"><style>:root{color-scheme:light only}@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:36px 14px">
@@ -74,7 +79,7 @@ export function layout(s: Site, o: { preheader: string; title: string; body: str
 <tr><td style="background:${C.card};border:1px solid ${C.line};padding:0">
 ${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:44px 44px 40px" class="pad">
-${o.eyebrow ? `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:${C.ember}">${esc(o.eyebrow)}</p>` : ""}<h1 style="margin:0 0 22px;text-align:center;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${(ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title] ? art(s, (ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title], o.title, `margin:0 auto;font-family:${SERIF};font-size:36px;line-height:1.15;color:${C.ink}`) : esc(o.title)}</h1>
+${o.eyebrow ? `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:${C.emberText}">${esc(o.eyebrow)}</p>` : ""}<h1 style="margin:0 0 22px;text-align:center;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${(ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title] ? art(s, (ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title], o.title, `margin:0 auto;font-family:${SERIF};font-size:36px;line-height:1.15;color:${C.ink}`) : esc(o.title)}</h1>
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 26px"><tr><td width="36" style="width:36px;height:1px;line-height:1px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 ${o.body}
 ${gap(30)}${rule}${gap(18)}
