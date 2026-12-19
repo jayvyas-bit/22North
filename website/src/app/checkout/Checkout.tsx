@@ -91,6 +91,11 @@ export default function Checkout() {
     const sc = p.scents.length ? p.scents[0] : 0;
     setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
+  // Two steps on one page so nothing typed or chosen is lost: first the bag, then details and payment. "#pay" lets Back and reload behave.
+  const [step, setStep] = useState<"bag" | "pay">("bag");
+  useEffect(() => { const sync = () => setStep(location.hash === "#pay" ? "pay" : "bag"); sync(); addEventListener("popstate", sync); return () => removeEventListener("popstate", sync); }, []);
+  const toPay = () => { history.pushState(null, "", "#pay"); setStep("pay"); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
+  const toBag = () => { if (location.hash === "#pay") history.back(); else setStep("bag"); };
   const [f, setF] = useState<F>(empty);
   const { user, profile, token } = useAuth();
   const prefilled = useRef(false);
@@ -261,8 +266,10 @@ export default function Checkout() {
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
-        <form className="co-grid" onSubmit={submit} noValidate>
+        <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} noValidate>
+          {step === "bag" && <h1 className="co-bagh">Your bag</h1>}
           <div className="co-main">
+            <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
             <h1>Checkout</h1>
             <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
             <fieldset><legend>Contact</legend>
@@ -300,7 +307,7 @@ export default function Checkout() {
           </div>
           <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
-            <h2>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>
+            <h2>{step === "bag" ? "Review" : "Your bag"} <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
               {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
@@ -324,12 +331,12 @@ export default function Checkout() {
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Stars" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
-              <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
-              {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
-              <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
+              {step === "bag" ? <div><dt>Shipping</dt><dd>{ship ? "Worked out next" : "Free"}</dd></div> : <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>}
+              {step === "pay" && cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
+              {step === "pay" && <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>}
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to checkout</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
           {sug.length > 0 && (

@@ -123,3 +123,10 @@
 @keyframes co-twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.18) rotate(8deg);opacity:.75}}
 @keyframes co-glint{0%,60%{left:-40%}100%{left:140%}}
 @media (prefers-reduced-motion:reduce){.co-earn-ring{animation:none;stroke-dashoffset:0}.co-earn-star,.co-earn-glint{animation:none}.co-earn-glint{display:none}}
+
+.co-bagstep{grid-template-columns:minmax(0,640px);justify-content:center;gap:24px}
+.co-bagstep .co-main{display:none}.co-bagstep .co-paybar{display:none}
+.co-bagh{margin:0!important}
+.co-tobag{display:none;margin:0 0 16px;font-size:var(--text-sm,14px)}
+.co-grid:not(.co-bagstep) .co-tobag{display:inline-block}
+.co-grid:not(.co-bagstep) .co-bagh{display:none}
