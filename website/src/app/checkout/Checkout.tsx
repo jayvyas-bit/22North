@@ -257,6 +257,18 @@ export default function Checkout() {
     </div>
   );
 
+  const sugEl = sug.length > 0 ? (
+    <section className="co-sug" aria-labelledby="co-sug-h">
+      <h2 id="co-sug-h">Complete your bag</h2>
+      {!off && <p className="co-sug-sub">10% off when added to this order</p>}
+      <ul>{sug.map((p) => <li key={p.id}>
+        <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
+        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Stars</small></span>
+        <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
+      </li>)}</ul>
+    </section>
+  ) : null;
+
   return (
     <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
       <header className="co-top">
@@ -309,6 +321,7 @@ export default function Checkout() {
           <aside className="co-sum" aria-label="Order summary">
             <h2>{step === "bag" ? "Review" : "Your bag"} <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
+            <div className="co-bagl">
             <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
               {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
               <span className="co-qty">
@@ -319,6 +332,9 @@ export default function Checkout() {
                 </span>
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+            {step === "bag" && sugEl}
+            </div>
+            <div className="co-bagr">
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
@@ -338,18 +354,9 @@ export default function Checkout() {
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
             {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to checkout</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
+            </div>
           </aside>
-          {sug.length > 0 && (
-            <section className="co-sug" aria-labelledby="co-sug-h">
-              <h2 id="co-sug-h">Complete your bag</h2>
-              {!off && <p className="co-sug-sub">10% off when added to this order</p>}
-              <ul>{sug.map((p) => <li key={p.id}>
-                <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
-                <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Stars</small></span>
-                <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
-              </li>)}</ul>
-            </section>
-          )}
+          {step === "pay" && sugEl}
           </div>
         </form>
       )}

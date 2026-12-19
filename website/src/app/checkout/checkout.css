@@ -130,3 +130,24 @@
 .co-tobag{display:none;margin:0 0 16px;font-size:var(--text-sm,14px)}
 .co-grid:not(.co-bagstep) .co-tobag{display:inline-block}
 .co-grid:not(.co-bagstep) .co-bagh{display:none}
+
+/* Bag step on a desktop screen: items and pairings on the left, code, stars, totals and the button on the right, so it fits without scrolling. */
+.co-bagstep .co-bagh{font-size:clamp(32px,3.4vw,44px);margin:0}
+@media (min-width:901px){
+  .co-bagstep{grid-template-columns:minmax(0,1040px);gap:12px;margin-top:8px}
+  .co-bagstep .co-sum{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 40px;padding:22px 28px;align-items:start}
+  .co-bagstep .co-sum > h2{grid-column:1/-1;margin-bottom:6px}
+  .co-bagstep .co-shortbar{grid-column:1/-1}
+  .co-bagstep .co-sum .co-bagl ul{margin:0}
+  .co-bagstep .co-sum li{padding:9px 0}
+  .co-bagstep .co-sum .co-th{width:56px;height:68px}
+  .co-bagstep .co-bagr{border-left:1px solid var(--line);padding-left:40px}
+  .co-bagstep .co-bagr .co-code{margin-bottom:12px}
+  .co-bagstep .co-earn{margin-bottom:10px;padding:10px 14px}
+  .co-bagstep .co-bagr dl{margin-bottom:12px}.co-bagstep .co-bagr dl div{padding:3px 0}
+  .co-bagstep .co-sug{padding:12px 0 0;border:0;border-top:1px solid var(--line);margin-top:6px;border-radius:0}
+  .co-bagstep .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:6px}
+  .co-bagstep .co-sug li{border-top:0;padding:8px 0;gap:12px}
+  .co-bagstep .co-sug .co-th{width:48px;height:58px}
+  .co-bagstep .co-note{margin-bottom:0}
+}
