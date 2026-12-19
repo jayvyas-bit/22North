@@ -12,5 +12,8 @@
       "path": "/api/cron/reminders",
       "schedule": "0 11 * * *"
     }
+  ],
+  "regions": [
+    "sin1"
   ]
 }
