@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { StarMark } from "../../site/NorthStar";
-import { STAR_DAYS, STAR_PERCENT } from "../../site/stars-rule";
+import { STAR_DAYS } from "../../site/stars-rule";
 
 // "You will earn N North Rituals": the number counts up to the new value, a star twinkles, a fine ring fills.
 // All motion is CSS or one short rAF; with reduced motion the final number simply shows.
@@ -21,17 +21,14 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
   const word = shown === 1 ? "North Ritual" : "North Rituals";
   return (
     <div className="co-earn" role="status" aria-live="polite">
-      <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 56 56"><circle className="co-earn-ring" cx="28" cy="28" r="26" /></svg><StarMark size={26} className="co-earn-star" /></span>
+      <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
-        <span className="co-earn-eye">Your reward</span>
         <b><span className="co-earn-n">{shown}</span> {word}</b>
-        <small>Worth <em>₹{shown}</em> on your next order.</small>
+        <small>{signedIn
+          ? `Yours when this order arrives. Worth ₹${shown}, good for ${STAR_DAYS} days.`
+          : <>Worth ₹{shown}. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to keep them.</>}</small>
       </span>
-      <span className="co-earn-foot">
-        {signedIn
-          ? `Yours when this order arrives. ${STAR_PERCENT}% back, ₹1 each, good for ${STAR_DAYS} days.`
-          : <><button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to keep them. {STAR_PERCENT}% back, good for {STAR_DAYS} days.</>}
-      </span>
+      <i className="co-earn-glint" aria-hidden="true" />
     </div>
   );
 }

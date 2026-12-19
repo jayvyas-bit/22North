@@ -203,18 +203,13 @@
 .co-bagstep .co-code{margin:4px 0 18px}
 .co-havecode{margin-bottom:0}
 
-/* Reward card: light, quiet and clearly a gift. The number is the hero. */
-.co .co-earn{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 18px;margin:0 0 22px;padding:22px 22px 18px;border:1px solid rgba(199,64,37,.28);border-radius:4px;background:#fffefb;overflow:visible}
-.co .co-earn-glint{display:none}
-.co .co-earn-orb{width:56px;height:56px;border-radius:50%;background:rgba(199,64,37,.07)}
-.co .co-earn-ring{stroke:#C74025;stroke-width:1;opacity:.6;stroke-dasharray:164;stroke-dashoffset:164}
-.co .co-earn-txt{display:flex;flex-direction:column;gap:2px}
-.co .co-earn-eye{font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#C74025}
-.co .co-earn-txt b{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:400;line-height:1.1}
-.co .co-earn-n{font-family:"Redmarsh",serif;font-size:38px;line-height:1;letter-spacing:.01em}
-.co .co-earn-txt small{font-size:13px;opacity:.75}
-.co .co-earn-txt small em{font-style:normal;font-weight:600;opacity:1}
-.co .co-earn-foot{grid-column:1/-1;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;opacity:.8}
-.co .co-earn-foot .co-add{display:inline;margin:0;font-size:inherit;color:inherit;opacity:1}
-@media (max-width:900px){.co .co-earn{padding:18px 18px 16px}}
-@media (prefers-reduced-motion:reduce){.co .co-earn-ring{stroke-dashoffset:0}}
+/* Reward card: small, light and alive (ring draws, sun twinkles, a glint passes, the number counts). */
+.co .co-earn{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(135deg,#FFFDF8,#F6EEDD);overflow:hidden}
+.co .co-earn-orb{width:44px;height:44px;background:none}
+.co .co-earn-ring{stroke:#C74025;opacity:.6;stroke-dasharray:120;stroke-dashoffset:120}
+.co .co-earn-txt{display:grid;gap:2px}
+.co .co-earn-txt b{display:block;font-size:16px;font-weight:500}
+.co .co-earn-n{font-family:inherit;font-size:inherit;line-height:inherit}
+.co .co-earn-txt small{font-size:13px;opacity:.75;line-height:1.4}
+.co .co-earn-txt .co-add{display:inline;margin:0;font-size:inherit;color:inherit;opacity:1}
+@media (prefers-reduced-motion:reduce){.co .co-earn-ring{stroke-dashoffset:0}.co .co-earn-glint{display:none}}
