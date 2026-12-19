@@ -17,7 +17,7 @@
 .co-pay b { display: block; font-weight: 500; }
 .co-pay small { opacity: .72; font-size: var(--text-sm, 14px); }
 .co-fail { padding: 12px 14px; border-radius: var(--radius-sm, 4px); background: #F6DDD6; color: #6E1F10; font-size: var(--text-sm, 14px); margin: 0; }
-.co-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 20px; }
+.co-side { position: static; display: flex; flex-direction: column; gap: 20px; }
 .co-sum { padding: 28px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
 .co-sum h2 { margin: 0 0 16px; font-size: var(--text-xl, 20px); font-weight: 500; }
 .co-sum ul { list-style: none; margin: 0 0 16px; padding: 0; }
@@ -315,7 +315,7 @@ a.co-th{display:block;text-decoration:none}
 /* Pay step wears the bag's clothes: one white container, the summary as the same tinted panel, the same quiet line items. */
 @media (min-width:901px){
   .co-grid:not(.co-bagstep){box-sizing:border-box;width:100%;max-width:1080px;margin:16px auto 0;padding:40px 48px 48px;gap:56px;grid-template-columns:minmax(0,1fr) 340px;background:#fffefb;border:1px solid var(--line);border-radius:6px}
-  .co-grid:not(.co-bagstep) .co-sum{position:sticky;top:24px}
+  .co-grid:not(.co-bagstep) .co-sum{position:static}
   .co-grid:not(.co-bagstep) .co-main h1{font-size:clamp(32px,3vw,42px)}
 }
 .co-grid:not(.co-bagstep) .co-sum{background:#faf5ea;border-color:rgba(36,28,23,.12);border-radius:4px}
@@ -448,3 +448,6 @@ a.co-th{display:block;text-decoration:none}
 .co-dlv > b,.co-dlv > span{grid-column:1}
 .co-dlv .co-chg{grid-column:2;grid-row:1 / span 2;margin:0;align-self:center;font-size:13px}
 .co-grid .co-main fieldset:first-of-type .co-row2{margin-top:0}
+
+/* The side column (bag, then suggestions) only sticks when the whole of it fits in the window; otherwise it scrolls with the page so nothing is cut off or overlaps. */
+@media (min-width:901px) and (min-height:1100px){.co-side{position:sticky;top:24px}}
