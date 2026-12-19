@@ -248,3 +248,9 @@
 .co-bagstep .co-it b{font-size:18px}
 .co-bagstep .co-sug .co-it b{font-size:16px}
 @media (min-width:901px){.co-bagstep .co-sug ul{grid-template-columns:1fr;gap:0}.co-bagstep .co-sug li{gap:18px}.co-bagstep .co-sug .co-it{flex:1}}
+
+/* Desktop bag: when the window is taller than the content, centre the container in the space under the header. */
+@media (min-width:901px){
+  .co:has(.co-bagstep){display:flex;flex-direction:column;padding-bottom:72px}
+  .co:has(.co-bagstep) .co-bagstep{margin-block:auto}
+}
