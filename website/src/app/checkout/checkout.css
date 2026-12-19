@@ -237,3 +237,4 @@
 .co-bagstep .co-sug-add{align-self:stretch}
 .co-bagstep .co-sum .co-bagl > ul > li:first-child{padding-top:20px}
 @media (max-width:900px){.co-bagstep .co-bagr{margin-top:32px}}
+.co-bagstep .co-sum .co-bagl > ul > li:first-child{padding-top:32px}
