@@ -242,3 +242,8 @@
 .co-price,.co-px strong,.co-sum dd{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
 .co-price,.co-px strong{font-size:18px}
 .co-px s{font-family:"Redmarsh",serif;font-size:15px}
+
+/* Product names in the brand face. */
+.co-it b{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-bagstep .co-it b{font-size:18px}
+.co-bagstep .co-sug .co-it b{font-size:16px}
