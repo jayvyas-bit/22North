@@ -4,4 +4,4 @@
 .ps-word { position: absolute; top: 0; bottom: 0; width: 100vw; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(56px, 13vw, 220px); line-height: 1; letter-spacing: -.03em; color: var(--ps-ink); }
 @keyframes ps-down { from { transform: translateY(-101%); } to { transform: translateY(0); } }
 @keyframes ps-up { from { transform: translateY(0); } to { transform: translateY(-101%); } }
-@media (max-width: 700px) { 
+@media (max-width: 700px) { }
