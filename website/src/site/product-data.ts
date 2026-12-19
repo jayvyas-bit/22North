@@ -46,7 +46,7 @@ export const DETAILS: Detail[] = [
     burn: ["How to burn", "Set a cone on a heat-safe holder, light the tip and blow out the flame once it glows."], care: ["Care", "Burn in a ventilated room, away from children and pets. Never leave it unattended."] },
   { id: "p5", weightG: 900, note: "Thrown by hand. Sandstone glaze", burnLabel: "Single piece", rituals: ["Gifting"], colour: "Sand", slug: "clay-vessel", name: "Clay Vessel", title: "Clay Vessel", type: "Home decor", tagline: "Thrown by hand. Sandstone glaze.", price: 1200, size: "350 g", scents: [],
     gallery: [{ src: clayWhite, alt: "The clay vessel", label: "The vessel" }, { src: shelves, alt: "Clay pieces on a shelf", label: "On the shelf" }],
-    cartImg: clayWhite, editorial: shelves, editorialAlt: "Clay pieces on a shelf",
+    cartImg: clayWhite, cartContain: true, editorial: shelves, editorialAlt: "Clay pieces on a shelf",
     specs: [["Weight", "350 g"], ["Material", "Stoneware clay"], ["Finish", "Sandstone glaze"], ["Made", "Thrown by hand, one at a time"]],
     story: ["Each vessel is thrown on a wheel, dried slowly and glazed by hand, so no two are exactly alike.", "Use it for incense ash, small flowers or keys by the door."],
     notesLabel: "Colour", notes: "Sand, with a soft, matte glaze.",

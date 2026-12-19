@@ -28,8 +28,8 @@ export default function Track() {
       </div>
       <div className="cx-sr cx-sr-form cx-sr-stack">
         <form className="cx-form" onSubmit={look}>
-          <TextField label="Order number" id="t-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="22N-XXXXXXXX" required />
-          <TextField label="Email" id="t-em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <TextField label="Order number" id="t-id" value={id} onChange={(e) => { setId(e.target.value); setMsg(""); }} placeholder="22N-XXXXXXXX" required />
+          <TextField label="Email" id="t-em" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setMsg(""); }} required />
           <Button type="submit" disabled={busy}>{busy ? "Looking…" : "Track"}</Button>
           {msg && <p className="cx-msg cx-bad" role="alert">{msg}</p>}
         </form>

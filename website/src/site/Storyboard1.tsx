@@ -3,8 +3,8 @@ import { ENV } from "./env";
 import { useEffect, useRef } from "react";
 import "./footer.css";
 
-const smallA = ["Our Story", "Care & Safety", "Track an order", "Questions", "Contact"];
-const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", Questions: "/faq", Contact: "/contact", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
+const smallA = ["Our Story", "Care & Safety", "Track an order", "Questions", "Contact", "Sign in"];
+const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", Questions: "/faq", Contact: "/contact", "Sign in": "/account", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
 const smallB = ["Shipping & Delivery", "Returns", "Cancellation & Refunds", "Privacy Policy", "Terms", "Cookies", "Grievance"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 // Real profile URLs, set once the accounts exist. Until then the icons are hidden rather than linking nowhere.
@@ -80,8 +80,7 @@ export default function Footer({ className, style }: { className?: string; style
         </defs>
       </svg>
       <div className="nf-main">
-        {/* left column intentionally empty: reserved for the image */}
-        <div className="nf-left"></div>
+        <div className="nf-left" aria-hidden="true"><div className="nf-mark"><span className="num">22</span><span className="deg" /></div></div>
 
         <div className="nf-right">
           {/* band A: art standing on the first rule */}
