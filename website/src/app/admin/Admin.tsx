@@ -20,13 +20,13 @@ export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
-  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [gq, setGq] = useState(""), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null);
+  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [gq, setGq] = useState(""), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState(""); // search carried from Customers to Orders
 
   useEffect(() => {
     sb?.auth.getSession().then(({ data }) => { setToken(data.session?.access_token ?? null); setReady(true); });
-    const { data } = sb?.auth.onAuthStateChange((_e, s) => setToken(s?.access_token ?? null)) ?? { data: null };
+    const { data } = sb?.auth.onAuthStateChange((e, s) => { if (e === "PASSWORD_RECOVERY") setRecovering(true); setToken(s?.access_token ?? null); }) ?? { data: null };
     if (!sb) setReady(true);
     return () => data?.subscription.unsubscribe();
   }, [sb]);
@@ -55,6 +55,7 @@ export default function Admin() {
   if (!ready) return <div className="ad" />;
   if (!sb) return <div className="ad ad-auth"><div className="ad-card"><h1>Admin</h1><p className="ad-sub">Sign-in is not set up yet. Add the Supabase keys in Vercel.</p></div></div>;
   if (!token) return <SignIn sb={sb} />;
+  if (recovering) return <NewPassword sb={sb} onDone={() => setRecovering(false)} />;
   if (denied) return <div className="ad ad-auth"><div className="ad-card"><h1>No access</h1><p className="ad-sub">This account is not on the admin list. Ask the owner to add your email to ADMIN_EMAILS.</p><button className="ad-btn pri" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
 
   if (gate === "verify") return <MfaVerify sb={sb} onDone={() => { setGate(null); load(); }} />;
@@ -105,7 +106,13 @@ export default function Admin() {
 }
 
 function SignIn({ sb }: { sb: NonNullable<ReturnType<typeof browserSupabase>> }) {
-  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [sent, setSent] = useState(false);
+  async function forgot() {
+    if (!email.trim()) return setErr("Type your email above first.");
+    setErr(""); setBusy(true);
+    await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: location.origin + "/admin" });
+    setBusy(false); setSent(true); // same message whether or not the account exists
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw });
@@ -121,7 +128,27 @@ function SignIn({ sb }: { sb: NonNullable<ReturnType<typeof browserSupabase>> })
         <label className="ad-lab" htmlFor="ad-p">Password</label><input id="ad-p" className="ad-in" type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Please wait…" : "Sign in"}</button></div>
         {err && <p className="ad-err" role="alert">{err}</p>}
+        {sent ? <p className="ad-okmsg" role="status">If that email has an account, a reset link is on its way.</p> : <p style={{ marginTop: 14 }}><button type="button" className="ad-btn sm" disabled={busy} onClick={forgot}>Forgot password?</button></p>}
       </form>
     </div>
   );
+}
+
+// Reached from the emailed reset link: the person is signed in by the link and now chooses a password.
+function NewPassword({ sb, onDone }: { sb: NonNullable<ReturnType<typeof browserSupabase>>; onDone: () => void }) {
+  const [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
+    if (pw.length < 10) return setErr("Use at least 10 characters.");
+    setBusy(true);
+    const { error } = await sb.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) setErr("Could not save it. Ask for a new reset link and try again."); else onDone();
+  }
+  return <div className="ad ad-auth"><form className="ad-card" onSubmit={go}>
+    <h1>Choose a password</h1><p className="ad-sub">At least 10 characters.</p>
+    <label className="ad-lab" htmlFor="ad-np2">New password</label><input id="ad-np2" className="ad-in" type="password" autoComplete="new-password" required minLength={10} autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
+    <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Saving…" : "Save and continue"}</button></div>
+    {err && <p className="ad-err" role="alert">{err}</p>}
+  </form></div>;
 }
