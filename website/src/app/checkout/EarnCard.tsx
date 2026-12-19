@@ -22,8 +22,7 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
     <div className="co-earn" role="status" aria-live="polite">
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
-        <span className="co-earn-eyebrow">You will earn</span>
-        <b className="co-earn-big"><span className="co-earn-n">+{shown}</span> <em>{shown === 1 ? "North Ember" : "North Embers"}</em></b>
+        <b><span className="co-earn-n">{shown}</span> North Embers</b>
         <small>{signedIn ? `Yours when this order arrives. ${STAR_PERCENT}% back, ₹1 each, good for ${STAR_DAYS} days.` : <>Added to your order email once it arrives. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to see and use them.</>}</small>
       </span>
       <i className="co-earn-glint" aria-hidden="true" />

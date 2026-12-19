@@ -178,20 +178,6 @@
 }
 .co-bagstep .co-bagr dl + .co-note{margin:0 0 14px}
 
-/* North Embers card: a dark ember panel on the tinted summary */
-.co-sum .co-earn{gap:16px;padding:18px 18px;border:0;border-radius:10px;color:#f6ecdb;background:radial-gradient(120% 140% at 0% 0%,rgba(199,64,37,.38),transparent 55%),linear-gradient(145deg,#2b2019,#171210);box-shadow:0 10px 24px -14px rgba(23,18,16,.7)}
-.co-sum .co-earn-orb{width:52px;height:52px;color:#e98a62;background:radial-gradient(circle,rgba(233,138,98,.28),transparent 68%);border-radius:50%}
-.co-sum .co-earn-ring{stroke-width:1.2;opacity:.9}
-.co-sum .co-earn-star{color:#ff8a5c}
-.co-sum .co-earn-txt{gap:3px}
-.co-earn-eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#e6c9a3;opacity:.85}
-.co-sum .co-earn-txt b.co-earn-big{display:flex;align-items:baseline;gap:8px;font-weight:500;line-height:1.05}
-.co-sum .co-earn-n{font-size:34px;letter-spacing:-.01em;color:#fff6e6}
-.co-sum .co-earn-big em{font-style:normal;font-size:15px;color:#f0d9b8}
-.co-sum .co-earn-txt small{font-size:13px;line-height:1.45;color:#f6ecdb;opacity:.72;margin-top:4px}
-.co-sum .co-earn-txt .co-add{color:#ffd9b8;opacity:1;text-decoration:underline;text-underline-offset:2px}
-.co-sum .co-earn-glint{background:linear-gradient(100deg,transparent,rgba(255,200,160,.16),transparent)}
-
 /* Luxury bag lines and ritual cards (bag step only) */
 .co-bagstep .co-sum .co-bagl > ul > li{align-items:flex-start;gap:24px;padding:28px 0;border-bottom:1px solid rgba(36,28,23,.1)}
 .co-bagstep .co-sum .co-bagl > ul > li:first-child{padding-top:8px}
