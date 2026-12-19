@@ -113,3 +113,6 @@
 .cd[data-open="true"] .cd-foot { transition-delay: .3s; }
 @media (prefers-reduced-motion: reduce) { .cd .cd-panel, .cd .cd-head, .cd .cd-line, .cd .cd-foot, .cd .cd-empty { transition: none !important; clip-path: none !important; transform: none; } .cd .cd-panel { transform: translate(-50%, 0); } }
 .cd .cd-guest { margin: 0; font-size: var(--text-sm, 14px); text-align: center; opacity: .75; }
+/* The drawer can sit inside a page that sets `button { color: inherit }` (product pages). Keep the button's own colours. */
+.cd .cx-btn:not(.ghost) { color: var(--bg); }
+.cd .cx-btn.ghost { color: var(--navy); }
