@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireAdmin } from "../../../../server/admin";
+import { requireAdmin, adminStatus } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
 import { after } from "next/server";
 import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
@@ -15,7 +15,9 @@ const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional(), note: z.string().max(2000).optional() }).strict();
 
 export async function GET(req: Request) {
-  const who = await requireAdmin(req, "staff");
+  const st = await adminStatus(req);
+  if (st.who && st.mfaBlocked) return Response.json({ error: "mfa_required" }, { status: 401, headers: H });
+  const who = st.who;
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return Response.json({ address: await orders.address(id) }, { headers: H });

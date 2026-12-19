@@ -8,17 +8,19 @@ import ManualOrder from "./ManualOrder";
 import Reports from "./Reports";
 import Returns from "./Returns";
 import Setup from "./Setup";
+import Team from "./Team";
+import { MfaEnroll, MfaVerify } from "./Mfa";
 import "./admin.css";
 
-type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup";
-const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["shipping", "settings", "setup"]]];
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["settings", "Settings"], ["setup", "Setup check"]];
+type Tab = "dashboard" | "orders" | "manual" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
+const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["team", "shipping", "settings", "setup"]]];
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
 
 export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
-  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [gq, setGq] = useState(""), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false);
+  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [gq, setGq] = useState(""), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState(""); // search carried from Customers to Orders
 
@@ -38,10 +40,14 @@ export default function Admin() {
   }, [token]);
   const load = useCallback(async () => {
     if (!token) return;
+    const aal = await sb?.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.data && aal.data.nextLevel === "aal2" && aal.data.currentLevel !== "aal2") { setGate("verify"); return; }
     const r = await api("/api/admin/orders?view=overview");
+    if (r.status === 401 && r.data?.error === "mfa_required") { setGate("enroll"); return; }
+    setGate(null);
     if (r.status === 403) { setDenied(true); return; }
     if (r.ok) { setDenied(false); setOv({ counts: r.data.counts, badges: r.data.badges }); setMe(r.data.email); setRole(r.data.role === "staff" ? "staff" : "owner"); } else setToast({ t: "Could not reach the server. Check your connection and press Refresh.", bad: true });
-  }, [token, api]);
+  }, [token, api, sb]);
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
   const reload = useCallback(() => { load(); setTick((t) => t + 1); }, [load]);
@@ -50,6 +56,9 @@ export default function Admin() {
   if (!sb) return <div className="ad ad-auth"><div className="ad-card"><h1>Admin</h1><p className="ad-sub">Sign-in is not set up yet. Add the Supabase keys in Vercel.</p></div></div>;
   if (!token) return <SignIn sb={sb} />;
   if (denied) return <div className="ad ad-auth"><div className="ad-card"><h1>No access</h1><p className="ad-sub">This account is not on the admin list. Ask the owner to add your email to ADMIN_EMAILS.</p><button className="ad-btn pri" onClick={() => sb.auth.signOut()}>Sign out</button></div></div>;
+
+  if (gate === "verify") return <MfaVerify sb={sb} onDone={() => { setGate(null); load(); }} />;
+  if (gate === "enroll") return <MfaEnroll sb={sb} onDone={() => { setGate(null); load(); }} />;
 
   const STAFF: Tab[] = ["orders", "manual", "inventory", "messages", "returns", "reviews"];
   const tabs = role === "staff" ? TABS.filter(([k]) => STAFF.includes(k)) : TABS;
@@ -80,6 +89,7 @@ export default function Admin() {
             : shown === "messages" ? <Messages api={api} say={say} />
             : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { reload(); go("orders"); }} />
             : shown === "setup" ? <Setup api={api} />
+            : shown === "team" ? <Team api={api} say={say} me={me} />
             : shown === "reports" ? <Reports api={api} />
             : shown === "shipping" ? <Shipping api={api} say={say} />
             : shown === "products" ? <Products api={api} say={say} />
