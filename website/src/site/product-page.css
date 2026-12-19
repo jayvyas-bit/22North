@@ -390,3 +390,11 @@
 
 /* details slide: same ruled-table language as Specifications */
 
+
+/* restock notice: same height and radius as the buy buttons */
+.pp .pp-notify { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+.pp .pp-notify input { flex: 1 1 0; min-width: 0; height: var(--button-h, 52px); padding: 0 16px; font: inherit; font-size: var(--text-md, 16px); color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--radius-sm); }
+.pp .pp-notify input::placeholder { color: inherit; opacity: .6; }
+.pp .pp-notify input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pp .pp-note { margin: 0; flex-basis: 100%; font-size: var(--text-sm, 14px); opacity: .8; }
+.pp .pp-note--lg { font-size: var(--text-lg, 18px); opacity: 1; }

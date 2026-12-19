@@ -7,10 +7,18 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
+export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
+export type LightOrder = { email: string; status: string; method: string; totalPaise: number; createdAt: string };
 export interface OrderStore {
+  /** One page of orders, newest first, filtered and searched in the database. `status` may be "ship" (paid or placed with no shipment yet). */
+  page(q: OrderQuery): Promise<{ rows: OrderView[]; total: number }>;
+  /** Orders per status, plus "ship" and "all". */
+  counts(): Promise<Record<string, number>>;
+  /** Just the money columns of the newest orders (up to `cap`), for dashboard and customer totals. */
+  light(sinceISO: string | null, cap: number): Promise<{ rows: LightOrder[]; truncated: boolean }>;
   create(key: string, o: NewOrder): Promise<Created>;
   get(id: string): Promise<OrderView | null>;
   setPaymentRef(id: string, ref: string): Promise<void>;
@@ -43,7 +51,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
+  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -85,6 +93,37 @@ const supa = {
   },
 } as OrderStore;
 
+const STATUS_ALL = ["awaiting_payment", "placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"];
+supa.page = async ({ status, q, offset, limit }) => {
+  let qb = supabase().from("orders").select("*, order_lines(*)", { count: "exact" });
+  if (status === "ship") qb = qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.");
+  else if (status && STATUS_ALL.includes(status)) qb = qb.eq("status", status);
+  const term = (q ?? "").replace(/[,()*%_\\"']/g, " ").trim().slice(0, 60);
+  if (term) qb = qb.or(["id", "email", "ship_name", "tracking_ref", "ship_pincode", "ship_city", "phone"].map((c) => `${c}.ilike.%${term}%`).join(","));
+  const { data, error, count } = await qb.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+  if (error) throw new Error(error.message);
+  return { rows: (data ?? []).map(view), total: count ?? 0 };
+};
+supa.counts = async () => {
+  const c = async (f: (qb: any) => any) => { const r = await f(supabase().from("orders").select("id", { count: "exact", head: true })); return r.count ?? 0; };
+  const entries = await Promise.all([
+    ["all", c((qb) => qb)], ["ship", c((qb) => qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq."))],
+    ...STATUS_ALL.map((s) => [s, c((qb) => qb.eq("status", s))] as const),
+  ].map(async ([k, v]) => [k as string, await v] as const));
+  return Object.fromEntries(entries);
+};
+supa.light = async (since, cap) => {
+  const out: LightOrder[] = [];
+  for (let from = 0; from < cap; from += 1000) {
+    let qb = supabase().from("orders").select("email,status,method,total_paise,created_at");
+    if (since) qb = qb.gte("created_at", since);
+    const { data, error } = await qb.order("created_at", { ascending: false }).range(from, Math.min(from + 999, cap - 1));
+    if (error) throw new Error(error.message);
+    for (const r of data ?? []) out.push({ email: r.email, status: r.status, method: r.method, totalPaise: r.total_paise, createdAt: r.created_at });
+    if ((data?.length ?? 0) < 1000) return { rows: out, truncated: false };
+  }
+  return { rows: out, truncated: true };
+};
 supa.list = async (limit) => {
   const { data, error } = await supabase().from("orders").select("*, order_lines(*)").order("created_at", { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
@@ -177,6 +216,13 @@ const memory: OrderStore = {
   async cancel(id) { const o = mem.get(id); if (o && ["awaiting_payment", "placed", "paid", "packed"].includes(o.status)) { o.status = "cancelled"; return true; } return false; },
   async stale() { return []; },
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
+  async page({ status, q, offset, limit }) {
+    const t = (q ?? "").toLowerCase();
+    const all = [...mem.values()].reverse().filter((o) => (!status || (status === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : o.status === status)) && (!t || `${o.id} ${o.email} ${o.trackingRef ?? ""}`.toLowerCase().includes(t)));
+    return { rows: all.slice(offset, offset + limit), total: all.length };
+  },
+  async counts() { const c: Record<string, number> = { all: mem.size, ship: 0 }; for (const o of mem.values()) { c[o.status] = (c[o.status] ?? 0) + 1; if (["paid", "placed"].includes(o.status) && !o.trackingRef) c.ship++; } return c; },
+  async light(since) { return { rows: [...mem.values()].filter((o) => !since || o.createdAt >= since).map((o) => ({ email: o.email, status: o.status, method: o.method, totalPaise: o.totalPaise, createdAt: o.createdAt })), truncated: false }; },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
   async whatsappOptIn(id) { return memWa.has(id); },
   async extras(ids) { return new Map(ids.map((id) => [id, { refundedPaise: memRef.get(id) ?? 0, state: memAddr.get(id)?.state ?? "" }])); },

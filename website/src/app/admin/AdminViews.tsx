@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import OrderTools from "./OrderTools";
 
-export type Order = { id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
 type Say = (t: string, bad?: boolean) => void;
 
@@ -16,59 +16,96 @@ const REVENUE = ["placed", "paid", "packed", "shipped", "delivered"]; // orders 
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
-export function Dashboard({ rows, api, go }: { rows: Order[]; api: Api; go: (t: any) => void }) {
-  const [low, setLow] = useState<{ name: string; scent: number; onHand: number }[]>([]);
-  useEffect(() => { api("/api/admin/inventory").then((r) => r.ok && setLow(r.data.items.filter((i: any) => i.onHand !== null && i.onHand <= 5).sort((a: any, b: any) => a.onHand - b.onHand))); }, [api]);
-  const s = useMemo(() => {
-    const now = Date.now(), D = 86_400_000;
-    const sales = rows.filter((o) => REVENUE.includes(o.status));
-    const inRange = (a: number, b: number) => sales.filter((o) => { const t = now - new Date(o.createdAt).getTime(); return t >= a * D && t < b * D; });
-    const cur = inRange(0, 30), prev = inRange(30, 60);
-    const sum = (x: Order[]) => x.reduce((n, o) => n + o.totalPaise, 0);
-    const bars = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * D); const k = day(d); return { label: d.getDate(), v: sum(sales.filter((o) => day(new Date(o.createdAt)) === k)) }; });
-    return { rev: sum(cur), prevRev: sum(prev), n: cur.length, prevN: prev.length, aov: cur.length ? Math.round(sum(cur) / cur.length) : 0, bars, max: Math.max(1, ...bars.map((b) => b.v)),
-      toShip: rows.filter((o) => ["paid", "placed"].includes(o.status) && !o.trackingRef).length, inTransit: rows.filter((o) => o.status === "shipped" || (o.status === "packed" && o.trackingRef)).length,
-      awaiting: rows.filter((o) => o.status === "awaiting_payment").length, cod: cur.filter((o) => o.method === "cod").length };
-  }, [rows]);
+type Stats = { rev: number; prevRev: number; n: number; prevN: number; cod: number; bars: { label: number; v: number }[] };
+export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; tick: number }) {
+  const [d, setD] = useState<{ stats: Stats; recent: Order[]; truncated: boolean } | null>(null), [err, setErr] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [setup, setSetup] = useState(0);
+  const [low, setLow] = useState<{ name: string; scentName?: string; scent: number; onHand: number }[]>([]);
+  useEffect(() => { api("/api/admin/orders?view=dashboard").then((r) => (r.ok ? (setD(r.data), setErr(false)) : setErr(true))); api("/api/admin/orders?view=overview").then((r) => r.ok && setCounts(r.data.counts)); }, [api, tick]);
+  useEffect(() => { api("/api/admin/inventory").then((r) => r.ok && setLow(r.data.items.filter((i: any) => i.onHand !== null && i.onHand <= 5).sort((a: any, b: any) => a.onHand - b.onHand))); }, [api, tick]);
+  useEffect(() => { api("/api/admin/setup").then((r) => r.ok && setSetup(new Set(r.data.tables.filter((t: any) => !t.ok).map((t: any) => t.migration)).size + r.data.env.filter((e: any) => e.needed && !e.ok).length)); }, [api]);
+  if (err) return <p className="ad-empty">Could not load the dashboard. Press Refresh to try again.</p>;
+  if (!d) return <p className="ad-empty">Loading…</p>;
+  const s = d.stats, max = Math.max(1, ...s.bars.map((b) => b.v)), aov = s.n ? Math.round(s.rev / s.n) : 0;
   const delta = (a: number, b: number) => b === 0 ? (a > 0 ? "new" : "") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
-  const K = ({ l, v, d }: { l: string; v: string; d?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={d?.startsWith("▼") ? "ad-down" : "ad-up"}>{d}</span></div>;
+  const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
+  const todo: [string, number, string][] = [["Ready to ship", counts.ship ?? 0, "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
   return <>
-    <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} d={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} d={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(s.aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
+    {setup > 0 && <div className="ad-panel ad-alert"><span><b>{setup} setup item{setup > 1 ? "s" : ""} not finished.</b> Some features will not work until they are.</span><button className="ad-btn sm pri" onClick={() => go("setup")}>Open Setup check</button></div>}
+    {d.truncated && <div className="ad-panel ad-alert"><span>Totals cover the latest 20,000 orders in the period.</span></div>}
+    <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} dd={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} dd={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
     <div className="ad-grid2">
-      <div className="ad-panel"><h3>Revenue, last 14 days</h3><div className="ad-bars">{s.bars.map((b, i) => <div key={i} title={inrPaise(b.v)}><i style={{ height: `${(b.v / s.max) * 100}%` }} />{b.label}</div>)}</div></div>
+      <div className="ad-panel"><h3>Revenue, last 14 days</h3><div className="ad-bars">{s.bars.map((b, i) => <div key={i} title={inrPaise(b.v)}><i style={{ height: `${(b.v / max) * 100}%` }} />{b.label}</div>)}</div></div>
       <div className="ad-panel"><h3>Needs attention</h3>
-        <div className="ad-row"><span>Ready to ship</span><button className="ad-btn sm" onClick={() => go("orders")}>{s.toShip}</button></div>
-        <div className="ad-row"><span>In transit</span><b>{s.inTransit}</b></div>
-        <div className="ad-row"><span>Waiting for payment</span><b>{s.awaiting}</b></div>
+        {todo.map(([l, n, t]) => <div className="ad-row" key={l}><span>{l}</span><button className="ad-btn sm" disabled={!n} onClick={() => go(t)}>{n}</button></div>)}
+        <div className="ad-row"><span>Shipped, on the way</span><b>{counts.shipped ?? 0}</b></div>
         <h3 style={{ marginTop: 14 }}>Low stock</h3>
-        {low.length === 0 ? <p style={{ margin: 0 }} className="ad-empty">Nothing low.</p> : low.map((l, i) => <div className="ad-row" key={i}><span>{l.name} #{l.scent}</span><span className={"ad-pill " + (l.onHand === 0 ? "bad" : "warn")}>{l.onHand === 0 ? "Sold out" : l.onHand + " left"}</span></div>)}
+        {low.length === 0 ? <p style={{ margin: 0 }} className="ad-empty">Nothing low.</p> : <>{low.slice(0, 6).map((l, i) => <div className="ad-row" key={i}><span>{l.name}{l.scentName && l.scentName !== "Standard" ? `, ${l.scentName}` : ""}</span><span className={"ad-pill " + (l.onHand === 0 ? "bad" : "warn")}>{l.onHand === 0 ? "Sold out" : l.onHand + " left"}</span></div>)}
+          {low.length > 6 && <button className="ad-btn sm" style={{ marginTop: 8 }} onClick={() => go("inventory")}>See all {low.length}</button>}</>}
       </div>
     </div>
-    <div className="ad-panel"><h3>Latest orders</h3><OrderTable rows={rows.slice(0, 6)} onOpen={() => go("orders")} /></div>
+    <div className="ad-panel"><h3>Latest orders</h3><OrderTable rows={d.recent} onOpen={() => go("orders")} /></div>
   </>;
 }
 
+const itemsText = (o: Order) => { const n = o.lines.reduce((a, l) => a + l.qty, 0); return o.lines.length ? `${o.lines[0].name}${o.lines.length > 1 ? ` +${o.lines.length - 1} more` : ""}${n > 1 ? ` (${n} items)` : ""}` : "–"; };
 function OrderTable({ rows, onOpen }: { rows: Order[]; onOpen: (o: Order) => void }) {
   if (!rows.length) return <p className="ad-empty">No orders yet.</p>;
   return <div className="ad-tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
-    <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => onOpen(o)}><td><b>{o.id}</b></td><td>{when(o.createdAt)}</td><td>{o.email}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? "COD" : "Online"}</td><td><Pill s={o.status} /></td></tr>)}</tbody></table></div>;
+    <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => onOpen(o)}><td><b>{o.id}</b></td><td>{when(o.createdAt)}</td><td>{o.name || o.email}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? "COD" : "Online"}</td><td><Pill s={o.status} /></td></tr>)}</tbody></table></div>;
 }
 
-export function Orders({ rows, api, reload, say, initialQ }: { rows: Order[]; api: Api; reload: () => void; say: Say; initialQ: string }) {
-  const [f, setF] = useState("all"), [q, setQ] = useState(initialQ), [open, setOpen] = useState<string | null>(null);
-  const counts = useMemo(() => { const c: Record<string, number> = { all: rows.length, ship: rows.filter((o) => ["paid", "placed"].includes(o.status) && !o.trackingRef).length }; for (const o of rows) c[o.status] = (c[o.status] ?? 0) + 1; return c; }, [rows]);
-  const shown = rows.filter((o) => (f === "all" || (f === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : o.status === f)) && (!q || (o.id + o.email + (o.trackingRef ?? "")).toLowerCase().includes(q.toLowerCase())));
-  const csv = () => {
-    const lines = [["Order", "Date", "Email", "Method", "Status", "Items", "Total", "Tracking"], ...shown.map((o) => [o.id, o.createdAt, o.email, o.method, o.status, o.lines.map((l) => `${l.name} x${l.qty}`).join("; "), String(o.totalPaise / 100), o.trackingRef ?? ""])];
+export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: Record<string, number>; tick: number; api: Api; reload: () => void; say: Say; initialQ: string }) {
+  const [f, setF] = useState("all"), [qi, setQi] = useState(initialQ), [q, setQ] = useState(initialQ), [page, setPage] = useState(1);
+  const [data, setData] = useState<{ orders: Order[]; total: number; pages: number } | null>(null), [err, setErr] = useState(false), [open, setOpen] = useState<string | null>(null);
+  const [sel, setSel] = useState<string[]>([]), [bulk, setBulk] = useState<string | null>(null);
+  useEffect(() => { setQi(initialQ); setQ(initialQ); setPage(1); }, [initialQ]);
+  useEffect(() => { const t = setTimeout(() => { setQ(qi); setPage(1); }, 300); return () => clearTimeout(t); }, [qi]);
+  const seq = useRef(0);
+  useEffect(() => {
+    const n = ++seq.current;
+    api(`/api/admin/orders?page=${page}&status=${f === "all" ? "" : f}&q=${encodeURIComponent(q)}`).then((r) => { if (n !== seq.current) return; if (r.ok) { setData(r.data); setErr(false); } else setErr(true); });
+  }, [api, page, f, q, tick]);
+  const rows = data?.orders ?? [], cur = rows.find((o) => o.id === open) ?? null;
+  const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
+  const picked = rows.filter((o) => sel.includes(o.id) && shippable(o));
+  useEffect(() => { setSel([]); }, [page, f, q]);
+  async function shipAll() {
+    if (!window.confirm(`Create Delhivery shipments for ${picked.length} order${picked.length > 1 ? "s" : ""}? Customers are emailed when each one is picked up.`)) return;
+    let ok = 0; const bad: string[] = [];
+    for (let i = 0; i < picked.length; i++) {
+      setBulk(`Shipping ${i + 1} of ${picked.length}…`);
+      const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: picked[i].id, action: "ship" }) });
+      if (r.ok) ok++; else bad.push(`${picked[i].id} (${r.data?.detail ?? r.data?.error ?? "failed"})`);
+    }
+    setBulk(null); setSel([]);
+    say(bad.length ? `Shipped ${ok}. Failed: ${bad.join("; ")}` : `Shipped ${ok} order${ok === 1 ? "" : "s"}.`, bad.length > 0); reload();
+  }
+  async function csv() {
+    const all: Order[] = [];
+    for (let p = 1; p <= 40; p++) { const r = await api(`/api/admin/orders?page=${p}&status=${f === "all" ? "" : f}&q=${encodeURIComponent(q)}`); if (!r.ok) break; all.push(...r.data.orders); if (p >= r.data.pages) break; }
+    const lines = [["Order", "Date", "Name", "Email", "City", "Pincode", "Method", "Status", "Items", "Total", "Tracking"], ...all.map((o) => [o.id, o.createdAt, o.name ?? "", o.email, o.city ?? "", o.pincode ?? "", o.method, o.status, o.lines.map((l) => `${l.name} x${l.qty}`).join("; "), String(o.totalPaise / 100), o.trackingRef ?? ""])];
     const blob = new Blob([lines.map((r) => r.map(csvCell).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
-  };
-  const cur = rows.find((o) => o.id === open) ?? null;
+    say(`Exported ${all.length} order${all.length === 1 ? "" : "s"}.`);
+  }
   const chips: [string, string][] = [["all", "All"], ["ship", "To ship"], ["awaiting_payment", "Awaiting payment"], ...STATUSES.map((s): [string, string] => [s, LABEL(s)])];
+  const from = data && data.total ? (page - 1) * 50 + 1 : 0, to = data ? Math.min(page * 50, data.total) : 0;
+  const allOn = rows.filter(shippable).length > 0 && rows.filter(shippable).every((o) => sel.includes(o.id));
   return <>
-    <div className="ad-tools"><input className="ad-in" placeholder="Search order, email or tracking" aria-label="Search orders" value={q} onChange={(e) => setQ(e.target.value)} /><button className="ad-btn" onClick={csv}>Export CSV</button></div>
-    <div className="ad-chips">{chips.filter(([k]) => k === "all" || counts[k]).map(([k, l]) => <button key={k} className="ad-chip" aria-pressed={f === k} onClick={() => setF(k)}>{l} {counts[k] ?? 0}</button>)}</div>
-    <div className="ad-panel"><OrderTable rows={shown} onOpen={(o) => setOpen(o.id)} /></div>
+    <div className="ad-tools"><input className="ad-in" placeholder="Search order, name, email, city, pincode or tracking" aria-label="Search orders" value={qi} onChange={(e) => setQi(e.target.value)} /><button className="ad-btn" onClick={csv}>Export CSV</button></div>
+    <div className="ad-chips">{chips.filter(([k]) => k === "all" || k === "ship" || counts[k]).map(([k, l]) => <button key={k} className="ad-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{l} {counts[k] ?? 0}</button>)}</div>
+    {picked.length > 0 && <div className="ad-panel ad-alert"><span><b>{picked.length}</b> selected</span><span className="ad-tools"><button className="ad-btn pri sm" disabled={!!bulk} onClick={shipAll}>{bulk ?? `Ship ${picked.length} with Delhivery`}</button><button className="ad-btn sm" disabled={!!bulk} onClick={() => setSel([])}>Clear</button></span></div>}
+    <div className="ad-panel">
+      {err ? <p className="ad-empty">Could not load orders. Press Refresh to try again.</p> : !data ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">{q || f !== "all" ? "No orders match. Clear the search or pick All." : "No orders yet."}</p> :
+        <div className="ad-tablewrap"><table><thead><tr><th style={{ width: 28 }}><input type="checkbox" aria-label="Select all shippable orders on this page" checked={allOn} onChange={() => setSel(allOn ? [] : rows.filter(shippable).map((o) => o.id))} /></th><th>Order</th><th>Customer</th><th>Ship to</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
+          <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => setOpen(o.id)}>
+            <td onClick={(e) => e.stopPropagation()}>{shippable(o) && <input type="checkbox" aria-label={`Select ${o.id}`} checked={sel.includes(o.id)} onChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} />}</td>
+            <td><b>{o.id}</b><br /><small className="ad-mute">{when(o.createdAt)}</small></td><td>{o.name || "–"}<br /><small className="ad-mute">{o.email}</small></td>
+            <td>{[o.city, o.pincode].filter(Boolean).join(" ") || "–"}</td><td>{itemsText(o)}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? <span className="ad-pill warn">COD</span> : "Online"}</td><td><Pill s={o.status} />{o.trackingRef && <><br /><small className="ad-mute">{o.trackingRef}</small></>}</td></tr>)}</tbody></table></div>}
+      {data && data.total > 0 && <div className="ad-pager"><span className="ad-mute">{from}–{to} of {data.total}</span><span className="ad-tools"><button className="ad-btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className="ad-btn sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</button></span></div>}
+    </div>
     {cur && <Drawer o={cur} api={api} reload={reload} say={say} close={() => setOpen(null)} />}
   </>;
 }
@@ -116,17 +153,14 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
   </>;
 }
 
-export function Customers({ rows, open }: { rows: Order[]; open: (email: string) => void }) {
-  const [q, setQ] = useState("");
-  const list = useMemo(() => {
-    const m = new Map<string, { email: string; n: number; spent: number; last: string }>();
-    for (const o of rows) { const k = o.email.toLowerCase(); const c = m.get(k) ?? { email: k, n: 0, spent: 0, last: o.createdAt };
-      c.n++; if (REVENUE.includes(o.status)) c.spent += o.totalPaise; if (o.createdAt > c.last) c.last = o.createdAt; m.set(k, c); }
-    return [...m.values()].sort((a, b) => b.spent - a.spent);
-  }, [rows]);
-  const shown = list.filter((c) => c.email.includes(q.toLowerCase()));
-  return <><div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span style={{ color: "var(--ad-mute)" }}>{list.length} customers, {list.filter((c) => c.n > 1).length} repeat</span></div>
-    <div className="ad-panel">{shown.length === 0 ? <p className="ad-empty">No customers yet.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
+export function Customers({ api, open }: { api: Api; open: (email: string) => void }) {
+  const [q, setQ] = useState(""), [d, setD] = useState<{ customers: { email: string; n: number; spent: number; last: string }[]; total: number; repeat: number; truncated: boolean } | null>(null), [err, setErr] = useState(false);
+  useEffect(() => { api("/api/admin/orders?view=customers").then((r) => (r.ok ? setD(r.data) : setErr(true))); }, [api]);
+  if (err) return <p className="ad-empty">Could not load customers. Press Refresh to try again.</p>;
+  if (!d) return <p className="ad-empty">Loading…</p>;
+  const shown = d.customers.filter((c) => c.email.includes(q.toLowerCase())).slice(0, 200);
+  return <><div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span className="ad-mute">{d.total} customers, {d.repeat} repeat. Showing the top spenders{d.truncated ? " (latest 20,000 orders)" : ""}.</span></div>
+    <div className="ad-panel">{shown.length === 0 ? <p className="ad-empty">No customers match.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
       <tbody>{shown.map((c) => <tr key={c.email} className="click" onClick={() => open(c.email)}><td>{c.email}</td><td>{c.n}{c.n > 1 && <> <span className="ad-pill ok">repeat</span></>}</td><td>{inrPaise(c.spent)}</td><td>{when(c.last)}</td></tr>)}</tbody></table></div>}</div></>;
 }
 

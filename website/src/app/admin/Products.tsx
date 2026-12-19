@@ -114,6 +114,9 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
 function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api: Api; say: Say; names: string[]; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
   const { f } = state, isNew = state.id === null;
   const [busy, setBusy] = useState(false), [up, setUp] = useState(false);
+  const [init] = useState(() => JSON.stringify(f)), dirty = JSON.stringify(f) !== init;
+  const leave = () => { if (!dirty || window.confirm("Discard your unsaved changes?")) setState(null); };
+  useEffect(() => { if (!dirty) return; const h = (e: BeforeUnloadEvent) => { e.preventDefault(); }; addEventListener("beforeunload", h); return () => removeEventListener("beforeunload", h); }, [dirty]);
   const set = (patch: Partial<Form>) => setState({ ...state, f: { ...f, ...patch } });
   const txt = (k: "name" | "title" | "type" | "tagline" | "note" | "burnLabel" | "size" | "price" | "weightG" | "notesLabel" | "editorialAlt" | "single" | "tag" | "colour") => ({ value: (f[k] as string | undefined) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [k]: e.target.value } as Partial<Form>) });
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -150,7 +153,7 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
   const ready = f.gallery.length > 0;
 
   return <form onSubmit={save}>
-    <div className="ad-tools" style={{ marginBottom: 12 }}><button type="button" className="ad-btn" onClick={() => setState(null)}>Back to products</button><b>{isNew ? "New product" : f.name}</b></div>
+    <div className="ad-tools" style={{ marginBottom: 12 }}><button type="button" className="ad-btn" onClick={leave}>Back to products</button><b>{isNew ? "New product" : f.name}</b>{dirty && <span className="ad-pill warn">Unsaved changes</span>}</div>
 
     <div className="ad-panel"><h3>Basics</h3><div className="ad-grid2">
       <div><label className="ad-lab" htmlFor="pr-name">Name</label><input id="pr-name" className="ad-in" maxLength={60} required {...txt("name")} onChange={(e) => setState({ ...state, slug: isNew ? slugOf(e.target.value) : state.slug, f: { ...f, name: e.target.value, title: f.title === f.name ? e.target.value : f.title } })} /></div>
@@ -208,6 +211,6 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
           <label className="ad-lab" htmlFor="pr-ct">Text</label><textarea id="pr-ct" className="ad-in ad-ta" maxLength={240} required value={f.care[1]} onChange={(e) => set({ care: [f.care[0], e.target.value] })} /></div>
       </div></div>
 
-    <div className="ad-sticky"><button className="ad-btn pri" disabled={busy || up || !ready}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button><button type="button" className="ad-btn" onClick={() => setState(null)}>Cancel</button>{!ready && <span style={{ alignSelf: "center", color: "var(--ad-mute)", fontSize: 13 }}>Add at least one photo.</span>}</div>
+    <div className="ad-sticky"><button className="ad-btn pri" disabled={busy || up || !ready}>{busy ? "Saving…" : isNew ? "Add product" : "Save changes"}</button><button type="button" className="ad-btn" onClick={leave}>Cancel</button>{!ready && <span style={{ alignSelf: "center", color: "var(--ad-mute)", fontSize: 13 }}>Add at least one photo.</span>}</div>
   </form>;
 }

@@ -57,12 +57,12 @@ function NotifyMe({ lineKey }: { lineKey: string }) {
     e.preventDefault(); setState("busy");
     try { const r = await fetch("/api/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lineKey, email }) }); setState(r.ok ? "done" : "bad"); } catch { setState("bad"); }
   }
-  if (state === "done") return <p role="status" style={{ margin: "10px 0 0", fontSize: 14 }}>Noted. We will write when it is back.</p>;
+  if (state === "done") return <p role="status" className="pp-note">Noted. We will write when it is back.</p>;
   return (
-    <form onSubmit={submit} style={{ display: "flex", gap: 8, margin: "12px 0 0", flexWrap: "wrap" }}>
-      <input type="email" required aria-label="Email for restock notice" placeholder="Email me when it is back" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: "1 1 0", minWidth: 0, minHeight: 44, padding: "0 12px", font: "inherit", fontSize: 16, borderRadius: 4, border: "1px solid currentColor", background: "transparent", color: "inherit" }} />
-      <button type="submit" disabled={state === "busy"} style={{ minHeight: 44, padding: "0 18px", font: "inherit", borderRadius: 4, border: 0, background: "currentColor", cursor: "pointer" }}><span style={{ mixBlendMode: "difference", color: "#fff" }}>Notify me</span></button>
-      {state === "bad" && <p role="alert" style={{ flexBasis: "100%", margin: 0, fontSize: 13 }}>That did not work. Please check the email and try again.</p>}
+    <form onSubmit={submit} className="pp-notify">
+      <input type="email" required aria-label="Email for restock notice" placeholder="Email me when it is back" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Button type="submit" disabled={state === "busy"}>Notify me</Button>
+      {state === "bad" && <p role="alert" className="pp-note">That did not work. Please check the email and try again.</p>}
     </form>
   );
 }
@@ -73,8 +73,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const SCENTS = shop.fragrances;
   const P = useDetail(slug);
   const auth = useAuth();
-  const saved = (auth.profile.wishlist ?? []).includes(slug);
-  const toggleSave = async () => { if (!auth.signedIn) { openAuth("in"); return; } const w = auth.profile.wishlist ?? []; await auth.save({ wishlist: saved ? w.filter((x) => x !== slug) : [...w, slug] }); };
   const SCENT_IDS = P.scents.length ? P.scents : [0];
   const GALLERY = P.gallery;
   const PRICE = P.price;
@@ -210,15 +208,15 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     <Button variant="ghost" block className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="cx-btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag ({count})</Button>
                   </div>
                 ) : soldOut ? (
-                  <p role="status" style={{ margin: 0, fontSize: 18 }}>Sold out. Leave your email and we will write when it is back.</p>
+                  <p role="status" className="pp-note pp-note--lg">Sold out. Leave your email and we will write when it is back.</p>
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
-                {auth.sb && <Button variant="ghost" block aria-pressed={saved} onClick={toggleSave}>{saved ? "Saved ♥ (tap to remove)" : "Save for later"}</Button>}
                 <DeliveryCheck />
-                {soldOut && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
+                {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
+                {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}
                 {!soldOut && left !== undefined && left <= 3 && (
-                  <p role="status" style={{ margin: "8px 0 0", fontSize: 13, opacity: .75 }}>Only {left} left</p>
+                  <p role="status" className="pp-note">Only {left} left</p>
                 )}
               </div>
 

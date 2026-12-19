@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
 import { report } from "../../../../server/errors";
 import { orders } from "../../../../server/orders";
+import { supabase, supabaseConfigured } from "../../../../server/supabase";
 import { refundPayment, razorpayConfigured } from "../../../../server/razorpay";
 import { createShipment, cancelShipment, delhiveryConfigured } from "../../../../server/delhivery";
 
@@ -18,7 +19,32 @@ export async function GET(req: Request) {
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return Response.json({ address: await orders.address(id) }, { headers: H });
-  return Response.json({ email: who.email, role: who.role, orders: await orders.list(500) }, { headers: H });
+  const sp = new URL(req.url).searchParams, view = sp.get("view");
+  const REVENUE = ["placed", "paid", "packed", "shipped", "delivered"], D = 86_400_000;
+  if (view === "overview") { // cheap: runs every minute for the sidebar badges
+    const count = async (table: string, f: (q: any) => any) => { if (!supabaseConfigured()) return 0; const r = await f(supabase().from(table).select("id", { count: "exact", head: true })); return r.count ?? 0; };
+    const [counts, messages, returns, reviews] = await Promise.all([orders.counts(), count("contact_messages", (q) => q.eq("handled", false)), count("return_requests", (q) => q.eq("status", "requested")), count("reviews", (q) => q.eq("status", "pending"))]);
+    return Response.json({ email: who.email, role: who.role, counts, badges: { orders: counts.ship ?? 0, messages, returns, reviews } }, { headers: H });
+  }
+  if (view === "dashboard") {
+    const now = Date.now(), { rows, truncated } = await orders.light(new Date(now - 60 * D).toISOString(), 20000);
+    const sales = rows.filter((o) => REVENUE.includes(o.status)), age = (o: { createdAt: string }) => now - new Date(o.createdAt).getTime();
+    const cur = sales.filter((o) => age(o) < 30 * D), prev = sales.filter((o) => age(o) >= 30 * D);
+    const sum = (x: { totalPaise: number }[]) => x.reduce((n, o) => n + o.totalPaise, 0);
+    const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const bars = Array.from({ length: 14 }, (_, i) => { const t = now - (13 - i) * D; const k = dayKey(t); return { label: new Date(t).getUTCDate(), v: sum(sales.filter((o) => dayKey(new Date(o.createdAt).getTime()) === k)) }; });
+    const recent = (await orders.page({ offset: 0, limit: 6 })).rows;
+    return Response.json({ truncated, stats: { rev: sum(cur), prevRev: sum(prev), n: cur.length, prevN: prev.length, cod: cur.filter((o) => o.method === "cod").length, bars }, recent }, { headers: H });
+  }
+  if (view === "customers") {
+    const { rows, truncated } = await orders.light(null, 20000), m = new Map<string, { email: string; n: number; spent: number; last: string }>();
+    for (const o of rows) { const k = o.email.toLowerCase(), c = m.get(k) ?? { email: k, n: 0, spent: 0, last: o.createdAt }; c.n++; if (REVENUE.includes(o.status)) c.spent += o.totalPaise; if (o.createdAt > c.last) c.last = o.createdAt; m.set(k, c); }
+    const all = [...m.values()].sort((a, b) => b.spent - a.spent);
+    return Response.json({ truncated, total: all.length, repeat: all.filter((c) => c.n > 1).length, customers: all.slice(0, 500) }, { headers: H });
+  }
+  const limit = 50, pg = Math.max(1, Math.min(10_000, Number(sp.get("page")) || 1));
+  const { rows, total } = await orders.page({ status: sp.get("status") || undefined, q: sp.get("q") || undefined, offset: (pg - 1) * limit, limit });
+  return Response.json({ email: who.email, role: who.role, orders: rows, total, page: pg, pages: Math.max(1, Math.ceil(total / limit)) }, { headers: H });
 }
 export async function PATCH(req: Request) {
   const who = await requireAdmin(req, "staff");
