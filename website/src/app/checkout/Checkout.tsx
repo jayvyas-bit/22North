@@ -98,6 +98,7 @@ export default function Checkout() {
   const toBag = () => { if (location.hash === "#pay") history.back(); else setStep("bag"); };
   const [f, setF] = useState<F>(empty);
   const { user, profile, token } = useAuth();
+  const firstName = (profile.name || "").trim().split(/\s+/)[0];
   const prefilled = useRef(false);
   // Signed-in customers get their saved default address (and email) filled in once, only into empty fields.
   useEffect(() => {
@@ -259,7 +260,7 @@ export default function Checkout() {
 
   const sugEl = sug.length > 0 ? (
     <section className="co-sug" aria-labelledby="co-sug-h">
-      <h2 id="co-sug-h">Complete your bag</h2>
+      <h2 id="co-sug-h">Complete the ritual</h2>
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
       <ul>{sug.map((p) => <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
@@ -279,7 +280,8 @@ export default function Checkout() {
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} noValidate>
-          {step === "bag" && <h1 className="co-bagh">Your bag</h1>}
+          {step === "bag" && <div className="co-reward" role="status"><span>{ship > 0 ? `${inr(FREE_AT - sub)} from free shipping.` : "Shipping is on us."}</span><i className="co-track" aria-hidden="true"><b style={{ width: `${Math.min(100, Math.round(sub / FREE_AT * 100))}%` }} /></i><small>{inr(Math.min(sub, FREE_AT))} / {inr(FREE_AT)}</small></div>}
+          {step === "bag" && <h1 className="co-bagh">{firstName ? `${firstName}, your bag` : "Your bag"}</h1>}
           <div className="co-main">
             <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
             <h1>Checkout</h1>
@@ -335,6 +337,11 @@ export default function Checkout() {
             {step === "bag" && sugEl}
             </div>
             <div className="co-bagr">
+            {step === "bag" && <div className="co-eta">
+              <b>Ships in 2 to 3 days</b>
+              <div className="co-pinrow"><input id="co-pin" inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="Delivery pincode" aria-label="Delivery pincode" value={f.pincode} onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); setF((x) => ({ ...x, pincode: v })); try { if (/^[1-9]\d{5}$/.test(v)) localStorage.setItem("22n-pin", v); } catch {} }} /></div>
+              <small>{/^[1-9]\d{5}$/.test(f.pincode) ? (ship ? `Delivery to ${f.pincode}: ${inr(ship)}.` : `Delivery to ${f.pincode}: free.`) : "Enter your pincode to see the delivery charge."}</small>
+            </div>}
             <div className="cx-f co-code">
               <label htmlFor="co-code">Discount code</label>
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
@@ -347,13 +354,13 @@ export default function Checkout() {
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Stars" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
-              {step === "bag" ? <div><dt>Shipping</dt><dd>{ship ? "Worked out next" : "Free"}</dd></div> : <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>}
+              <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
               {step === "pay" && cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
-              {step === "pay" && <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>}
+              <div className="co-total"><dt>Total</dt><dd>{inr(step === "bag" ? sub - disc + ship : total)}</dd></div>
             </dl>
-            {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to checkout</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
-            <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
+            {ship > 0 && step === "pay" && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
+            {step === "bag" ? <ul className="co-trust"><li>Pay securely. We never ask for your PIN or OTP.</li><li>Easy returns within 7 days.</li><li>Cash on delivery available.</li></ul> : <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>}
             </div>
           </aside>
           {step === "pay" && sugEl}
