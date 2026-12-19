@@ -303,3 +303,13 @@ a.co-th{display:block;text-decoration:none}
   .co-bagstep .co-sum li > .co-it{align-self:stretch;display:flex;flex-direction:column}
   .co-bagstep .co-sum li > .co-it .co-qty{margin-top:auto}
 }
+
+/* Tighter rows and a more readable variant line. */
+@media (min-width:901px){.co-bagstep .co-sum .co-th{width:84px;height:104px}}
+.co-bagstep .co-it small{font-size:15px;opacity:.82;line-height:1.4}
+.co-bagstep .co-sug .co-it small{font-size:14px;opacity:.7}
+
+/* Unit price: after a dot when it fits, on its own line when it does not. */
+.co-each{white-space:nowrap}
+.co-each::before{content:" · "}
+@media (max-width:520px){.co-each{display:block}.co-each::before{content:none}}
