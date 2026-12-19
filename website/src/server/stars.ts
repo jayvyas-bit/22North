@@ -2,7 +2,7 @@ import "server-only";
 import { supabase, supabaseConfigured } from "./supabase";
 import { STAR_PERCENT, STAR_DAYS } from "../site/stars-rule";
 
-// North Embers storage. Everything is a no-op without a database (local dev).
+// North Rituals storage. Everything is a no-op without a database (local dev).
 export type StarLot = { remainingPaise: number; expiresAt: string };
 
 export async function starLots(email: string): Promise<StarLot[]> {

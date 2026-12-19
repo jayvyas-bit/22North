@@ -85,7 +85,7 @@ const supa = {
   async cancel(id) {
     const { data, error } = await supabase().rpc("cancel_order", { p_id: id });
     if (error) throw new Error("cancel_order failed: " + error.message);
-    if (data === true) await restoreStars({ orderId: id }).catch(() => {}); // North Embers spent on this order go back
+    if (data === true) await restoreStars({ orderId: id }).catch(() => {}); // North Rituals spent on this order go back
     return data === true;
   },
   async stale(minutes) {
@@ -150,7 +150,7 @@ supa.update = async (id, patch) => {
   if (patch.codConfirmed !== undefined) row.cod_confirmed_at = patch.codConfirmed ? new Date().toISOString() : null;
   const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
   if (error) throw new Error(error.message);
-  if (patch.status === "delivered") await awardStars(id).catch(() => {}); // North Embers are earned on delivery, once
+  if (patch.status === "delivered") await awardStars(id).catch(() => {}); // North Rituals are earned on delivery, once
   return (data ?? []).length > 0;
 };
 

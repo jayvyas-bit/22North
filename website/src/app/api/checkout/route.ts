@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     priced = withCode; couponKind = c.kind;
   }
 
-  // North Embers: only the signed-in owner of the email can spend them, and not together with a code.
+  // North Rituals: only the signed-in owner of the email can spend them, and not together with a code.
   let starsUsed = 0;
   if (stars) {
     if (couponIn) return json({ error: "stars_with_code" }, 422);

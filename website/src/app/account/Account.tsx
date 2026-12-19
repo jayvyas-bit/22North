@@ -9,7 +9,7 @@ import "./account.css";
 
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 type Tab = "rewards" | "stars" | "orders" | "settings" | "wishlist";
-const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["stars", "North Embers"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
+const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["stars", "North Rituals"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
 const OLD: Record<string, Tab> = { overview: "rewards", addresses: "settings", details: "settings" };
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
 import { StarMark, StarSky } from "../../site/NorthStar";
@@ -50,8 +50,8 @@ export default function Account() {
       <div className="ac">
         <aside className="ac-side">
           <h1>{first ? `Welcome, ${first}` : "Your account"}</h1>
-          <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${bal / 100} North Embers to spend` : `Earn ${STAR_PERCENT}% back in North Embers`}</p>
-          <p className="ac-pts"><span>North Embers</span><b>{stars === null ? "…" : bal / 100}</b></p>
+          <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${bal / 100} North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
+          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : bal / 100}</b></p>
           {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
           <nav className="ac-nav" aria-label="Account sections">
@@ -67,9 +67,9 @@ export default function Account() {
           {tab === "rewards" && (
             <>
               <h2>Account &amp; rewards</h2>
-              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{bal > 0 ? `${bal / 100} North Embers` : "North Embers"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Embers. Each ray is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div></div>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{bal > 0 ? `${bal / 100} North Rituals` : "North Rituals"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Rituals. Each ray is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div></div>
               <div className="ac-grid">
-                <Tile title="North Embers" onClick={() => go("stars")}>{stars === null ? "Loading…" : bal > 0 ? `${bal / 100} to spend. View activity.` : "View your activity and how they work."}</Tile>
+                <Tile title="North Rituals" onClick={() => go("stars")}>{stars === null ? "Loading…" : bal > 0 ? `${bal / 100} to spend. View activity.` : "View your activity and how they work."}</Tile>
                 <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
                 <Tile title="Saved addresses" onClick={() => go("settings")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>
                 <Tile title="Wishlist" onClick={() => go("wishlist")}>{wish.length ? `${wish.length} saved item${wish.length > 1 ? "s" : ""}.` : "Nothing saved yet."}</Tile>
@@ -78,8 +78,8 @@ export default function Account() {
 
           {tab === "stars" && (
             <>
-              <h2>North Embers</h2>
-              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one ray for each ₹1 off your next order. North Embers last {STAR_DAYS} days. Choose “Use my North Embers” at checkout.</p></div></div>
+              <h2>North Rituals</h2>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one ray for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
               {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} stars</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
               {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first stars arrive when an order is delivered.</p> : (
