@@ -11,7 +11,7 @@ import Link from "../../site/Link";
 import EarnCard from "./EarnCard";
 import { starsEarnedPaise } from "../../site/stars-rule";
 import { StarMark } from "../../site/NorthStar";
-import { useAuth } from "../../site/auth";
+import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { slugFor } from "../../site/catalog";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
@@ -116,7 +116,7 @@ export default function Checkout() {
   }, []);
   const [bagOpen, setBagOpen] = useState(false); // phones: the bag folds to one row so the form is the first thing they see
   const [f, setF] = useState<F>(empty);
-  const { user, profile, token } = useAuth();
+  const { user, profile, token, sb: authSb } = useAuth();
   const firstName = (profile.name || "").trim().split(/\s+/)[0];
   const prefilled = useRef(false);
   // Signed-in customers get their saved default address (and email) filled in once, only into empty fields.
@@ -205,8 +205,8 @@ export default function Checkout() {
   const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
   const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
   // North Rituals: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
-  const [starBal, setStarBal] = useState(0), [useStars, setUseStars] = useState(false);
-  useEffect(() => { if (!token) { setStarBal(0); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => setStarBal(d?.balancePaise ?? 0)).catch(() => {}); }, [token]);
+  const [starBal, setStarBal] = useState(0), [starNext, setStarNext] = useState<{ remainingPaise: number; expiresAt: string } | null>(null), [useStars, setUseStars] = useState(false), starAuto = useRef(false); // on by default once, then the customer decides
+  useEffect(() => { if (!token) { setStarBal(0); setStarNext(null); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { const b = d?.balancePaise ?? 0; setStarBal(b); setStarNext(d?.lots?.[0] ?? null); if (b > 0 && !starAuto.current) { starAuto.current = true; setUseStars(true); } }).catch(() => {}); }, [token]);
   const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false), [codeOpen, setCodeOpen] = useState(false);
   async function applyCode(raw: string, quiet = false) {
     const c = raw.trim(); if (!c) return;
@@ -409,7 +409,9 @@ export default function Checkout() {
                 : !codeOpen && !code && !codeMsg ? <button type="button" className="co-add co-havecode" onClick={() => setCodeOpen(true)}>Have a code?</button>
                 : <div className="co-code-row"><input id="co-code" autoFocus={codeOpen && !code} value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
                   <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
-              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> <span>Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b><small>Goods only, not shipping or fees{starBal / 100 > sub ? `. ${inr(starBal / 100 - sub)} stays for next time` : ""}.{starNext && Date.parse(starNext.expiresAt) - Date.now() < 7 * 864e5 ? ` ${starNext.remainingPaise / 100} expire ${new Date(starNext.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.` : ""}</small></span></label>}
+              {starBal > 0 && off && <p className="co-stars"><StarMark size={16} /> <span>A code is applied, and it can’t be combined with North Rituals ({inr(Math.min(starBal / 100, sub))}).</span> <button type="button" className="co-add" onClick={() => { setOff(null); setCode(""); setUseStars(true); }}>Use Rituals instead</button></p>}
+              {!token && authSb && <p className="co-stars"><StarMark size={16} /> <span>Have North Rituals?</span> <button type="button" className="co-add" onClick={() => openAuth("in", undefined, { email: f.email })}>Sign in to use them</button></p>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>

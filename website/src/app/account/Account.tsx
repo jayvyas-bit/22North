@@ -80,9 +80,9 @@ export default function Account() {
             <>
               <h2>North Rituals</h2>
               <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one ray for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
-              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} stars</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
+              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
-              {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first stars arrive when an order is delivered.</p> : (
+              {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first North Rituals arrive when an order is delivered.</p> : (
                 <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" ? "+" : "−"}{e.paise / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : "expired"}{e.orderId ? ` · order ${e.orderId}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
             </>)}
 

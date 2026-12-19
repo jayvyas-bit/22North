@@ -24,7 +24,7 @@ export default function EarnCard({ stars }: { stars: number }) {
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
         <b><span className="co-earn-n">{shown}</span> {word}</b>
-        <small>{`Worth ₹${shown}. Yours when this order arrives, kept for ${STAR_DAYS} days.`}</small>
+        <small>{`Worth ₹${shown}. Arrives with this order, ready to spend on the next. Kept for ${STAR_DAYS} days.`}</small>
       </span>
     </div>
   );
