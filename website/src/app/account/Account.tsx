@@ -8,8 +8,8 @@ import { useAuth, openAuth, type Addr } from "../../site/auth";
 import "./account.css";
 
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
-type Tab = "rewards" | "orders" | "settings" | "wishlist";
-const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
+type Tab = "rewards" | "stars" | "orders" | "settings" | "wishlist";
+const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["stars", "North Stars"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
 const OLD: Record<string, Tab> = { overview: "rewards", addresses: "settings", details: "settings" };
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
 import { STAR_PERCENT, STAR_DAYS } from "../../site/stars-rule";
@@ -37,7 +37,7 @@ export default function Account() {
 
   const first = (profile.name || user!.email || "").split(/[ @]/)[0];
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
-  const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[] } | null>(null);
+  const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired"; paise: number; at: string; orderId: string | null }[] } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -67,10 +67,21 @@ export default function Account() {
               <h2>Account &amp; rewards</h2>
               <div className="ac-card"><h3>{bal > 0 ? `${bal / 100} North Stars` : "North Stars"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Stars. Each star is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div>
               <div className="ac-grid">
+                <Tile title="North Stars" onClick={() => go("stars")}>{stars === null ? "Loading…" : bal > 0 ? `${bal / 100} to spend. View activity.` : "View your activity and how they work."}</Tile>
                 <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
                 <Tile title="Saved addresses" onClick={() => go("settings")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>
                 <Tile title="Wishlist" onClick={() => go("wishlist")}>{wish.length ? `${wish.length} saved item${wish.length > 1 ? "s" : ""}.` : "Nothing saved yet."}</Tile>
               </div>
+            </>)}
+
+          {tab === "stars" && (
+            <>
+              <h2>North Stars</h2>
+              <div className="ac-card"><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one star for each ₹1 off your next order. Stars last {STAR_DAYS} days. Choose “Use my North Stars” at checkout.</p></div>
+              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} stars</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
+              <h3 className="ac-h">Activity</h3>
+              {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first stars arrive when an order is delivered.</p> : (
+                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><b>{e.kind === "earned" ? "+" : "−"}{e.paise / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : "expired"}{e.orderId ? ` · order ${e.orderId}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
             </>)}
 
           {tab === "orders" && (

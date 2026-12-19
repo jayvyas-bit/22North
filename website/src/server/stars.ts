@@ -34,3 +34,19 @@ export async function signedInEmail(req: Request): Promise<string | null> {
   const { data, error } = await supabase().auth.getUser(token);
   return error || !data?.user?.email || !data.user.email_confirmed_at ? null : data.user.email.toLowerCase();
 }
+
+export type StarEvent = { kind: "earned" | "spent" | "expired"; paise: number; at: string; orderId: string | null };
+/** Everything that has happened to this customer's stars, newest first. */
+export async function starHistory(email: string): Promise<StarEvent[]> {
+  if (!supabaseConfigured()) return [];
+  const { data: lots } = await supabase().from("north_stars").select("id,order_id,amount_paise,remaining_paise,expires_at,created_at").ilike("email", email);
+  const ids = (lots ?? []).map((l: any) => l.id);
+  const { data: spends } = ids.length ? await supabase().from("star_spends").select("star_id,order_id,paise,created_at").in("star_id", ids) : { data: [] as any[] };
+  const now = Date.now(), ev: StarEvent[] = [];
+  for (const l of lots ?? []) {
+    ev.push({ kind: "earned", paise: l.amount_paise, at: l.created_at, orderId: l.order_id });
+    if (new Date(l.expires_at).getTime() <= now && l.remaining_paise > 0) ev.push({ kind: "expired", paise: l.remaining_paise, at: l.expires_at, orderId: l.order_id });
+  }
+  for (const sp of spends ?? []) ev.push({ kind: "spent", paise: sp.paise, at: sp.created_at, orderId: sp.order_id });
+  return ev.sort((a, b) => b.at.localeCompare(a.at));
+}

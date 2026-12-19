@@ -22,3 +22,5 @@
 .ac-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
 .ac-links a,.ac-links button,.ac-x{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .ac-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#241C17;color:#F9F4E8;padding:12px 20px;border-radius:4px;z-index:50}
+
+.ac-star-row{display:flex;justify-content:space-between;gap:16px;padding:14px 20px}.ac-star-row p{margin:0}

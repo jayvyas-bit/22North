@@ -15,8 +15,10 @@ create table if not exists public.star_spends (
   star_id uuid not null references public.north_stars(id),
   spend_key uuid not null,
   order_id text,
-  paise integer not null check (paise > 0)
+  paise integer not null check (paise > 0),
+  created_at timestamptz not null default now()
 );
+alter table public.star_spends add column if not exists created_at timestamptz not null default now();
 create index if not exists star_spends_key_idx on public.star_spends (spend_key);
 create index if not exists star_spends_order_idx on public.star_spends (order_id);
 alter table public.north_stars enable row level security;
