@@ -216,3 +216,19 @@
 /* The icon stays still: ring fully drawn, no twinkle. */
 .co .co-earn-ring{animation:none;stroke-dashoffset:0}
 .co .co-earn-star{animation:none}
+
+/* Bag lines, luxury-retail conventions: name and price share one baseline at the top, square quiet photo tiles,
+   clearer secondary text and controls, comfortable touch targets. */
+.co-bagstep .co-sum li{align-items:flex-start}
+.co-bagstep .co-sum .co-it{padding-top:2px}
+.co-price{flex:none;padding-top:2px;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.3}
+.co-bagstep .co-th{border-radius:2px;background:#efe8da}
+.co-bagstep .co-it small{opacity:.72}
+.co-bagstep .co-it b{font-size:17px;line-height:1.3}
+.co-stepper button:disabled{opacity:.5}
+.co-rm{opacity:.8;text-underline-offset:3px}
+@media (max-width:900px){
+  .co-qty{gap:20px;margin-top:12px}
+  .co-stepper button{width:44px;height:44px}
+  .co-rm{position:relative}.co-rm::before{content:"";position:absolute;inset:-14px -8px}
+}

@@ -332,7 +332,7 @@ export default function Checkout() {
                   <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
                 </span>
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
-              </span></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
+              </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>
             </div>
             <div className="co-bagr">
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
