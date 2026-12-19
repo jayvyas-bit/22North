@@ -222,7 +222,7 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
           </div>
         </div>
       </div>
-      {(phase === "torn" || phase === "ready") && <button type="button" className="rp-done" onClick={putAway} aria-label="Put the receipt away">{phase === "torn" ? "Done" : "Cancel"}</button>}
+      {phase === "torn" && <button type="button" className="rp-done" onClick={putAway} aria-label="Put the receipt away">Done</button>}
       <div className="rp-card">
         <span className="rp-led" aria-hidden="true" />
         <span className="rp-lid" aria-hidden="true"><span className="rp-slot" /></span>

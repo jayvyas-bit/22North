@@ -3,14 +3,20 @@
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const inr = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export const C = { bg: "#EFE6D3", card: "#FBF7EE", ink: "#241C17", mute: "#7A6C5F", line: "#DDD0B8", ember: "#B8731C", emberText: "#8F5A12" };
+// Brand palette from the site (src/ui/tokens.css): paper-50, warm white, ink-900, ember-500/400, ember-600 (darkened for small text).
+export const C = { bg: "#F9F4E8", card: "#FFFDF7", ink: "#241C17", mute: "#7A6C5F", line: "#E8DCC2", ember: "#E0A010", gold: "#FCB414", emberText: "#A84A0F" };
+/** Brand colours from the site's product pages (TONES in ProductPage.tsx). Each email sits on one of them. */
+export const THEMES = { indigo: "#283268", brown: "#5E4328", umber: "#3B2A20", clay: "#5B2F26", moss: "#3F4A38", night: "#241C17" } as const;
+export type Theme = keyof typeof THEMES;
 const SERIF = "Redmarsh,Georgia,'Times New Roman',serif";
 const SANS = "transat,'Helvetica Neue',Helvetica,Arial,sans-serif";
 
 // Gmail, Outlook and Yahoo ignore web fonts, so the wordmark and the known headlines are pre-rendered in Redmarsh
 // (scripts/email-art.cjs). Each image is drawn at 3x and shown at its CSS size. Names in a headline stay live text.
 import ART from "./email-art.json";
-const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, style: string) => `<img src="${esc(s.url)}/email/${f.file}" width="${f.w}" height="${f.h}" alt="${esc(alt)}" style="display:block;border:0;outline:none;max-width:100%;height:auto;${style}">`;
+// Bump when the wordmark or headline PNGs are redrawn: mail clients and proxies cache images by URL.
+const ART_V = 4;
+const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, style: string) => `<img src="${esc(s.url)}/email/${f.file}?v=${ART_V}" width="${f.w}" height="${f.h}" alt="${esc(alt)}" style="display:block;border:0;outline:none;max-width:100%;height:auto;${style}">`;
 
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
@@ -41,11 +47,11 @@ export const steps = (at: number) => {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 30px"><tr>${names.map((n, i) => `<td width="25%" align="center" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${seg(i <= at, i > 0)}${dot(i <= at)}${seg(i < at, i < 3)}</tr></table><p style="margin:10px 0 0;font-family:${SANS};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${i <= at ? C.ink : C.mute}">${n}</p></td>`).join("")}</tr></table>`;
 };
 /** The order itself, set in a soft panel like a slip of paper. */
-export const slip = (inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#F6EFE0;border:1px solid ${C.line}"><tr><td style="padding:8px 22px 18px">${inner}</td></tr></table>`;
+export const slip = (inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#F9F4E8;border:1px solid ${C.line}"><tr><td style="padding:8px 22px 18px">${inner}</td></tr></table>`;
 /** Short facts side by side, each under a fine rule. */
 export const meta = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>${rows.map(([k, v], i) => `<td width="${Math.floor(100 / rows.length)}%" valign="top" style="padding:14px ${i < rows.length - 1 ? 14 : 0}px 0 0;border-top:1px solid ${C.ink}"><p style="margin:0 0 4px;font-family:${SANS};font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:${C.mute}">${esc(k)}</p><p style="margin:0;font-family:${SANS};font-weight:700;font-size:15px;line-height:1.35;color:${C.ink};word-break:break-word">${v}</p></td>`).join("")}</tr></table>`;
 /** A warm call-out, used for North Rituals. */
-export const panel = (title: string, text: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:#F3E6CF;border-left:3px solid ${C.ember}"><tr><td style="padding:16px 20px"><p style="margin:0 0 4px;font-family:${SANS};font-weight:700;font-size:16px;color:${C.ink}">${title}</p><p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.6;color:#5C4F43">${text}</p></td></tr></table>`;
+export const panel = (title: string, text: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:${C.gold}"><tr><td style="padding:16px 20px"><p style="margin:0 0 4px;font-family:${SANS};font-weight:700;font-size:16px;color:${C.ink}">${title}</p><p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.ink}">${text}</p></td></tr></table>`;
 /** Three pieces to look at next, skipping anything already in the order. */
 export const shopStrip = (s: Site, heading: string, skip: string[] = []) => {
   const picks = Object.keys(SHOP).filter((n) => !skip.includes(n) && thumb(s, n)).slice(0, 3);
@@ -68,16 +74,17 @@ export function receipt(o: OrderLike, s?: Site) {
 }
 export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.option ? ` (${l.option})` : ""} x ${l.qty}   ${inr(l.unitPaise * l.qty)}`).join("\n") + `${o.discountPaise ? `\nDiscount: -${inr(o.discountPaise)}` : ""}\nDelivery: ${o.shippingPaise ? inr(o.shippingPaise) : "Complimentary"}${o.codFeePaise ? `\nPay on delivery fee: ${inr(o.codFeePaise)}` : ""}\nTotal: ${inr(o.totalPaise)}`;
 
-export function layout(s: Site, o: { preheader: string; title: string; body: string; eyebrow?: string; hero?: { file: string; alt: string } }) {
-  const flink = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="display:inline-block;padding:0 9px;white-space:nowrap;color:#E4D8C2;text-decoration:none">${t}</a>`;
+export function layout(s: Site, o: { preheader: string; title: string; body: string; eyebrow?: string; hero?: { file: string; alt: string }; theme?: Theme }) {
+  const T = THEMES[o.theme ?? "night"];
+  const flink = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="display:inline-block;padding:0 9px;white-space:nowrap;color:#F3E9D6;text-decoration:none">${t}</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"><style>:root{color-scheme:light only}@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style></head>
-<body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
+<body style="margin:0;padding:0;background:${T};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:36px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${T}"><tr><td align="center" style="padding:36px 14px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
-<tr><td align="center" style="padding:6px 0 26px"><a href="${esc(s.url)}" style="font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink};text-decoration:none">${art(s, ART.wordmark, "22° North", `margin:0 auto;font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink}`)}</a></td></tr>
-<tr><td style="background:${C.card};border:1px solid ${C.line};padding:0">
-${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
+<tr><td align="center" style="padding:6px 0 26px"><a href="${esc(s.url)}" style="font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.bg};text-decoration:none">${art(s, ART.wordmark, "22° North", `margin:0 auto;font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.bg}`)}</a></td></tr>
+<tr><td style="background:${C.card};padding:0">
+${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.gold}">&nbsp;</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:44px 44px 40px" class="pad">
 ${o.eyebrow ? `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:${C.emberText}">${esc(o.eyebrow)}</p>` : ""}<h1 style="margin:0 0 22px;text-align:center;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${(ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title] ? art(s, (ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title], o.title, `margin:0 auto;font-family:${SERIF};font-size:36px;line-height:1.15;color:${C.ink}`) : esc(o.title)}</h1>
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 26px"><tr><td width="36" style="width:36px;height:1px;line-height:1px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
@@ -85,10 +92,10 @@ ${o.body}
 ${gap(30)}${rule}${gap(18)}
 ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
 </td></tr></table></td></tr>
-<tr><td style="background:${C.ink};padding:30px 28px 26px" align="center">
-<p style="margin:0 0 14px;font-family:${SANS};font-weight:400;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:${C.card}">Made by hand in India.</p>
-<p style="margin:0 0 16px;font-family:${SANS};font-size:12px;letter-spacing:.06em;line-height:1.9;color:#B9AB96">${flink("Shop", "/collections")} ${flink("Track an order", "/track")} ${flink("Shipping &amp; returns", "/shipping-and-returns")} ${flink("Privacy", "/privacy-policy")} ${flink("Terms", "/terms")}</p>
-<p style="margin:0;font-family:${SANS};font-size:11px;line-height:1.7;color:#8F8372">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</p></td></tr>
+<tr><td style="background:${T};padding:30px 28px 26px" align="center">
+<p style="margin:0 0 14px;font-family:${SANS};font-weight:400;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:${C.gold}">Made by hand in India.</p>
+<p style="margin:0 0 16px;font-family:${SANS};font-size:12px;letter-spacing:.06em;line-height:1.9;color:#F3E9D6">${flink("Shop", "/collections")} ${flink("Track an order", "/track")} ${flink("Shipping &amp; returns", "/shipping-and-returns")} ${flink("Privacy", "/privacy-policy")} ${flink("Terms", "/terms")}</p>
+<p style="margin:0;font-family:${SANS};font-size:11px;line-height:1.7;color:#D9CDB8">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</p></td></tr>
 </table></td></tr></table>
 
 </body></html>`;
