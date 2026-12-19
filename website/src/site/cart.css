@@ -116,3 +116,11 @@
 /* The drawer can sit inside a page that sets `button { color: inherit }` (product pages). Keep the button's own colours. */
 .cd .cx-btn:not(.ghost) { color: var(--bg); }
 .cd .cx-btn.ghost { color: var(--navy); }
+.cd .cd-sublabel { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.cd .cd-tipbtn { all: unset; box-sizing: border-box; width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--navy) 45%, transparent); border-radius: 50%; font-size: 11px; font-style: italic; font-family: Georgia, serif; line-height: 1; cursor: pointer; opacity: .7; position: relative; }
+.cd .cd-tipbtn::after { content: ""; position: absolute; inset: -14px; }
+.cd .cd-tipbtn:hover, .cd .cd-tipbtn:focus-visible { opacity: 1; background: var(--navy); color: var(--bg); }
+.cd .cd-tipbtn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.cd .cd-tip { position: absolute; left: 0; bottom: calc(100% + 10px); width: 260px; padding: 12px 14px; background: var(--navy); color: var(--bg); border-radius: var(--radius-sm, 4px); font-size: var(--text-xs, 12px); line-height: 1.5; font-weight: 400; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .15s, transform .15s, visibility 0s .15s; pointer-events: none; z-index: 2; }
+.cd .cd-sublabel:hover .cd-tip, .cd .cd-tipbtn:focus-visible + .cd-tip, .cd .cd-tip[data-show="true"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+

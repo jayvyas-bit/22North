@@ -55,7 +55,7 @@ type Props = {
 export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
   const shop = useShop(), freeAt = shop.freeShippingRupees;
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [soon, setSoon] = useState(false);
+  const [soon, setSoon] = useState(false), [tip, setTip] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
   const left = freeAt - total;
@@ -123,8 +123,13 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                   <i style={{ width: `${Math.min(100, (total / freeAt) * 100)}%` }} />
                 </div>
               </div>
-              <div className="cd-sub"><span>Subtotal</span><strong>{inr(total)}</strong></div>
-              <p className="cd-note">Delivery from {inr(Math.min(...Object.values(shop.zoneRupees)))} (by pincode), free above {inr(freeAt)}.{shop.codEnabled ? ` Cash on delivery adds ${inr(shop.codFeeRupees)}.` : ""} Prices include GST.</p>
+              <div className="cd-sub">
+                <span className="cd-sublabel">Subtotal
+                  <button type="button" className="cd-tipbtn" aria-label="Delivery and tax details" aria-describedby="cd-tip" aria-expanded={tip} onClick={() => setTip((v) => !v)} onBlur={() => setTip(false)}>i</button>
+                  <span id="cd-tip" role="tooltip" className="cd-tip" data-show={tip}>Delivery from {inr(Math.min(...Object.values(shop.zoneRupees)))} (by pincode), free above {inr(freeAt)}.{shop.codEnabled ? ` Cash on delivery adds ${inr(shop.codFeeRupees)}.` : ""} Prices include GST.</span>
+                </span>
+                <strong>{inr(total)}</strong>
+              </div>
               <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
