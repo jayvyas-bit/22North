@@ -1,4 +1,5 @@
 "use client";
+import { plainError } from "./plain";
 import { useEffect, useMemo, useState } from "react";
 import { inrPaise } from "../../lib/money";
 import type { Api } from "./AdminViews";
@@ -23,6 +24,7 @@ export default function ManualOrder({ api, say, openOrders }: { api: Api; say: S
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const items = rows.filter((r) => r.key).map((r) => ({ key: r.key, qty: Number(r.qty) }));
+    if (busy) return;
     if (!items.length) return say("Add at least one product.", true);
     const body: Record<string, unknown> = { items, payment, source, name: f.name, phone: f.phone, email: f.email, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode, note: f.note, idempotencyKey: idem };
     if (payment === "paid") body.paidVia = via;
@@ -30,7 +32,7 @@ export default function ManualOrder({ api, say, openOrders }: { api: Api; say: S
     if (f.disc !== "") body.discountRupees = Number(f.disc);
     setBusy(true); const r = await api("/api/admin/orders/manual", { method: "POST", body: JSON.stringify(body) }); setBusy(false);
     if (r.ok) { setDone({ id: r.data.id, total: r.data.totalPaise }); return; }
-    say(r.data?.error === "out_of_stock" ? "One of those is out of stock. Check Inventory." : r.data?.error === "invalid" ? `Check: ${(r.data.fields ?? []).join(", ")}.` : "Could not save the order.", true);
+    say(r.data?.error === "invalid" ? `Check: ${(r.data.fields ?? []).join(", ")}.` : plainError(r, "Could not save the order."), true);
   }
   if (done) return <div className="ad-panel"><h3>Order {done.id} saved</h3><p>Total {inrPaise(done.total)}. Stock is held. Find it in Orders to ship it, print the invoice or add tracking.</p>
     <div className="ad-tools"><button className="ad-btn pri" onClick={openOrders}>Go to Orders</button><button className="ad-btn" onClick={() => { setDone(null); setF(empty); setRows([{ key: "", qty: "1" }]); setIdem(crypto.randomUUID()); }}>Add another</button></div></div>;

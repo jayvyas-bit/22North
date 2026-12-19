@@ -28,7 +28,7 @@ export default function Palette({ api, tabs, onClose, goTab, openOrders }: { api
   return (
     <CommandDialog open onOpenChange={(v) => !v && onClose()} title="Search and jump" description="Jump to a page or find an order">
       <Command shouldFilter={false} className="adm">
-        <CommandInput aria-label="Search pages and orders" placeholder="Type a page, order id, name, email, phone or pincode" value={q} onValueChange={setQ} />
+        <CommandInput aria-label="Search pages and orders" placeholder="Page, order, name, email or phone" value={q} onValueChange={setQ} />
         <CommandList>
           <CommandEmpty>Nothing found</CommandEmpty>
           {orderItems.length > 0 && <CommandGroup heading="Orders">{orderItems.map((it) => <CommandItem key={it.key} value={it.key} onSelect={it.run}><span>{it.label}</span><span className="ml-auto text-xs text-muted-foreground">{it.hint}</span></CommandItem>)}</CommandGroup>}

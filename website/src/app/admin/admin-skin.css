@@ -103,3 +103,11 @@
 @media (max-width:640px){.adm .ad input.ad-in:not([type=checkbox]):not([type=radio]),.adm .ad select.ad-in,.adm .ad input[type=date],.adm .ad select{min-height:40px}}
 .adm .ad td .ad-pill{white-space:nowrap}
 @media (max-width:640px){.adm .ad-chip{min-height:40px}}
+/* Stacked rows: the 160px flex-basis meant for the side-by-side layout would become a 160px height */
+@media (max-width:640px){.adm .ad-setrow>label,.adm .ad-setrow>div,.adm .ad-setrow>.ad-in{flex:none}}
+@media (max-width:640px){.adm .ad [data-slot=button]{min-height:40px}}
+/* Cells that hold an address wrap instead of widening the table past the phone screen */
+.adm .ad td.ad-wrapcell{white-space:normal;overflow-wrap:anywhere;max-width:220px}
+/* A date field and its label stay together when the range picker wraps */
+.adm .ad-range{display:inline-flex;align-items:center;gap:8px;min-width:0}.adm .ad-range>.ad-in{width:auto;min-width:0}
+@media (max-width:640px){.adm .ad-range{flex:1 1 100%}.adm .ad-range>.ad-in{flex:1}}

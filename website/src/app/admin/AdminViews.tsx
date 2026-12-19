@@ -245,7 +245,7 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
   const [failed, setFailed] = useState(false);
   const load = () => api("/api/admin/messages").then((r) => (r.ok ? (setRows(r.data.messages), setFailed(false)) : setFailed(true)));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  async function mark(id: number, handled: boolean) { const r = await api("/api/admin/messages", { method: "PATCH", body: JSON.stringify({ id, handled }) }); if (!r.ok) say("Could not update.", true); load(); }
+  async function mark(id: number, handled: boolean) { const r = await api("/api/admin/messages", { method: "PATCH", body: JSON.stringify({ id, handled }) }); if (!r.ok) say(plainError(r, "Could not update."), true); load(); }
   async function del(id: number) { if (!window.confirm("Delete this message for good?")) return; const r = await api("/api/admin/messages", { method: "DELETE", body: JSON.stringify({ id }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
   if (!rows) return failed ? <p className="ad-empty" role="alert">Could not load this. Refresh to try again.</p> : <Sk />;
   const open = rows.filter((m) => !m.handled), list = showDone ? rows : open;
@@ -316,13 +316,17 @@ type Gift = { code: string; initial_paise: number; balance_paise: number; recipi
 function GiftCards({ api, say }: { api: Api; say: Say }) {
   const [rows, setRows] = useState<Gift[] | null>(null);
   const [f, setF] = useState({ rupees: "", email: "", note: "", expires: "" });
-  const load = () => api("/api/admin/gift-cards").then((r) => r.ok && setRows(r.data.cards));
+  const [pending, setPending] = useState(false), [reqId, setReqId] = useState(() => crypto.randomUUID()), [loadErr, setLoadErr] = useState("");
+  const load = () => api("/api/admin/gift-cards").then((r) => { if (r.ok) { setRows(r.data.cards); setLoadErr(""); } else setLoadErr(plainError(r, "Could not load gift cards.")); });
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api("/api/admin/gift-cards", { method: "POST", body: JSON.stringify({ rupees: Number(f.rupees), recipientEmail: f.email || null, note: f.note, expiresAt: f.expires ? new Date(f.expires + "T23:59:59+05:30").toISOString() : null }) });
-    if (r.ok) { say(`Gift card ${r.data.code} created. Send this code to the buyer.`); setF({ rupees: "", email: "", note: "", expires: "" }); load(); }
-    else say("Check the fields. Amount is 100 to 100000 rupees.", true);
+    if (pending) return;
+    setPending(true); // the same requestId is re-sent on a retry, so a double click or a slow network cannot make two cards
+    const r = await api("/api/admin/gift-cards", { method: "POST", body: JSON.stringify({ requestId: reqId, rupees: Number(f.rupees), recipientEmail: f.email || null, note: f.note, expiresAt: f.expires ? new Date(f.expires + "T23:59:59+05:30").toISOString() : null }) });
+    setPending(false);
+    if (r.ok) { say(`Gift card ${r.data.code} created. Send this code to the buyer.`); setF({ rupees: "", email: "", note: "", expires: "" }); setReqId(crypto.randomUUID()); load(); }
+    else say(r.data?.message ?? (r.status === 400 ? "Check the fields. Amount is 100 to 100000 rupees." : plainError(r)), true);
   }
   async function toggle(c: Gift) { const r = await api("/api/admin/gift-cards", { method: "PATCH", body: JSON.stringify({ code: c.code, active: !c.active }) }); if (!r.ok) say("Could not update.", true); load(); }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -334,8 +338,8 @@ function GiftCards({ api, say }: { api: Api; say: Say }) {
         <div><label className="ad-lab" htmlFor="gc-note">Note (optional)</label><input id="gc-note" className="ad-in" value={f.note} onChange={set("note")} maxLength={200} placeholder="Sold to Asha, Diwali gift" /></div>
         <div><label className="ad-lab" htmlFor="gc-exp">Last day (optional)</label><input id="gc-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
       </div>
-      <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create gift card</button></div></form>
-    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <Sk /> : rows.length === 0 ? <p className="ad-empty">No gift cards yet. The buyer types the code in the discount code box at checkout.</p>
+      <div style={{ marginTop: 12 }}><button className="ad-btn pri" disabled={pending}>{pending ? "Creating…" : "Create gift card"}</button></div></form>
+    <div className="ad-panel" style={{ marginTop: 12 }}>{loadErr ? <p className="ad-empty" role="alert">{loadErr}</p> : !rows ? <Sk /> : rows.length === 0 ? <p className="ad-empty">No gift cards yet. The buyer types the code in the discount code box at checkout.</p>
       : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th className="num">Left</th><th className="num">Of</th><th>For</th><th>Ends</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((c) => { const gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
           return <tr key={c.code}><td><b>{c.code}</b></td><td className="num">{inrPaise(c.balance_paise)}</td><td className="num">{inrPaise(c.initial_paise)}</td><td>{c.recipient_email || c.note || "–"}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>

@@ -32,8 +32,8 @@ export function download(name: string, lines: string[][]) {
 }
 export function RangePicker({ from, to, set }: { from: string; to: string; set: (f: string, t: string) => void }) {
   return <div className="ad-tools">
-    <label className="ad-lab" htmlFor="rg-from">From</label><input id="rg-from" className="ad-in" type="date" value={from} max={to} onChange={(e) => e.target.value && set(e.target.value, to)} />
-    <label className="ad-lab" htmlFor="rg-to">To</label><input id="rg-to" className="ad-in" type="date" value={to} min={from} onChange={(e) => e.target.value && set(from, e.target.value)} />
+    <span className="ad-range"><label className="ad-lab" htmlFor="rg-from">From</label><input id="rg-from" className="ad-in" type="date" value={from} max={to} onChange={(e) => e.target.value && set(e.target.value, to)} /></span>
+    <span className="ad-range"><label className="ad-lab" htmlFor="rg-to">To</label><input id="rg-to" className="ad-in" type="date" value={to} min={from} onChange={(e) => e.target.value && set(from, e.target.value)} /></span>
     {presets().map(([l, f, t]) => <button key={l} type="button" className="ad-chip" aria-pressed={from === f && to === t} onClick={() => set(f, t)}>{l}</button>)}
   </div>;
 }

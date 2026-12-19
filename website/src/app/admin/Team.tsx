@@ -40,8 +40,8 @@ export default function Team({ api, say, me }: { api: Api; say: Say; me: string 
       <p className="ad-mute" style={{ margin: "6px 0 0" }}>{ROLE_INFO[role].text}</p>
     </form>
     <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Added by</th><th /></tr></thead><tbody>
-      {d.fixed.map((e) => <tr key={e}><td>{e}{e === me && " (you)"}</td><td>Owner</td><td><span className="ad-pill ok">Active</span></td><td className="ad-mute">Set in Vercel (ADMIN_EMAILS)</td><td /></tr>)}
-      {d.members.map((m) => { const r = normalizeRole(m.role); return <tr key={m.email}><td>{m.email}{m.email === me && " (you)"}</td>
+      {d.fixed.map((e) => <tr key={e}><td className="ad-wrapcell">{e}{e === me && " (you)"}</td><td>Owner</td><td><span className="ad-pill ok">Active</span></td><td className="ad-mute">Set in Vercel (ADMIN_EMAILS)</td><td /></tr>)}
+      {d.members.map((m) => { const r = normalizeRole(m.role); return <tr key={m.email}><td className="ad-wrapcell">{m.email}{m.email === me && " (you)"}</td>
         <td>{m.email === me ? ROLE_INFO[r].label : <select className="ad-in" aria-label={`Role for ${m.email}`} style={{ width: "auto" }} value={r} onChange={(e) => patch(m, { role: e.target.value }, "Role changed.")}>{opts(r)}</select>}</td>
         <td>{m.active ? <span className="ad-pill ok">Active</span> : <span className="ad-pill warn">Switched off</span>}</td><td className="ad-mute">{m.added_by ?? "–"}</td>
         <td>{m.email !== me && <div className="ad-tools"><button className="ad-btn sm" onClick={() => { if (m.active && !window.confirm(`Switch off ${m.email}? They will be signed out of the admin until you switch them back on.`)) return; patch(m, { active: !m.active }, m.active ? "Switched off." : "Switched on."); }}>{m.active ? "Switch off" : "Switch on"}</button><button className="ad-btn sm bad" onClick={() => del(m)}>Remove</button></div>}</td></tr>; })}
