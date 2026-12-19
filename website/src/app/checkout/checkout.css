@@ -131,60 +131,25 @@
 .co-grid:not(.co-bagstep) .co-tobag{display:inline-block}
 .co-grid:not(.co-bagstep) .co-bagh{display:none}
 
-/* Bag step on a desktop screen: items and pairings on the left, code, stars, totals and the button on the right, so it fits without scrolling. */
-.co-bagstep .co-bagh{font-size:clamp(32px,3.4vw,44px);margin:0}
+/* Bag step on desktop, in the manner of luxury bags (Row, Tom Ford, Brooklinen, Ormonde Jayne): a centered column, plain rows, and a summary panel that starts level with the first item. Nothing stretches to the window. */
+.co-bagstep .co-bagh{font-size:clamp(32px,3vw,42px);margin:0}
 @media (min-width:901px){
-  .co-bagstep{grid-template-columns:minmax(0,1040px);gap:12px;margin-top:8px}
-  .co-bagstep .co-sum{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 40px;padding:22px 28px;align-items:start}
-  .co-bagstep .co-sum > h2{grid-column:1/-1;margin-bottom:6px}
+  .co-bagstep{grid-template-columns:minmax(0,1180px);justify-content:center;gap:28px;margin:12px auto 72px}
+  .co-bagstep .co-sum{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 72px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;align-items:start}
+  .co-bagstep .co-sum > h2{grid-column:1/-1;margin:0 0 8px;font-size:20px}
   .co-bagstep .co-shortbar{grid-column:1/-1}
-  .co-bagstep .co-sum .co-bagl ul{margin:0}
-  .co-bagstep .co-sum li{padding:9px 0}
-  .co-bagstep .co-sum .co-th{width:56px;height:68px}
-  .co-bagstep .co-bagr{border-left:1px solid var(--line);padding-left:40px}
-  .co-bagstep .co-bagr .co-code{margin-bottom:12px}
-  .co-bagstep .co-earn{margin-bottom:10px;padding:10px 14px}
-  .co-bagstep .co-bagr dl{margin-bottom:12px}.co-bagstep .co-bagr dl div{padding:3px 0}
-  .co-bagstep .co-sug{padding:12px 0 0;border:0;border-top:1px solid var(--line);margin-top:6px;border-radius:0}
-  .co-bagstep .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:6px}
-  .co-bagstep .co-sug li{border-top:0;padding:8px 0;gap:12px}
-  .co-bagstep .co-sug .co-th{width:48px;height:58px}
+  .co-bagstep .co-bagl{grid-column:1;grid-row:3;min-width:0}
+  .co-bagstep .co-bagl ul{margin:0}
+  .co-bagstep .co-sum li{padding:22px 0}
+  .co-bagstep .co-sum .co-th{width:96px;height:120px}
+  .co-bagstep .co-bagr{grid-column:2;grid-row:3;position:sticky;top:24px;padding:28px;border:1px solid var(--line);border-radius:4px;background:#fffefb}
+  .co-bagstep .co-bagr .co-code{margin-bottom:16px}
+  .co-bagstep .co-earn{margin-bottom:18px;padding:14px 16px}
+  .co-bagstep .co-bagr dl{margin:0 0 18px}.co-bagstep .co-bagr dl div{padding:5px 0}
+  .co-bagstep .co-sug{margin-top:0;padding:32px 0 0;border:0;border-radius:0}
+  .co-bagstep .co-sug h2{font-size:18px}
+  .co-bagstep .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin-top:8px}
+  .co-bagstep .co-sug li{padding:14px 0;border-top:0;border-bottom:1px solid var(--line)}
+  .co-bagstep .co-sug .co-th{width:64px;height:80px}
   .co-bagstep .co-note{margin-bottom:0}
 }
-
-/* Bag step, large screens: use the whole window. Full width, full height, roomier, with the pairings and the button anchored to the bottom. */
-@media (min-width:901px){
-  .co:has(.co-bagstep){display:flex;flex-direction:column;min-height:100vh}
-  .co:has(.co-bagstep) .co-grid{flex:1;max-width:none;width:100%;margin:8px 0 32px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px}
-  .co-bagstep .co-bagh{font-size:clamp(40px,4vw,64px)}
-  .co-bagstep .co-side{display:flex;flex-direction:column;min-height:0}
-  .co-bagstep .co-sum{flex:1;grid-template-columns:minmax(0,1fr) clamp(360px,30vw,520px);grid-template-rows:auto auto 1fr;gap:0 clamp(40px,5vw,96px);padding:clamp(28px,3vw,48px)}
-  .co-bagstep .co-sum > h2{font-size:24px;margin-bottom:12px}
-  .co-bagstep .co-bagl{display:flex;flex-direction:column;min-height:0}
-  .co-bagstep .co-bagr{display:flex;flex-direction:column;padding-left:clamp(40px,5vw,96px)}
-  .co-bagstep .co-sum li{padding:18px 0;font-size:18px}
-  .co-bagstep .co-sum .co-th{width:92px;height:112px}
-  .co-bagstep .co-sug{margin-top:auto;padding-top:20px}
-  .co-bagstep .co-sug h2{font-size:18px}
-  .co-bagstep .co-sug li{padding:14px 0}
-  .co-bagstep .co-sug .co-th{width:72px;height:88px}
-  .co-bagstep .co-bagr .co-code{margin-bottom:18px}
-  .co-bagstep .co-earn{padding:16px 18px;margin-bottom:18px}
-  .co-bagstep .co-bagr dl{margin-top:auto;margin-bottom:18px}.co-bagstep .co-bagr dl div{padding:6px 0;font-size:18px}
-  .co-bagstep .co-paysum{min-height:64px;font-size:18px}
-}
-@media (min-width:901px){
-  .co-bagstep .co-bagh{font-size:clamp(34px,6.5vh,64px)}
-  .co-bagstep .co-sum{padding:clamp(20px,3.6vh,48px) clamp(28px,3vw,48px)}
-  .co-bagstep .co-sum .co-th{width:clamp(56px,9vh,92px);height:clamp(68px,11vh,112px)}
-  .co-bagstep .co-sum li{padding:clamp(8px,1.8vh,18px) 0}
-  .co-bagstep .co-sug .co-th{width:clamp(44px,7vh,72px);height:clamp(54px,8.5vh,88px)}
-  .co-bagstep .co-sug li{padding:clamp(6px,1.2vh,14px) 0}
-  .co-bagstep .co-sug{padding-top:clamp(10px,2vh,20px)}
-  .co-bagstep .co-paysum{min-height:clamp(52px,7vh,64px)}
-  .co:has(.co-bagstep) .co-grid{margin-bottom:24px;gap:clamp(8px,2vh,20px)}
-  .co:has(.co-bagstep) .co-top{height:clamp(52px,8vh,72px)}
-}
-@media (min-width:901px){ .co-bagstep{align-items:stretch} .co-bagstep .co-bagh{align-self:end} }
-@media (min-width:901px){ .co-bagstep .co-sum{align-items:stretch} .co-bagstep .co-sum > h2,.co-bagstep .co-shortbar{align-self:start} }
-@media (min-width:901px){ .co-bagstep .co-bagl{grid-row:3;grid-column:1} .co-bagstep .co-bagr{grid-row:3;grid-column:2} .co-bagstep .co-shortbar{grid-row:2} }
