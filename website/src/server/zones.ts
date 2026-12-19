@@ -1,6 +1,6 @@
 import "server-only";
 
-// Delivery zones follow Shadowfax's A to E. Their API does not return the zone, so we estimate it from the two pincodes.
+// Delivery zones use five bands, A to E, that we estimate from the two pincodes.
 // Prices are what the customer pays (courier rate plus GST, rounded up). The owner edits them in the admin; see settings.ts.
 export type Zone = "A" | "B" | "C" | "D" | "E";
 
@@ -13,7 +13,7 @@ const special = (p: string) => /^(1[89]|7[89]|744)/.test(p) || /^6825[5-9]/.test
 const STATES: [number, number][] = [[11, 11], [12, 13], [14, 16], [17, 17], [20, 28], [30, 34], [36, 39], [40, 44], [45, 48], [49, 49], [50, 53], [56, 59], [60, 64], [67, 69], [70, 74], [75, 77], [80, 85]];
 const circle = (p: string) => { const n = Number(p.slice(0, 2)); const i = STATES.findIndex(([a, b]) => n >= a && n <= b); return i < 0 ? p.slice(0, 2) : String(i); };
 
-export const pickupPincode = () => (process.env.SHADOWFAX_PICKUP_PINCODE ?? "").trim();
+export const pickupPincode = () => (process.env.DELHIVERY_PICKUP_PINCODE ?? "").trim();
 
 export function zoneFor(drop: string, from = pickupPincode()): Zone {
   if (!/^[1-9]\d{5}$/.test(drop) || !/^[1-9]\d{5}$/.test(from)) return "D"; // unknown: the highest common rate

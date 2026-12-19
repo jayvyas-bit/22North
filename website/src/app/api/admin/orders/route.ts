@@ -6,7 +6,7 @@ import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../.
 import { report } from "../../../../server/errors";
 import { orders } from "../../../../server/orders";
 import { refundPayment, razorpayConfigured } from "../../../../server/razorpay";
-import { createShipment, cancelShipment, shadowfaxConfigured } from "../../../../server/shadowfax";
+import { createShipment, cancelShipment, delhiveryConfigured } from "../../../../server/delhivery";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -51,11 +51,11 @@ export async function PATCH(req: Request) {
       return Response.json({ ok: true }, { headers: H });
     }
     if (act.data.action === "cancel_shipment") {
-      if (!o.trackingRef || !shadowfaxConfigured()) return Response.json({ error: "no_shipment" }, { status: 409, headers: H });
+      if (!o.trackingRef || !delhiveryConfigured()) return Response.json({ error: "no_shipment" }, { status: 409, headers: H });
       try { await cancelShipment(o.trackingRef); await orders.update(o.id, { trackingRef: "" }); await logAdmin(who.email, "cancel shipment", o.id, o.trackingRef); } catch (e) { return Response.json({ error: "courier_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H }); }
       return Response.json({ ok: true }, { headers: H });
     }
-    if (!shadowfaxConfigured()) return Response.json({ error: "courier_not_configured" }, { status: 503, headers: H });
+    if (!delhiveryConfigured()) return Response.json({ error: "courier_not_configured" }, { status: 503, headers: H });
     if (o.trackingRef) return Response.json({ error: "already_shipped", awb: o.trackingRef }, { status: 409, headers: H });
     if (!["paid", "placed", "packed"].includes(o.status)) return Response.json({ error: "not_ready", status: o.status }, { status: 409, headers: H });
     const addr = await orders.address(o.id);

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { verifySignature } from "../src/server/razorpay";
-import { webhookAuthOk, mapStatus } from "../src/server/shadowfax";
+import { webhookAuthOk, mapStatus } from "../src/server/delhivery";
 import { CheckoutBody } from "../src/server/checkout-schema";
 import { allow } from "../src/server/ratelimit";
 import { verifyCode, checkToken } from "../src/server/otp";
@@ -17,10 +17,10 @@ test("Razorpay signature: accepts the real one, rejects tampering", async () => 
   assert.equal(await verifySignature(raw, sig, ""), false);
 });
 test("courier webhook: needs the shared secret, with or without a prefix", () => {
-  process.env.SHADOWFAX_WEBHOOK_AUTH = "s3cret";
+  process.env.DELHIVERY_WEBHOOK_AUTH = "s3cret";
   assert.equal(webhookAuthOk("s3cret"), true); assert.equal(webhookAuthOk("Token s3cret"), true);
-  assert.equal(webhookAuthOk("wrong"), false); assert.equal(webhookAuthOk(null), false);
-  assert.equal(mapStatus("delivered"), "delivered"); assert.equal(mapStatus("ofd"), "shipped"); assert.equal(mapStatus("whatever"), null);
+  assert.equal(webhookAuthOk("wrong"), false); assert.equal(webhookAuthOk(null), false); assert.equal(webhookAuthOk(null, "s3cret"), true);
+  assert.equal(mapStatus("DL", "Delivered"), "delivered"); assert.equal(mapStatus("UD", "In Transit"), "shipped"); assert.equal(mapStatus("UD", "Manifested"), null); assert.equal(mapStatus("RT", "Returned"), null);
 });
 const good = { items: [{ key: "p1-0-0", qty: 1 }], method: "cod", idempotencyKey: crypto.randomUUID(), email: "A@B.in", phone: "9876543210", name: "A", line1: "1 St", city: "Delhi", state: "Delhi", pincode: "110001" };
 test("checkout input: valid passes, junk and extra fields are rejected", () => {

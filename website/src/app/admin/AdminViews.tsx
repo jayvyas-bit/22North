@@ -81,7 +81,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
     setBusy(true);
     const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: o.id, ...body }) });
     setBusy(false);
-    if (r.ok) say(okMsg); else { const e = r.data?.error; say(e === "courier_not_configured" ? "Shadowfax is not set up yet." : e === "courier_failed" ? `Shadowfax refused it: ${r.data.detail ?? "no detail"}` : e === "no_shipment" ? "There is no shipment to cancel." : e === "not_ready" ? "Only paid or placed orders can be shipped." : e === "already_shipped" ? "Already has a shipment." : "That did not work.", true); }
+    if (r.ok) say(okMsg); else { const e = r.data?.error; say(e === "courier_not_configured" ? "Delhivery is not set up yet." : e === "courier_failed" ? `Delhivery refused it: ${r.data.detail ?? "no detail"}` : e === "no_shipment" ? "There is no shipment to cancel." : e === "not_ready" ? "Only paid or placed orders can be shipped." : e === "already_shipped" ? "Already has a shipment." : "That did not work.", true); }
     reload();
   }
   const [note, setNote] = useState(o.note ?? "");
@@ -107,8 +107,8 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
       <div className="ad-panel"><h3>Shipping</h3>
         {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
-        <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Shadowfax.")}>Ship with Shadowfax</button>}
-          {canCancel && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Cancel the Shadowfax shipment ${o.trackingRef}?`) && patch({ action: "cancel_shipment" }, "Shipment cancelled.")}>Cancel shipment</button>}
+        <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Delhivery.")}>Ship with Delhivery</button>}
+          {canCancel && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Cancel the Delhivery shipment ${o.trackingRef}?`) && patch({ action: "cancel_shipment" }, "Shipment cancelled.")}>Cancel shipment</button>}
           {canRefund && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`) && patch({ action: "refund" }, "Refund sent. The customer has been emailed.")}>Refund {inrPaise(o.totalPaise)}</button>}
           <a className="ad-btn" href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Customer tracking page ↗</a>
           <a className="ad-btn" href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice ↗</a></div></div>

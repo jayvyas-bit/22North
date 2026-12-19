@@ -15,8 +15,8 @@ const ENV: [string, string, boolean][] = [
   ["NEXT_PUBLIC_SUPABASE_URL", "Database address", true], ["SUPABASE_SERVICE_ROLE_KEY", "Database access", true], ["ADMIN_EMAILS", "Who can open the admin", true], ["STAFF_EMAILS", "Helpers with limited admin access", false],
   ["RAZORPAY_KEY_ID", "Online payments", true], ["RAZORPAY_KEY_SECRET", "Online payments", true], ["RAZORPAY_WEBHOOK_SECRET", "Marking orders paid", true],
   ["RESEND_API_KEY", "Sending emails", true], ["OWNER_EMAIL", "Where new-order alerts go", false],
-  ["SHADOWFAX_PICKUP_PINCODE", "Delivery charge by zone", false], ["BUSINESS_GSTIN", "GSTIN on invoices", false], ["BUSINESS_ADDRESS", "Seller address on invoices", false],
-  ["NEXT_PUBLIC_PHONE", "Phone number on the site", false], ["NEXT_PUBLIC_STUDIO_ADDRESS", "Studio address on the site", false], ["CRON_SECRET", "Scheduled jobs, and signs review and unsubscribe links", true], ["OTP_SECRET", "Phone check for cash on delivery", false], ["SHADOWFAX_TOKEN", "Booking courier shipments", false], ["SENTRY_DSN", "Error reports", false],
+  ["DELHIVERY_PICKUP_PINCODE", "Delivery charge by zone", false], ["BUSINESS_GSTIN", "GSTIN on invoices", false], ["BUSINESS_ADDRESS", "Seller address on invoices", false],
+  ["NEXT_PUBLIC_PHONE", "Phone number on the site", false], ["NEXT_PUBLIC_STUDIO_ADDRESS", "Studio address on the site", false], ["CRON_SECRET", "Scheduled jobs, and signs review and unsubscribe links", true], ["OTP_SECRET", "Phone check for cash on delivery", false], ["DELHIVERY_TOKEN", "Booking courier shipments", false], ["SENTRY_DSN", "Error reports", false],
 ];
 
 export async function GET(req: Request) {
