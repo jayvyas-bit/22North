@@ -283,3 +283,7 @@ a.co-th{display:block;text-decoration:none}
 .co-cont::before{display:inline-block;text-decoration:none}
 .co-cont{text-decoration:none}
 .co-cont:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* Type balance: Redmarsh for names and money, transat for the words that describe or act. */
+.co-sum dt{font-family:var(--font-body,"transat",system-ui,sans-serif);font-weight:400;letter-spacing:0}
+.co-sum .co-total dt{font-weight:500}
