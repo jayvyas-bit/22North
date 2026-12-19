@@ -348,3 +348,9 @@ a.co-th{display:block;text-decoration:none}
 .co-dlv span{opacity:.78}
 .co-back{margin-top:-10px}
 .co-grid:not(.co-bagstep) .co-sum .co-trust li{padding:0}
+
+/* Desktop: the white container always reaches the bottom of the window, at the same top and the same width on both steps, so nothing jumps and the page never scrolls past a short card. */
+@media (min-width:901px){
+  .co:has(.co-grid){display:flex;flex-direction:column;padding-bottom:40px}
+  .co:has(.co-grid) > form.co-grid{flex:1 1 auto;margin:0 auto;align-content:start}
+}
