@@ -1,0 +1,39 @@
+import { after } from "next/server";
+import { sendOrderConfirmation, sendOwnerAlert } from "../../../../server/email";
+import { report } from "../../../../server/errors";
+import { orders } from "../../../../server/orders";
+import { verifySignature, refundPayment, razorpayConfigured } from "../../../../server/razorpay";
+
+export const dynamic = "force-dynamic";
+
+// Razorpay -> us. The browser redirect is never proof of payment; only this signed event is.
+export async function POST(req: Request) {
+  const raw = await req.text(); // raw body: the signature is over these exact bytes
+  if (!(await verifySignature(raw, req.headers.get("x-razorpay-signature"), process.env.RAZORPAY_WEBHOOK_SECRET ?? ""))) return new Response("bad signature", { status: 400 });
+  let ev: any;
+  try { ev = JSON.parse(raw); } catch { return new Response("bad json", { status: 400 }); }
+  const eventId = req.headers.get("x-razorpay-event-id");
+  if (!eventId) return new Response("no event id", { status: 400 });
+
+  if (ev.event === "payment_link.paid") {
+    const link = ev.payload?.payment_link?.entity;
+    const pay = ev.payload?.payment?.entity;
+    const orderId = link?.reference_id;
+    const order = orderId ? await orders.get(orderId) : null;
+    if (!order) { await report(new Error("webhook for unknown order"), { where: "webhook.razorpay", extra: { orderId, eventId } }); return new Response("ok"); }
+    // Amount must match what we priced; otherwise nothing is marked paid and the owner is told.
+    if (link.amount_paid !== order.totalPaise) { await report(new Error("webhook amount mismatch"), { where: "webhook.razorpay", extra: { orderId, paid: link.amount_paid, expected: order.totalPaise } }); return new Response("ok"); }
+    const payId = pay?.id ?? link.id;
+    const result = await orders.markPaid(eventId, ev.event, orderId, payId); // throws on a database problem: we answer 500 and Razorpay retries
+    if (result === "paid" || result === "late_paid") {
+      after(async () => { const o = await orders.get(orderId); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o)]); });
+    } else if (result === "late_refund") {
+      // Paid after the order expired and the stock is gone: give the money back automatically and tell the owner.
+      await report(new Error("late payment on expired order, refunding"), { where: "webhook.razorpay", extra: { orderId } });
+      if (payId.startsWith("pay_") && razorpayConfigured() && (await orders.addRefunded(orderId, order.totalPaise)) !== null) {
+        try { await refundPayment(payId, order.totalPaise, orderId); } catch (e) { await orders.addRefunded(orderId, -order.totalPaise).catch(() => {}); await report(e, { where: "webhook.late_refund_failed", extra: { orderId } }); return new Response("refund failed", { status: 500 }); }
+      }
+    } else if (result === "unknown_order") await report(new Error("webhook for unknown order"), { where: "webhook.razorpay", extra: { orderId } });
+  }
+  return new Response("ok");
+}

@@ -1,0 +1,429 @@
+"use client";
+import { inr } from "../../lib/money";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { usePersistedLines } from "../../site/cart";
+import { useShell } from "../Shell";
+import { useShop, useCatalog } from "../../site/catalog-context";
+import { useLights, NIGHT_PAGE } from "../../site/lights";
+import { Button, TextField } from "../../ui";
+import Link from "../../site/Link";
+import EarnCard from "./EarnCard";
+import { starsEarnedPaise } from "../../site/stars-rule";
+import { StarMark } from "../../site/NorthStar";
+import { useAuth, openAuth } from "../../site/auth";
+import { thumbOf } from "../../site/CartDrawer";
+import { slugFor } from "../../site/catalog";
+import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
+import "./checkout.css";
+
+// Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
+const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
+
+type F = { email: string; phone: string; name: string; line1: string; line2: string; city: string; state: string; pincode: string };
+// First two digits of a pincode name the state for most of India, so we can still fill the state when the lookup is offline.
+const PREFIX_STATE: [RegExp, string][] = [[/^11/, "Delhi"], [/^1[23]/, "Haryana"], [/^1[4-5]/, "Punjab"], [/^17/, "Himachal Pradesh"], [/^3[0-4]/, "Rajasthan"], [/^3[6-9]/, "Gujarat"], [/^403/, "Goa"], [/^4[0-4]/, "Maharashtra"], [/^49/, "Chhattisgarh"], [/^5[6-9]/, "Karnataka"], [/^605/, "Puducherry"], [/^6[0-4]/, "Tamil Nadu"], [/^6[7-9]/, "Kerala"], [/^7[0-4]/, "West Bengal"], [/^7[5-7]/, "Odisha"], [/^78/, "Assam"]];
+const empty: F = { email: "", phone: "", name: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+// The order the fields appear on the page, so an error always sends the customer to the first one they can see.
+const FIELD_ORDER: (keyof F)[] = ["name", "phone", "email", "pincode", "city", "state", "line1", "line2"];
+const rules: Record<keyof F, (v: string) => string> = {
+  email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
+  phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
+  name: (v) => v.trim().length >= 2 ? "" : "Enter your full name",
+  line1: (v) => v.trim() ? "" : "Enter your address",
+  line2: (v) => v.trim() ? "" : "Enter your area or street",
+  city: (v) => v.trim() ? "" : "Enter your city",
+  state: (v) => v ? "" : "Choose a state",
+  pincode: (v) => /^[1-9]\d{5}$/.test(v) ? "" : "Enter a 6-digit pincode",
+};
+
+/* A styled list instead of the browser's native menu, which ignores our palette. */
+function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: (v: string) => void; onBlur: () => void; invalid: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const typed = useRef<{ s: string; t: number }>({ s: "", t: 0 });
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); onBlur(); } };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open, onBlur]);
+  useEffect(() => { if (open) list.current?.children[hi]?.scrollIntoView({ block: "nearest" }); }, [open, hi]);
+  const openAt = () => { setHi(Math.max(0, STATES.indexOf(value))); setOpen(true); };
+  const pick = (v: string) => { typed.current.s = ""; onPick(v); setOpen(false); };
+  const key = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) return openAt(); setHi((i) => Math.min(STATES.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open ? pick(STATES[hi]) : openAt(); }
+    else if (e.key === "Escape" && open) { e.preventDefault(); setOpen(false); }
+    else if (e.key === "Tab" && open) setOpen(false);
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { window.clearTimeout(typed.current.t); typed.current.s += e.key.toLowerCase(); typed.current.t = window.setTimeout(() => { typed.current.s = ""; }, 700); const q = typed.current.s; const i = STATES.findIndex((s) => s.toLowerCase().startsWith(q)); if (i >= 0) { if (!open) setOpen(true); setHi(i); } }
+  };
+  return (
+    <div className="co-pick" ref={box}>
+      <button type="button" id="co-state" className={value ? "" : "ph"} role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls="co-state-list" aria-invalid={invalid} onClick={() => (open ? setOpen(false) : openAt())} onKeyDown={key} onBlur={() => { if (!open) onBlur(); }}>{value || "Choose"}</button>
+      {open && <ul id="co-state-list" ref={list} role="listbox" aria-label="State">
+        {STATES.map((s, i) => <li key={s} role="option" aria-selected={s === value} className={i === hi ? "hi" : ""} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); pick(s); }}>{s}</li>)}
+      </ul>}
+    </div>
+  );
+}
+
+/* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
+function Trust() {
+  return <ul className="co-trust">
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li>
+  </ul>;
+}
+
+// Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
+const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
+const DETAILS_KEY = "22n-details";
+
+export default function Checkout() {
+  const shop = useShop(), FREE_AT = shop.freeShippingRupees, SHIP_DEFAULT = shop.zoneRupees.A, COD_FEE = shop.codFeeRupees;
+  const { go } = useShell();
+  const router = useRouter();
+  const [lit] = useLights();
+  const [lines, setLines] = usePersistedLines(true, []);
+  // Remaining units per tracked line (capped at 10). A line that is not listed is made to order and always available.
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const loadStock = () => fetch("/api/stock", { cache: "no-store" }).then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {});
+  useEffect(() => { loadStock(); }, []);
+  const short = (l: { key: string; qty: number; bundle?: boolean }) => (l.bundle ? undefined : stock[l.key]) !== undefined && stock[l.key] < l.qty;
+  const blocked = lines.filter(short);
+  const catalog = useCatalog();
+  // Up to two things from other families that go with what is in the bag, so adding one is a single tap.
+  const sug = useMemo(() => {
+    const inBag = new Set(lines.map((l) => l.key.split("-")[0]));
+    const lead = lines[0] && catalog.find((p) => p.id === lines[0].key.split("-")[0]);
+    return lead ? (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id))).slice(0, 2) : [];
+  }, [lines, catalog]);
+  const sugThumb = (p: (typeof catalog)[number]) => thumbOf({ key: `${p.id}-0-0`, img: p.cartImg, contain: p.cartContain }); // the same product pictures the bag uses
+  const addSug = (p: (typeof catalog)[number]) => {
+    const sc = p.scents.length ? p.scents[0] : 0;
+    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
+  };
+  // One page: the bag, details and payment together, so nothing is lost and there is no second screen to reach.
+  const hasLines = lines.length > 0;
+  useEffect(() => { if (hasLines) evt("pay_view"); }, [hasLines]);
+  useEffect(() => {
+    const gone = () => { if (document.visibilityState === "hidden" && !placed.current) evt("leave_pay", lastField.current || "none"); };
+    document.addEventListener("visibilitychange", gone);
+    return () => document.removeEventListener("visibilitychange", gone);
+  }, []);
+  const [bagOpen, setBagOpen] = useState(false); // phones: the bag folds to one row so the form is the first thing they see
+  const [f, setF] = useState<F>(empty);
+  const { user, profile, token, sb: authSb } = useAuth();
+  const firstName = (profile.name || "").trim().split(/\s+/)[0];
+  const prefilled = useRef(false);
+  // Signed-in customers get their saved default address (and email) filled in once, only into empty fields.
+  useEffect(() => {
+    if (!user || prefilled.current) return;
+    prefilled.current = true;
+    const a = profile.addresses?.[0];
+    setF((p) => ({ ...p, email: p.email || user.email || "", name: p.name || a?.name || profile.name || "", phone: p.phone || a?.phone || profile.phone || "", line1: p.line1 || a?.line1 || "", line2: p.line2 || a?.line2 || "", city: p.city || a?.city || "", state: p.state || a?.state || "", pincode: a?.pincode || p.pincode }));
+  }, [user, profile]);
+  // The pincode typed on a product page ("Delivery to") carries over, so the shopper does not enter it twice.
+  useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
+  // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
+  const [remembered, setRemembered] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) || "null");
+      if (!saved || typeof saved !== "object") return;
+      setF((p) => { const n = { ...p }; (Object.keys(empty) as (keyof F)[]).forEach((k) => { if (!p[k] && typeof saved[k] === "string") n[k] = saved[k]; }); return n; });
+      setRemembered(true);
+    } catch { /* storage blocked or corrupt */ }
+  }, []);
+  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setLandmark(""); setRemembered(false); };
+  const lastField = useRef(""), placed = useRef(false);
+  const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
+  const [method, setMethod] = useState<"online" | "cod">("online");
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState("");
+  const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
+  const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
+  const [landmark, setLandmark] = useState(""); // joined onto the second address line when the order is sent
+  const [editArea, setEditArea] = useState(false); // city and state are filled from the pincode; "Change" opens them
+  const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
+  const [looking, setLooking] = useState(false);
+  const [miss, setMiss] = useState(false);
+  const auto = useRef({ city: true, state: true }); // only fill what the customer has not typed themselves
+
+  // Six digits is enough to know the city and state: fill them so the customer types less.
+  useEffect(() => {
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) return;
+    const ctl = new AbortController();
+    setLooking(true); setMiss(false);
+    const hop = (city: boolean) => { // the pincode is done: carry the customer to the next thing they must type, only if they have not moved on
+      const cur = document.activeElement as HTMLElement | null;
+      if (cur?.id !== "co-pincode") return;
+      document.getElementById(city ? "co-line1" : "co-city")?.focus();
+    };
+    const early = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1]; // show the state at once; the lookup then confirms it
+    if (early && auto.current.state) setF((x) => ({ ...x, state: early }));
+    const guess = () => { // lookup failed or found nothing: still fill the state from the prefix and ask for the city
+      const st = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1];
+      if (st && auto.current.state) { setF((x) => ({ ...x, state: st })); setErr((x) => ({ ...x, state: "" })); }
+      setMiss(true); hop(false);
+    };
+    fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        const po = d?.[0]?.PostOffice?.[0];
+        if (!po) return guess();
+        const st = STATES.find((s) => s.toLowerCase() === String(po.State).toLowerCase().replace(" & ", " and ")) || "Other";
+        setF((x) => ({ ...x, city: auto.current.city ? po.District : x.city, state: auto.current.state ? st : x.state }));
+        setErr((x) => ({ ...x, pincode: "", ...(auto.current.city ? { city: "" } : {}), ...(auto.current.state ? { state: "" } : {}) }));
+
+        hop(true);
+      })
+      .catch((e) => { if (e?.name !== "AbortError") guess(); })
+      .finally(() => setLooking(false));
+    return () => ctl.abort();
+  }, [f.pincode]);
+
+  // Delivery depends on the pincode's zone. Until it is known we show the lowest rate; the server recalculates at checkout.
+  const [rate, setRate] = useState(SHIP_DEFAULT);
+  useEffect(() => {
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); return; }
+    const ctl = new AbortController();
+    fetch(`/api/shipping?pincode=${f.pincode}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => { if (d?.shippingPaise) setRate(d.shippingPaise / 100); }).catch(() => {});
+    return () => ctl.abort();
+  }, [f.pincode]);
+  const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
+  const ship = sub >= FREE_AT ? 0 : rate;
+  const dlvEl = pinOk && !looking && miss && !f.city ? <p className="co-dlv" role="alert"><b>We could not find that pincode</b><span>Check the six digits, or type your city and state below and we will check delivery when you place the order.</span></p> : pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p> : null;
+  const cod = method === "cod" ? COD_FEE : 0;
+
+  // Discount code. The server decides what it is worth, both here and again at checkout.
+  const [otpAsk, setOtpAsk] = useState(false), [otpTok, setOtpTok] = useState(""), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
+  const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
+  const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
+  // North Rituals: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
+  const [starBal, setStarBal] = useState(0), [starNext, setStarNext] = useState<{ remainingPaise: number; expiresAt: string } | null>(null), [useStars, setUseStars] = useState(false), starAuto = useRef(false); // on by default once, then the customer decides
+  useEffect(() => { if (!token) { setStarBal(0); setStarNext(null); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { const b = d?.balancePaise ?? 0; setStarBal(b); setStarNext(d?.lots?.[0] ?? null); if (b > 0 && !starAuto.current) { starAuto.current = true; setUseStars(true); } }).catch(() => {}); }, [token]);
+  const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false), [codeOpen, setCodeOpen] = useState(false);
+  async function applyCode(raw: string, quiet = false) {
+    const c = raw.trim(); if (!c) return;
+    setCodeBusy(true); if (!quiet) setCodeMsg("");
+    try {
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setUseStars(false); setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
+      else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : "That code is not valid."); }
+    } catch { setCodeMsg("Could not check the code. Try again."); }
+    setCodeBusy(false);
+  }
+  const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
+  useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code, useStars]);
+  // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
+  useEffect(() => {
+    if (!lineSig || rules.email(f.email)) return;
+    const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 6000); // after a pause, once the address is complete
+    return () => window.clearTimeout(t);
+  }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Bundle saving: 5% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
+  const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
+  const bundleOff = lines.reduce((n, l) => l.bundle && bundleEligible(typeOf(l), lines.filter((o) => o.key !== l.key).map(typeOf)) ? n + bundleSaving(l.price) : n, 0);
+  const starOff = useStars && !off ? Math.min(starBal / 100, sub) : 0;
+  const disc = off ? off.paise / 100 : starOff || bundleOff;
+  const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
+  useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
+  const total = sub - disc + ship + cod;
+
+  const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    // A pasted "+91 98765 43210" or "098765-43210" keeps all ten digits: strip the formatting and the country code first, then cap.
+    const v = k === "phone" ? e.target.value.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "").slice(0, 10) : k === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : e.target.value;
+    if (k === "city" || k === "state") auto.current[k] = false;
+    setF((x) => ({ ...x, [k]: v }));
+    if (err[k]) setErr((x) => ({ ...x, [k]: rules[k](v) }));
+  };
+  const blur = (k: keyof F) => () => setErr((x) => ({ ...x, [k]: rules[k](f[k]) }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const e2 = Object.fromEntries((Object.keys(rules) as (keyof F)[]).map((k) => [k, rules[k](f[k])])) as Record<keyof F, string>;
+    setErr(e2);
+    const first = FIELD_ORDER.find((k) => e2[k]);
+    if (first) { evt("field_error", first); if (first === "city" || first === "state") setEditArea(true); setTimeout(() => document.getElementById(`co-${first}`)?.focus(), 0); return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and bag are safe. Reconnect and try again."); return; }
+    setBusy(true); setFail(""); setFix(null); evt("order_try", method);
+    const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+    if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
+    let redirecting = false;
+    try {
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, line2: [f.line2.trim(), landmark.trim() && (/^(near|opp\b|opposite|behind|beside|next to|in front of|above|below)/i.test(landmark.trim()) ? landmark.trim() : `Near ${landmark.trim()}`)].filter(Boolean).join(", ").slice(0, 120), whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const d = await r.json();
+      if (!r.ok) {
+        evt("order_fail", String(d.error ?? "unknown").replace(/[^\w-]/g, "").slice(0, 40));
+        keyRef.current = crypto.randomUUID(); // a failed attempt must not be replayed as the same order
+        const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
+        if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
+        else if (d.error === "out_of_stock") {
+          loadStock();
+          const name = lines.find((l) => l.key === d.lineKey)?.name;
+          setFail(`Sorry, ${name ?? "one of your items"} just sold out.`);
+          setFix({ label: name ? `Remove ${name} and continue` : "Review my bag", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
+        } else if (["unknown_item", "unknown_option", "bad_quantity"].includes(d.error)) {
+          setFail("Something in your bag is no longer available or has changed.");
+          setFix({ label: "Empty my bag and start again", run: () => { gone()(); go("Collections", "/collections"); } });
+        } else if (d.error === "invalid" && Array.isArray(d.fields)) {
+          const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
+          setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
+          setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
+        } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Rituals balance has changed, so the total is different. Please review it and place the order again.");
+        } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
+        } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
+        else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
+          : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
+          : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
+          : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
+          : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
+          : "Something went wrong. Your bag is safe. Please try again.");
+        return;
+      }
+      placed.current = true; evt("order_ok", method);
+      try { localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); } catch { /* storage blocked */ }
+      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
+      if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
+      router.push(`/order/${d.orderId}`);
+    } catch { setFail("We could not reach the server. Your bag is safe. Please try again."); }
+    finally { if (!redirecting) setBusy(false); }
+  }
+
+  const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, pre?: string) => {
+    const input = <input id={`co-${k}`} name={k} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} enterKeyHint="next" {...props} />;
+    return (
+      <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
+        <label htmlFor={`co-${k}`}>{label}</label>
+        {pre ? <div className="co-pre"><span aria-hidden="true">{pre}</span>{input}</div> : input}
+        {err[k] && <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small>}
+      </div>
+    );
+  };
+
+  const sugEl = sug.length > 0 ? (
+    <section className="co-sug" aria-labelledby="co-sug-h">
+      <h2 id="co-sug-h">Complete the ritual</h2>
+      {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
+      <ul>{sug.map((p) => <li key={p.id}>
+        <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
+        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
+        <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
+      </li>)}</ul>
+    </section>
+  ) : null;
+
+  const toShop = (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go("Collections", "/collections"); };
+  const pdp = (l: { key: string }) => `/products/${slugFor(l.key.split("-")[0])}`;
+  const toPdp = (path: string) => (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go("Products", path); };
+
+  return (
+    <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
+      <header className="co-top">
+        <a href="/collections" className="co-logo" onClick={toShop}>22° North</a>
+      </header>
+      {lines.length === 0 ? (
+        <section className="co-empty"><h1>Your bag is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
+      ) : (
+        <>
+        <form className="co-grid" onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
+                    <div className="co-main">
+            <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
+            <h1>Checkout</h1>
+            <p className="co-guest">No account needed. We use your details to deliver this order.</p>
+            {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
+            <fieldset><legend>Contact</legend>
+              {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
+              <div className="co-row2">
+                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", placeholder: "10-digit number" }, "+91")}
+                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
+              </div>
+              <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
+            </fieldset>
+            <fieldset><legend>Delivery</legend>
+              <div className={areaOpen ? "co-row3" : "co-row1"}>
+                {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+                {!areaOpen && dlvEl}
+                {areaOpen && field("city", "City", { autoComplete: "address-level2", autoCapitalize: "words" })}
+                {areaOpen && <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
+                  <label htmlFor="co-state">State</label>
+                  <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
+                  {err.state && <small role="alert">{err.state}</small>}
+                </div>}
+              </div>
+              {areaOpen && dlvEl}
+              {field("line1", "Flat, house no., building", { autoComplete: "address-line1", autoCapitalize: "words", maxLength: 100, placeholder: "e.g. 402, Sunrise Apartments" })}
+              <div className="co-row2">
+                {field("line2", "Area, street, sector, village", { autoComplete: "address-line2", autoCapitalize: "words", maxLength: 70, placeholder: "e.g. Hiranandani Estate, Ghodbunder Rd" })}
+                <div className="cx-f co-f"><label htmlFor="co-landmark">Landmark <span className="co-opt">(optional)</span></label><input id="co-landmark" name="landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={40} placeholder="e.g. Near Apollo Hospital" enterKeyHint="next" /></div>
+              </div>
+            </fieldset>
+            <fieldset><legend>Payment</legend>
+              <div className="co-pays">
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span><i className="co-dot" aria-hidden="true" /></label>
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span><i className="co-dot" aria-hidden="true" /></label>}
+              </div>
+            </fieldset>
+            {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
+            {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
+            <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <div className="co-trust-m"><Trust /></div>
+          </div>
+          <div className="co-side">
+          <aside className={`co-sum${bagOpen || blocked.length > 0 ? " open" : ""}`} aria-label="Order summary">
+            <h2><button type="button" className="co-bagtog" aria-expanded={bagOpen || blocked.length > 0} onClick={() => setBagOpen((v) => !v)}>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span><span className="co-bagtot">{inr(total)}</span><svg className="co-bagchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></h2>
+            {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
+            <div className="co-bagl">
+            <ul>{lines.map((l) => <li key={l.key}><a href={pdp(l)} onClick={toPdp(pdp(l))} tabIndex={-1} aria-hidden="true" className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></a><span className="co-it"><b><a href={pdp(l)} onClick={toPdp(pdp(l))}>{l.name}</a></b><small>{l.option}{l.qty > 1 && <span className="co-each">{inr(l.price)} each</span>}</small>
+              {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
+              <span className="co-qty">
+                <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
+                  <button type="button" aria-label={`Decrease quantity of ${l.name}`} disabled={l.qty <= 1} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
+                  <span aria-live="polite">{l.qty}</span>
+                  <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
+                </span>
+                <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
+              </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>
+            </div>
+            <div className="co-rail">
+            <div className="co-bagr">
+            <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} />
+            <dl>
+              <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
+              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
+              <div><dt>{ship > 0 && !/^[1-9]\d{5}$/.test(f.pincode) ? "Shipping (estimated)" : "Shipping"}</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
+              {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
+              <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
+            </dl>
+            {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            <div className="cx-f co-code">
+              {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}
+              {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
+                : !codeOpen && !code && !codeMsg ? <button type="button" className="co-add co-havecode" onClick={() => setCodeOpen(true)}>Have a code?</button>
+                : <div className="co-code-row"><input id="co-code" autoFocus={codeOpen && !code} value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
+                  <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> <span>Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b><small>Goods only, not shipping or fees{starBal / 100 > sub ? `. ${inr(starBal / 100 - sub)} stays for next time` : ""}.{starNext && Date.parse(starNext.expiresAt) - Date.now() < 7 * 864e5 ? ` ${starNext.remainingPaise / 100} expire ${new Date(starNext.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.` : ""}</small></span></label>}
+              {starBal > 0 && off && <p className="co-stars"><StarMark size={16} /> <span>A code is applied, and it can’t be combined with North Rituals ({inr(Math.min(starBal / 100, sub))}).</span> <button type="button" className="co-add" onClick={() => { setOff(null); setCode(""); setUseStars(true); }}>Use Rituals instead</button></p>}
+              {!token && authSb && <p className="co-stars"><StarMark size={16} /> <span>Have North Rituals?</span> <button type="button" className="co-add" onClick={() => openAuth("in", undefined, { email: f.email })}>Sign in to use them</button></p>}
+              {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
+            </div>
+            <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <Trust />
+            </div>
+            </div>
+          </aside>
+          {sugEl}
+          </div>
+        </form>
+        </>
+      )}
+    </main>
+  );
+}

@@ -2,8 +2,46 @@
   "name": "22north-website",
   "private": true,
   "version": "0.1.0",
-  "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
-  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
-  "devDependencies": { "@vitejs/plugin-react": "^5.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "typescript": "^5.9.0", "vite": "^7.0.0" }
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "emails:export": "node --conditions=react-server --import tsx scripts/export-auth-emails.ts",
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.15"
+  }
 }

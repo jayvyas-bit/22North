@@ -1,9 +1,14 @@
+"use client";
+import { ENV } from "./env";
 import { useEffect, useRef } from "react";
 import "./footer.css";
 
-const smallA = ["Our Story", "Gifting", "Journal", "Care & Safety"];
-const smallB = ["Shipping & Returns", "Refunds", "Privacy Policy", "Terms", "Cookies"];
+const smallA = ["Our Story", "Care & Safety", "Track an order", "Questions", "Contact", "Sign in"];
+const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", Questions: "/faq", Contact: "/contact", "Sign in": "/account", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
+const smallB = ["Shipping & Delivery", "Returns", "Cancellation & Refunds", "Privacy Policy", "Terms", "Cookies", "Grievance"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+// Real profile URLs, set once the accounts exist. Until then the icons are hidden rather than linking nowhere.
+const SOCIAL_URL: Record<string, string | undefined> = { Instagram: ENV.INSTAGRAM || "https://www.instagram.com/22north.in", YouTube: ENV.YOUTUBE || "https://www.youtube.com/@22north" };
 const social = [
   {
     label: "Instagram",
@@ -75,9 +80,7 @@ export default function Footer({ className, style }: { className?: string; style
         </defs>
       </svg>
       <div className="nf-main">
-        {/* left column intentionally empty: reserved for the image */}
-        <div className="nf-left">
-        </div>
+        <div className="nf-left" aria-hidden="true"><div className="nf-mark"><span className="num">22</span><span className="deg" /></div></div>
 
         <div className="nf-right">
           {/* band A: art standing on the first rule */}
@@ -112,11 +115,11 @@ export default function Footer({ className, style }: { className?: string; style
             <address className="nf-info">
               <section>
                 <h2>Studio</h2>
-                <p>Studio address line<br />Ahmedabad, Gujarat<br />Mon–Sat, 10am–6pm</p>
+                <p>{ENV.ADDRESS && <>{ENV.ADDRESS}<br /></>}India<br />Mon–Sat, 10am–6pm</p>
               </section>
               <section>
                 <h2>Write</h2>
-                <p><a href="mailto:hello@22north.in">hello@22north.in</a><br /><a href="tel:+910000000000">+91 00000 00000</a></p>
+                <p><a href="mailto:hello@22north.in">hello@22north.in</a>{ENV.PHONE && <><br /><a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>{ENV.PHONE}</a></>}</p>
               </section>
               <section>
                 <h2>Gifting</h2>
@@ -129,10 +132,10 @@ export default function Footer({ className, style }: { className?: string; style
           <div className="nf-band c">
             <div className="nf-small">
               <nav aria-label="Company">
-                <ul>{smallA.map((s) => <li key={s}><a href="#">{s}</a></li>)}</ul>
+                <ul>{smallA.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>
               </nav>
               <nav aria-label="Customer care and legal">
-                <ul>{smallB.map((s) => <li key={s}><a href="#">{s}</a></li>)}</ul>
+                <ul>{smallB.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>
               </nav>
             </div>
             <svg className="nf-art c-jar" style={{ right: 210 }} width="230" height="162" viewBox="0 -12 230 162" aria-hidden="true">
@@ -170,9 +173,9 @@ export default function Footer({ className, style }: { className?: string; style
           {/* band D */}
           <div className="nf-band d">
             <nav className="nf-social" aria-label="Social media">
-              {social.map((s) => <a key={s.label} href="#" target="_blank" rel="noopener noreferrer" aria-label={`22° North on ${s.label} (opens in a new tab)`}>{s.icon}</a>)}
+              {social.map((s) => { const u = SOCIAL_URL[s.label]; return u ? <a key={s.label} href={u} target="_blank" rel="noopener noreferrer" aria-label={`22° North on ${s.label} (opens in a new tab)`}>{s.icon}</a> : null; })}
             </nav>
-            <p>© 22° North · Crafted in India</p>
+            <p>© 22° North. Crafted in India.</p>
           </div>
 
           {/* tall lantern spanning bands A + B, standing on the second rule */}

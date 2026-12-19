@@ -1,14 +1,14 @@
 @import url("https://use.typekit.net/brp3vul.css");
 @font-face {
   font-family: "Redmarsh";
-  src: url("./assets/redmarsh.otf") format("opentype");
+  src: url("/assets/redmarsh.otf") format("opentype");
   font-display: swap;
 }
 
 .nf {
-  --cream: #ffffff;
-  --navy: #283268;
-  --ember: #e2762d;
+  --cream: var(--white);
+  --navy: var(--indigo-700);
+  --ember: var(--ember-600, #e2762d);
   box-sizing: border-box;
   width: 1440px;
   background: var(--cream);
@@ -25,25 +25,25 @@
 .nf-info a { text-decoration-color: rgba(40,50,104,.4); }
 .nf-info a:hover { text-decoration-color: var(--navy); }
 .nf-social a { text-decoration: none; }
-.nf a:focus-visible, .nf input:focus-visible, .nf button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 2px; }
+.nf a:focus-visible, .nf input:focus-visible, .nf button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: var(--radius-sm, 4px); }
 .nf-social a:focus-visible { outline-offset: 4px; border-radius: 50%; }
 .nf h2, .nf p { margin: 0; }
 .nf address { font-style: normal; }
 .nf ul { list-style: none; margin: 0; padding: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 40px; }
+.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 var(--gutter); }
 
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
 .nf-left img { display: block; width: 100%; height: auto; margin-bottom: -156px; }
-.nf-letter h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: 30px; line-height: 1.05; margin-bottom: 12px; }
-.nf-letter p { font-size: 15px; line-height: 1.55; max-width: 340px; margin-bottom: 18px; }
+.nf-letter h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-3xl, 32px); line-height: 1.05; margin-bottom: 12px; }
+.nf-letter p { font-size: var(--text-md, 16px); line-height: 1.55; max-width: 340px; margin-bottom: 18px; }
 .nf-form { display: flex; max-width: 380px; border-bottom: 1.5px solid var(--navy); }
-.nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: 15px; color: var(--navy); }
+.nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: var(--text-md, 16px); color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
-.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: 14px; padding: 0 22px; margin: 6px 0; font: inherit; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; transition: background .2s; }
-.nf-form button:hover { background: var(--ember); }
+.nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: var(--radius-sm); padding: 0 22px; margin: 6px 0; font: inherit; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
+.nf-form button:hover { background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
 
 .nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
 .nf-mark .num { position: absolute; left: 0; bottom: 24px; font-family: "Redmarsh", serif; font-size: 500px; line-height: .8; letter-spacing: -.04em; white-space: nowrap; }
@@ -56,7 +56,7 @@
 .nf-band.b { height: 230px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.c { height: 300px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.d p { margin: 0; }
-.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 60px; font-size: 15px; }
+.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 60px; font-size: var(--text-md, 16px); }
 
 .nf-art { position: absolute; bottom: -1px; fill: none; stroke: var(--navy); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .nf-art .ember { stroke: var(--ember); }
@@ -64,19 +64,19 @@
 .nf-art.tall .ember { fill: none; }
 
 .nf-info { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); display: flex; gap: 44px; }
-.nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: 26px; margin-bottom: 10px; }
-.nf-info p { font-size: 15px; line-height: 1.6; }
+.nf .nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-2xl, 24px); line-height: normal; margin: 0 0 10px; } /* .nf prefix: page-level `.cx h2` rules must not resize the footer */
+.nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
 
 .nf-shop { position: absolute; left: 60px; top: 36px; }
-.nf-shop li { font-family: "Redmarsh", serif; font-size: 34px; line-height: 1.16; }
+.nf-shop li { font-family: "Redmarsh", serif; font-size: var(--text-3xl, 32px); line-height: 1.16; }
 .nf-shop a { display: inline-block; transition: color .2s, transform .2s; }
 .nf-shop a:hover { transform: translateX(6px); }
-.nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: 15px; line-height: 1.75; }
+.nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: var(--text-md, 16px); line-height: 1.75; }
 .nf-small ul + ul { }
 
-.nf-social { display: flex; gap: 10px; }
-.nf-social a { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s cubic-bezier(.22,1,.36,1), transform .35s cubic-bezier(.22,1,.36,1); }
-.nf-social a:hover { background: var(--ember); transform: translateY(-2px); }
+.nf-social { display: flex; gap: 12px; }
+.nf-social a { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--cream); display: grid; place-items: center; text-decoration: none; transition: background .35s var(--ease-out), transform .35s var(--ease-out); }
+.nf-social a:hover { background: var(--ember); }
 
 
 /* life: irregular flames, warm glow, rising smoke. Slow, endless, never fully still */
@@ -131,7 +131,7 @@
 }
 
 /* smoke leans away from the pointer; individual `translate` composes with the keyframe transform */
-.nf-art .wisp { translate: calc(var(--bend, 0) * 1px) 0; transition: translate 1.4s cubic-bezier(.22,1,.36,1); }
+.nf-art .wisp { translate: calc(var(--bend, 0) * 1px) 0; transition: translate 1.4s var(--ease-out); }
 /* bottle shimmer: the warm marks breathe very slowly */
 .nf-art path.ember:not(.flame):not(.wisp) { animation: nf-shimmer 6s ease-in-out infinite; }
 @keyframes nf-shimmer { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -140,9 +140,14 @@
 /* one line weight for every illustration, whatever size it is drawn at */
 .nf-art * { vector-effect: non-scaling-stroke; }
 
+
+.nf-left { align-items: flex-start; padding-top: 56px; }
+.nf-letter h2 { font-size: 36px; margin-bottom: 14px; }
+.nf-letter p { margin-bottom: 14px; }
+
 /* ---------- compact: container is 721-1399px wide (the desktop layout needs ~1400px) ---------- */
 @container nf (max-width: 1399px) {
-  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 40px; }
+  .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
   .nf-left { display: none; }
   .nf-info { left: 0; gap: 32px; }
   .nf-small { left: 0; }
@@ -154,27 +159,27 @@
 
 /* ---------- mobile: container is 720px or less ---------- */
 @container nf (max-width: 720px) {
-  .nf-main { padding: 0 20px; }
+  .nf-main { padding: 0 var(--gutter); }
   .nf-band.a { height: 190px; }
   /* the pair is centred, cones left of incense, at any width */
   .nf-art.a-cones { right: auto !important; left: calc(50% - 150px); width: 130px; height: auto; }
   .nf-art.a-incense { right: auto !important; left: 50%; width: 150px; height: auto; }
 
   .nf-band.b { height: 444px; }
-  .nf-info { top: 32px; transform: none; flex-direction: column; gap: 18px; right: 120px; }
-  .nf-info h2 { font-size: 24px; margin-bottom: 6px; }
-  .nf-info p { font-size: 16px; line-height: 1.6; }
+  .nf-info { top: 32px; transform: none; flex-direction: column; gap: 16px; right: 120px; }
+  .nf .nf-info h2 { font-size: var(--text-2xl, 24px); margin-bottom: 6px; }
+  .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
   .nf-art.tall { top: 374px; right: 0; width: 100px; height: auto; }
 
   .nf-band.c { height: 396px; }
-  .nf-small { top: 32px; bottom: auto; gap: 32px; font-size: 16px; line-height: 2.05; }
+  .nf-small { top: 32px; bottom: auto; gap: 32px; font-size: var(--text-md, 16px); line-height: 2.05; }
   .nf-art.c-jar { right: 110px !important; }
   .nf-art.c-bottle { right: 0 !important; }
 
-  .nf-band.d { height: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 36px; font-size: 15px; }
+  .nf-band.d { height: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 28px 0 36px; font-size: var(--text-md, 16px); }
   .nf-band.d p { white-space: nowrap; }
   .nf-social { gap: 8px; }
-  .nf-social a { width: 40px; height: 40px; }
+  .nf-social a { width: 44px; height: 44px; }
 }
 
 /* off-screen: stop the endless motion */
@@ -187,9 +192,27 @@
   .nf-info { right: 96px; }
   /* too narrow for one row: stack */
   .nf-band.d { flex-direction: column; align-items: flex-start; gap: 20px; }
-  .nf-social { gap: 10px; }
+  .nf-social { gap: 12px; }
   .nf-social a { width: 44px; height: 44px; }
   .nf-art.tall { width: 84px; top: 412px; }
   .nf-art.c-jar { right: 78px !important; width: 190px; height: auto; }
   .nf-art.c-bottle { width: 70px; height: auto; }
+}
+
+/* footer links: easier to tap */
+.nf-info a, .nf-shop a { display: inline-block; padding: 8px 0; }
+
+/* mobile: the jar sat on top of the last link column ("Grievance") */
+@container nf (max-width: 720px) {
+  .nf-art.c-jar { right: 104px !important; width: 150px; height: auto; }
+}
+@container nf (max-width: 360px) {
+  .nf-art.c-jar { right: 78px !important; width: 130px; height: auto; }
+}
+
+/* phones: the small link lists get a 44px tap row */
+@container nf (max-width: 720px) {
+  .nf-small { line-height: 1.6; }
+  .nf-small a { display: block; padding: 9px 0; }
+  .nf-band.c { height: 480px; }
 }

@@ -18,7 +18,7 @@ const range = [
   ["home decor", "Holders, dishes and things to keep.", imgShelves, "Handmade clay pieces on shelves"],
 ];
 const steps = [
-  ["01", "we blend", "Flowers, woods and resins", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in real rooms, and change it until it is right.", imgFlowers],
+  ["01", "we blend", "Flowers, woods and resins", "Every blend starts with ingredients we can name: dried flowers, ground woods, warmed resins. We build a scent slowly, test it in our own rooms, and change it until it is right.", imgFlowers],
   ["02", "we roll", "One stick at a time", "Each stick is rolled on its bamboo core by hand, the way it has been done in India for generations. Hands can feel when the paste is right in a way a machine cannot.", imgBamboo],
   ["03", "we cure", "Time is an ingredient", "Sticks and cones dry slowly in open air before they are packed. A slow cure is why they burn evenly and smell of the plant, not of smoke.", imgClay],
 ];
@@ -48,7 +48,7 @@ export default function AboutPage() {
         </nav>
         <h1>made slowly,<br />lit gently.</h1>
         <img className="art" src={heroArt} alt="A balanced stack of 22° North boxes, a candle and terracotta pieces" />
-        <p className="lede">Incense, dhoop, candles and home decor, made by hand in Ahmedabad.</p>
+        <p className="lede">Incense, dhoop, candles and home decor, made by hand in India.</p>
         <div className="bar">
           <a className="dark" href="#">menu</a>
           <a href="#">shop</a>
@@ -58,7 +58,7 @@ export default function AboutPage() {
       </header>
 
       <section className="ap-name">
-        <span className="eyebrow">the name</span>
+        
         <h2>A line of latitude, and the sun that stands above it.</h2>
         <div className="cols">
           <p>22° North is a line that crosses western India, a little south of the Tropic of Cancer. Here, twice a year, the midday sun stands almost directly overhead. It is a place of strong light, long dry summers and slow evenings.</p>
@@ -67,17 +67,17 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-story">
-        <span className="eyebrow">our story</span>
+        
         <h2>Incense is old. We wanted to make it with care again.</h2>
         <div className="body">
           <p>People in India have burned incense for thousands of years. It appears in the Vedic texts, in temples and in ordinary homes, and the word dhoop is as familiar as the smell itself.</p>
           <p>The bamboo-stick method most of us know today is more recent, from the end of the nineteenth century. Since then agarbatti has grown into one of the country's great home industries, giving work to around four lakh people, most of them women.</p>
-          <p>We started 22° North from a simple belief: a stick burned in your home should be made with the same care as anything else you keep there. So we use ingredients we can name, we work in small batches, and we make every piece by hand in our studio in Ahmedabad.</p>
+          <p>We started 22° North from a simple belief: a stick burned in your home should be made with the same care as anything else you keep there. So we use ingredients we can name, we work in small batches, and we make every piece by hand in our studio.</p>
         </div>
       </section>
 
       <section className="ap-make">
-        <span className="eyebrow">what we make</span>
+        
         <div className="grid">
           {range.map(([t, d, src, alt]) => (
             <a href="#" key={t}>
@@ -90,7 +90,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-steps">
-        <span className="eyebrow">how it is made</span>
+        
         {steps.map(([n, t, h, p, src]) => (
           <div className="step" key={n}>
             <span className="n">{n}</span>
@@ -109,7 +109,7 @@ export default function AboutPage() {
       </section>
 
       <section className="ap-values">
-        <span className="eyebrow">what we stand for</span>
+        
         <div className="row">
           {values.map(([t, d], i) => (<div key={t}><span>0{i + 1}</span><h5>{t}</h5><p>{d}</p></div>))}
         </div>
@@ -119,7 +119,7 @@ export default function AboutPage() {
         <div className="ph"><img src={imgPotter} alt="A potter inspecting her work in the studio" /></div>
         <div className="t">
           <h2>Come and see how it is made.</h2>
-          <p>Visit our studio in Ahmedabad, or write to us about gifting for weddings, homes and corporate occasions.</p>
+          <p>Write to us about gifting for weddings, homes and corporate occasions.</p>
           <div className="b"><a href="#">book a visit</a><a href="#">gifting enquiry</a></div>
         </div>
       </section>

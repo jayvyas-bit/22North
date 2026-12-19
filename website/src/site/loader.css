@@ -1,0 +1,14 @@
+.ld { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: #F8F3E7; color: var(--ink-900); font-family: var(--font-body, "transat", sans-serif); transition: opacity .7s ease, transform .7s cubic-bezier(.76, 0, .24, 1); animation: ldFailsafe 0s 6s forwards; }
+.ld.ld-out { opacity: 0; transform: translateY(-4%); }
+.ld-mark { display: flex; align-items: center; font-family: var(--font-display, "Redmarsh", serif); font-size: clamp(64px, 14vw, 220px); line-height: 1; white-space: nowrap; }
+.ld-gap { position: relative; overflow: hidden; align-self: stretch; margin: 0 clamp(4px, 1vw, 16px); width: calc(3px + var(--p, 0) * clamp(96px, 17vw, 280px)); height: 1.9em; background: #E8E4D9; }
+.ld-gap img { position: absolute; left: 50%; top: 50%; height: 100%; width: 100%; object-fit: cover; max-width: none; transform: translate(-50%, -50%); opacity: 0; }
+.ld-gap img.on { opacity: 1; }
+.ld-shut .ld-gap { width: 3px; transition: width .38s cubic-bezier(.76, 0, .24, 1); }
+.ld-shut .ld-gap img { opacity: 0; transition: opacity .2s; }
+.ld-l, .ld-r { position: absolute; bottom: 24px; margin: 0; font-size: var(--text-md, 16px); letter-spacing: .04em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.ld-l { left: 24px; }
+.ld-r { right: 24px; }
+.ld-preview { position: absolute; animation: none; }
+@keyframes ldFailsafe { to { visibility: hidden; pointer-events: none; } }
+@media (max-width: 700px) { .ld-mark { font-size: clamp(44px, 17vw, 96px); } .ld-gap { width: calc(3px + var(--p, 0) * 22vw); } .ld-l, .ld-r { bottom: 16px; } .ld-l { left: 16px; } .ld-r { right: 16px; } }

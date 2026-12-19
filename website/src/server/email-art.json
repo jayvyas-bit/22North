@@ -1,0 +1,74 @@
+{
+ "wordmark": {
+  "file": "wordmark.png",
+  "w": 215,
+  "h": 34
+ },
+ "titles": {
+  "A new order to pack.": {
+   "file": "title-a-new-order-to-pack.png",
+   "w": 331,
+   "h": 44
+  },
+  "Confirm your new email.": {
+   "file": "title-confirm-your-new-email.png",
+   "w": 394,
+   "h": 44
+  },
+  "It has reached you.": {
+   "file": "title-it-has-reached-you.png",
+   "w": 295,
+   "h": 44
+  },
+  "Reset your password.": {
+   "file": "title-reset-your-password.png",
+   "w": 344,
+   "h": 44
+  },
+  "Thank you. Your order is in.": {
+   "file": "title-thank-you-your-order-is-in.png",
+   "w": 430,
+   "h": 44
+  },
+  "Welcome to 22° North.": {
+   "file": "title-welcome-to-22-north.png",
+   "w": 365,
+   "h": 44
+  },
+  "You are invited.": {
+   "file": "title-you-are-invited.png",
+   "w": 242,
+   "h": 44
+  },
+  "Your bag is still here.": {
+   "file": "title-your-bag-is-still-here.png",
+   "w": 329,
+   "h": 44
+  },
+  "Your order is cancelled.": {
+   "file": "title-your-order-is-cancelled.png",
+   "w": 373,
+   "h": 44
+  },
+  "Your order is out the door.": {
+   "file": "title-your-order-is-out-the-door.png",
+   "w": 417,
+   "h": 44
+  },
+  "Your refund has been sent.": {
+   "file": "title-your-refund-has-been-sent.png",
+   "w": 424,
+   "h": 44
+  },
+  "Your sign-in link.": {
+   "file": "title-your-sign-in-link.png",
+   "w": 264,
+   "h": 44
+  },
+  "Welcome.": {
+   "file": "title-welcome.png",
+   "w": 163,
+   "h": 44
+  }
+ }
+}

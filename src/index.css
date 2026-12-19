@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --c-canvas: #f6f2ed; --c-card: #ffffff; --c-line: #ebe5de; --c-ink: #1c1917; --c-muted: #78716c;
+  --c-canvas: #f6f2ed; --c-card: #ffffff; --c-line: #ebe5de; --c-ink: #1c1917; --c-muted: #6a635d;
   --c-brand: #b4532a; --c-on-brand: #ffffff; --c-brand-soft: #fbeee6;
   --c-ok: #15803d; --c-warn: #b45309; --c-bad: #b91c1c;
   --c-ok-soft: #f0fdf4; --c-warn-soft: #fffbeb; --c-bad-soft: #fef2f2;

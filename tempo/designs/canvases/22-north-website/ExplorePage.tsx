@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./explore.css";
-import candlePhoto from "./assets/candle-22n.png";
-import conePhoto from "./assets/cone-holder-22n.png";
+import candlePhoto from "./assets/candle-22n.webp";
+import conePhoto from "./assets/cone-holder-22n.webp";
 import boxPhoto from "./assets/white-hour-box.png";
 import Art, { GlazeDefs, type Shape, type Tone } from "./ExploreArt";
 
@@ -198,7 +198,7 @@ export default function ExplorePage({ mobile = false }: { mobile?: boolean }) {
           })}
         </div>
         <footer>
-          <div><h3>Studio</h3><p>Every piece is poured, rolled or fired by hand in Ahmedabad, in batches small enough to check one by one.</p></div>
+          <div><h3>Studio</h3><p>Every piece is poured, rolled or fired by hand, in batches small enough to check one by one.</p></div>
           <div><h3>Materials</h3><p>Plant resins, cold-pressed waxes and natural clays. Nothing synthetic, nothing hurried.</p></div>
         </footer>
       </div>
@@ -238,9 +238,9 @@ export default function ExplorePage({ mobile = false }: { mobile?: boolean }) {
       </div>
 
       <div className="ex-ui ex-filter" aria-live="polite">
-        <button type="button" className={`pill ${panel === "filter" ? "open" : ""}`} aria-label={`filter · ${count}`} aria-expanded={panel === "filter"} onClick={() => setPanel(panel === "filter" ? null : "filter")}>
+        <button type="button" className={`pill ${panel === "filter" ? "open" : ""}`} aria-label={`filter (${count})`} aria-expanded={panel === "filter"} onClick={() => setPanel(panel === "filter" ? null : "filter")}>
           <span className="sq"><span className="fslider"><i /><i /><i /></span></span>
-          <span className="bx"><Roll text={`filter · ${count}`} /></span>
+          <span className="bx"><Roll text={`filter (${count})`} /></span>
         </button>
         {moved && <button type="button" className="reset" onClick={reset}>reset</button>}
       </div>

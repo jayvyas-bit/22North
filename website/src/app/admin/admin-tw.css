@@ -1,0 +1,105 @@
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@source "../../components/ui";
+@source ".";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Scoped base (no global preflight, so the storefront is untouched) */
+.adm, .adm *, .adm *::before, .adm *::after, [data-radix-popper-content-wrapper] *, [data-slot^=sheet] *, [data-slot^=dialog] * { box-sizing: border-box; border-color: var(--border); }
+.adm button { cursor: pointer; }
+.adm { width: 100%; flex: 1 1 100%; min-width: 0; }
+
+.adm, body:has(.adm) {
+  /* Warm paper and umber ink, tinted toward the shop's palette. One restrained ember accent. */
+  --canvas: oklch(0.968 0.011 85);
+  --background: oklch(0.994 0.004 85);
+  --foreground: oklch(0.235 0.02 55);
+  --card: oklch(0.994 0.004 85);
+  --card-foreground: oklch(0.235 0.02 55);
+  --popover: oklch(0.994 0.004 85);
+  --popover-foreground: oklch(0.235 0.02 55);
+  --primary: oklch(0.265 0.022 55);
+  --primary-foreground: oklch(0.975 0.01 85);
+  --secondary: oklch(0.948 0.014 85);
+  --secondary-foreground: oklch(0.265 0.022 55);
+  --muted: oklch(0.948 0.014 85);
+  --muted-foreground: oklch(0.47 0.022 65);
+  --accent: oklch(0.94 0.02 85);
+  --accent-foreground: oklch(0.265 0.022 55);
+  --destructive: oklch(0.5 0.19 27);
+  --border: oklch(0.894 0.016 82);
+  --input: oklch(0.85 0.018 80);
+  --ring: oklch(0.58 0.13 68);
+  --ember: oklch(0.76 0.15 80);
+  --ember-ink: oklch(0.4 0.09 65);
+  --ember-wash: oklch(0.955 0.045 88);
+  --tone-ok: oklch(0.42 0.1 150); --tone-ok-bg: oklch(0.953 0.04 150);
+  --tone-warn: oklch(0.44 0.1 65); --tone-warn-bg: oklch(0.955 0.05 88);
+  --tone-bad: oklch(0.45 0.16 27); --tone-bad-bg: oklch(0.953 0.035 27);
+  --tone-info: oklch(0.42 0.1 250); --tone-info-bg: oklch(0.953 0.025 250);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.952 0.014 85);
+  --sidebar-foreground: oklch(0.3 0.02 55);
+  --sidebar-primary: oklch(0.265 0.022 55);
+  --sidebar-primary-foreground: oklch(0.975 0.01 85);
+  --sidebar-accent: oklch(0.915 0.024 85);
+  --sidebar-accent-foreground: oklch(0.235 0.02 55);
+  --sidebar-border: oklch(0.894 0.016 82);
+  --sidebar-ring: oklch(0.58 0.13 68);
+  background: var(--background); color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root { --sidebar: hsl(0 0% 98%); --sidebar-foreground: hsl(240 5.3% 26.1%); --sidebar-primary: hsl(240 5.9% 10%); --sidebar-primary-foreground: hsl(0 0% 98%); --sidebar-accent: hsl(240 4.8% 95.9%); --sidebar-accent-foreground: hsl(240 5.9% 10%); --sidebar-border: hsl(220 13% 91%); --sidebar-ring: hsl(217.2 91.2% 59.8%); }
+
+.dark { --sidebar: hsl(240 5.9% 10%); --sidebar-foreground: hsl(240 4.8% 95.9%); --sidebar-primary: hsl(224.3 76.3% 48%); --sidebar-primary-foreground: hsl(0 0% 100%); --sidebar-accent: hsl(240 3.7% 15.9%); --sidebar-accent-foreground: hsl(240 4.8% 95.9%); --sidebar-border: hsl(240 3.7% 15.9%); --sidebar-ring: hsl(217.2 91.2% 59.8%); }
+
+/* Mini preflight, scoped to the admin and in a low layer so Tailwind utilities still win */
+@layer base {
+  .adm button, .adm input, .adm select, .adm textarea { font: inherit; color: inherit; letter-spacing: inherit; background: transparent; border: 0 solid; border-radius: 0; padding: 0; margin: 0; }
+  .adm button, .adm [role=button] { cursor: pointer; }
+  .adm button:disabled { cursor: default; }
+  .adm ul, .adm ol, .adm menu { list-style: none; margin: 0; padding: 0; }
+  .adm a { color: inherit; text-decoration: inherit; }
+  .adm h1, .adm h2, .adm h3, .adm h4, .adm h5, .adm h6 { font-size: inherit; font-weight: inherit; margin: 0; }
+  .adm p, .adm dl, .adm dd, .adm figure, .adm blockquote { margin: 0; }
+  .adm table { border-collapse: collapse; text-indent: 0; border-color: inherit; }
+  .adm img, .adm svg { display: block; vertical-align: middle; }
+  .adm img { max-width: 100%; height: auto; }
+}

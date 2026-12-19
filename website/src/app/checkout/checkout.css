@@ -1,0 +1,477 @@
+.co { --navy: var(--ink-900); --bg: var(--paper-50); --line: rgba(36,28,23,.2); width: 100%; min-height: 100vh; box-sizing: border-box; background: var(--bg); color: var(--navy); font-family: "transat", "Helvetica Neue", sans-serif; padding: 0 var(--gutter) 80px; }
+.co-top { display: flex; justify-content: center; align-items: center; height: 72px; }
+.co-logo { font-family: "Redmarsh", serif; font-size: 28px; color: inherit; text-decoration: none; }
+.co-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 64px; align-items: start; max-width: none; margin: 24px 0 0; }
+.co h1 { font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(40px, 5vw, 64px); margin: 0 0 8px; line-height: 1; }
+.co-guest, .co-note { font-size: var(--text-sm, 14px); opacity: .72; margin: 0 0 24px; }
+.co fieldset { border: 0; padding: 0; margin: 0 0 32px; min-width: 0; }
+.co legend { font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; margin-bottom: 14px; padding: 0; }
+.co-f { margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.co .co-paybar { display: none; margin-top: 8px; }
+.co-sum .co-paysum { margin-bottom: 12px; }
+.co-f.bad input, .co-f.bad select { border-color: var(--clay-600); }
+.co-row { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.co-pay { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); margin-bottom: 10px; cursor: pointer; background: var(--white); }
+.co-pay.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+.co-pay input { margin-top: 4px; accent-color: var(--navy); }
+.co-pay b { display: block; font-weight: 500; }
+.co-pay small { opacity: .72; font-size: var(--text-sm, 14px); }
+.co-fail { padding: 12px 14px; border-radius: var(--radius-sm, 4px); background: #F6DDD6; color: #6E1F10; font-size: var(--text-sm, 14px); margin: 0; }
+.co-side { position: static; display: flex; flex-direction: column; gap: 20px; }
+.co-sum { padding: 28px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
+.co-sum h2 { margin: 0 0 16px; font-size: var(--text-xl, 20px); font-weight: 500; }
+.co-sum ul { list-style: none; margin: 0 0 16px; padding: 0; }
+.co-sum li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
+.co-it { flex: 1; min-width: 0; }
+.co-th { position: relative; flex: none; width: 56px; height: 68px; border-radius: var(--radius-md, 6px); background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
+.co-th img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.co-contain img { object-fit: contain; padding: 4px; box-sizing: border-box; }
+.co-th i { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: var(--radius-pill, 999px); background: var(--navy); color: var(--bg); font-family: inherit; font-style: normal; font-weight: 500; font-size: var(--text-xs, 12px); line-height: 20px; text-align: center; }
+.co-it small { display: block; opacity: .65; font-size: var(--text-sm, 14px); }
+.co-it b { font-weight: 500; }
+.co-sum dl { margin: 0 0 16px; }
+.co-sum dl div { display: flex; justify-content: space-between; padding: 5px 0; font-size: var(--text-md, 16px); }
+.co-sum dt, .co-sum dd { margin: 0; }
+.co-total { font-size: var(--text-lg, 18px) !important; font-weight: 500; padding-top: 12px !important; border-top: 1px solid var(--line); margin-top: 6px; }
+.co-sum .co-note { margin: 0 0 8px; }
+.co-empty { max-width: 480px; margin: 80px auto; text-align: center; }
+.co-empty a { display: inline-block; margin-top: 16px; color: var(--navy); }
+@media (max-width: 900px) { .co-grid { grid-template-columns: 1fr; gap: 32px; } .co-side { display: contents; } .co-sum { order: -1; } .co-row { grid-template-columns: 1fr; gap: 0; } }
+
+/* friction pass: fewer, denser fields */
+.co-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.co-row3 { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 12px; }
+.co-pays { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.co-pays .co-pay { margin-bottom: 0; }
+.co-f.ok input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232F6B3A' stroke-width='1.8'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
+.co-add { align-self: flex-start; background: none; border: 0; padding: 0; margin: 0 0 18px; font: inherit; font-size: var(--text-sm, 14px); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 900px) { .co-row2, .co-row3, .co-pays { grid-template-columns: 1fr; gap: 0; } .co-row3 { grid-template-columns: 1fr 1fr; gap: 0 12px; } .co-row3 > :first-child { grid-column: 1 / -1; } .co-pays { gap: 12px; } .co .co-paybar { display: flex; } .co-sum .co-paysum { display: none; } }
+
+/* state picker */
+.co-pick { position: relative; }
+.co-pick > button { all: unset; box-sizing: border-box; width: 100%; height: var(--control-h, 48px); padding: 0 40px 0 14px; display: flex; align-items: center; font: inherit; font-size: var(--text-md, 16px); color: inherit; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23241C17' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 16px center / 11px; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); cursor: pointer; }
+.co-pick > button.ph { color: var(--soft, rgba(36,28,23,.6)); }
+.co-pick > button:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+.co-f.bad .co-pick > button { border-color: var(--clay-600); }
+.co-pick ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); box-shadow: 0 18px 40px -12px rgba(36,28,23,.28); }
+.co-pick li { padding: 10px 12px; border-radius: 3px; cursor: pointer; font-size: var(--text-md, 16px); }
+.co-pick li.hi { background: rgba(36,28,23,.07); }
+.co-pick li[aria-selected="true"] { font-weight: 600; }
+@media (max-width: 900px) { .co-pick > button { height: 48px; } }
+
+/* lights off: checkout follows the saved choice, like every other page */
+.co.co-night { --white: #2B211B; --line: rgba(243,237,217,.22); --soft: rgba(243,237,217,.6); }
+.co.co-night .co-fail { background: #4A2018; color: #F6DDD6; }
+.co.co-night .co-pick li.hi { background: rgba(243,237,217,.1); }
+.co-code { margin: 0 0 16px; }
+.co-code-row { display: flex; gap: 8px; align-items: stretch; }
+.co-code-row .cx-btn { --_h: var(--control-h, 48px); padding: 0 var(--space-5, 20px); }
+.co-code-row .cx-btn:disabled { border-color: var(--line); }
+.co-code-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+.co-applied { margin: 0; font-size: var(--text-sm, 14px); display: flex; gap: 8px; align-items: baseline; }
+.co-applied .co-add { margin: 0; }
+.co-otp { display: grid; gap: 8px; margin: 12px 0; }
+.co-qty { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.co-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); }
+.co-stepper button { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
+.co-stepper button:disabled { opacity: .35; cursor: default; }
+.co-stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.co-stepper button:focus-visible, .co-rm:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.co-stepper svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.co-stepper > span { min-width: 24px; text-align: center; font-size: var(--text-sm, 14px); }
+.co-rm { all: unset; font-size: var(--text-sm, 14px); border-bottom: 1px solid currentColor; cursor: pointer; opacity: .7; }
+.co-rm:hover { opacity: 1; }
+.co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (pointer: coarse) { .co-stepper button { width: var(--touch-min, 44px); height: var(--touch-min, 44px); } }
+.co-check { display: flex; align-items: center; gap: 10px; margin: -2px 0 0; font-size: var(--text-sm, 14px); cursor: pointer; min-height: 32px; }
+@media (pointer: coarse) { .co-check { min-height: var(--touch-min, 44px); } }
+.co-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--navy); flex: none; }
+.co-sug { padding: 28px 28px 12px; background: transparent; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); }
+.co-sug h2 { margin: 0; font-size: var(--text-md, 16px); font-weight: 500; }
+.co-sug-sub { margin: 4px 0 0; font-size: var(--text-sm, 14px); opacity: .6; }
+.co-sug ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.co-sug li { display: flex; align-items: center; gap: 20px; padding: 20px 0; border-top: 1px solid var(--line); }
+.co-sug li:first-child { border-top: 0; }
+.co-sug .co-th { width: 72px; height: 88px; }
+.co-sug .co-it { flex: 1; min-width: 0; }
+.co-sug .co-it b { display: block; font-weight: 500; }
+.co-sug .co-it small { display: block; margin-top: 4px; font-size: var(--text-sm, 14px); opacity: .6; }
+.co-sug-add { margin: 0; align-self: center; display: inline-flex; align-items: center; min-height: var(--touch-min, 44px); padding: 0 4px; border: 0; background: none; color: var(--navy); font: inherit; font-size: var(--text-sm, 14px); letter-spacing: .08em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
+.co-sug-add:hover { opacity: .65; }
+@media (max-width: 900px) { .co-sug { padding: 22px 20px 8px; } }
+.co-px { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.co-px s { font-size: var(--text-sm, 14px); opacity: .5; }
+.co-px strong { font-size: var(--text-md, 16px); font-weight: 600; color: var(--navy); }
+.co-short { display: flex; gap: 12px; align-items: center; color: #8a1f1f; font-size: var(--text-sm, 14px); margin-top: 4px; }
+.co-shortbar { background: #f7dcd6; color: #5c1414; padding: 12px 14px; border-radius: 4px; margin: 0 0 14px; font-size: var(--text-sm, 14px); line-height: 1.5; }
+
+.co-stars{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 8px;margin:10px 0 0;font-size:14px;line-height:1.45}.co-stars svg{flex:none;margin-top:3px}.co-stars span{flex:1 1 200px}.co-stars .co-add{display:inline;margin:0;font-size:inherit;padding:10px 0}
+.co-stars input{accent-color:#2b2118}
+
+.co-bagn{font-size:var(--text-sm,14px);font-weight:400;opacity:.6;margin-left:8px}
+.co-earn{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md,6px);background:linear-gradient(135deg,#FFFDF8,#F6EEDD)}
+.co-earn-orb{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;color:#2b2118}
+.co-earn-orb .co-earn-rg{position:absolute;inset:0;transform:rotate(-90deg)}
+.co-earn-ring{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:120;stroke-dashoffset:120;opacity:.55;animation:co-ring .9s ease-out forwards}
+.co-earn-star{animation:co-twinkle 3.2s ease-in-out .9s infinite;transform-origin:50% 55%}
+.co-earn-txt{display:grid;gap:2px;min-width:0}.co-earn-txt b{font-weight:500;font-size:var(--text-md,16px)}
+.co-earn-n{display:inline-block;min-width:1.2ch;font-variant-numeric:tabular-nums}
+.co-earn-txt small{font-size:var(--text-sm,14px);opacity:.7;line-height:1.4}
+.co-earn-glint{position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);animation:co-glint 5s ease-in-out 1s infinite;pointer-events:none}
+@keyframes co-ring{to{stroke-dashoffset:0}}
+@keyframes co-twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.18) rotate(8deg);opacity:.75}}
+@keyframes co-glint{0%,60%{left:-40%}100%{left:140%}}
+@media (prefers-reduced-motion:reduce){.co-earn-ring{animation:none;stroke-dashoffset:0}.co-earn-star,.co-earn-glint{animation:none}.co-earn-glint{display:none}}
+
+.co-bagstep{grid-template-columns:minmax(0,640px);justify-content:center;gap:24px}
+.co-bagstep .co-main{display:none}.co-bagstep .co-paybar{display:none}
+.co-bagh{margin:0!important}
+.co-tobag{display:none;margin:0 0 16px;font-size:var(--text-sm,14px)}
+.co-grid:not(.co-bagstep) .co-tobag{display:inline-block}
+.co-grid:not(.co-bagstep) .co-bagh{display:none}
+
+/* Bag step on desktop, in the manner of luxury bags (Row, Tom Ford, Brooklinen, Ormonde Jayne): a centered column, plain rows, and a summary panel that starts level with the first item. Nothing stretches to the window. */
+.co-bagstep .co-bagh{font-size:clamp(32px,3vw,42px);margin:0}
+@media (min-width:901px){
+  .co-bagstep{grid-template-columns:minmax(0,1180px);justify-content:center;gap:28px;margin:12px auto 72px}
+  .co-bagstep .co-sum{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 72px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;align-items:start;grid-template-rows:auto auto auto 1fr}
+  .co-bagstep .co-sum > .co-bagh{grid-column:1;grid-row:1}
+  .co-bagstep .co-sum > h2{grid-column:1;grid-row:2;margin:0 0 8px;font-size:20px}
+  .co-bagstep .co-shortbar{grid-column:1;grid-row:3}
+  .co-bagstep .co-bagl{grid-column:1;grid-row:4;min-width:0}
+  .co-bagstep .co-bagl ul{margin:0}
+  .co-bagstep .co-sum li{padding:22px 0}
+  .co-bagstep .co-sum .co-th{width:96px;height:120px}
+  .co-bagstep .co-bagr{grid-column:2;grid-row:1/span 4;position:sticky;top:24px;padding:28px;border:1px solid var(--line);border-radius:4px;background:#fffefb}
+  .co-bagstep .co-bagr .co-code{margin-bottom:16px}
+  .co-bagstep .co-earn{margin-bottom:18px;padding:14px 16px}
+  .co-bagstep .co-bagr dl{margin:0 0 18px}.co-bagstep .co-bagr dl div{padding:5px 0}
+  .co-bagstep .co-sug{margin-top:0;padding:32px 0 0;border:0;border-radius:0}
+  .co-bagstep .co-sug h2{font-size:18px}
+  .co-bagstep .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin-top:8px}
+  .co-bagstep .co-sug li{padding:14px 0;border-top:0;border-bottom:1px solid var(--line)}
+  .co-bagstep .co-sug .co-th{width:64px;height:80px}
+  .co-bagstep .co-note{margin-bottom:0}
+}
+.co-earn-txt .co-add{display:inline;margin:0;font-size:inherit;line-height:inherit;color:#2b2118;opacity:1}
+
+/* Bag step: reward line, delivery check and trust lines. */
+.co-eta{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;font-size:14px}
+.co-eta small{opacity:.72}
+.co-pinrow input{width:100%;box-sizing:border-box;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit}
+.co-trust{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;opacity:.72}
+.co-trust li{display:block;padding:0;border:0;font-size:13px}
+@media (min-width:901px){.co-bagstep{margin-top:0}}
+.co-sum .co-trust li{display:flex;align-items:flex-start;gap:10px;padding:0;border:0;min-height:0;font-size:13px;line-height:1.45}
+.co-trust svg{flex:none;margin-top:2px;color:#8a5a2b}
+@media (max-width:900px){.co-bagstep .co-sum > .co-bagh{margin:0 0 18px!important}}
+.co-earn-star,.co-stars svg{color:#C74025}
+
+/* Desktop bag: everything sits in one container, the summary rail as a tinted panel inside it. */
+@media (min-width:901px){
+  .co-bagstep{box-sizing:border-box;width:100%;max-width:1080px;margin-inline:auto;grid-template-columns:minmax(0,1fr);padding:36px 48px 44px;background:#fffefb;border:1px solid var(--line);border-radius:6px;margin-top:16px}
+  .co-bagstep .co-bagr{background:#faf5ea;border-color:rgba(36,28,23,.12)}
+  .co-bagstep .co-pinrow input,.co-bagstep .co-code input{background:#fffefb}
+  .co-bagstep .co-earn{background:#fffefb}
+  .co-bagstep .co-sug{padding-top:28px}
+}
+.co-bagstep .co-bagr dl + .co-note{margin:0 0 14px}
+.co-bagstep .co-bagl{padding-top:14px}
+
+/* ---- Quieter, more luxurious: lighter headings, a slimmer button, clearer sections ---- */
+.co .co-paysum,.co .co-paybar,.co-stickybag button{min-height:52px;height:auto;border-radius:2px;font-size:12.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
+.co legend{font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:16px}
+.co-bagstep .co-th i{display:none}
+.co-havecode{display:inline-block;margin:0 0 16px;font-size:13px;opacity:.8}
+.co-earn-lite{display:flex;align-items:flex-start;gap:9px;margin:0 0 16px;font-size:13px;line-height:1.45;opacity:.85}
+.co-earn-lite svg{flex:none;margin-top:2px;color:#C74025}
+.co-earn-lite b{font-weight:600}
+.co-earn-lite .co-add{display:inline;margin:0;font-size:inherit;color:inherit}
+.co-stickybag{display:none}
+@media (min-width:901px){
+  .co-bagstep .co-sum{grid-template-rows:auto auto auto auto 1fr}
+  .co-bagstep .co-sug{grid-column:1;grid-row:5;min-width:0}
+  .co-bagstep .co-bagr{grid-row:1/span 5}
+}
+@media (max-width:900px){
+  .co-bagstep .co-sug{margin-top:28px}
+  .co-stickybag{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px var(--gutter,16px) calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,254,251,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+  .co-bagstep{padding-bottom:84px}
+}
+.co-earn-lite{margin-bottom:22px}.co-havecode{margin-bottom:20px}
+.co-bagstep .co-code{margin:4px 0 18px}
+.co-havecode{margin-bottom:0}
+
+/* Reward card: small, light and alive (ring draws, sun twinkles, a glint passes, the number counts). */
+.co .co-earn{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(135deg,#FFFDF8,#F6EEDD);overflow:hidden}
+.co .co-earn-orb{width:44px;height:44px;background:none}
+.co .co-earn-ring{stroke:#C74025;opacity:.6;stroke-dasharray:120;stroke-dashoffset:120}
+.co .co-earn-txt{display:grid;gap:2px}
+.co .co-earn-txt b{display:block;font-size:16px;font-weight:500}
+.co .co-earn-n{font-family:inherit;font-size:inherit;line-height:inherit}
+.co .co-earn-txt small{font-size:13px;opacity:.75;line-height:1.4}
+.co .co-earn-txt .co-add{display:inline;margin:0;font-size:inherit;color:inherit;opacity:1}
+@media (prefers-reduced-motion:reduce){.co .co-earn-ring{stroke-dashoffset:0}.co .co-earn-glint{display:none}}
+/* The ring draws in, the star twinkles. Reduced motion keeps it still (rule above). */
+
+/* Bag lines, luxury-retail conventions: name and price share one baseline at the top, square quiet photo tiles,
+   clearer secondary text and controls, comfortable touch targets. */
+.co-bagstep .co-sum li{align-items:flex-start}
+.co-bagstep .co-sum .co-it{padding-top:2px}
+.co-price{flex:none;padding-top:2px;font-variant-numeric:tabular-nums;font-size:16px;line-height:1.3}
+.co-bagstep .co-th{border-radius:2px;background:#efe8da}
+.co-bagstep .co-it small{opacity:.72}
+.co-bagstep .co-it b{font-size:17px;line-height:1.3}
+.co-stepper button:disabled{opacity:.5}
+.co-rm{opacity:.8;text-underline-offset:3px}
+@media (max-width:900px){
+  .co-qty{gap:20px;margin-top:12px}
+  .co-stepper button{width:44px;height:44px}
+  .co-rm{position:relative}.co-rm::before{content:"";position:absolute;inset:-14px -8px}
+}
+
+/* One price style everywhere: regular weight, same size, tabular figures. The old price is just lighter and struck. */
+.co-price,.co-px strong,.co-px s{font-weight:400;font-size:16px;font-variant-numeric:tabular-nums}
+.co-px strong{color:inherit}
+.co-px s{opacity:.5}
+
+/* Prices in the brand face. */
+.co-price,.co-px strong,.co-sum dd{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-price,.co-px strong{font-size:18px}
+.co-px s{font-family:"Redmarsh",serif;font-size:15px}
+
+/* Product names in the brand face. */
+.co-it b{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-bagstep .co-it b{font-size:18px}
+.co-bagstep .co-sug .co-it b{font-size:16px}
+@media (min-width:901px){.co-bagstep .co-sug ul{grid-template-columns:1fr;gap:0}.co-bagstep .co-sug li{gap:18px}.co-bagstep .co-sug .co-it{flex:1}}
+
+/* Desktop bag: when the window is taller than the content, centre the container in the space under the header. */
+@media (min-width:901px){
+  .co:has(.co-bagstep){display:flex;flex-direction:column;padding-bottom:72px}
+  .co:has(.co-bagstep) .co-bagstep{margin-block:auto}
+}
+
+/* Audit fixes: linked items, Continue shopping, bigger Total, touch targets, flat reward card, one corner radius. */
+.co-it b a{color:inherit;text-decoration:none}
+.co-it b a:hover{text-decoration:underline;text-underline-offset:4px}
+.co-it b a:focus-visible,.co-cont:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:2px}
+a.co-th{display:block;text-decoration:none}
+.co-cont{display:inline-block;margin-top:18px;font-size:14px;color:inherit;text-underline-offset:4px}
+.co-cont::before{content:"\2190";margin-right:8px}
+.co-sum dt{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-sum .co-total{margin-top:10px}
+.co-sum .co-total dt,.co-sum .co-total dd{font-size:22px !important}
+@media (pointer:coarse){.co-rm{position:relative}.co-rm::before{content:"";position:absolute;inset:-14px -8px}}
+.co .co-earn{background:#f6eedd}
+.co-earn-glint{display:none}
+.co-bagstep{border-radius:4px}
+.co-bagstep .co-th,.co .co-paysum,.co .co-paybar,.co-stickybag button{border-radius:4px}
+.co-bagstep .co-sug,.co-sum{border-radius:4px}
+@media (max-width:900px){.co-cont{margin-bottom:20px}}
+
+/* Continue shopping sits under the summary card, inside a sticky wrapper so it follows the card. */
+.co-rail{min-width:0}
+.co-cont{display:block;margin:18px 0 0;text-align:center}
+@media (min-width:901px){
+  .co-bagstep .co-rail{grid-column:2;grid-row:1/span 5;position:sticky;top:24px;align-self:start}
+  .co-bagstep .co-bagr{grid-column:auto;grid-row:auto;position:static}
+}
+@media (max-width:900px){.co-cont{margin:16px 0 24px}}
+.co-cont::before{display:inline-block;text-decoration:none}
+.co-cont{text-decoration:none}
+.co-cont:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* Type balance: Redmarsh for names and money, transat for the words that describe or act. */
+.co-sum dt{font-family:var(--font-body,"transat",system-ui,sans-serif);font-weight:400;letter-spacing:0}
+.co-sum .co-total dt{font-weight:500}
+
+/* Line item polish: lighter names and prices, a quiet stepper, a calm Remove, controls aligned to the photo. */
+.co-bagstep .co-it b{font-size:17px}
+.co-price,.co-px strong{font-size:17px}
+@media (hover:hover) and (pointer:fine){
+  .co-bagstep .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-bagstep .co-stepper button{width:32px;height:32px}
+  .co-bagstep .co-stepper button:disabled{opacity:.35}
+}
+.co-bagstep .co-rm{border-bottom:0;text-decoration:none;opacity:.6}
+.co-bagstep .co-rm:hover,.co-bagstep .co-rm:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}
+@media (pointer:coarse){.co-bagstep .co-rm{text-decoration:underline;text-underline-offset:4px}}
+@media (min-width:901px){
+  .co-bagstep .co-sum li > .co-it{align-self:stretch;display:flex;flex-direction:column}
+  .co-bagstep .co-sum li > .co-it .co-qty{margin-top:auto}
+}
+
+/* Tighter rows and a more readable variant line. */
+@media (min-width:901px){.co-bagstep .co-sum .co-th{width:84px;height:104px}}
+.co-bagstep .co-it small{font-size:15px;opacity:.82;line-height:1.4}
+.co-bagstep .co-sug .co-it small{font-size:14px;opacity:.7}
+
+/* Unit price: after a dot when it fits, on its own line when it does not. */
+.co-each{white-space:nowrap}
+.co-each::before{content:" · "}
+@media (max-width:520px){.co-each{display:block}.co-each::before{content:none}}
+
+/* Pay step wears the bag's clothes: one white container, the summary as the same tinted panel, the same quiet line items. */
+@media (min-width:901px){
+  .co-grid:not(.co-bagstep){box-sizing:border-box;width:100%;max-width:1080px;margin:16px auto 0;padding:40px 48px 48px;gap:56px;grid-template-columns:minmax(0,1fr) 340px;background:#fffefb;border:1px solid var(--line);border-radius:6px}
+  .co-grid:not(.co-bagstep) .co-sum{position:static}
+  .co-grid:not(.co-bagstep) .co-main h1{font-size:clamp(32px,3vw,42px)}
+}
+.co-grid:not(.co-bagstep) .co-sum{background:#faf5ea;border-color:rgba(36,28,23,.12);border-radius:4px}
+.co-grid:not(.co-bagstep) .co-pinrow input,.co-grid:not(.co-bagstep) .co-code input,.co-grid:not(.co-bagstep) .co-earn{background:#fffefb}
+.co-grid:not(.co-bagstep) .co-th{border-radius:2px;background:#efe8da}
+.co-grid:not(.co-bagstep) .co-th i{display:none}
+.co-grid:not(.co-bagstep) .co-sum li{align-items:flex-start;padding:18px 0}
+.co-grid:not(.co-bagstep) .co-sum .co-th{width:64px;height:80px}
+.co-grid:not(.co-bagstep) .co-sum .co-it{padding-top:2px}
+.co-grid:not(.co-bagstep) .co-it b{font-size:16px;line-height:1.3}
+.co-grid:not(.co-bagstep) .co-it small{font-size:14px;opacity:.82;line-height:1.4}
+.co-grid:not(.co-bagstep) .co-rm{border-bottom:0;text-decoration:none;opacity:.6}
+.co-grid:not(.co-bagstep) .co-rm:hover,.co-grid:not(.co-bagstep) .co-rm:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}
+@media (pointer:coarse){.co-grid:not(.co-bagstep) .co-rm{text-decoration:underline;text-underline-offset:4px}}
+@media (hover:hover) and (pointer:fine){
+  .co-grid:not(.co-bagstep) .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-grid:not(.co-bagstep) .co-stepper button{width:32px;height:32px}
+  .co-grid:not(.co-bagstep) .co-stepper button:disabled{opacity:.35}
+}
+.co-grid:not(.co-bagstep) .co-qty{margin-top:6px}
+@media (max-width:900px){.co-grid:not(.co-bagstep){margin-top:12px}}
+.co-grid:not(.co-bagstep) .co-each{display:block}
+.co-grid:not(.co-bagstep) .co-each::before{content:none}
+
+/* Delivery line under the pincode: where, when, what it costs. */
+.co-dlv{display:grid;gap:2px;margin:2px 0 22px;padding:12px 14px;border-left:2px solid #8a6a2a;background:#faf5ea;border-radius:2px;font-size:14px;line-height:1.45}
+.co-dlv b{font-weight:500;font-size:15px}
+.co-dlv span{opacity:.78}
+.co-back{margin-top:-10px}
+.co-grid:not(.co-bagstep) .co-sum .co-trust li{padding:0}
+
+/* Desktop: the white container always reaches the bottom of the window, at the same top and the same width on both steps, so nothing jumps and the page never scrolls past a short card. */
+@media (min-width:901px){
+  .co:has(.co-grid){display:flex;flex-direction:column;padding-bottom:40px}
+  .co:has(.co-grid) > form.co-grid{flex:1 1 auto;margin:0 auto;align-content:start}
+}
+
+/* Form pass: easier to read, easier to tap, quicker to finish. */
+.co-grid:not(.co-bagstep) .co-main fieldset{margin-bottom:30px}
+.co-grid:not(.co-bagstep) .co-main legend{margin-bottom:14px}
+.co-grid:not(.co-bagstep) .co-f{gap:6px;margin-bottom:16px}
+.co-grid:not(.co-bagstep) .co-f label{font-size:13px;font-weight:500;letter-spacing:.01em;opacity:.85}
+.co-grid:not(.co-bagstep) .co-f input,.co-grid:not(.co-bagstep) .co-pick > button{min-height:52px;height:52px;padding-top:0;padding-bottom:0;border-radius:4px;border-color:rgba(36,28,23,.24);background-color:#fff;transition:border-color .15s,box-shadow .15s}
+.co-grid:not(.co-bagstep) .co-f input::placeholder{color:rgba(36,28,23,.38)}
+.co-grid:not(.co-bagstep) .co-f input:hover:not(:focus){border-color:rgba(36,28,23,.45)}
+.co-grid:not(.co-bagstep) .co-f input:focus,.co-grid:not(.co-bagstep) .co-pick > button:focus-visible{outline:0;border-color:var(--navy);box-shadow:0 0 0 3px rgba(36,28,23,.12)}
+.co-grid:not(.co-bagstep) .co-f.bad input,.co-grid:not(.co-bagstep) .co-f.bad .co-pick > button{border-color:var(--clay-600)}
+.co-grid:not(.co-bagstep) .co-f.bad input:focus{box-shadow:0 0 0 3px rgba(199,64,37,.16)}
+.co-grid:not(.co-bagstep) .co-f small.cx-err{font-size:13px;line-height:1.35}
+.co-grid:not(.co-bagstep) .co-row2,.co-grid:not(.co-bagstep) .co-row3{gap:0 14px}
+@media (max-width:900px){.co-grid:not(.co-bagstep) .co-row3{gap:0 12px}}
+@media (max-width:480px){.co-grid:not(.co-bagstep) .co-f input{font-size:16px}}
+
+/* +91 sits inside the mobile field so nobody types it. */
+.co-pre{position:relative;display:block}
+.co-pre > span{position:absolute;left:1px;top:1px;bottom:1px;display:flex;align-items:center;padding:0 12px 0 14px;font-size:16px;color:rgba(36,28,23,.7);border-right:1px solid rgba(36,28,23,.14);background:#faf5ea;border-radius:3px 0 0 3px;pointer-events:none}
+.co-pre > input{padding-left:68px !important}
+
+/* Payment: icon, label, a round selector, a warm tint when chosen. */
+.co-grid:not(.co-bagstep) .co-pay{box-sizing:border-box;position:relative;align-items:center;gap:14px;padding:16px 18px;min-height:76px;border-radius:4px;border-color:rgba(36,28,23,.24);background:#fff;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.co-grid:not(.co-bagstep) .co-pay:hover{border-color:rgba(36,28,23,.5)}
+.co-grid:not(.co-bagstep) .co-pay.on{background:#faf5ea;border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.co-grid:not(.co-bagstep) .co-pay > input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.co-grid:not(.co-bagstep) .co-pay:has(> input:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
+.co-pi{flex:none;width:26px;height:26px;opacity:.8}
+.co-pay > span{flex:1;min-width:0}
+.co-pay b{font-size:15px}
+.co-dot{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(36,28,23,.35);box-sizing:border-box;position:relative;background:#fff;transition:border-color .15s}
+.co-pay.on .co-dot{border-color:var(--navy)}
+.co-pay.on .co-dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--navy)}
+@media (max-width:520px){.co-grid:not(.co-bagstep) .co-pay{padding:14px 16px;min-height:68px}.co-pi{width:24px;height:24px}}
+
+/* The WhatsApp opt-in reads as a quiet aside, not a field. */
+.co-grid:not(.co-bagstep) .co-check{margin:-4px 0 0;opacity:.85}
+
+/* One page: the bag sits in the summary beside the form (folds to a single row on phones). */
+.co-bagtog{all:unset;display:flex;align-items:baseline;gap:10px;width:100%;box-sizing:border-box;cursor:default;font:inherit}
+.co-bagtot,.co-bagchev{display:none}
+.co-bagchev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;align-self:center;transition:transform .2s}
+.co-sum h2{margin-bottom:16px}
+.co-trust-m{display:none}
+.co-grid .co-sum .co-sug{margin:0 0 18px;padding:18px 0 2px;border:0;border-top:1px solid var(--line);border-radius:0}
+.co-grid .co-sum .co-sug h2{font-size:15px;margin:0}
+.co-grid .co-sum .co-sug-sub{font-size:13px;margin:2px 0 0}
+.co-grid .co-sum .co-sug ul{margin:6px 0 0}
+.co-grid .co-sum .co-sug li{gap:12px;padding:10px 0;border-top:0;align-items:center}
+.co-grid .co-sum .co-sug .co-th{width:48px;height:60px}
+.co-grid .co-sum .co-sug .co-it b{font-size:15px;white-space:nowrap}
+.co-grid .co-sum .co-sug .co-px{display:flex;gap:8px;align-items:baseline;margin-top:2px;font-size:14px}
+.co-grid .co-sum .co-sug .co-px s{opacity:.5;font-size:13px}
+.co-grid .co-sum .co-sug .co-it small{font-size:12px;margin-top:2px}
+.co-grid .co-sum .co-sug-add{padding:0 2px;font-size:13px}
+@media (max-width:900px){
+  .co-grid .co-sum{padding:0}
+  .co-bagtog{cursor:pointer;align-items:center;padding:18px 20px;min-height:56px}
+  .co-bagtog .co-bagn{flex:1}
+  .co-bagtot,.co-bagchev{display:block}
+  .co-bagtot{font-family:"Redmarsh",serif;font-size:19px}
+  .co-sum.open .co-bagchev{transform:rotate(180deg)}
+  .co-sum h2{margin:0}
+  .co-sum:not(.open) .co-bagl,.co-sum:not(.open) .co-sug,.co-sum:not(.open) .co-rail{display:none}
+  .co-sum.open .co-bagl,.co-sum.open .co-sug,.co-sum.open .co-rail{padding:0 20px}
+  .co-sum.open .co-rail{padding-bottom:20px}
+  .co-sum.open .co-bagl{border-top:1px solid var(--line)}
+  .co-trust-m{display:block;margin-top:14px}
+  .co-trust-m .co-trust{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .co-trust-m .co-trust li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;opacity:.82;padding:0;border:0}
+  .co-trust-m .co-trust svg{flex:none;margin-top:2px}
+}
+
+/* "Complete the ritual" sits right under the bag panel, in the same column. Two suggestions at most. */
+.co-side > .co-sug{margin:0;padding:20px 22px 8px;border:1px solid var(--line);border-radius:4px;background:#fffefb}
+.co-side > .co-sug h2{font-size:16px;font-weight:500;margin:0}
+.co-side > .co-sug .co-sug-sub{font-size:13px;margin:2px 0 0}
+.co-side > .co-sug ul{margin:6px 0 0}
+.co-side > .co-sug li{gap:14px;padding:12px 0;border-top:0;border-bottom:1px solid var(--line);align-items:center}
+.co-side > .co-sug li:last-child{border-bottom:0}
+.co-side > .co-sug .co-th{width:52px;height:64px}
+.co-side > .co-sug .co-it b{font-size:15px;white-space:nowrap}
+.co-side > .co-sug .co-px{display:flex;gap:8px;align-items:baseline;margin-top:2px;font-size:14px}
+.co-side > .co-sug .co-px s{opacity:.5;font-size:13px}
+.co-side > .co-sug .co-it small{font-size:12px;margin-top:2px}
+.co-side > .co-sug .co-sug-add{padding:0 2px;font-size:13px}
+@media (max-width:900px){.co-side > .co-sug{margin-top:12px}}
+
+/* Fewer boxes: once the pincode is known, city and state collapse into the delivery line. */
+.co-row1{display:grid;grid-template-columns:minmax(0,260px)}
+@media (max-width:900px){.co-row1{grid-template-columns:1fr}}
+.co-dlv{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+.co-dlv > b,.co-dlv > span{grid-column:1}
+.co-dlv .co-chg{grid-column:2;grid-row:1 / span 2;margin:0;align-self:center;font-size:13px}
+.co-grid .co-main fieldset:first-of-type .co-row2{margin-top:0}
+
+/* The side column (bag, then suggestions) only sticks when the whole of it fits in the window; otherwise it scrolls with the page so nothing is cut off or overlaps. */
+@media (min-width:901px) and (min-height:1100px){.co-side{position:sticky;top:24px}}
+
+/* Pincode and the delivery line share one row to save height. */
+@media (min-width:901px){
+  .co-row1{grid-template-columns:230px minmax(0,1fr);column-gap:14px;align-items:start}
+  .co-row1 .co-dlv{margin:22px 0 0;height:52px;box-sizing:border-box;padding:0 14px;align-content:center;gap:0;line-height:1.3}
+  .co-row1 .co-dlv b{font-size:14px}
+  .co-row1 .co-dlv span{font-size:12.5px}
+}
+@media (max-width:900px){.co-row1 .co-dlv{margin:10px 0 14px;padding:8px 12px;line-height:1.3}.co-row1 .co-dlv b{font-size:14px}.co-row1 .co-dlv span{font-size:12.5px}}
+
+.co-opt{opacity:.55;font-size:.92em}
+
+/* Field height: 48px is the calmer, more editorial size (52px read as heavy next to 15px text). Still above the 44px touch minimum. */
+.co-grid:not(.co-bagstep) .co-f input,.co-grid:not(.co-bagstep) .co-pick > button{min-height:48px;height:48px}
+.co-row1 .co-dlv{height:48px}
+@media (min-width:901px){.co-row1 .co-dlv{height:48px}}
+
+/* tap targets */
+.co-tobag { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
+.co-sug-add { min-width: 44px; min-height: 44px; }
+.co-opt { font-size: 12px; }
+
+label.co-stars{cursor:pointer;flex-wrap:nowrap;padding:6px 0}label.co-stars input{margin-top:3px;flex:none}label.co-stars span{flex:1 1 auto}label.co-stars small{display:block;font-size:13px;opacity:.7;line-height:1.4}
+.co-bagr label.co-stars input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:2px 0 0;flex:none;border-radius:3px}
