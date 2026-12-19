@@ -121,24 +121,18 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
           <button className="ad-btn sm ic" title={pd.active ? "Hide" : "Show"} aria-label={pd.active ? "Hide" : "Show"} disabled={!canEdit} onClick={() => toggle(pd)}><Ic n={pd.active ? "hide" : "eye"} s={13} /></button>
           {pd.source !== "code" && <button className="ad-btn sm bad ic" title={pd.source === "added" ? "Delete" : "Reset"} aria-label={pd.source === "added" ? "Delete" : "Reset"} disabled={!canEdit} onClick={() => { remove(pd); setNav({ c: pd.type }); }}><Ic n="trash" s={13} /></button>}
         </div></div>
-      <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th>Fragrance</th><th>SKU</th><th>Price</th><th>Stock</th></tr></thead><tbody>
+      <div className="ad-panel"><div className="ad-tools" style={{ padding: "10px 16px 0", justifyContent: "space-between" }}><b>Options and SKUs</b><button className="ad-btn sm" onClick={() => setNav({ page: "frag" })}>Fragrance names</button></div><div className="ad-tablewrap"><table><thead><tr><th>Option</th><th>SKU</th><th>Price</th><th>Stock</th></tr></thead><tbody>
         {opts.length === 0 && <tr><td colSpan={4} className="ad-empty">No options yet.</td></tr>}
         {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td>{o.onHand === null ? <span className="ad-mute">Made to order</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
       </tbody></table></div></div>
       <Hint label="Where do I change stock?">Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there.</Hint></div>;
   }
 
-  if (nav.c || q.trim()) {
-    const list = items.filter((d) => (!nav.c || d.type === nav.c) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())));
-    return <div>{back(nav)}{banner}<div className="ad-tools"><input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />{add}</div>{table(list)}</div>;
-  }
-
-  const tile = (name: string, blurb?: string) => { const list = items.filter((d) => d.type === name), hid = list.filter((d) => !d.active).length, lo = list.reduce((n, d) => n + (stock[d.id]?.out ?? 0) + (stock[d.id]?.low ?? 0), 0);
-    return <button key={name} className="ad-tile" onClick={() => setNav({ c: name })}><span className="ad-tile-img">{list.slice(0, 3).map((d) => <img key={d.id} src={d.cartImg || FALLBACK_IMG} alt="" />)}</span><b>{name}</b><span className="ad-mute">{list.length} product{list.length === 1 ? "" : "s"}{blurb === "unassigned" ? " · no collection" : ""}</span><span className="ad-tile-flags">{hid > 0 && <span className="ad-pill warn">{hid} hidden</span>}{lo > 0 && <span className="ad-pill bad">{lo} low or out</span>}</span></button>; };
+  const list = items.filter((d) => (!nav.c || d.type === nav.c) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())));
   return <div>{banner}
-    <div className="ad-tools"><input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />{add}
-      <button className="ad-btn" onClick={() => setNav({ page: "frag" })}>Fragrances</button><button className="ad-btn" onClick={() => setNav({ page: "cols" })}>Collections</button></div>
-    <div className="ad-tiles">{order.map((n) => tile(n))}</div>
+    <div className="ad-tools"><input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />{add}<button className="ad-btn" onClick={() => setNav({ page: "cols" })}>Collections</button></div>
+    <div className="ad-chips" role="group" aria-label="Collection"><button className="ad-chip" aria-pressed={!nav.c} onClick={() => setNav({})}>All ({items.length})</button>{order.map((n) => <button key={n} className="ad-chip" aria-pressed={nav.c === n} onClick={() => setNav({ c: n })}>{n} ({counts[n] ?? 0})</button>)}</div>
+    {table(list)}
   </div>;
 }
 
