@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Storyboard1 from "../site/Storyboard1";
 import { usePageShutter } from "../site/PageShutter";
 import { useLights, useLightsReveal, NIGHT_FOOTER } from "../site/lights";
-import { setSound } from "../site/sound";
+import { setSound, useSound } from "../site/sound";
 import { NavCtx } from "../site/navctx";
 
 const footerCss = `
@@ -43,7 +43,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8", pathname);
-  useEffect(() => { startSoundOnFirstTouch(); }, []);
+  // The admin is a workspace, not the shop: no sound there. Never start it on /admin, and switch it off if it was already on when the owner clicked through.
+  const inAdmin = pathname.startsWith("/admin");
+  const [soundOn] = useSound();
+  useEffect(() => { if (!inAdmin) startSoundOnFirstTouch(); }, [inAdmin]);
+  useEffect(() => { if (inAdmin && soundOn) setSound(false); }, [inAdmin, soundOn]);
   // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
   useEffect(() => {
     const warm = (e: Event) => {

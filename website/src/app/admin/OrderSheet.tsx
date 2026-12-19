@@ -15,6 +15,7 @@ import { plainError } from "./plain";
 import { AddressEditor, PartialRefund, printSlip } from "./OrderTools";
 import { InlineStatus, SidePanel, StatusPill, useConfirm } from "./ui";
 import { COURIER_NAME, courierName, courierOf, trackUrl, type Courier } from "../../server/couriers/model";
+import AddressCheck from "./AddressCheck";
 import CourierCompare, { defaultCourier, useQuotes } from "./CourierCompare";
 import { ageText, isClosed, logText, manualStatuses, needsCodConfirm, nextStep, STATUS_TONE, statusLabel, stepRequest, STEPS, stepsDone, waLink, whenText, type Addr, type Next } from "./orders-model";
 
@@ -114,6 +115,7 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
             <Button variant="outline" asChild><a href={waLink(addr.phone)} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" />WhatsApp</a></Button>
           </div>}
           {cod && o.codConfirmed && !o.trackingRef && !closed && o.status !== "delivered" && <div className="adx-next-acts"><InlineStatus tone="ok">Confirmed with the customer</InlineStatus>{can(role, "orders.manage") && <Button variant="ghost" disabled={!!busy} onClick={() => run({ codConfirmed: false }, "Marked as not confirmed.", { codConfirmed: false })}>Undo</Button>}</div>}
+          {addr && !o.trackingRef && !closed && o.status !== "delivered" && <AddressCheck addr={addr} />}
           {compare && <CourierCompare quotes={quotes} value={eff} onChange={setChosen} disabled={!!busy} />}
           {o.trackingRef && !isClaim(o.trackingRef) && <p className="adx-awb">{courierName(o.courier)} tracking number <b>{o.trackingRef}</b> <a href={trackUrl(courierOf(o), o.trackingRef)} target="_blank" rel="noreferrer">Track with {courierName(o.courier)} <ExternalLink size={12} aria-hidden="true" /></a></p>}
           {cod && o.status === "shipped" && <p className="adx-awb">Cash on delivery: the courier collects <b>{inrPaise(o.totalPaise)}</b>.</p>}

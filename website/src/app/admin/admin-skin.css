@@ -723,3 +723,13 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 .adm .adx-cc-name{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:15px}
 .adm .adx-cc-meta,.adm .adx-cc-note{font-size:13px;color:var(--muted-foreground);line-height:1.4}
 .adm .adx-cc-price{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Profit by product */
+.adm .pbp-insights{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;gap:var(--sp-2);font-size:14px;line-height:1.5}
+.adm .pbp-insights li{padding-left:var(--sp-3);border-left:3px solid var(--ember)}
+.adm .pbp-insights .pbp-soft{border-left-color:var(--border);color:var(--muted-foreground)}
+.adm .pbp-name{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.adm .pbp-bar{width:120px;max-width:100%;margin:0}
+.adm .pbp-missing{margin-top:var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px dashed var(--border);border-radius:var(--radius-lg);display:grid;gap:var(--sp-3);justify-items:start;font-size:14px}
+.adm .pbp-missing-t{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);align-items:center}
+.adm .p2c-stack .adx-block>.pbp-insights,.adm .p2c-stack .adx-block>.adx-seg,.adm .p2c-stack .adx-block>.adx-dt{margin-top:var(--sp-4)}

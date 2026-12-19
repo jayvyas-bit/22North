@@ -125,7 +125,7 @@ export default function Admin() {
     : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { reload(); go("orders"); }} />
     : shown === "setup" ? <Setup api={api} />
     : shown === "team" ? <Team api={api} say={say} me={me} />
-    : shown === "reports" ? <Reports api={api} />
+    : shown === "reports" ? <Reports api={api} openProducts={() => go("products")} />
     : shown === "gst" ? <Gst api={api} />
     : shown === "settlements" ? <Settlements api={api} say={say} />
     : shown === "codrisk" ? <CodRisk api={api} say={say} />

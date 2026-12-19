@@ -6,6 +6,7 @@ import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import { RangePicker, presets, recentRanges } from "./Gst";
 import type { Api } from "./AdminViews";
+import ProfitByProduct from "./ProfitByProduct";
 import { DataTable, EmptyState, InlineStatus, SkeletonBar, SkeletonRows, SkeletonStats, StatCard, StatusPill } from "./ui";
 
 type Report = { rate: number; truncated: boolean; summary: Record<string, number>; products: { name: string; units: number; paise: number }[]; repeat: { email: string; orders: number; paise: number; last: string }[]; rows: Record<string, string | number>[] };
@@ -47,7 +48,7 @@ function SalesChart({ rows, from, to }: { rows: Report["rows"]; from: string; to
   </figure>;
 }
 
-export default function Reports({ api }: { api: Api }) {
+export default function Reports({ api, openProducts }: { api: Api; openProducts?: () => void }) {
   const init = presets()[0];
   const [from, setFrom] = useState(init[1]), [to, setTo] = useState(init[2]);
   const [r, setR] = useState<Report | null>(null), [err, setErr] = useState(false);
@@ -121,6 +122,7 @@ export default function Reports({ api }: { api: Api }) {
           </>}
         </>}
       </section>
+      <ProfitByProduct api={api} from={from} to={to} openProducts={openProducts} />
       <section className="adx-block" aria-labelledby="rp-cost">
         <h2 id="rp-cost">What each order really cost you</h2>
         <p className="p2c-lede">Besides the goods, every order costs you the payment fee and the courier. These are estimates until the real charges are stored, so use them to spot trends, not to the rupee.</p>
