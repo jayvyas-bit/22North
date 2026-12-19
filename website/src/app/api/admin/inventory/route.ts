@@ -15,6 +15,12 @@ const KEY = /^p\d+-\d+-0$/;
 // Every product option with its tracked stock. null = not tracked (made to order, unlimited).
 export async function GET(req: Request) {
   if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  const hist = new URL(req.url).searchParams.get("history");
+  if (hist) { // who changed this option's stock by hand, newest first (sales that take stock automatically are not listed)
+    if (!KEY.test(hist) || !supabaseConfigured()) return Response.json({ history: [] }, { headers: H });
+    const r = await supabase().from("admin_log").select("admin_email,detail,created_at").eq("action", "stock").eq("target", hist).order("created_at", { ascending: false }).limit(30);
+    return Response.json({ history: (r.data ?? []).map((x) => ({ who: x.admin_email, detail: x.detail, at: x.created_at })) }, { headers: H });
+  }
   const stock = new Map<string, number>();
   const waiting = new Map<string, number>();
   if (supabaseConfigured()) {
@@ -35,7 +41,7 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const who = await requireAdmin(req, "staff");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
-  const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable() }).strict().safeParse(await req.json().catch(() => null));
+  const p = z.object({ key: z.string().regex(KEY), onHand: z.number().int().min(0).max(100000).nullable(), reason: z.enum(["Correction", "Stock received", "Damaged or lost", "Gift or sample", "Stock count"]).optional() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const DETAILS = await getCatalog({ includeHidden: true });
   if (!DETAILS.some((d) => p.data.key.startsWith(d.id + "-"))) return Response.json({ error: "unknown_item" }, { status: 422, headers: H });
@@ -44,7 +50,7 @@ export async function PATCH(req: Request) {
     ? await supabase().from("inventory").delete().eq("line_key", p.data.key)
     : await supabase().from("inventory").upsert({ line_key: p.data.key, on_hand: p.data.onHand });
   if (q.error) return Response.json({ error: "failed" }, { status: 500, headers: H });
-  await logAdmin(who.email, "stock", p.data.key, p.data.onHand === null ? "made to order" : `${was ?? "untracked"} to ${p.data.onHand}`);
+  await logAdmin(who.email, "stock", p.data.key, p.data.onHand === null ? "made to order" : `${was ?? "untracked"} to ${p.data.onHand}${p.data.reason ? " · " + p.data.reason : ""}`);
   // Restocked from nothing: tell everyone who asked to be notified, once, then clear the list.
   if (was === 0 && (p.data.onHand ?? 0) > 0) after(async () => {
     const d = DETAILS.find((x) => p.data.key.startsWith(x.id + "-"));

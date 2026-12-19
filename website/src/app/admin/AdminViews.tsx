@@ -180,8 +180,11 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
   const [items, setItems] = useState<Item[] | null>(null), [q, setQ] = useState(""), [only, setOnly] = useState<"all" | "attention">("all"), [col, setCol] = useState("all");
   const load = () => api("/api/admin/inventory").then((r) => r.ok && setItems(r.data.items));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [reason, setReason] = useState("Correction"), [hist, setHist] = useState<{ key: string; rows: { who: string; detail: string; at: string }[] } | null>(null);
+  async function showHist(key: string) { if (hist?.key === key) return setHist(null); const r = await api(`/api/admin/inventory?history=${key}`, { cache: "no-store" }); setHist({ key, rows: r.ok ? r.data.history : [] }); }
   async function save(key: string, onHand: number | null) {
-    const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand }) });
+    const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand, reason }) });
+    setHist(null);
     say(r.ok ? "Stock saved." : "Could not save stock.", !r.ok); load();
   }
   if (!items) return <p className="ad-empty">Loading…</p>;
@@ -200,6 +203,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
       <input className="ad-in" placeholder="Search product, fragrance or SKU" aria-label="Search stock" value={q} onChange={(e) => setQ(e.target.value)} />
       <button className={"ad-btn sm" + (only === "all" ? " pri" : "")} onClick={() => setOnly("all")}>All</button>
       <button className={"ad-btn sm" + (only === "attention" ? " pri" : "")} onClick={() => setOnly("attention")}>Needs attention</button>
+      <select className="ad-in" aria-label="Reason for the next stock change" title="Recorded in the history of each change" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "auto" }}>{["Correction", "Stock received", "Damaged or lost", "Gift or sample", "Stock count"].map((r) => <option key={r}>{r}</option>)}</select>
       <select className="ad-in" aria-label="Collection" value={col} onChange={(e) => setCol(e.target.value)} style={{ width: "auto" }}><option value="all">All collections</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select>
     </div>
     <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Type how many you have and click away to save. An option with no number is made to order and never sells out. When a sold-out item is restocked, everyone waiting gets an email.</p>
@@ -207,7 +211,8 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
         <tbody>{list.map((i) => <tr key={i.key}><td>{i.name}<br /><small style={{ color: "var(--ad-mute)" }}>{i.type}</small></td><td><code>{i.sku}</code></td><td>{i.scentName ?? (i.scent ? `Scent ${i.scent}` : "Standard")}</td><td>{inrPaise(i.pricePaise)}</td>
           <td>{i.onHand === null ? <span className="ad-pill">Made to order</span> : <span className="ad-stk"><button className="ad-btn sm" aria-label={`One less ${i.name}`} disabled={i.onHand === 0} onClick={() => save(i.key, i.onHand! - 1)}>−</button><input className="ad-in" style={{ width: 70 }} type="number" min={0} defaultValue={i.onHand} key={i.onHand} aria-label={`Stock for ${i.name}`} onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} /><button className="ad-btn sm" aria-label={`One more ${i.name}`} onClick={() => save(i.key, i.onHand! + 1)}>+</button></span>}
             {i.onHand === 0 && <> <span className="ad-pill bad">Sold out</span></>}{i.onHand !== null && i.onHand > 0 && i.onHand <= 5 && <> <span className="ad-pill warn">Low</span></>}</td>
-          <td>{i.waiting || "–"}</td><td>{i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div>}</div></div>;
+          <td>{i.waiting || "–"}</td><td><button className="ad-btn sm" onClick={() => showHist(i.key)}>History</button> {i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div>}</div>
+    {hist && <div className="ad-panel"><h3>Stock history, {hist.key}</h3>{hist.rows.length === 0 ? <p className="ad-empty">No manual changes recorded yet. Sales take stock automatically and are not listed here.</p> : hist.rows.map((h, k) => <div className="ad-row" key={k}><span>{h.detail}</span><span className="ad-mute">{h.who} · {when(h.at)}</span></div>)}</div>}</div>;
 }
 
 export function Messages({ api, say }: { api: Api; say: Say }) {
