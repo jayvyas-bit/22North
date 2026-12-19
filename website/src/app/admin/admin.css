@@ -182,3 +182,4 @@
 .ad-swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;border:1px solid #0002}
 .ad-phead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ad-thumb.big{width:72px;height:72px}
 .ad-pinfo{flex:1;min-width:200px;display:grid;gap:4px;justify-items:start}.ad-pinfo h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.ad-subnav{margin-bottom:14px}.ad-subnav .ad-badge{margin-left:6px}

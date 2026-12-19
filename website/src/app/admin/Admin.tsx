@@ -17,6 +17,7 @@ import "./admin.css";
 
 type Tab = "dashboard" | "orders" | "manual" | "pack" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
 const GROUPS: [string, Tab[]][] = [["", ["dashboard"]], ["Daily", ["orders", "pack", "manual", "inventory", "messages", "returns"]], ["Catalogue", ["products", "coupons", "reviews"]], ["Insights", ["reports", "customers", "activity"]], ["Setup", ["team", "shipping", "settings", "setup"]]];
+const SECTIONS: [string, string, Tab[]][] = [["Home", "dashboard", ["dashboard"]], ["Orders", "orders", ["orders", "pack", "manual", "returns"]], ["Products", "products", ["products", "inventory", "coupons", "reviews"]], ["Customers", "customers", ["customers", "messages"]], ["Analytics", "reports", ["reports", "activity"]], ["Settings", "settings", ["shipping", "team", "settings", "setup"]]];
 const WARM: Partial<Record<Tab, string>> = { dashboard: "/api/admin/orders?view=dashboard", orders: "/api/admin/orders?page=1&status=&q=", customers: "/api/admin/orders?view=customers", inventory: "/api/admin/inventory", messages: "/api/admin/messages", coupons: "/api/admin/coupons", reviews: "/api/admin/reviews", activity: "/api/admin/activity", products: "/api/admin/products" };
 const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["pack", "Pack list"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
 
@@ -90,19 +91,20 @@ export default function Admin() {
     <div className={"ad ad-shell" + (slim ? " slim" : "")}>
       <aside className={"ad-side" + (menu ? " open" : "")} aria-label="Admin menu">
         <div className="ad-logo"><span className="ad-nl">22° North<small>Admin</small></span><button className="ad-slimbtn" aria-label={slim ? "Expand menu" : "Collapse menu"} onClick={() => setSlim(!slim)}>{slim ? "»" : "«"}</button></div>
-        {GROUPS.map(([g, keys]) => { const items = tabs.filter(([k]) => keys.includes(k)); if (!items.length) return null;
-          return <div key={g || "top"} className="ad-group">{g && <div className="ad-grp">{g}</div>}{items.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-nav" title={l} aria-current={shown === k ? "page" : undefined} onClick={() => go(k)} onMouseEnter={() => WARM[k] && prefetch(WARM[k]!)} onFocus={() => WARM[k] && prefetch(WARM[k]!)}><Ic n={k} /><span className="ad-nl">{l}</span>{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>; })}
+        <div className="ad-group">{SECTIONS.map(([name, ic, keys]) => { const kids = tabs.filter(([k]) => keys.includes(k)); if (!kids.length) return null; const first = kids[0][0], on = keys.includes(shown), n = keys.reduce((a, k) => a + (ov?.badges[k] ?? 0), 0);
+          return <button key={name} className="ad-nav" title={name} aria-current={on ? "page" : undefined} onClick={() => go(on ? shown : first)} onMouseEnter={() => WARM[first] && prefetch(WARM[first]!)} onFocus={() => WARM[first] && prefetch(WARM[first]!)}><Ic n={ic} /><span className="ad-nl">{name}</span>{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>
         <div style={{ flex: 1 }} />
         <a className="ad-nav" href="/" target="_blank" rel="noreferrer" title="View website"><Ic n="site" /><span className="ad-nl">View website</span></a>
         <button className="ad-nav" title="Sign out" onClick={() => sb.auth.signOut()}><Ic n="out" /><span className="ad-nl">Sign out</span></button>
       </aside>
       <div className="ad-main">
         <header className="ad-top">
-          <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{TABS.find((t) => t[0] === shown)![1]}</h1></div>
+          <div className="ad-tools"><button className="ad-btn ad-burger" aria-label="Menu" onClick={() => setMenu(!menu)}>☰</button><h1>{SECTIONS.find((x) => x[2].includes(shown))?.[0] ?? TABS.find((t) => t[0] === shown)![1]}</h1></div>
           <button className="ad-gs ad-gsbtn" onClick={() => setPal(true)} aria-label="Search and jump">Search orders, customers, pages <kbd>⌘K</kbd></button>
           <div className="ad-who"><span>{me}</span><button className="ad-btn sm" onClick={reload}>Refresh</button></div>
         </header>
         <div className="ad-page">
+          {(() => { const sec = SECTIONS.find((x) => x[2].includes(shown)), kids = sec ? tabs.filter(([k]) => sec[2].includes(k)) : []; return kids.length > 1 ? <nav className="ad-chips ad-subnav" aria-label={sec![0]}>{kids.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-chip" aria-pressed={shown === k} onClick={() => go(k)}>{l}{n > 0 && <span className="ad-badge">{n}</span>}</button>; })}</nav> : null; })()}
           <div key={shown + rev}>{ov === null ? <Skeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
             : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} />
             : shown === "pack" ? <PackList api={api} tick={tick} />
