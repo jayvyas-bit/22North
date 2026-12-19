@@ -61,7 +61,6 @@ function AuthForm() {
       <div className="flex flex-col items-center gap-1 text-sm text-muted">
         {mode === 'in' && <button className="min-h-11 text-brand" onClick={() => { setMode('reset'); setError(''); setInfo('') }}>Forgot password</button>}
         {mode !== 'in' && <button className="min-h-11 text-brand" onClick={() => { setMode('in'); setError(''); setInfo('') }}>Back to sign in</button>}
-        <p className="text-center">Partners only. Ask the founder if you need access.</p>
       </div>
     </main>
   )

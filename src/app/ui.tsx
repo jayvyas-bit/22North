@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { NotificationBell } from './alerts'
 import { Home, Boxes, Wallet, Receipt, Menu, Flame, ArrowLeft, ChevronDown, ChevronRight, Plus, Pencil, Check, AlertTriangle, Info } from 'lucide-react'
@@ -22,7 +22,7 @@ const tabs = [
   { to: '/more', label: 'More', icon: Menu, match: (p: string) => p === '/more' || p.startsWith('/more/') || p.startsWith('/places') || p === '/sell/channels' },
 ]
 const CtaCtx = createContext<{ slot: HTMLElement | null; setHas: (v: boolean) => void }>({ slot: null, setHas: () => {} })
-export function Shell({ title, path, sub = false, children, action }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode }) {
+export function Shell({ title, path, sub = false, children, action, onBack }: { title: string; path: string; sub?: boolean; children: ReactNode; action?: ReactNode; onBack?: () => void }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null); const [has, setHas] = useState(false)
   return (
     <CtaCtx.Provider value={{ slot, setHas }}>
@@ -33,15 +33,15 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
           <button key={t.to} onClick={() => go(t.to)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${t.match(path) ? 'bg-brand-soft font-medium text-brand' : 'text-muted hover:text-ink'}`}><t.icon size={18} />{t.label}</button>
         ))}
       </aside>
-      <div className="mx-auto w-full max-w-xl flex-1 pb-24 md:pb-10">
+      <div className={`mx-auto w-full max-w-xl flex-1 ${has ? 'pb-44 md:pb-44' : 'pb-24 md:pb-10'}`}>
         <header style={{ viewTransitionName: 'vt-header' }} className="print:hidden sticky top-0 z-10 mb-3 flex h-16 items-center gap-2 border-b border-line bg-card px-4">
-          {sub ? <button aria-label="Back" onClick={() => back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
+          {sub ? <button aria-label="Back" onClick={() => onBack ? onBack() : back()} className="-ml-1 grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft size={20} /></button>
             : <div aria-hidden className="grid size-9 place-items-center rounded-xl bg-brand text-on-brand md:hidden"><Flame size={18} /></div>}
           <h1 className="flex-1 truncate text-xl font-semibold tracking-tight">{title}</h1>{action}<NotificationBell />
         </header>
         <main className="space-y-4 px-4 pt-1">{children}</main>
       </div>
-      <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-line bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
+      <div ref={setSlot} className={`print:hidden fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl md:left-56 border-t border-line bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md ${has ? '' : 'hidden'}`} />
       {!has && <nav style={{ viewTransitionName: 'vt-nav' }} className={`print:hidden fixed inset-x-4 bottom-4 z-10 mx-auto flex max-w-sm rounded-full bg-card/95 p-1.5 pb-1.5 ring-1 ring-line backdrop-blur-md md:hidden`}>
         {tabs.map(t => {
           const on = t.match(path)
@@ -57,11 +57,16 @@ export function Shell({ title, path, sub = false, children, action }: { title: s
 export const Button = ({ children, onClick, kind = 'primary', type = 'button', disabled }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'ghost' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean }) => (
   <button type={type} disabled={disabled} onClick={onClick} className={`w-full min-h-12 font-medium transition-transform active:scale-[.98] disabled:opacity-40 ${kind === 'primary' ? 'rounded-full bg-brand py-3 text-on-brand' : kind === 'danger' ? 'rounded-full border border-bad py-2.5 text-bad' : 'rounded-full border border-line bg-card py-2.5 text-ink'}`}>{children}</button>
 )
-export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => (
-  <div role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
-    <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
-  </div>
-)
+export const Banner = ({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad'; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null)
+  // An error must never sit unseen below the fold: bring it into view.
+  useEffect(() => { if (tone === 'bad') ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [tone, children])
+  return (
+    <div ref={ref} role={tone === 'bad' ? 'alert' : undefined} className={`flex gap-3 rounded-2xl p-4 text-sm ${tone === 'warn' ? 'bg-warn-soft text-warn' : tone === 'bad' ? 'bg-bad-soft text-bad' : 'bg-brand-soft text-ink'}`}>
+      <span className="mt-0.5 shrink-0">{tone === 'info' ? <Info size={18} /> : <AlertTriangle size={18} />}</span><div>{children}</div>
+    </div>
+  )
+}
 export const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
   <section className="space-y-2">{title && <h2 className="px-1 text-sm font-semibold tracking-tight text-ink">{title}</h2>}{children}</section>
 )
@@ -87,9 +92,9 @@ export const Stat = ({ label, value, tone, onClick }: { label: string; value: st
 
 /* ---------- form fields (controlled) ---------- */
 const box = 'w-full rounded-2xl border border-line bg-card px-4 py-3 text-base text-ink placeholder:text-muted'
-type Common = { label: string; hint?: string; error?: string }
-const Wrap = ({ label, hint, error, children }: Common & { children: ReactNode }) => (
-  <label className="block"><span className="mb-1 block px-1 text-[13px] font-medium text-muted">{label}</span>{children}
+type Common = { label: string; hint?: string; error?: string; hideLabel?: boolean }
+const Wrap = ({ label, hint, error, hideLabel, children }: Common & { children: ReactNode }) => (
+  <label className="block"><span className={hideLabel ? 'sr-only' : 'mb-1 block px-1 text-[13px] font-medium text-muted'}>{label}</span>{children}
     {error ? <span role="alert" className="mt-1 block text-sm text-bad">{error}</span> : hint && <span className="mt-1 block text-sm text-muted">{hint}</span>}</label>
 )
 export const TextField = (p: Common & { value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'date'; note?: boolean }) => (
@@ -107,11 +112,12 @@ export const NumberField = (p: Common & { value: string; onChange: (v: string) =
   </Wrap>
 )
 /* Few choices show as chips, one choice is picked for you, many open a bottom sheet. */
-export function SelectField(p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string }) {
+export function SelectField(p: Common & { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; placeholder?: string; sheet?: boolean }) {
   const [open, setOpen] = useState(false)
   const only = p.options.length === 1 ? p.options[0].value : ''
   useEffect(() => { if (only && p.value !== only) p.onChange(only) }, [only, p.value]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (p.options.length <= 5) {
+  const short = p.options.every(o => o.label.length <= 14) && p.options.reduce((a, o) => a + o.label.length, 0) <= 44
+  if (!p.sheet && p.options.length <= 5 && short) {
     return <Wrap {...p}><div role="radiogroup" aria-label={p.label} className="flex flex-wrap gap-2">
       {p.options.map(o => <button key={o.value} type="button" role="radio" aria-checked={p.value === o.value} onClick={() => p.onChange(o.value)} className={`min-h-11 rounded-full px-4 text-sm ${p.value === o.value ? 'bg-ink text-canvas' : 'border border-line bg-card text-muted'}`}>{o.label}</button>)}
       {p.options.length === 0 && <span className="text-sm text-muted">Nothing to choose yet.</span>}
@@ -140,14 +146,14 @@ export const Chips = ({ label, value, onChange, options }: { label: string; valu
   const segmented = (options.length <= 3 && longest <= 12) || (options.length === 2 && longest <= 28)
   const pills = !segmented && options.length <= 10 && longest <= 22
   return (
-    <div><div className="mb-2 px-1 text-[13px] font-medium text-muted">{label}</div>
+    <div>{label && <div className="mb-2 px-1 text-[13px] font-medium text-muted">{label}</div>}
       {segmented
         ? <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-2xl border border-line bg-card p-1">
             {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 flex-1 rounded-xl px-2 text-sm font-medium leading-tight ${value === o.value ? 'bg-ink text-canvas' : 'text-muted'}`}>{o.label}</button>)}
           </div>
         : pills
-        ? <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 rounded-full border px-4 text-sm font-medium ${value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card text-ink'}`}>{o.label}</button>)}
+        ? <div role="radiogroup" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {options.map(o => <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-medium ${value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card text-ink'}`}>{o.label}</button>)}
           </div>
         : <div role="radiogroup" aria-label={label} className="overflow-hidden rounded-2xl border border-line bg-card">
             {options.map((o, i) => {
@@ -203,10 +209,10 @@ export function Fold({ items, n = 4, label = 'Show all' }: { items: ReactNode[];
 }
 
 /** The one main action of a form: pinned to the bottom of the screen, in the same place on every form. */
-export function Save({ children, onClick, disabled, kind = 'primary' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; kind?: 'primary' | 'danger' }) {
+export function Save({ children, onClick, disabled, kind = 'primary', above }: { children: ReactNode; onClick?: () => void; disabled?: boolean; kind?: 'primary' | 'danger'; above?: ReactNode }) {
   const { slot, setHas } = useContext(CtaCtx)
   useEffect(() => { setHas(true); return () => setHas(false) }, [setHas])
-  return slot ? createPortal(<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button>, slot) : null
+  return slot ? createPortal(<>{above}<Button kind={kind} onClick={onClick} disabled={disabled}>{children}</Button></>, slot) : null
 }
 /** Header action for list screens: the add button sits at the top, so it never drifts down as the list grows. */
 /* Icon-only round action for the header; the label is for screen readers. */
