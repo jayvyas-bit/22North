@@ -1,4 +1,5 @@
 "use client";
+import { Ic } from "./Icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
 import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
@@ -90,10 +91,10 @@ export default function Admin() {
       <aside className={"ad-side" + (menu ? " open" : "")} aria-label="Admin menu">
         <div className="ad-logo"><span className="ad-nl">22° North<small>Admin</small></span><button className="ad-slimbtn" aria-label={slim ? "Expand menu" : "Collapse menu"} onClick={() => setSlim(!slim)}>{slim ? "»" : "«"}</button></div>
         {GROUPS.map(([g, keys]) => { const items = tabs.filter(([k]) => keys.includes(k)); if (!items.length) return null;
-          return <div key={g || "top"} className="ad-group">{g && <div className="ad-grp">{g}</div>}{items.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-nav" title={l} aria-current={shown === k ? "page" : undefined} onClick={() => go(k)} onMouseEnter={() => WARM[k] && prefetch(WARM[k]!)} onFocus={() => WARM[k] && prefetch(WARM[k]!)}><span className="ad-nl">{l}</span>{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>; })}
+          return <div key={g || "top"} className="ad-group">{g && <div className="ad-grp">{g}</div>}{items.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <button key={k} className="ad-nav" title={l} aria-current={shown === k ? "page" : undefined} onClick={() => go(k)} onMouseEnter={() => WARM[k] && prefetch(WARM[k]!)} onFocus={() => WARM[k] && prefetch(WARM[k]!)}><Ic n={k} /><span className="ad-nl">{l}</span>{n > 0 && <span className="ad-badge" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</div>; })}
         <div style={{ flex: 1 }} />
-        <a className="ad-nav" href="/" target="_blank" rel="noreferrer">View website ↗</a>
-        <button className="ad-nav" onClick={() => sb.auth.signOut()}>Sign out</button>
+        <a className="ad-nav" href="/" target="_blank" rel="noreferrer" title="View website"><Ic n="site" /><span className="ad-nl">View website</span></a>
+        <button className="ad-nav" title="Sign out" onClick={() => sb.auth.signOut()}><Ic n="out" /><span className="ad-nl">Sign out</span></button>
       </aside>
       <div className="ad-main">
         <header className="ad-top">

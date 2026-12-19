@@ -1,4 +1,5 @@
 "use client";
+import { Ic, Hint } from "./Icons";
 import { useEffect, useState } from "react";
 import { inrPaise } from "../../lib/money";
 import type { Api } from "./AdminViews";
@@ -110,14 +111,14 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
         <td>{d.weightG ? `${d.weightG} g` : <span className="ad-pill warn" title="The courier weight falls back to the default until you set this">Not set</span>}</td>
         <td>{d.active ? <span className="ad-pill ok">Showing</span> : <span className="ad-pill warn">Hidden</span>} <span className="ad-pill">{SOURCE[d.source]}</span></td>
         <td><div className="ad-tools">
-          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}>Edit</button>
-          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: false, f: { ...toForm(d), name: `${d.name} copy` } })}>Duplicate</button>
-          {d.active && <a className="ad-btn sm" href={`/products/${d.slug}`} target="_blank" rel="noreferrer">View ↗</a>}
-          <button className="ad-btn sm" disabled={!canEdit} onClick={() => toggle(d)}>{d.active ? "Hide" : "Show"}</button>
-          {d.source !== "code" && <button className="ad-btn sm bad" disabled={!canEdit} onClick={() => remove(d)}>{d.source === "added" ? "Delete" : "Reset"}</button>}
+          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}><Ic n="edit" s={13} /> Edit</button>
+          <button className="ad-btn sm ic" title="Duplicate" aria-label="Duplicate" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: false, f: { ...toForm(d), name: `${d.name} copy` } })}><Ic n="copy" s={13} /></button>
+          {d.active && <a className="ad-btn sm ic" title="View on website" aria-label="View on website" href={`/products/${d.slug}`} target="_blank" rel="noreferrer"><Ic n="site" s={13} /></a>}
+          <button className="ad-btn sm ic" title={d.active ? "Hide" : "Show"} aria-label={d.active ? "Hide" : "Show"} disabled={!canEdit} onClick={() => toggle(d)}><Ic n={d.active ? "hide" : "eye"} s={13} /></button>
+          {d.source !== "code" && <button className="ad-btn sm bad ic" title={d.source === "added" ? "Delete" : "Reset"} aria-label={d.source === "added" ? "Delete" : "Reset"} disabled={!canEdit} onClick={() => remove(d)}><Ic n="trash" s={13} /></button>}
         </div></td></tr>)];
       })}</tbody></table></div></div>
-    <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there. A duplicate starts hidden so you can finish it first.</p>
+    <Hint>Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there. A duplicate starts hidden so you can finish it first.</Hint>
   </div>;
 }
 

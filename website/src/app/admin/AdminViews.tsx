@@ -1,4 +1,5 @@
 "use client";
+import { Hint } from "./Icons";
 import { MfaPanel } from "./Mfa";
 import { useEffect, useRef, useState } from "react";
 import { csvCell } from "./csv";
@@ -225,7 +226,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
       <span className="ad-mute">Reason for change</span><select className="ad-in" aria-label="Reason for the next stock change" title="Recorded in the history of each change" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "auto" }}>{["Correction", "Stock received", "Damaged or lost", "Gift or sample", "Stock count"].map((r) => <option key={r}>{r}</option>)}</select>
       <select className="ad-in" aria-label="Collection" value={col} onChange={(e) => setCol(e.target.value)} style={{ width: "auto" }}><option value="all">All collections</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select>
     </div>
-    <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Type how many you have and click away to save. An option with no number is made to order and never sells out. When a sold-out item is restocked, everyone waiting gets an email.</p>
+    <div className="ad-panel"><Hint>Type how many you have and click away to save. An option with no number is made to order and never sells out. When a sold-out item is restocked, everyone waiting gets an email.</Hint>
       {list.length === 0 ? <p className="ad-empty">Nothing matches.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Option</th><th>Price</th><th>In stock</th><th>Waiting</th><th /></tr></thead>
         <tbody>{list.map((i) => <tr key={i.key}><td>{i.name}<br /><small style={{ color: "var(--ad-mute)" }}>{i.type}</small></td><td><code>{i.sku}</code></td><td>{i.scentName ?? (i.scent ? `Scent ${i.scent}` : "Standard")}</td><td>{inrPaise(i.pricePaise)}</td>
           <td>{i.onHand === null ? <span className="ad-pill">Made to order</span> : <span className="ad-stk"><button className="ad-btn sm" aria-label={`One less ${i.name}`} disabled={i.onHand === 0} onClick={() => save(i.key, i.onHand! - 1)}>−</button><input className="ad-in" style={{ width: 70 }} type="number" min={0} defaultValue={i.onHand} key={i.onHand} aria-label={`Stock for ${i.name}`} onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} /><button className="ad-btn sm" aria-label={`One more ${i.name}`} onClick={() => save(i.key, i.onHand! + 1)}>+</button></span>}
@@ -360,5 +361,5 @@ export function Settings({ sb, email, say }: { sb: any; email: string; say: Say 
   return <div className="ad-grid2"><div className="ad-panel"><h3>Your account</h3><div className="ad-row"><span>Signed in as</span><b>{email}</b></div>
     <form onSubmit={set}><label className="ad-lab" htmlFor="ad-np">Set or change password</label><input id="ad-np" className="ad-in" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="At least 10 characters" />
       <div style={{ marginTop: 12 }}><button className="ad-btn pri">Save password</button></div></form></div>
-    <div className="ad-panel"><h3>Who can sign in</h3><p style={{ margin: 0, color: "var(--ad-mute)" }}>Only people on the Team page can open this panel. Owners can do everything; staff only see Orders, New order, Inventory, Messages, Returns and Reviews. The emails in ADMIN_EMAILS in Vercel are always owners, as a safety net. A shopper's account never gets access unless the owner adds it there.</p></div><MfaPanel sb={sb} say={say} /></div>;
+    <div className="ad-panel"><h3>Who can sign in</h3><Hint>Only people on the Team page can open this panel. Owners can do everything; staff only see Orders, New order, Inventory, Messages, Returns and Reviews. The emails in ADMIN_EMAILS in Vercel are always owners, as a safety net. A shopper's account never gets access unless the owner adds it there.</Hint></div><MfaPanel sb={sb} say={say} /></div>;
 }
