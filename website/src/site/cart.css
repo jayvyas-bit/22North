@@ -125,4 +125,4 @@
 .cd .cd-tip { position: absolute; left: 0; bottom: calc(100% + 10px); width: 260px; padding: 12px 14px; background: var(--navy); color: var(--bg); border-radius: var(--radius-sm, 4px); font-size: var(--text-xs, 12px); line-height: 1.5; font-weight: 400; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .15s, transform .15s, visibility 0s .15s; pointer-events: none; z-index: 2; }
 .cd .cd-sublabel:hover .cd-tip, .cd .cd-tipbtn:focus-visible + .cd-tip, .cd .cd-tip[data-show="true"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 
-.cd .cd-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; }
+.cd .cd-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

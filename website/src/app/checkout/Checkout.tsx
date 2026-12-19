@@ -68,13 +68,11 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
   );
 }
 
-/* The quiet reassurance lines under the main button. The pay step drops the two that the delivery line already covers. */
-function Trust({ codFee, pay }: { codFee: number; pay: boolean }) {
+/* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
+function Trust() {
   return <ul className="co-trust">
-    {!pay && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Dispatched in 2 to 3 working days.</span></li>}
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li>
-    {!pay && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg><span>Cash on delivery available, {inr(codFee)} extra.</span></li>}
   </ul>;
 }
 
@@ -106,20 +104,15 @@ export default function Checkout() {
     const sc = p.scents.length ? p.scents[0] : 0;
     setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
-  // Two steps on one page so nothing typed or chosen is lost: first the bag, then details and payment. "#pay" lets Back and reload behave.
-  const [step, setStep] = useState<"bag" | "pay">("bag");
-  useEffect(() => { const sync = () => setStep(location.hash === "#pay" ? "pay" : "bag"); sync(); addEventListener("popstate", sync); return () => removeEventListener("popstate", sync); }, []);
+  // One page: the bag, details and payment together, so nothing is lost and there is no second screen to reach.
   const hasLines = lines.length > 0;
-  useEffect(() => { if (hasLines) evt(step === "bag" ? "bag_view" : "pay_view"); }, [step, hasLines]);
+  useEffect(() => { if (hasLines) evt("pay_view"); }, [hasLines]);
   useEffect(() => {
-    if (step !== "pay") return;
     const gone = () => { if (document.visibilityState === "hidden" && !placed.current) evt("leave_pay", lastField.current || "none"); };
     document.addEventListener("visibilitychange", gone);
     return () => document.removeEventListener("visibilitychange", gone);
-  }, [step]);
-  const pushedPay = useRef(false); // true only when this page pushed #pay itself, so Back is safe
-  const toPay = () => { history.pushState(null, "", "#pay"); pushedPay.current = true; setStep("pay"); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
-  const toBag = () => { if (pushedPay.current) { pushedPay.current = false; history.back(); } else { history.replaceState(null, "", location.pathname + location.search); setStep("bag"); } window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
+  }, []);
+  const [bagOpen, setBagOpen] = useState(false); // phones: the bag folds to one row so the form is the first thing they see
   const [f, setF] = useState<F>(empty);
   const { user, profile, token } = useAuth();
   const firstName = (profile.name || "").trim().split(/\s+/)[0];
@@ -334,9 +327,9 @@ export default function Checkout() {
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your bag is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
-        <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
+        <form className="co-grid" onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
                     <div className="co-main">
-            <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
+            <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
             <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
@@ -373,11 +366,11 @@ export default function Checkout() {
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
             <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <div className="co-trust-m"><Trust /></div>
           </div>
           <div className="co-side">
-          <aside className="co-sum" aria-label="Order summary">
-            {step === "bag" && <h1 className="co-bagh">{firstName ? `${firstName}, your bag` : "Your bag"}</h1>}
-            {step !== "bag" && <h2>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>}
+          <aside className={`co-sum${bagOpen || blocked.length > 0 ? " open" : ""}`} aria-label="Order summary">
+            <h2><button type="button" className="co-bagtog" aria-expanded={bagOpen || blocked.length > 0} onClick={() => setBagOpen((v) => !v)}>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span><span className="co-bagtot">{inr(total)}</span><svg className="co-bagchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <div className="co-bagl">
             <ul>{lines.map((l) => <li key={l.key}><a href={pdp(l)} onClick={toPdp(pdp(l))} tabIndex={-1} aria-hidden="true" className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></a><span className="co-it"><b><a href={pdp(l)} onClick={toPdp(pdp(l))}>{l.name}</a></b><small>{l.option}{l.qty > 1 && <span className="co-each">{inr(l.price)} each</span>}</small>
@@ -391,6 +384,7 @@ export default function Checkout() {
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>
             </div>
+            {sugEl}
             <div className="co-rail">
             <div className="co-bagr">
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
@@ -398,8 +392,8 @@ export default function Checkout() {
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>{ship > 0 && !/^[1-9]\d{5}$/.test(f.pincode) ? "Shipping (estimated)" : "Shipping"}</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
-              {step === "pay" && cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
-              <div className="co-total"><dt>Total</dt><dd>{inr(step === "bag" ? sub - disc + ship : total)}</dd></div>
+              {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
+              <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
             <div className="cx-f co-code">
@@ -411,15 +405,12 @@ export default function Checkout() {
               {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
-            {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to checkout · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
-            {step !== "bag" && <p className="co-note">Prices include taxes.{pinOk ? " Delivery usually takes 3 to 7 working days after dispatch." : " Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver."}</p>}
-            <Trust codFee={COD_FEE} pay={step !== "bag"} />
+            <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <p className="co-note">Prices include taxes.{pinOk ? " Delivery usually takes 3 to 7 working days after dispatch." : " Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver."}</p>
+            <Trust />
             </div>
-            {step === "bag" && <a href="/collections" className="co-cont" onClick={toShop}>Continue shopping</a>}
             </div>
-            {step === "bag" && sugEl}
           </aside>
-          {step === "bag" && <div className="co-stickybag"><Button type="button" size="lg" block disabled={blocked.length > 0} onClick={toPay}>Continue to checkout · {inr(sub - disc + ship)}</Button></div>}
           </div>
         </form>
       )}

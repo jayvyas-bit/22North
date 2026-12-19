@@ -392,3 +392,38 @@ a.co-th{display:block;text-decoration:none}
 
 /* The WhatsApp opt-in reads as a quiet aside, not a field. */
 .co-grid:not(.co-bagstep) .co-check{margin:-4px 0 0;opacity:.85}
+
+/* One page: the bag sits in the summary beside the form (folds to a single row on phones). */
+.co-bagtog{all:unset;display:flex;align-items:baseline;gap:10px;width:100%;box-sizing:border-box;cursor:default;font:inherit}
+.co-bagtot,.co-bagchev{display:none}
+.co-bagchev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;align-self:center;transition:transform .2s}
+.co-sum h2{margin-bottom:16px}
+.co-trust-m{display:none}
+.co-grid .co-sum .co-sug{margin:0 0 18px;padding:18px 0 2px;border:0;border-top:1px solid var(--line);border-radius:0}
+.co-grid .co-sum .co-sug h2{font-size:15px;margin:0}
+.co-grid .co-sum .co-sug-sub{font-size:13px;margin:2px 0 0}
+.co-grid .co-sum .co-sug ul{margin:6px 0 0}
+.co-grid .co-sum .co-sug li{gap:12px;padding:10px 0;border-top:0;align-items:center}
+.co-grid .co-sum .co-sug .co-th{width:48px;height:60px}
+.co-grid .co-sum .co-sug .co-it b{font-size:15px;white-space:nowrap}
+.co-grid .co-sum .co-sug .co-px{display:flex;gap:8px;align-items:baseline;margin-top:2px;font-size:14px}
+.co-grid .co-sum .co-sug .co-px s{opacity:.5;font-size:13px}
+.co-grid .co-sum .co-sug .co-it small{font-size:12px;margin-top:2px}
+.co-grid .co-sum .co-sug-add{padding:0 2px;font-size:13px}
+@media (max-width:900px){
+  .co-grid .co-sum{padding:0}
+  .co-bagtog{cursor:pointer;align-items:center;padding:18px 20px;min-height:56px}
+  .co-bagtog .co-bagn{flex:1}
+  .co-bagtot,.co-bagchev{display:block}
+  .co-bagtot{font-family:"Redmarsh",serif;font-size:19px}
+  .co-sum.open .co-bagchev{transform:rotate(180deg)}
+  .co-sum h2{margin:0}
+  .co-sum:not(.open) .co-bagl,.co-sum:not(.open) .co-sug,.co-sum:not(.open) .co-rail{display:none}
+  .co-sum.open .co-bagl,.co-sum.open .co-sug,.co-sum.open .co-rail{padding:0 20px}
+  .co-sum.open .co-rail{padding-bottom:20px}
+  .co-sum.open .co-bagl{border-top:1px solid var(--line)}
+  .co-trust-m{display:block;margin-top:14px}
+  .co-trust-m .co-trust{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .co-trust-m .co-trust li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;opacity:.82;padding:0;border:0}
+  .co-trust-m .co-trust svg{flex:none;margin-top:2px}
+}
