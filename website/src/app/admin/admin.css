@@ -90,3 +90,5 @@
 .ad-pal li button.on{background:var(--ad-bg)}.ad-pal li small{color:var(--ad-mute)}
 .ad-logo{display:flex;align-items:center;justify-content:space-between}.ad-slimbtn{border:0;background:none;color:inherit;cursor:pointer;font-size:16px;opacity:.7}
 @media (min-width:861px){.ad-shell.slim{grid-template-columns:64px 1fr}.ad-shell.slim .ad-nl,.ad-shell.slim .ad-grp,.ad-shell.slim .ad-badge{display:none}.ad-shell.slim .ad-nav{text-align:center;overflow:hidden}.ad-shell.slim .ad-nav::before{content:attr(title);display:block;font-size:11px;letter-spacing:.02em}.ad-shell.slim .ad-logo{justify-content:center}}
+
+.ad-todo h3{margin:0 0 10px}.ad-tasks{display:flex;flex-wrap:wrap;gap:10px}.ad-task{display:flex;align-items:baseline;gap:8px;padding:12px 16px;border:1px solid var(--ad-line);border-radius:10px;background:var(--ad-bg);font:inherit;color:var(--ad-ink);cursor:pointer}.ad-task b{font-size:22px;color:var(--ad-accent)}.ad-task:hover{border-color:var(--ad-accent)}.ad-caught{margin:0;color:var(--ad-ok)}

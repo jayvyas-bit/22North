@@ -20,10 +20,10 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 type Stats = { rev: number; prevRev: number; n: number; prevN: number; cod: number; bars: { label: number; v: number }[] };
 export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; tick: number }) {
   const [d, setD] = useState<{ stats: Stats; recent: Order[]; truncated: boolean } | null>(null), [err, setErr] = useState(false);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<Record<string, number>>({}), [badges, setBadges] = useState<Record<string, number>>({});
   const [setup, setSetup] = useState(0);
   const [low, setLow] = useState<{ name: string; scentName?: string; scent: number; onHand: number }[]>([]);
-  useEffect(() => { api("/api/admin/orders?view=dashboard").then((r) => (r.ok ? (setD(r.data), setErr(false)) : setErr(true))); api("/api/admin/orders?view=overview").then((r) => r.ok && setCounts(r.data.counts)); }, [api, tick]);
+  useEffect(() => { api("/api/admin/orders?view=dashboard").then((r) => (r.ok ? (setD(r.data), setErr(false)) : setErr(true))); api("/api/admin/orders?view=overview").then((r) => { if (r.ok) { setCounts(r.data.counts); setBadges(r.data.badges ?? {}); } }); }, [api, tick]);
   useEffect(() => { api("/api/admin/inventory").then((r) => r.ok && setLow(r.data.items.filter((i: any) => i.onHand !== null && i.onHand <= 5).sort((a: any, b: any) => a.onHand - b.onHand))); }, [api, tick]);
   useEffect(() => { api("/api/admin/setup").then((r) => r.ok && setSetup(new Set(r.data.tables.filter((t: any) => !t.ok).map((t: any) => t.migration)).size + r.data.env.filter((e: any) => e.needed && !e.ok).length)); }, [api]);
   if (err) return <p className="ad-empty">Could not load the dashboard. Press Refresh to try again.</p>;
@@ -32,7 +32,11 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   const delta = (a: number, b: number) => b === 0 ? (a > 0 ? "new" : "") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
   const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
   const todo: [string, number, string][] = [["Ready to ship", counts.ship ?? 0, "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
+  const lowN = low.length;
+  const tasks: [string, number, string, string][] = [["to ship", counts.ship ?? 0, "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
+  const open = tasks.filter((t) => t[1] > 0);
   return <>
+    <div className="ad-panel ad-todo"><h3>To do today</h3>{open.length === 0 ? <p className="ad-caught">All caught up. Nothing is waiting on you.</p> : <div className="ad-tasks">{open.map(([l, n, t, h]) => <button key={l} className="ad-task" title={h} onClick={() => go(t)}><b>{n}</b><span>{l}</span></button>)}</div>}</div>
     {setup > 0 && <div className="ad-panel ad-alert"><span><b>{setup} setup item{setup > 1 ? "s" : ""} not finished.</b> Some features will not work until they are.</span><button className="ad-btn sm pri" onClick={() => go("setup")}>Open Setup check</button></div>}
     {d.truncated && <div className="ad-panel ad-alert"><span>Totals cover the latest 20,000 orders in the period.</span></div>}
     <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} dd={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} dd={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
