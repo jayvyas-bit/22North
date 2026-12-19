@@ -17,5 +17,5 @@ export async function POST(req: Request) {
   if (!e) { const f = await req.formData().catch(() => null); e = String(f?.get("e") ?? "").toLowerCase(); t = String(f?.get("t") ?? ""); }
   if (!ok(e, t)) return page("This link is not valid.", 400);
   try { await optOut(e); } catch { return page("Something went wrong. Please try again, or write to us and we will do it for you.", 500); }
-  return page("Done. We will not send you cart reminders again. Order emails still reach you, as they should.");
+  return page("Done. We will not send you bag reminders again. Order emails still reach you, as they should.");
 }
