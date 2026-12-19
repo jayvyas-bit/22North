@@ -7,6 +7,11 @@ export const C = { bg: "#EFE6D3", card: "#FBF7EE", ink: "#241C17", mute: "#7A6C5
 const SERIF = "Redmarsh,Georgia,'Times New Roman',serif";
 const SANS = "transat,'Helvetica Neue',Helvetica,Arial,sans-serif";
 
+// Gmail, Outlook and Yahoo ignore web fonts, so the wordmark and the known headlines are pre-rendered in Redmarsh
+// (scripts/email-art.cjs). Each image is drawn at 3x and shown at its CSS size. Names in a headline stay live text.
+import ART from "./email-art.json";
+const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, style: string) => `<img src="${esc(s.url)}/email/${f.file}" width="${f.w}" height="${f.h}" alt="${esc(alt)}" style="display:block;border:0;outline:none;max-width:100%;height:auto;${style}">`;
+
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
 export const p = (s: string) => `<p style="margin:0 0 18px;font-family:${SERIF};font-size:18px;line-height:1.65;color:${C.ink}">${s}</p>`;
@@ -43,11 +48,11 @@ export function layout(s: Site, o: { preheader: string; title: string; body: str
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:36px 14px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
-<tr><td align="center" style="padding:6px 0 26px"><a href="${esc(s.url)}" style="font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink};text-decoration:none">22° North</a></td></tr>
+<tr><td align="center" style="padding:6px 0 26px"><a href="${esc(s.url)}" style="font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink};text-decoration:none">${art(s, ART.wordmark, "22° North", `margin:0 auto;font-family:${SERIF};font-size:26px;letter-spacing:.32em;text-transform:uppercase;color:${C.ink}`)}</a></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.line};padding:0">
 ${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:44px 44px 40px" class="pad">
-<h1 style="margin:0 0 24px;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${esc(o.title)}</h1>
+<h1 style="margin:0 0 24px;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${(ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title] ? art(s, (ART.titles as Record<string, { file: string; w: number; h: number }>)[o.title], o.title, `font-family:${SERIF};font-size:36px;line-height:1.15;color:${C.ink}`) : esc(o.title)}</h1>
 ${o.body}
 ${gap(10)}${rule}${gap(18)}
 ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
