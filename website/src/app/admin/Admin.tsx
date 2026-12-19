@@ -1,5 +1,4 @@
 "use client";
-import { Ic } from "./Icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
 import { Dashboard, Orders, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
@@ -22,35 +21,36 @@ import Waitlist from "./Waitlist";
 import Carts from "./Carts";
 import Content from "./Content";
 import ImportExport from "./ImportExport";
+import { PRIMARY, MORE, META, sectionOf, isMore, isTab, type Tab, type Section, type Go } from "./nav";
+import { PageHeader, Segmented, SkeletonRows, SkeletonBar } from "./ui";
 import "./admin.css";
 import "./admin-skin.css";
-import { SidebarProvider, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuBadge, SidebarMenuItem, SidebarTrigger, SidebarRail } from "@/components/ui/sidebar";
+import { SidebarProvider, Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuBadge, SidebarMenuItem, SidebarTrigger, SidebarRail, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton as Skel } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { toast as sonner } from "sonner";
-import { RefreshCw, Search } from "lucide-react";
+import { ChevronDown, Ellipsis, ExternalLink, LogOut, Plus, RefreshCw, Search } from "lucide-react";
 
-type Tab = "dashboard" | "codrisk" | "orders" | "manual" | "pack" | "reports" | "gst" | "settlements" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "waitlist" | "carts" | "reviews" | "activity" | "settings" | "setup" | "team" | "content" | "importexport";
-const SECTIONS: [string, string, Tab[]][] = [["Home", "dashboard", ["dashboard"]], ["Orders", "orders", ["orders", "codrisk", "pack", "manual", "returns"]], ["Products", "products", ["products", "inventory", "importexport", "coupons", "waitlist", "reviews"]], ["Customers", "customers", ["customers", "carts", "messages"]], ["Analytics", "reports", ["reports", "gst", "settlements", "activity"]], ["Settings", "settings", ["shipping", "content", "team", "settings", "setup"]]];
+export type { Go };
+// A quick read made while the pointer is over a sidebar entry, so the screen opens instantly.
 const WARM: Partial<Record<Tab, string>> = { dashboard: "/api/admin/orders?view=dashboard", orders: "/api/admin/orders?page=1&status=&q=", customers: "/api/admin/orders?view=customers", inventory: "/api/admin/inventory", messages: "/api/admin/messages", coupons: "/api/admin/coupons", reviews: "/api/admin/reviews", activity: "/api/admin/activity", products: "/api/admin/products" };
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["pack", "Pack list"], ["manual", "New order"], ["reports", "Reports"], ["gst", "GST"], ["settlements", "Settlements"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["codrisk", "COD & RTO"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["waitlist", "Waiting list"], ["carts", "Carts"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["content", "Site content"], ["importexport", "Import / export"], ["settings", "Settings"], ["setup", "Setup check"]];
+const store = {
+  get: (k: string, s: "local" | "session" = "local") => { try { return (s === "local" ? localStorage : sessionStorage).getItem(k); } catch { return null; } },
+  set: (k: string, v: string, s: "local" | "session" = "local") => { try { (s === "local" ? localStorage : sessionStorage).setItem(k, v); } catch { /* storage blocked */ } },
+};
 
 export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
-  const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
+  // The screen you were on stays put for the rest of this browser session, even after a refresh.
+  const [tab, setTab] = useState<Tab>(() => { const v = store.get("ad-tab", "session"); return isTab(v) ? v : "dashboard"; });
   const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [me, setMe] = useState(""), [role, setRole] = useState<Role>("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
-  const [q, setQ] = useState(""); // search carried from Customers to Orders
-  const [pal, setPal] = useState(false), [slim, setSlim] = useState(() => { try { return localStorage.getItem("ad-slim") === "1"; } catch { return false; } });
-  useEffect(() => { try { localStorage.setItem("ad-slim", slim ? "1" : "0"); } catch { /* storage blocked */ } }, [slim]);
+  const [q, setQ] = useState(""), [filter, setFilter] = useState<string | undefined>(), [nav, setNav] = useState(0); // search / chip carried into Orders; nav re-mounts the screen on every deliberate jump
+  const [pal, setPal] = useState(false);
 
   useEffect(() => {
     sb?.auth.getSession().then(({ data }) => { setToken(data.session?.access_token ?? null); setReady(true); });
@@ -58,7 +58,7 @@ export default function Admin() {
     if (!sb) setReady(true);
     return () => data?.subscription.unsubscribe();
   }, [sb]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPal((v) => !v); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) { e.preventDefault(); setPal(true); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPal((v) => !v); } else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) { e.preventDefault(); setPal(true); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   useEffect(() => { if (!toast) return; if (toast.bad) sonner.error(toast.t); else sonner.success(toast.t); setToast(null); }, [toast]);
 
   // Stale-while-revalidate: a page you have seen before opens instantly from memory, then quietly refreshes.
@@ -98,6 +98,9 @@ export default function Admin() {
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
   const reload = useCallback(() => { cache.current.clear(); load(); setTick((t) => t + 1); }, [load]);
+  const go: Go = useCallback((t, o) => { setTab(t); setQ(o?.q ?? ""); setFilter(o?.filter); setNav((n) => n + 1); store.set("ad-tab", t, "session"); }, []);
+  const shownLabel = isTab(tab) ? META[tab].label : "";
+  useEffect(() => { if (shownLabel) document.title = `${shownLabel} · 22° North admin`; }, [shownLabel]);
 
   const Gate = ({ children }: { children: React.ReactNode }) => <div className="adm flex min-h-svh items-center justify-center bg-muted/40 p-4"><Card className="w-full max-w-sm"><CardHeader>{children}</CardHeader></Card><Toaster richColors /></div>;
   if (!ready) return <div className="adm min-h-svh" />;
@@ -109,62 +112,95 @@ export default function Admin() {
   if (gate === "verify") return <MfaVerify sb={sb} onDone={() => { setGate(null); load(); }} />;
   if (gate === "enroll") return <MfaEnroll sb={sb} onDone={() => { setGate(null); load(); }} />;
 
-  const tabs = TABS.filter(([k]) => tabAllowed(role, k)); // permissions.ts decides; unknown new tabs are owner and manager only
-  const shown: Tab = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
-  const go = (t: Tab) => { setTab(t); setMenu(false); };
-  const sec = SECTIONS.find((x) => x[2].includes(shown)), kids = sec ? tabs.filter(([k]) => sec[2].includes(k)) : [];
+  const allowed = (t: string) => tabAllowed(role, t); // permissions.ts decides; unknown new tabs are owner and manager only
+  const firstAllowed = ([...PRIMARY, ...MORE].flatMap((s) => s.tabs).find((t) => allowed(t)) ?? "dashboard") as Tab;
+  const shown: Tab = allowed(tab) ? tab : firstAllowed;
+  const body = ov === null ? <ScreenSkeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} counts={ov.counts} badges={ov.badges} allowed={allowed} />
+    : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} initialFilter={filter} />
+    : shown === "pack" ? <PackList api={api} tick={tick} />
+    : shown === "customers" ? <Customers api={api} say={say} role={role} open={(email) => go("orders", { q: email })} />
+    : shown === "inventory" ? <Inventory api={api} say={say} />
+    : shown === "returns" ? <Returns api={api} say={say} />
+    : shown === "messages" ? <Messages api={api} say={say} />
+    : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { reload(); go("orders"); }} />
+    : shown === "setup" ? <Setup api={api} />
+    : shown === "team" ? <Team api={api} say={say} me={me} />
+    : shown === "reports" ? <Reports api={api} />
+    : shown === "gst" ? <Gst api={api} />
+    : shown === "settlements" ? <Settlements api={api} say={say} />
+    : shown === "codrisk" ? <CodRisk api={api} say={say} />
+    : shown === "shipping" ? <Shipping api={api} say={say} />
+    : shown === "products" ? <Products api={api} say={say} />
+    : shown === "content" ? <Content api={api} say={say} />
+    : shown === "importexport" ? <ImportExport api={api} say={say} />
+    : shown === "coupons" ? <Coupons api={api} say={say} />
+    : shown === "waitlist" ? <Waitlist api={api} say={say} />
+    : shown === "carts" ? <Carts api={api} say={say} />
+    : shown === "reviews" ? <Reviews api={api} say={say} />
+    : shown === "activity" ? <Activity api={api} />
+    : <Settings sb={sb} email={me} say={say} api={api} />;
   return (
     <div className="adm">
       <SidebarProvider>
-        <Sidebar collapsible="icon" aria-label="Admin menu">
-          <SidebarHeader><div className="flex items-center gap-2 px-2 py-1.5"><span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">22</span><div className="grid leading-tight group-data-[collapsible=icon]:hidden"><b className="text-sm">22° North</b><small className="text-xs text-muted-foreground">Admin</small></div></div></SidebarHeader>
-          <SidebarContent><SidebarMenu className="px-2">{SECTIONS.map(([name, ic, keys]) => { const k2 = tabs.filter(([k]) => keys.includes(k)); if (!k2.length) return null; const first = k2[0][0], on = keys.includes(shown), n = keys.reduce((a, k) => a + (ov?.badges[k] ?? 0), 0);
-            return <SidebarMenuItem key={name}><SidebarMenuButton tooltip={name} isActive={on} onClick={() => go(on ? shown : first)} onMouseEnter={() => WARM[first] && prefetch(WARM[first]!)} onFocus={() => WARM[first] && prefetch(WARM[first]!)}><Ic n={ic} /><span>{name}</span></SidebarMenuButton>{n > 0 && <SidebarMenuBadge aria-label={`${n} waiting`}>{n}</SidebarMenuBadge>}</SidebarMenuItem>; })}</SidebarMenu></SidebarContent>
-          <SidebarFooter><SidebarMenu className="px-2">
-            <SidebarMenuItem><SidebarMenuButton asChild tooltip="View website"><a href="/" target="_blank" rel="noreferrer"><Ic n="site" /><span>View website</span></a></SidebarMenuButton></SidebarMenuItem>
-            <SidebarMenuItem><SidebarMenuButton tooltip="Sign out" onClick={() => sb.auth.signOut()}><Ic n="out" /><span>Sign out</span></SidebarMenuButton></SidebarMenuItem>
-          </SidebarMenu></SidebarFooter>
-          <SidebarRail />
-        </Sidebar>
-        <SidebarInset className="min-w-0 bg-muted/30">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-            <SidebarTrigger aria-label="Toggle menu" className="max-md:size-10" /><Separator orientation="vertical" className="h-5" />
-            <h1 className="whitespace-nowrap text-base font-semibold">{sec?.[0] ?? TABS.find((t) => t[0] === shown)![1]}</h1>
-            <Button variant="outline" className="mx-auto hidden h-9 w-full max-w-md justify-start gap-2 font-normal text-muted-foreground md:flex" onClick={() => setPal(true)} aria-label="Search and jump"><Search className="size-4" />Search orders, customers, pages<kbd className="ml-auto rounded border bg-muted px-1.5 text-[11px]">⌘K</kbd></Button>
-            <div className="ml-auto flex items-center gap-2 md:ml-0"><Button variant="ghost" size="icon" className="size-10 md:hidden" onClick={() => setPal(true)} aria-label="Search"><Search className="size-4" /></Button><span className="hidden max-w-52 truncate text-sm text-muted-foreground lg:inline">{me}</span><Button variant="outline" size="sm" className="max-md:h-10" onClick={reload}><RefreshCw className="size-3.5" />Refresh</Button></div>
-          </header>
-          <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
-            {kids.length > 1 && <Tabs value={shown} onValueChange={(v) => go(v as Tab)} className="mb-4"><TabsList className="h-auto flex-wrap justify-start">{kids.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <TabsTrigger key={k} value={k}>{l}{n > 0 && <Badge variant="secondary" className="ml-1.5 h-5 px-1.5">{n}</Badge>}</TabsTrigger>; })}</TabsList></Tabs>}
-            <div className="ad ad-page" key={shown + rev}>{ov === null ? <Skeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
-              : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} />
-              : shown === "pack" ? <PackList api={api} tick={tick} />
-              : shown === "customers" ? <Customers api={api} say={say} role={role} open={(email) => { setQ(email); go("orders"); }} />
-              : shown === "inventory" ? <Inventory api={api} say={say} />
-              : shown === "returns" ? <Returns api={api} say={say} />
-              : shown === "messages" ? <Messages api={api} say={say} />
-              : shown === "manual" ? <ManualOrder api={api} say={say} openOrders={() => { reload(); go("orders"); }} />
-              : shown === "setup" ? <Setup api={api} />
-              : shown === "team" ? <Team api={api} say={say} me={me} />
-              : shown === "reports" ? <Reports api={api} />
-              : shown === "gst" ? <Gst api={api} />
-              : shown === "settlements" ? <Settlements api={api} say={say} />
-              : shown === "codrisk" ? <CodRisk api={api} say={say} />
-              : shown === "shipping" ? <Shipping api={api} say={say} />
-              : shown === "products" ? <Products api={api} say={say} />
-              : shown === "content" ? <Content api={api} say={say} />
-              : shown === "importexport" ? <ImportExport api={api} say={say} />
-              : shown === "coupons" ? <Coupons api={api} say={say} />
-              : shown === "waitlist" ? <Waitlist api={api} say={say} />
-              : shown === "carts" ? <Carts api={api} say={say} />
-              : shown === "reviews" ? <Reviews api={api} say={say} />
-              : shown === "activity" ? <Activity api={api} />
-              : <Settings sb={sb} email={me} say={say} />}</div>
-          </div>
-        </SidebarInset>
+        <Frame sb={sb} shown={shown} go={go} allowed={allowed} badges={ov?.badges ?? {}} me={me} role={role} reload={reload} openPalette={() => setPal(true)} prefetch={prefetch} screenKey={shown + rev + ":" + nav}>{body}</Frame>
       </SidebarProvider>
-      {pal && <Palette api={api} tabs={tabs} onClose={() => setPal(false)} goTab={(t) => { go(t as Tab); setPal(false); }} openOrders={(query) => { setQ(query); go("orders"); setPal(false); }} />}
+      {pal && <Palette api={api} allowed={allowed} onClose={() => setPal(false)} goTab={(t, o) => { go(t as Tab, o); setPal(false); }} />}
       <Toaster richColors position="bottom-right" />
     </div>
+  );
+}
+
+type FrameProps = { sb: NonNullable<ReturnType<typeof browserSupabase>>; shown: Tab; go: Go; allowed: (t: string) => boolean; badges: Record<string, number>; me: string; role: Role; reload: () => void; openPalette: () => void; prefetch: (p: string) => void; screenKey: string; children: React.ReactNode };
+/** The shell itself: sidebar (daily work, then a collapsible "More"), top bar, page header + section switcher, phone bottom bar. */
+export function Frame({ sb, shown, go, allowed, badges, me, role, reload, openPalette, prefetch, screenKey, children }: FrameProps) {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const rail = state === "collapsed" && !isMobile;
+  const [moreOpen, setMoreOpen] = useState(() => store.get("ad-more") === "1");
+  useEffect(() => { if (isMore(shown)) setMoreOpen(true); }, [shown]);
+  const toggleMore = () => setMoreOpen((v) => { store.set("ad-more", v ? "0" : "1"); return !v; });
+  const nav: Go = (t, o) => { go(t, o); setOpenMobile(false); };
+  const vis = (s: Section) => s.tabs.filter((t) => allowed(t)), count = (s: Section) => s.tabs.reduce((a, t) => a + (badges[t] ?? 0), 0);
+  const sec = sectionOf(shown), kids = sec ? vis(sec) : [shown];
+  const item = (s: Section) => { const k = vis(s); if (!k.length) return null; const on = s.tabs.includes(shown), n = count(s), I = s.icon, w = WARM[k[0]];
+    return <SidebarMenuItem key={s.id}><SidebarMenuButton className="adx-navbtn" tooltip={s.label} isActive={on} aria-current={on ? "page" : undefined} onClick={() => nav(on ? shown : k[0])} onMouseEnter={() => w && prefetch(w)} onFocus={() => w && prefetch(w)}><I strokeWidth={1.7} /><span>{s.label}</span></SidebarMenuButton>{n > 0 && <SidebarMenuBadge className="adx-navbadge" aria-label={`${n} waiting`}>{n}</SidebarMenuBadge>}</SidebarMenuItem>; };
+  const moreVisible = MORE.filter((s) => vis(s).length > 0), moreN = moreVisible.reduce((a, s) => a + count(s), 0);
+  const meta = META[shown];
+  const action = (shown === "orders" || shown === "dashboard") && allowed("manual") ? <Button onClick={() => nav("manual")}><Plus />New order</Button> : null;
+  const bottom: Section[] = [PRIMARY[0], PRIMARY[1], PRIMARY[2], PRIMARY[4]].filter((s) => vis(s).length);
+  return (
+    <>
+      <Sidebar collapsible="icon" aria-label="Admin menu" className="adx-side">
+        <SidebarHeader><div className="adx-brand"><span className="adx-mark" aria-hidden="true">22°</span><div className="adx-brand-text"><b>22° North</b><small>Shop admin</small></div></div></SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup><SidebarMenu>{PRIMARY.map(item)}</SidebarMenu></SidebarGroup>
+          {moreVisible.length > 0 && <SidebarGroup className="adx-more">
+            {!rail && <button type="button" className="adx-morebtn" aria-expanded={moreOpen} onClick={toggleMore}><span>More</span>{!moreOpen && moreN > 0 && <span className="adx-navbadge static">{moreN}</span>}<ChevronDown size={16} aria-hidden="true" className={moreOpen ? "open" : ""} /></button>}
+            {(moreOpen || rail) && <SidebarMenu>{moreVisible.map(item)}</SidebarMenu>}
+          </SidebarGroup>}
+        </SidebarContent>
+        <SidebarFooter><SidebarMenu>
+          <SidebarMenuItem><SidebarMenuButton className="adx-navbtn" asChild tooltip="View website"><a href="/" target="_blank" rel="noreferrer"><ExternalLink strokeWidth={1.7} /><span>View website</span></a></SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton className="adx-navbtn" tooltip="Sign out" onClick={() => sb.auth.signOut()}><LogOut strokeWidth={1.7} /><span>Sign out</span></SidebarMenuButton></SidebarMenuItem>
+        </SidebarMenu></SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+      <SidebarInset className="adx-inset">
+        <header className="adx-top">
+          <SidebarTrigger aria-label="Collapse or open the menu" className="adx-trig" />
+          <button type="button" className="adx-find" onClick={openPalette} aria-label="Search and jump"><Search size={16} aria-hidden="true" /><span>Search orders, customers, screens</span><kbd>⌘K</kbd></button>
+          <div className="adx-top-r"><span className="adx-who" title={me}>{me}{role !== "owner" && <i>{role}</i>}</span><Button variant="outline" onClick={reload} aria-label="Refresh"><RefreshCw size={15} /><span className="adx-hide-s">Refresh</span></Button></div>
+        </header>
+        <main className="adx-main" id="main">
+          <PageHeader title={meta.label} description={meta.desc} hint={meta.hint} actions={action} />
+          {kids.length > 1 && <Segmented label={`${sec!.label} screens`} value={shown} onChange={(v) => nav(v as Tab)} items={kids.map((t) => ({ key: t, label: META[t].label, badge: badges[t] }))} />}
+          <div className="ad ad-page" key={screenKey}>{children}</div>
+        </main>
+      </SidebarInset>
+      <nav className="adx-bnav" aria-label="Main">
+        {bottom.map((s) => { const on = s.tabs.includes(shown), n = count(s), I = s.icon; return <button key={s.id} type="button" aria-current={on ? "page" : undefined} onClick={() => nav(vis(s)[0])}><span className="adx-bi"><I size={22} strokeWidth={1.7} />{n > 0 && <em aria-label={`${n} waiting`}>{n}</em>}</span>{s.label}</button>; })}
+        <button type="button" onClick={() => setOpenMobile(true)} aria-label="Open the full menu"><span className="adx-bi"><Ellipsis size={22} strokeWidth={1.7} /></span>Menu</button>
+      </nav>
+    </>
   );
 }
 
@@ -216,6 +252,7 @@ function NewPassword({ sb, onDone }: { sb: NonNullable<ReturnType<typeof browser
   </form></Card></div>;
 }
 
-function Skeleton() {
-  return <div className="grid gap-4" aria-busy="true" aria-label="Loading"><Skel className="h-8 w-48" /><div className="grid grid-cols-2 gap-4 lg:grid-cols-4"><Skel className="h-24" /><Skel className="h-24" /><Skel className="h-24" /><Skel className="h-24" /></div><Skel className="h-64" /></div>;
+// Shown until the first read of the shop comes back: the same bones as a typical screen (a toolbar, then a panel of rows).
+function ScreenSkeleton() {
+  return <div className="adx-skscreen" aria-busy="true" aria-label="Loading"><SkeletonBar w={260} h={40} /><div className="ad-panel"><SkeletonRows rows={6} cols={5} /></div></div>;
 }

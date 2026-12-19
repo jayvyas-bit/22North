@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { inrPaise } from "../../lib/money";
-import { Hint } from "./Icons";
+import { Banknote, Download, Landmark } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DataTable, EmptyState, FilterBar, InlineStatus, SkeletonRows, SkeletonStats, StatCard, StatusPill, type Tone } from "./ui";
 import { download, presets, RangePicker } from "./Gst";
 import type { Api } from "./AdminViews";
 
@@ -11,7 +13,13 @@ type Cod = { id: string; date: string; email: string; status: string; amountPais
 type Rep = { configured: boolean; error: string; checked: number; skipped: number; online: Row[]; cod: Cod[]; truncated: boolean; missing: string[];
   summary: { settled: number; pending: number; mismatch: number; unknown: number; grossPaise: number; feePaise: number; refundPaise: number; expectedNetPaise: number; pendingNetPaise: number; codWaitingPaise: number; codWaiting: number } };
 const LABEL = { settled: "Settled", pending: "Pending", mismatch: "Check this", unknown: "Not matched", refunded: "Refunded" } as const;
-const TONE = { settled: "ok", pending: "info", mismatch: "bad", unknown: "warn", refunded: "" } as const;
+const UI: Record<Row["status"], { label: string; tone: Tone; hint: string }> = {
+  settled: { label: "Paid out", tone: "ok", hint: "Razorpay has sent this money to your bank and the amount matches." },
+  pending: { label: "On its way", tone: "info", hint: "The customer has paid. The payout usually lands in 2 to 3 working days." },
+  mismatch: { label: "Check this", tone: "bad", hint: "The amount at Razorpay and in your order disagree. Look at that payment in the Razorpay dashboard." },
+  unknown: { label: "Not matched", tone: "warn", hint: "Razorpay has no record we could match to this order yet. Press Refresh, or look it up in Razorpay." },
+  refunded: { label: "Refunded", tone: "neutral", hint: "This order was refunded to the customer." },
+};
 const day = (d: string) => (Number.isNaN(Date.parse(d)) ? d : new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }));
 const f2 = (n: number | null) => (n === null ? "" : (n / 100).toFixed(2));
 
@@ -38,31 +46,53 @@ export default function Settlements({ api, say }: { api: Api; say: Say }) {
   }
   const s = r?.summary, rows = (r?.online ?? []).filter((o) => flt === "all" || o.status === flt);
   const waiting = (r?.cod ?? []).filter((c) => c.delivered && !c.remitted), rest = (r?.cod ?? []).filter((c) => !waiting.includes(c));
-  return <div>
+  const cnt = (k: Row["status"]) => (r?.online ?? []).filter((o) => o.status === k).length;
+  return <div className="p2c-stack">
+    <p className="p2c-lede">A payout is when Razorpay sends the money from online orders to your bank, a few working days after the customer pays, minus its fee. Here you can see what has arrived and what is still on its way.</p>
     <RangePicker from={from} to={to} set={(f, t) => { setFrom(f); setTo(t); }} />
-    <div className="ad-tools"><button className="ad-btn" onClick={load} disabled={busy}>{busy ? "Checking Razorpay…" : "Refresh"}</button><button className="ad-btn" onClick={csv} disabled={!r?.online.length}>Download CSV</button>
-      <select className="ad-in" aria-label="Show" value={flt} onChange={(e) => setFlt(e.target.value)}><option value="all">All online orders</option><option value="settled">Settled</option><option value="pending">Pending</option><option value="mismatch">Check this</option><option value="unknown">Not matched</option><option value="refunded">Refunded</option></select></div>
-    {err && <p role="alert">{err}</p>}
-    {!r && !err && <p className="ad-empty">Loading…</p>}
+    {err && <EmptyState icon={Landmark} title="Could not load your payouts" hint={err} action={<Button onClick={load} disabled={busy}>{busy ? "Checking Razorpay..." : "Try again"}</Button>} />}
+    {!r && !err && <><SkeletonStats n={4} /><SkeletonRows rows={4} cols={5} /></>}
     {r && s && <>
-      {!r.configured && <div className="ad-panel"><h3>Connect Razorpay to compare payouts</h3><p>Add <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> in Vercel (the same keys the checkout uses), then redeploy. Until then you can still see which online orders were paid, and the cash-on-delivery list below works.</p></div>}
-      {r.error && r.configured && <p className="ad-pill warn" role="alert">Razorpay answered with a problem ({r.error}). Some rows may show as not matched. Press Refresh to retry.</p>}
-      {r.missing.length > 0 && <p className="ad-pill warn">Some details need the latest database updates (migration 0019): {r.missing.join("; ")}.</p>}
-      {r.skipped > 0 && <p className="ad-pill warn">{r.skipped} payments were not checked to keep this quick. Pick a shorter range.</p>}
-      {r.truncated && <p className="ad-pill warn">Only the first 5,000 orders are read. Pick a shorter range.</p>}
-      <div className="ad-panel"><h3>Online payments</h3>
-        <p>{s.settled} settled, {s.pending} pending ({rs(s.pendingNetPaise)} on its way), {s.mismatch} to check, {s.unknown} not matched. Collected {rs(s.grossPaise)}, Razorpay fees and GST on fees {rs(s.feePaise)}, refunds {rs(s.refundPaise)}, expected to reach your bank {rs(s.expectedNetPaise)}.</p>
-        <div className="ad-tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th className="num">Gross</th><th className="num">Refunds</th><th className="num">Razorpay fee + GST</th><th className="num">Expected net</th><th>Status</th></tr></thead><tbody>
-          {rows.length === 0 && <tr><td colSpan={7} className="ad-empty">No online orders here.</td></tr>}
-          {rows.map((o) => <tr key={o.id}><td>{o.id}<br /><small className="ad-mute">{o.email}</small></td><td>{day(o.date)}</td><td className="num">{rs(o.totalPaise)}</td><td className="num">{o.refundedPaise ? rs(o.refundedPaise) : "-"}</td><td className="num">{o.feePaise === null ? "-" : rs(o.feePaise + (o.taxPaise ?? 0))}</td><td className="num">{o.expectedNetPaise === null ? "-" : rs(o.expectedNetPaise)}</td>
-            <td><span className={"ad-pill " + TONE[o.status]}>{LABEL[o.status]}</span>{o.settledOn && <><br /><small className="ad-mute">Paid out {day(o.settledOn)}{o.utr ? `, ref ${o.utr}` : ""}</small></>}{(o.status === "mismatch" || o.status === "unknown") && <><br /><small className="ad-mute">{o.reason}</small></>}</td></tr>)}</tbody></table></div>
-        <Hint label="What do these mean?">Settled: Razorpay has paid it out and the amount matches. Pending: paid by the customer, payout still to come (usually 2 to 3 working days). Check this: the amounts at Razorpay and in your orders disagree, so look at that payment in the Razorpay dashboard. Fees come from Razorpay and are only available once a payment is captured.</Hint></div>
-      <div className="ad-panel" style={{ marginTop: 12 }}><h3>Cash on delivery: waiting for the courier&apos;s payout</h3>
-        <p>{s.codWaiting ? `${s.codWaiting} delivered orders, ${rs(s.codWaitingPaise)}, have not been marked as received.` : "Every delivered cash-on-delivery order in these dates is marked as received."} The courier collects the cash and pays it to you later. Tick an order once the money is in your bank.</p>
-        <div className="ad-tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th className="num">Cash to receive</th><th>Status</th><th /></tr></thead><tbody>
-          {(r.cod.length === 0) && <tr><td colSpan={5} className="ad-empty">No shipped cash-on-delivery orders in these dates.</td></tr>}
-          {[...waiting, ...rest].map((c) => <tr key={c.id}><td>{c.id}<br /><small className="ad-mute">{c.email}</small></td><td>{day(c.date)}</td><td className="num">{rs(c.amountPaise)}</td><td>{c.remitted ? <span className="ad-pill ok">Received</span> : c.delivered ? <span className="ad-pill warn">Not received yet</span> : <span className="ad-pill info">On its way</span>}</td>
-            <td>{c.delivered && <button className="ad-btn sm" onClick={() => remit(c)}>{c.remitted ? "Undo" : "Mark received"}</button>}</td></tr>)}</tbody></table></div></div>
+      {!r.configured && <InlineStatus tone="info" detail={<>Add <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> in Vercel (the same keys checkout uses), then redeploy. Until then you can still see which online orders were paid, and the cash on delivery list below works.</>}>Connect Razorpay to see payouts</InlineStatus>}
+      {r.error && r.configured && <InlineStatus tone="warn" detail="Some rows may show as not matched. Press Refresh at the top to try again.">Razorpay answered with a problem ({r.error})</InlineStatus>}
+      {r.missing.length > 0 && <InlineStatus tone="warn" detail={r.missing.join("; ")}>Some details need the latest database updates (migration 0019)</InlineStatus>}
+      {r.skipped > 0 && <InlineStatus tone="warn">{r.skipped} payments were not checked to keep this quick. Pick a shorter range.</InlineStatus>}
+      {r.truncated && <InlineStatus tone="warn">Only the first 5,000 orders were read. Pick a shorter range.</InlineStatus>}
+      <div className="adx-stats">
+        <StatCard label="Customers paid" value={rs(s.grossPaise)} hint={`${r.online.length} online order${r.online.length === 1 ? "" : "s"}`} />
+        <StatCard label="Razorpay fees" value={rs(s.feePaise)} hint={s.refundPaise ? `And ${rs(s.refundPaise)} refunded` : "Including GST on the fee"} />
+        <StatCard label="Reaches your bank" value={rs(s.expectedNetPaise)} hint="After fees and refunds" />
+        <StatCard label="Still on its way" value={rs(s.pendingNetPaise)} hint={s.pending ? `${s.pending} payout${s.pending === 1 ? "" : "s"} to come` : "Nothing waiting"} />
+      </div>
+      <section className="adx-block" aria-labelledby="po-on">
+        <h2 id="po-on">Online payments</h2>
+        {r.online.length > 0 && <FilterBar chips={[{ key: "all", label: "All", count: r.online.length }, ...(["settled", "pending", "mismatch", "unknown", "refunded"] as const).filter((k) => cnt(k) > 0 || flt === k).map((k) => ({ key: k, label: UI[k].label, count: cnt(k) }))]} active={flt} onChip={setFlt} right={<Button variant="outline" onClick={csv}><Download size={15} aria-hidden="true" />Download CSV</Button>} />}
+        <DataTable<Row> mobileCards rows={rows} rowKey={(o) => o.id}
+          empty={<EmptyState icon={Landmark} title={r.online.length ? "Nothing with this status" : "No online payments in these dates"} hint={r.online.length ? "Pick another status above." : "Payouts for online orders will be listed here as customers pay. Try a wider range such as this month."} />}
+          columns={[
+            { key: "o", header: "Order", primary: true, render: (o) => <><b>{o.id}</b><small className="p2c-sub">{o.email}</small></> },
+            { key: "d", header: "Paid on", render: (o) => day(o.date) },
+            { key: "g", header: "Customer paid", num: true, render: (o) => rs(o.totalPaise) },
+            { key: "rf", header: "Refunded", num: true, render: (o) => (o.refundedPaise ? rs(o.refundedPaise) : "None") },
+            { key: "f", header: "Razorpay fee", num: true, render: (o) => (o.feePaise === null ? "Not known yet" : rs(o.feePaise + (o.taxPaise ?? 0))) },
+            { key: "n", header: "Reaches you", num: true, render: (o) => (o.expectedNetPaise === null ? "Not known yet" : rs(o.expectedNetPaise)) },
+            { key: "s", header: "Status", render: (o) => <><StatusPill tone={UI[o.status].tone} title={UI[o.status].hint}>{UI[o.status].label}</StatusPill>{o.settledOn && <small className="p2c-sub">Paid out {day(o.settledOn)}{o.utr ? `, ref ${o.utr}` : ""}</small>}{(o.status === "mismatch" || o.status === "unknown") && <small className="p2c-sub">{o.reason}</small>}</> },
+          ]} />
+        <details className="p2c-details"><summary>What do the statuses mean?</summary><dl className="p2c-gloss">{(Object.keys(UI) as Row["status"][]).map((k) => <div key={k}><dt>{UI[k].label}</dt><dd>{UI[k].hint}</dd></div>)}</dl><p className="p2c-mute">Razorpay fees are only known once a payment is captured.</p></details>
+      </section>
+      <section className="adx-block" aria-labelledby="po-cod">
+        <h2 id="po-cod">Cash on delivery</h2>
+        <p className="p2c-lede">{s.codWaiting ? `${s.codWaiting} delivered order${s.codWaiting === 1 ? "" : "s"} worth ${rs(s.codWaitingPaise)} still to come from the courier.` : r.cod.length ? "Every delivered cash order in these dates has reached your bank." : "Orders paid in cash at the door will be listed here."} The courier collects the cash and pays it to you later. When the money is in your bank, press Mark received.</p>
+        <DataTable<Cod> mobileCards rows={[...waiting, ...rest]} rowKey={(c) => c.id}
+          empty={<EmptyState compact icon={Banknote} title="No shipped cash on delivery orders in these dates" hint="They appear here once an order is shipped." />}
+          columns={[
+            { key: "o", header: "Order", primary: true, render: (c) => <><b>{c.id}</b><small className="p2c-sub">{c.email}</small></> },
+            { key: "d", header: "Ordered", render: (c) => day(c.date) },
+            { key: "a", header: "Cash to receive", num: true, render: (c) => rs(c.amountPaise) },
+            { key: "s", header: "Status", render: (c) => c.remitted ? <StatusPill tone="ok">In your bank</StatusPill> : c.delivered ? <StatusPill tone="warn">Waiting for courier payout</StatusPill> : <StatusPill tone="info">Not delivered yet</StatusPill> },
+            { key: "x", header: <span className="sr-only">Action</span>, actions: true, render: (c) => c.delivered ? <Button variant={c.remitted ? "ghost" : "default"} onClick={() => remit(c)}>{c.remitted ? "Undo" : "Mark received"}</Button> : null },
+          ]} />
+      </section>
     </>}
   </div>;
 }

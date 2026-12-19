@@ -13,33 +13,42 @@
 .adm { width: 100%; flex: 1 1 100%; min-width: 0; }
 
 .adm, body:has(.adm) {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Warm paper and umber ink, tinted toward the shop's palette. One restrained ember accent. */
+  --canvas: oklch(0.968 0.011 85);
+  --background: oklch(0.994 0.004 85);
+  --foreground: oklch(0.235 0.02 55);
+  --card: oklch(0.994 0.004 85);
+  --card-foreground: oklch(0.235 0.02 55);
+  --popover: oklch(0.994 0.004 85);
+  --popover-foreground: oklch(0.235 0.02 55);
+  --primary: oklch(0.265 0.022 55);
+  --primary-foreground: oklch(0.975 0.01 85);
+  --secondary: oklch(0.948 0.014 85);
+  --secondary-foreground: oklch(0.265 0.022 55);
+  --muted: oklch(0.948 0.014 85);
+  --muted-foreground: oklch(0.47 0.022 65);
+  --accent: oklch(0.94 0.02 85);
+  --accent-foreground: oklch(0.265 0.022 55);
+  --destructive: oklch(0.5 0.19 27);
+  --border: oklch(0.894 0.016 82);
+  --input: oklch(0.85 0.018 80);
+  --ring: oklch(0.58 0.13 68);
+  --ember: oklch(0.76 0.15 80);
+  --ember-ink: oklch(0.4 0.09 65);
+  --ember-wash: oklch(0.955 0.045 88);
+  --tone-ok: oklch(0.42 0.1 150); --tone-ok-bg: oklch(0.953 0.04 150);
+  --tone-warn: oklch(0.44 0.1 65); --tone-warn-bg: oklch(0.955 0.05 88);
+  --tone-bad: oklch(0.45 0.16 27); --tone-bad-bg: oklch(0.953 0.035 27);
+  --tone-info: oklch(0.42 0.1 250); --tone-info-bg: oklch(0.953 0.025 250);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: oklch(0.952 0.014 85);
+  --sidebar-foreground: oklch(0.3 0.02 55);
+  --sidebar-primary: oklch(0.265 0.022 55);
+  --sidebar-primary-foreground: oklch(0.975 0.01 85);
+  --sidebar-accent: oklch(0.915 0.024 85);
+  --sidebar-accent-foreground: oklch(0.235 0.02 55);
+  --sidebar-border: oklch(0.894 0.016 82);
+  --sidebar-ring: oklch(0.58 0.13 68);
   background: var(--background); color: var(--foreground);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

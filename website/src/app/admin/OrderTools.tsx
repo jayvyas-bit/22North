@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, useConfirm } from "./ui";
 import { inrPaise } from "../../lib/money";
 import type { Api, Order } from "./AdminViews";
 import { plainError } from "./plain";
@@ -26,32 +28,41 @@ export function printSlips(list: [Order, Addr][]) {
   w.document.close(); return true;
 }
 
-export default function OrderTools({ o, addr, api, say, reload }: { o: Order; addr: Addr | null; api: Api; say: (t: string, bad?: boolean) => void; reload: () => void }) {
-  const [edit, setEdit] = useState<Addr | null>(null), [amt, setAmt] = useState(""), [busy, setBusy] = useState(false);
-  const canEdit = !o.trackingRef && ["awaiting_payment", "placed", "paid", "packed"].includes(o.status);
-  const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
-  async function send(body: object, ok: string) {
+type Say = (t: string, bad?: boolean) => void;
+/** Posts to the order-edit route and turns every refusal into a sentence that says what to do. `done` runs after a success. */
+function useEdit(o: Order, api: Api, say: Say, reload: () => void) {
+  const [busy, setBusy] = useState(false);
+  async function send(body: object, ok: string, done: () => void) {
+    if (busy) return;
     setBusy(true);
     const r = await api("/api/admin/orders/edit", { method: "POST", body: JSON.stringify({ id: o.id, ...body }) });
     setBusy(false);
-    if (r.ok) { say(r.data?.warning ? `${ok} ${r.data.warning}` : ok, !!r.data?.warning); setEdit(null); setAmt(""); reload(); return; }
+    if (r.ok) { say(r.data?.warning ? `${ok} ${r.data.warning}` : ok, !!r.data?.warning); done(); reload(); return; }
     const e = r.data?.error;
     say(r.data?.message ? r.data.message : e === "already_shipped" ? "Cancel the shipment first, then edit the address." : e === "too_much" ? `You can refund at most ${inrPaise(r.data.leftPaise)} more.` : e === "not_refundable" ? "This payment cannot be refunded here." : e === "refund_failed" ? `Razorpay refused it: ${r.data.detail ?? "no detail"}` : plainError(r), true);
     if (e === "refund_unconfirmed") reload();
   }
-  const f = (k: keyof Addr, label: string) => <label style={{ display: "block", marginTop: 6 }}><span className="ad-lab">{label}</span><input className="ad-in" value={edit![k]} onChange={(e) => setEdit({ ...edit!, [k]: e.target.value })} /></label>;
-  return (
-    <div className="ad-panel"><h3>Edit order</h3>
-      <div className="ad-tools">
-        {addr && <button className="ad-btn" onClick={() => printSlip(o, addr)}>Print slip and label</button>}
-        {canEdit && addr && !edit && <button className="ad-btn" onClick={() => setEdit({ ...addr })}>Edit address</button>}
-      </div>
-      {!canEdit && !o.trackingRef ? null : !canEdit && <p style={{ color: "var(--ad-mute)", fontSize: 12, margin: "8px 0 0" }}>Cancel the shipment to edit the address.</p>}
-      {edit && <div style={{ marginTop: 8 }}>{f("name", "Name")}{f("phone", "Phone")}{f("line1", "Address line 1")}{f("line2", "Address line 2")}{f("city", "City")}{f("state", "State")}{f("pincode", "Pincode")}
-        <div className="ad-tools" style={{ marginTop: 8 }}><button className="ad-btn pri" disabled={busy} onClick={() => send({ action: "address", address: edit }, "Address updated.")}>Save address</button><button className="ad-btn" onClick={() => setEdit(null)}>Cancel</button></div></div>}
-      {canRefund && <div style={{ marginTop: 12 }}><label className="ad-lab" htmlFor="ad-pr">Partial refund (rupees)</label>
-        <div className="ad-tools"><input id="ad-pr" className="ad-in" inputMode="decimal" placeholder="e.g. 250" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ""))} style={{ maxWidth: 140 }} />
-          <button className="ad-btn bad" disabled={busy || !(Number(amt) >= 1)} onClick={() => window.confirm(`Refund ₹${amt} to the customer for ${o.id}? This cannot be undone.`) && send({ action: "partial_refund", amountPaise: Math.round(Number(amt) * 100) }, "Partial refund sent.")}>Refund part</button></div></div>}
-    </div>
-  );
+  return { busy, send };
+}
+
+/** Change where the parcel goes. Only before a shipment exists. */
+export function AddressEditor({ o, addr, api, say, reload, onClose }: { o: Order; addr: Addr; api: Api; say: Say; reload: () => void; onClose: () => void }) {
+  const [edit, setEdit] = useState<Addr>({ ...addr }), { busy, send } = useEdit(o, api, say, reload);
+  const f = (k: keyof Addr, label: string) => <Field label={label}><input className="ad-in" value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} /></Field>;
+  return <section className="adx-tool" aria-label="Edit delivery address">
+    <h3>Edit delivery address</h3>
+    <div className="adx-tool-grid">{f("name", "Name")}{f("phone", "Phone")}{f("line1", "Address line 1")}{f("line2", "Address line 2 (optional)")}{f("city", "City")}{f("state", "State")}{f("pincode", "Pincode")}</div>
+    <div className="adx-tool-acts"><Button disabled={busy} onClick={() => send({ action: "address", address: edit }, "Address updated.", onClose)}>{busy ? "Saving…" : "Save address"}</Button><Button variant="outline" onClick={onClose}>Cancel</Button></div>
+  </section>;
+}
+
+/** Give back part of the money. Asks first, because it cannot be undone. */
+export function PartialRefund({ o, api, say, reload, onClose }: { o: Order; api: Api; say: Say; reload: () => void; onClose: () => void }) {
+  const [amt, setAmt] = useState(""), ask = useConfirm(), { busy, send } = useEdit(o, api, say, reload);
+  const n = Number(amt), ok = n >= 1;
+  return <section className="adx-tool" aria-label="Refund part of the order">
+    <h3>Refund part of this order</h3>
+    <Field label="Amount to refund, in rupees" hint={`The order total is ${inrPaise(o.totalPaise)}. The customer is emailed.`}><input className="ad-in" inputMode="decimal" placeholder="For example 250" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ""))} style={{ maxWidth: 200 }} /></Field>
+    <div className="adx-tool-acts"><Button variant="outline" className="adx-danger" disabled={busy || !ok} onClick={() => ask(`Refund ₹${amt} to the customer for ${o.id}? This cannot be undone.`) && send({ action: "partial_refund", amountPaise: Math.round(n * 100) }, "Part refund sent. The customer has been emailed.", onClose)}>{busy ? "Refunding…" : `Refund ₹${amt || "…"}`}</Button><Button variant="outline" onClick={onClose}>Cancel</Button></div>
+  </section>;
 }
