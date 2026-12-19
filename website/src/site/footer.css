@@ -214,4 +214,5 @@
 @container nf (max-width: 720px) {
   .nf-small { line-height: 1.6; }
   .nf-small a { display: block; padding: 9px 0; }
+  .nf-band.c { height: 480px; }
 }
