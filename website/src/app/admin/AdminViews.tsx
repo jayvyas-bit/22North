@@ -31,7 +31,7 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   const s = d.stats, max = Math.max(1, ...s.bars.map((b) => b.v)), aov = s.n ? Math.round(s.rev / s.n) : 0;
   const delta = (a: number, b: number) => b === 0 ? (a > 0 ? "new" : "") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
   const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
-  const todo: [string, number, string][] = [["Ready to ship", counts.ship ?? 0, "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
+  const todo: [string, number, string][] = [["Ready to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
   const lowN = low.length;
   const tasks: [string, number, string, string][] = [["COD to confirm", counts.cod_confirm ?? 0, "orders", "Cash on delivery orders to confirm with the customer before shipping"], ["to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
   const open = tasks.filter((t) => t[1] > 0);
