@@ -237,3 +237,8 @@
 .co-price,.co-px strong,.co-px s{font-weight:400;font-size:16px;font-variant-numeric:tabular-nums}
 .co-px strong{color:inherit}
 .co-px s{opacity:.5}
+
+/* Prices in the brand face. */
+.co-price,.co-px strong,.co-sum dd{font-family:"Redmarsh",serif;font-weight:400;letter-spacing:.01em}
+.co-price,.co-px strong{font-size:18px}
+.co-px s{font-family:"Redmarsh",serif;font-size:15px}
