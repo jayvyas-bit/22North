@@ -59,11 +59,14 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [canEdit, setCanEdit] = useState(true);
   const [edit, setEdit] = useState<{ id: string | null; slug: string; active: boolean; f: Form } | null>(null);
   const [cfg, setCfg] = useState<ShopSettings | null>(null);
-  const [col, setCol] = useState("all"), [q, setQ] = useState(""), [flt, setFlt] = useState<"all" | "showing" | "hidden" | "noweight">("all");
+  const [q, setQ] = useState("");
+  const [inv, setInv] = useState<{ key: string; sku: string; productId: string; scent: number; scentName: string | null; pricePaise: number; onHand: number | null }[]>([]);
+  const [nav, setNav] = useState<{ c?: string; p?: string; page?: "frag" | "cols" }>({});
   const [stock, setStock] = useState<Record<string, { tracked: number; low: number; out: number; options: number }>>({});
   const loadStock = () => api("/api/admin/inventory").then((r) => {
     if (!r.ok) return;
     const m: typeof stock = {};
+    setInv(r.data.items);
     for (const i of r.data.items as { key: string; onHand: number | null }[]) {
       const id = i.key.split("-").slice(0, -2).join("-").slice(1), x = (m[id] ??= { tracked: 0, low: 0, out: 0, options: 0 });
       x.options++; if (i.onHand !== null) { x.tracked++; if (i.onHand === 0) x.out++; else if (i.onHand <= 5) x.low++; }
@@ -91,34 +94,51 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const known = new Set(cols.map((c) => c.name)), counts: Record<string, number> = {};
   for (const d of items) counts[d.type] = (counts[d.type] ?? 0) + 1;
   const order = [...cols.map((c) => c.name), ...Object.keys(counts).filter((t) => !known.has(t))];
-  const shown = items.filter((d) => (col === "all" || d.type === col) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())) && (flt === "all" || (flt === "showing" ? d.active : flt === "hidden" ? !d.active : !d.weightG)));
-  const stockCell = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-pill">Made to order</span>;
-    return <>{x.out > 0 && <span className="ad-pill bad">{x.out} sold out</span>} {x.low > 0 && <span className="ad-pill warn">{x.low} low</span>} {x.out === 0 && x.low === 0 && <span className="ad-pill ok">In stock</span>}<div style={{ fontSize: 12, color: "var(--ad-mute)" }}>{x.tracked} of {x.options} options tracked</div></>; };
-  return <div>
-    {!canEdit && <div className="ad-panel" style={{ marginBottom: 12 }}><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>}
-    <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button>
-      <input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
-      {(["all", "showing", "hidden", "noweight"] as const).map((k) => <button key={k} className={"ad-btn sm" + (flt === k ? " pri" : "")} onClick={() => setFlt(k)}>{{ all: "All", showing: "Showing", hidden: "Hidden", noweight: "No weight set" }[k]}</button>)}
-      <select className="ad-in" aria-label="Collection" value={col} onChange={(e) => setCol(e.target.value)} style={{ width: "auto" }}><option value="all">All collections</option>{cols.map((c) => <option key={c.name} value={c.name}>{c.name} ({counts[c.name] ?? 0})</option>)}{Object.keys(counts).filter((t) => !known.has(t)).map((t) => <option key={t} value={t}>{t} (unassigned)</option>)}</select></div>
-    <Collections key={JSON.stringify(cfg.collections)} api={api} say={say} settings={cfg} counts={counts} canEdit={canEdit} onSaved={(c) => setCfg({ ...cfg, collections: c })} />
-    <Fragrances key={JSON.stringify(cfg.fragrances)} api={api} say={say} settings={cfg} canEdit={canEdit} onSaved={(fr) => setCfg({ ...cfg, fragrances: fr })} />
-    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>SKU</th><th>Price</th><th>Fragrances</th><th>Stock</th><th>Weight</th><th>Status</th><th /></tr></thead>
-      <tbody>{shown.length === 0 && <tr><td colSpan={9} className="ad-empty">No products match.</td></tr>}{order.flatMap((g) => { const rows = shown.filter((d) => d.type === g); if (!rows.length) return []; return [<tr key={"g-" + g} className="ad-grouprow"><td colSpan={9}><b>{g}</b> <span className="ad-mute">{rows.length} product{rows.length === 1 ? "" : "s"}{known.has(g) ? "" : " · not in a collection, edit to assign"}</span></td></tr>, ...rows.map((d) => <tr key={d.id}>
-        <td><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
-        <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td><code>{skuFor(d)}</code>{!d.sku && <div className="ad-mute" style={{ fontSize: 11 }}>automatic</div>}</td><td>{inrPaise(d.price * 100)}</td>
-        <td>{d.scents.length ? d.scents.map((s) => cfg.fragrances[s]?.name).join(", ") : "–"}</td>
-        <td>{stockCell(d)}</td>
-        <td>{d.weightG ? `${d.weightG} g` : <span className="ad-pill warn" title="The courier weight falls back to the default until you set this">Not set</span>}</td>
-        <td>{d.active ? <span className="ad-pill ok">Showing</span> : <span className="ad-pill warn">Hidden</span>} <span className="ad-pill">{SOURCE[d.source]}</span></td>
-        <td><div className="ad-tools">
-          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}><Ic n="edit" s={13} /> Edit</button>
-          <button className="ad-btn sm ic" title="Duplicate" aria-label="Duplicate" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: false, f: { ...toForm(d), name: `${d.name} copy` } })}><Ic n="copy" s={13} /></button>
-          {d.active && <a className="ad-btn sm ic" title="View on website" aria-label="View on website" href={`/products/${d.slug}`} target="_blank" rel="noreferrer"><Ic n="site" s={13} /></a>}
-          <button className="ad-btn sm ic" title={d.active ? "Hide" : "Show"} aria-label={d.active ? "Hide" : "Show"} disabled={!canEdit} onClick={() => toggle(d)}><Ic n={d.active ? "hide" : "eye"} s={13} /></button>
-          {d.source !== "code" && <button className="ad-btn sm bad ic" title={d.source === "added" ? "Delete" : "Reset"} aria-label={d.source === "added" ? "Delete" : "Reset"} disabled={!canEdit} onClick={() => remove(d)}><Ic n="trash" s={13} /></button>}
-        </div></td></tr>)];
-      })}</tbody></table></div></div>
-    <Hint>Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there. A duplicate starts hidden so you can finish it first.</Hint>
+  const back = (to: typeof nav) => <nav className="ad-crumbs" aria-label="Breadcrumb"><button onClick={() => setNav({})}>Products</button>{to.page && <><span>/</span><b>{to.page === "frag" ? "Fragrances" : "Collections"}</b></>}{to.c && <><span>/</span>{to.p ? <button onClick={() => setNav({ c: to.c })}>{to.c}</button> : <b>{to.c}</b>}</>}{to.p && <><span>/</span><b>{items.find((d) => d.id === to.p)?.name}</b></>}</nav>;
+  const dot = (d: Item) => <span className={"ad-dot " + (d.active ? "ok" : "off")} title={d.active ? "Showing in the shop" : "Hidden from the shop"} />;
+  const sk = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-mute">Made to order</span>; if (x.out) return <span className="ad-pill bad">{x.out} sold out</span>; if (x.low) return <span className="ad-pill warn">{x.low} low</span>; return <span className="ad-pill ok">In stock</span>; };
+  const add = <button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: { ...blank(), type: nav.c ?? "" } })}>+ Add product</button>;
+  const row = (d: Item) => <tr key={d.id} className="ad-click" tabIndex={0} onClick={() => setNav({ c: d.type, p: d.id })} onKeyDown={(e) => e.key === "Enter" && setNav({ c: d.type, p: d.id })}>
+    <td style={{ width: 56 }}><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
+    <td><b>{d.name}</b><br /><small className="ad-mute">{skuFor(d)}</small></td><td>{inrPaise(d.price * 100)}</td><td>{sk(d)}</td><td>{dot(d)}</td><td className="ad-go">›</td></tr>;
+  const table = (list: Item[]) => <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Price</th><th>Stock</th><th /><th /></tr></thead><tbody>{list.length === 0 && <tr><td colSpan={6} className="ad-empty">No products here yet.</td></tr>}{list.map(row)}</tbody></table></div></div>;
+
+  const banner = !canEdit && <div className="ad-panel"><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>;
+  const pd = nav.p ? items.find((d) => d.id === nav.p) : undefined;
+
+  if (nav.page === "frag") return <div>{back(nav)}<Fragrances key={JSON.stringify(cfg.fragrances)} api={api} say={say} settings={cfg} canEdit={canEdit} onSaved={(fr) => setCfg({ ...cfg, fragrances: fr })} /></div>;
+  if (nav.page === "cols") return <div>{back(nav)}<Collections key={JSON.stringify(cfg.collections)} api={api} say={say} settings={cfg} counts={counts} canEdit={canEdit} onSaved={(c) => setCfg({ ...cfg, collections: c })} /></div>;
+
+  if (pd) {
+    const opts = inv.filter((i) => i.productId === pd.id), fr = (n: string | null) => cfg.fragrances.find((x) => x.name === n);
+    return <div>{back(nav)}{banner}
+      <div className="ad-panel ad-phead"><img className="ad-thumb big" src={pd.cartImg || FALLBACK_IMG} alt="" />
+        <div className="ad-pinfo"><h2>{pd.name} {dot(pd)}</h2><span className="ad-mute">{pd.type} · {skuFor(pd)} · {inrPaise(pd.price * 100)}{pd.weightG ? ` · ${pd.weightG} g` : ""}</span>{!pd.weightG && <span className="ad-pill warn" title="The courier weight falls back to the default until you set this">No weight</span>}</div>
+        <div className="ad-tools">
+          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: pd.id, slug: pd.slug, active: pd.active, f: toForm(pd) })}><Ic n="edit" s={13} /> Edit</button>
+          <button className="ad-btn sm ic" title="Duplicate" aria-label="Duplicate" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: false, f: { ...toForm(pd), name: `${pd.name} copy` } })}><Ic n="copy" s={13} /></button>
+          {pd.active && <a className="ad-btn sm ic" title="View on website" aria-label="View on website" href={`/products/${pd.slug}`} target="_blank" rel="noreferrer"><Ic n="site" s={13} /></a>}
+          <button className="ad-btn sm ic" title={pd.active ? "Hide" : "Show"} aria-label={pd.active ? "Hide" : "Show"} disabled={!canEdit} onClick={() => toggle(pd)}><Ic n={pd.active ? "hide" : "eye"} s={13} /></button>
+          {pd.source !== "code" && <button className="ad-btn sm bad ic" title={pd.source === "added" ? "Delete" : "Reset"} aria-label={pd.source === "added" ? "Delete" : "Reset"} disabled={!canEdit} onClick={() => { remove(pd); setNav({ c: pd.type }); }}><Ic n="trash" s={13} /></button>}
+        </div></div>
+      <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th>Fragrance</th><th>SKU</th><th>Price</th><th>Stock</th></tr></thead><tbody>
+        {opts.length === 0 && <tr><td colSpan={4} className="ad-empty">No options yet.</td></tr>}
+        {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td>{o.onHand === null ? <span className="ad-mute">Made to order</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
+      </tbody></table></div></div>
+      <Hint label="Where do I change stock?">Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there.</Hint></div>;
+  }
+
+  if (nav.c || q.trim()) {
+    const list = items.filter((d) => (!nav.c || d.type === nav.c) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())));
+    return <div>{back(nav)}{banner}<div className="ad-tools"><input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />{add}</div>{table(list)}</div>;
+  }
+
+  const tile = (name: string, blurb?: string) => { const list = items.filter((d) => d.type === name), hid = list.filter((d) => !d.active).length, lo = list.reduce((n, d) => n + (stock[d.id]?.out ?? 0) + (stock[d.id]?.low ?? 0), 0);
+    return <button key={name} className="ad-tile" onClick={() => setNav({ c: name })}><span className="ad-tile-img">{list.slice(0, 3).map((d) => <img key={d.id} src={d.cartImg || FALLBACK_IMG} alt="" />)}</span><b>{name}</b><span className="ad-mute">{list.length} product{list.length === 1 ? "" : "s"}{blurb === "unassigned" ? " · no collection" : ""}</span><span className="ad-tile-flags">{hid > 0 && <span className="ad-pill warn">{hid} hidden</span>}{lo > 0 && <span className="ad-pill bad">{lo} low or out</span>}</span></button>; };
+  return <div>{banner}
+    <div className="ad-tools"><input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />{add}
+      <button className="ad-btn" onClick={() => setNav({ page: "frag" })}>Fragrances</button><button className="ad-btn" onClick={() => setNav({ page: "cols" })}>Collections</button></div>
+    <div className="ad-tiles">{order.map((n) => tile(n))}</div>
   </div>;
 }
 
