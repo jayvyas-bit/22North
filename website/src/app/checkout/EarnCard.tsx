@@ -18,12 +18,16 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
     return () => cancelAnimationFrame(raf);
   }, [stars]);
   if (stars <= 0) return null;
+  // A guest cannot spend them yet, so a loud card would promise nothing: one quiet line instead.
+  if (!signedIn) return (
+    <p className="co-earn-lite" role="status" aria-live="polite"><StarMark size={14} className="co-earn-star" /><span>Earn <b>{shown}</b> {shown === 1 ? "North Ritual" : "North Rituals"} with this order. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to use them.</span></p>
+  );
   return (
     <div className="co-earn" role="status" aria-live="polite">
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
         <b><span className="co-earn-n">{shown}</span> {shown === 1 ? "North Ritual" : "North Rituals"}</b>
-        <small>{signedIn ? `Yours when this order arrives. ${STAR_PERCENT}% back, ₹1 each, good for ${STAR_DAYS} days.` : <>Added to your order email once it arrives. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to see and use them.</>}</small>
+        <small>{`Yours when this order arrives. ${STAR_PERCENT}% back, ₹1 each, good for ${STAR_DAYS} days.`}</small>
       </span>
       <i className="co-earn-glint" aria-hidden="true" />
     </div>

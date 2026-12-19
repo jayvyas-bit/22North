@@ -178,3 +178,26 @@
 }
 .co-bagstep .co-bagr dl + .co-note{margin:0 0 14px}
 .co-bagstep .co-bagl{padding-top:14px}
+
+/* ---- Quieter, more luxurious: lighter headings, a slimmer button, clearer sections ---- */
+.co h1,.co-bagstep .co-bagh{font-family:"transat","Helvetica Neue",sans-serif;font-weight:400;font-size:clamp(26px,2.4vw,32px);letter-spacing:.01em;line-height:1.15;margin:0 0 10px}
+.co .co-paysum,.co .co-paybar,.co-stickybag button{min-height:52px;height:auto;border-radius:2px;font-size:12.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
+.co legend{font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:16px}
+.co-bagstep .co-th i{display:none}
+.co-havecode{display:inline-block;margin:0 0 16px;font-size:13px;opacity:.8}
+.co-earn-lite{display:flex;align-items:flex-start;gap:9px;margin:0 0 16px;font-size:13px;line-height:1.45;opacity:.85}
+.co-earn-lite svg{flex:none;margin-top:2px;color:#C74025}
+.co-earn-lite b{font-weight:600}
+.co-earn-lite .co-add{display:inline;margin:0;font-size:inherit;color:inherit}
+.co-stickybag{display:none}
+@media (min-width:901px){
+  .co-bagstep .co-sum{grid-template-rows:auto auto auto auto 1fr}
+  .co-bagstep .co-sug{grid-column:1;grid-row:5;min-width:0}
+  .co-bagstep .co-bagr{grid-row:1/span 5}
+}
+@media (max-width:900px){
+  .co-bagstep .co-sug{margin-top:28px}
+  .co-stickybag{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px var(--gutter,16px) calc(12px + env(safe-area-inset-bottom,0px));background:rgba(255,254,251,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+  .co-bagstep{padding-bottom:84px}
+}
+.co-earn-lite{margin-bottom:22px}.co-havecode{margin-bottom:20px}
