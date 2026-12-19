@@ -105,3 +105,6 @@
 .co-px strong { font-size: var(--text-md, 16px); font-weight: 600; color: var(--navy); }
 .co-short { display: flex; gap: 12px; align-items: center; color: #8a1f1f; font-size: var(--text-sm, 14px); margin-top: 4px; }
 .co-shortbar { background: #f7dcd6; color: #5c1414; padding: 12px 14px; border-radius: 4px; margin: 0 0 14px; font-size: var(--text-sm, 14px); line-height: 1.5; }
+
+.co-stars{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+.co-stars input{accent-color:#2b2118}

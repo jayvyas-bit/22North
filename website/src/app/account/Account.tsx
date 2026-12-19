@@ -12,8 +12,7 @@ type Tab = "rewards" | "orders" | "settings" | "wishlist";
 const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
 const OLD: Record<string, Tab> = { overview: "rewards", addresses: "settings", details: "settings" };
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
-const POINTS_PER_100 = 1, REWARD_AT = 500;
-const earns = (o: any) => !["awaiting_payment", "cancelled", "refunded"].includes(o.status);
+import { STAR_PERCENT, STAR_DAYS } from "../../site/stars-rule";
 const blank: Addr = { id: "", label: "Home", name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function Account() {
@@ -38,8 +37,10 @@ export default function Account() {
 
   const first = (profile.name || user!.email || "").split(/[ @]/)[0];
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
-  const points = Math.floor((rows ?? []).filter(earns).reduce((n, o) => n + o.totalPaise, 0) / 10000) * POINTS_PER_100;
-  const toGo = Math.max(0, REWARD_AT - (points % REWARD_AT)), pct = Math.round(((points % REWARD_AT) / REWARD_AT) * 100);
+  const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[] } | null>(null);
+  useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
+  const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const member = (user!.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
   const go = (k: Tab) => { setTab(k); history.replaceState(null, "", "#" + k); };
   return (
@@ -47,9 +48,9 @@ export default function Account() {
       <div className="ac">
         <aside className="ac-side">
           <h1>{first ? `Welcome, ${first}` : "Your account"}</h1>
-          <p className="ac-sub">{rows === null ? " " : `${toGo} points to your next reward`}</p>
-          <div className="ac-bar" role="progressbar" aria-valuemin={0} aria-valuemax={REWARD_AT} aria-valuenow={points % REWARD_AT} aria-label="Points to next reward"><i style={{ width: `${pct}%` }} /></div>
-          <p className="ac-pts"><span>Points</span><b>{points % REWARD_AT} / {REWARD_AT}</b></p>
+          <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${bal / 100} North Stars to spend` : `Earn ${STAR_PERCENT}% back in North Stars`}</p>
+          <p className="ac-pts"><span>North Stars</span><b>{stars === null ? "…" : bal / 100}</b></p>
+          {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
           <nav className="ac-nav" aria-label="Account sections">
             {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
@@ -64,7 +65,7 @@ export default function Account() {
           {tab === "rewards" && (
             <>
               <h2>Account &amp; rewards</h2>
-              <div className="ac-card"><h3>{points} points earned</h3><p>You earn {POINTS_PER_100} point for every ₹100 you spend. Every {REWARD_AT} points unlocks a reward from us.</p></div>
+              <div className="ac-card"><h3>{bal > 0 ? `${bal / 100} North Stars` : "North Stars"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Stars. Each star is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div>
               <div className="ac-grid">
                 <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
                 <Tile title="Saved addresses" onClick={() => go("settings")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>

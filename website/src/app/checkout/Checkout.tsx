@@ -89,7 +89,7 @@ export default function Checkout() {
     setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
   const [f, setF] = useState<F>(empty);
-  const { user, profile } = useAuth();
+  const { user, profile, token } = useAuth();
   const prefilled = useRef(false);
   // Signed-in customers get their saved default address (and email) filled in once, only into empty fields.
   useEffect(() => {
@@ -152,6 +152,9 @@ export default function Checkout() {
   const [otpAsk, setOtpAsk] = useState(false), [otpTok, setOtpTok] = useState(""), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
   const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
   const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
+  // North Stars: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
+  const [starBal, setStarBal] = useState(0), [useStars, setUseStars] = useState(false);
+  useEffect(() => { if (!token) { setStarBal(0); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => setStarBal(d?.balancePaise ?? 0)).catch(() => {}); }, [token]);
   const [code, setCode] = useState(""), [off, setOff] = useState<{ code: string; paise: number } | null>(null), [codeMsg, setCodeMsg] = useState(""), [codeBusy, setCodeBusy] = useState(false);
   async function applyCode(raw: string, quiet = false) {
     const c = raw.trim(); if (!c) return;
@@ -159,13 +162,13 @@ export default function Checkout() {
     try {
       const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
+      if (r.ok) { setUseStars(false); setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
       else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : "That code is not valid."); }
     } catch { setCodeMsg("Could not check the code. Try again."); }
     setCodeBusy(false);
   }
   const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
-  useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code]);
+  useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code, useStars]);
   // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
   useEffect(() => {
     if (!lineSig || rules.email(f.email)) return;
@@ -176,7 +179,8 @@ export default function Checkout() {
   // Bundle saving: 10% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
   const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
   const bundleOff = lines.reduce((n, l) => l.bundle && bundleEligible(typeOf(l), lines.filter((o) => o.key !== l.key).map(typeOf)) ? n + bundleSaving(l.price) : n, 0);
-  const disc = off ? off.paise / 100 : bundleOff;
+  const starOff = useStars && !off ? Math.min(starBal / 100, sub) : 0;
+  const disc = off ? off.paise / 100 : starOff || bundleOff;
   const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
   useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
   const total = sub - disc + ship + cod;
@@ -201,7 +205,7 @@ export default function Checkout() {
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     let redirecting = false;
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         keyRef.current = crypto.randomUUID(); // a failed attempt must not be replayed as the same order
@@ -219,6 +223,7 @@ export default function Checkout() {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
           setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
+        } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Stars balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your cart is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
@@ -309,11 +314,12 @@ export default function Checkout() {
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
                 : <div className="co-code-row"><input id="co-code" value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
                   <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> Use my North Stars <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
-              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
+              {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Stars" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>Shipping</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
