@@ -231,3 +231,16 @@
 .rp { --lift: 0; }
 .rp-ready .rp-paper, .rp-torn .rp-paper { transform-origin: 50% 22%; backface-visibility: hidden; }
 .rp-torn .rp-feed, .rp-dragging .rp-feed { filter: drop-shadow(0 calc(10px + var(--lift) * 26px) calc(12px + var(--lift) * 24px) rgba(40, 28, 12, calc(.2 + var(--lift) * .2))); }
+
+/* Real-paper bend: once torn, the sheet is a chain of strips that swing from one another */
+.rp-bent .rp-paper:not(.rp-clone) { background: none !important; -webkit-mask: none !important; mask: none !important; box-shadow: none !important; }
+.rp-bent .rp-paper:not(.rp-clone)::before, .rp-bent .rp-paper:not(.rp-clone)::after { display: none !important; }
+.rp-bent .rp-paper:not(.rp-clone) > *:not(.rp-bend):not(.rp-grip) { visibility: hidden; }
+.rp-paper > .rp-bend { position: absolute; inset: 0; z-index: 1; pointer-events: none; visibility: visible; }
+.rp-sl { position: absolute; left: 0; width: 100%; transform-origin: 50% 0; }
+.rp-sc { position: absolute; left: 0; right: 0; top: 0; bottom: -8px; overflow: hidden; }
+.rp-bent .rp-paper.rp-clone { position: absolute !important; left: 0; width: 100%; zoom: 1 !important; transform: none !important; box-shadow: none !important; margin: 0; cursor: auto; pointer-events: none; will-change: auto; }
+.rp-ready .rp-paper { user-select: none; -webkit-user-select: none; }
+
+/* Still attached: the paper runs straight into the slot. The zigzag is the tear edge, so it only exists once it is torn off. */
+.rp-printing .rp-paper, .rp-ready .rp-paper { -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 7px repeat-x, linear-gradient(#000, #000) 0 6.5px / 100% calc(100% - 6.5px) no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 7px repeat-x, linear-gradient(#000, #000) 0 6.5px / 100% calc(100% - 6.5px) no-repeat; }

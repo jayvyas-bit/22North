@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { inrPaise } from "../../../lib/money";
 import { printSound, tearSound } from "./receipt-sound";
 import "./receipt.css";
@@ -15,7 +15,9 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefe
 const get = (s: Storage, k: string) => { try { return s.getItem(k); } catch { return null; } };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 type Sim = { x: number; y: number; r: number; vx: number; vy: number; vr: number; bx: number; sk: number; tx: number; ty: number; held: boolean; rest: number; raf: number; last: number; minX: number; maxX: number; minY: number; maxY: number };
-const TEAR_AT = 28; // px of pull before the paper comes off
+const SLICES = 14; const GAP = 8; // the torn slip is a chain of strips, so it can bend like paper
+const TEAR_AT = 60;
+const lean = (i: number) => (1 - i / (SLICES - 1)) ** 2; // a sheet held at the slot leans at the top and meets the slot square // px of pull before the paper comes off
 
 /** The order slip: press Print, it feeds out slowly, then pull it off and move it around. */
 export default function Receipt({ o, placed }: { o: ReceiptData; placed: string }) {
@@ -28,12 +30,19 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   const ph = useRef<Phase>("idle"); ph.current = phase;
   const grab = useRef<{ id: number; px: number; py: number; ox: number; oy: number; grip: boolean } | null>(null);
   const paper = useRef<HTMLDivElement>(null);
+  const sl = useRef<(HTMLDivElement | null)[]>([]);
+  const ch = useRef({ on: false, a: Array(SLICES).fill(0) as number[], av: Array(SLICES).fill(0) as number[], pvx: 0, px: 0, H: 0 });
+  const [bendH, setBendH] = useState(0);
+  ch.current.on = bendH > 0; ch.current.H = bendH;
   const root = useRef<HTMLElement>(null);
   const sim = useRef<Sim>({ x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0, bx: 0, sk: 0, tx: 0, ty: 0, held: false, rest: 0, raf: 0, last: 0, minX: -1e4, maxX: 1e4, minY: -1e4, maxY: 1e4 });
 
   const apply = () => {
     const s = sim.current, el = paper.current; if (!el) return;
-    el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.r.toFixed(2)}deg) perspective(1100px) rotateX(${s.bx.toFixed(2)}deg) skewX(${s.sk.toFixed(2)}deg)`;
+    const c = ch.current;
+    let pin = 0; if (c.on && ph.current === "ready") { const hh = c.H / SLICES; for (let i = 0; i < SLICES; i++) pin += (c.a[i] * Math.PI / 180) * (c.H - i * hh); }
+    el.style.transform = `translate3d(${(s.x + pin).toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.r.toFixed(2)}deg)${c.on ? "" : ` perspective(1100px) rotateX(${s.bx.toFixed(2)}deg) skewX(${s.sk.toFixed(2)}deg)`}`;
+    if (c.on) for (let i = 0; i < SLICES; i++) { const e = sl.current[i]; if (e) e.style.transform = `rotate(${c.a[i].toFixed(2)}deg) perspective(900px) rotateX(${0.35.toFixed(2)}deg)`; }
     const speed = Math.hypot(s.vx, s.vy);
     root.current?.style.setProperty("--lift", String(clamp(speed / 1100 + (s.held ? 0.45 : 0.1), 0, 1).toFixed(3)));
   };
@@ -50,12 +59,22 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
       if (s.x < s.minX) { s.x = s.minX; s.vx = Math.abs(s.vx) * 0.35; } else if (s.x > s.maxX) { s.x = s.maxX; s.vx = -Math.abs(s.vx) * 0.35; }
       if (s.y < s.minY) { s.y = s.minY; s.vy = Math.abs(s.vy) * 0.35; } else if (s.y > s.maxY) { s.y = s.maxY; s.vy = -Math.abs(s.vy) * 0.35; }
     }
-    const rT = s.held || home ? clamp(s.vx * 0.014, -16, 16) : s.rest; // a held sheet trails its own motion
+    const rT = ph.current === "ready" ? 0 : s.held || home ? clamp(s.vx * 0.014, -16, 16) : s.rest; // a held sheet trails its own motion
     s.vr += ((rT - s.r) * 140 - s.vr * 9) * dt; s.r += s.vr * dt;
     const bT = clamp(-s.vy * 0.009, -13, 13), kT = clamp(-s.vx * 0.003, -5, 5); // the sheet bends against the air
     s.bx += (bT - s.bx) * Math.min(1, dt * 12); s.sk += (kT - s.sk) * Math.min(1, dt * 12);
+    // each strip is a joint on a damped spring: inertia bends the sheet against its motion, and the wobble travels down it
+    const c = ch.current; let chainStill = true;
+    if (c.on) {
+      const ax = (s.vx - c.pvx) / Math.max(dt, 0.001), speed = Math.hypot(s.vx, s.vy); c.pvx = s.vx;
+      for (let i = 0; i < SLICES; i++) {
+        const t = ph.current === "ready" ? c.px * 0.11 * (lean(i) - (i ? lean(i - 1) : 0)) : clamp(-ax * 0.0002 - s.vx * 0.0006, -1.5, 1.5) + Math.sin(now * 0.017 + i * 0.5) * Math.min(speed, 900) * 0.00055;
+        c.av[i] += (-(c.a[i] - t) * (150 - i * 5) - c.av[i] * 7.5) * dt; c.a[i] += c.av[i] * dt;
+        if (Math.abs(c.a[i]) > 0.05 || Math.abs(c.av[i]) > 0.5) chainStill = false;
+      }
+    }
     apply();
-    const still = !s.held && Math.hypot(s.vx, s.vy) < 3 && Math.abs(s.vr) < 1 && Math.abs(s.r - (home ? 0 : s.rest)) < 0.2 && (!home || Math.hypot(s.x, s.y) < 0.4);
+    const still = chainStill && !s.held && Math.hypot(s.vx, s.vy) < 3 && Math.abs(s.vr) < 1 && Math.abs(s.r - (home ? 0 : s.rest)) < 0.2 && (!home || Math.hypot(s.x, s.y) < 0.4);
     if (still) { s.raf = 0; s.last = 0; s.bx = 0; s.sk = 0; if (home) { s.x = s.y = 0; s.r = 0; } apply(); return; }
     s.raf = requestAnimationFrame(loop);
   };
@@ -69,6 +88,10 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
     if (phase === "ready") { apply(); }
   }, [phase]);
   useEffect(() => () => cancelAnimationFrame(sim.current.raf), []);
+  useLayoutEffect(() => { // swap the flat sheet for the bendable one just before paint, so nothing flickers
+    if ((phase === "torn" || phase === "ready") && !reduced() && paper.current) { const c = ch.current; if (!c.on) { c.a.fill(0); c.av.fill(0); c.px = 0; } c.pvx = sim.current.vx; setBendH(paper.current.offsetHeight); }
+    else setBendH(0);
+  }, [phase]);
 
   const audio = useCallback(() => {
     if (!ctx.current) { const A = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!A) return null; ctx.current = new A(); }
@@ -118,13 +141,14 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = grab.current; if (!g || g.id !== e.pointerId) return;
     const s = sim.current, dx = e.clientX - g.px, dy = e.clientY - g.py;
-    s.tx = clamp(g.ox + dx, s.minX, s.maxX); s.ty = clamp(g.oy + dy, s.minY, s.maxY);
+    if (ph.current === "ready") { ch.current.px = clamp(dx, -60, 60); s.tx = clamp(dx * 0.06, -3, 3); s.ty = clamp(dy * 0.3, -9, 3); } // still in the slot: it only tugs, it stays seated
+    else { s.tx = clamp(g.ox + dx, s.minX, s.maxX); s.ty = clamp(g.oy + dy, s.minY, s.maxY); }
     if (reduced()) { s.x = s.tx; s.y = s.ty; apply(); }
     if (ph.current === "ready" && Math.hypot(dx, dy) > TEAR_AT) { tear(); s.vr += 22; }
   };
   const up = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = grab.current; if (!g || g.id !== e.pointerId) return;
-    grab.current = null; setDrag(false);
+    grab.current = null; setDrag(false); ch.current.px = 0;
     const s = sim.current; s.held = false;
     // a plain tap on the pill tears it off too
     if (ph.current === "ready" && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 6 && g.grip) { tear(); fling(); return; }
@@ -137,13 +161,8 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   const say = phase === "idle" ? "Receipt printer ready. Choose Print receipt." : phase === "printing" ? "Printing your receipt. This takes a few seconds." : phase === "ready" ? "Your receipt is ready. Choose Tear off, or pull the paper up." : "Receipt torn off. You can drag it anywhere, or choose Print again.";
   const bc = bars(o.orderId);
   const lcd: [string, string] = phase === "idle" ? ["Receipt", "Press print"] : phase === "printing" ? ["Printing", "One moment"] : phase === "ready" ? ["Ready", "Tear it off"] : ["Taken", "Thank you"];
-  return (
+  const sheet = (
     <>
-    <section ref={root} className={`rp rp-${phase}${drag ? " rp-dragging" : ""}${jolt ? " rp-jolt" : ""}`} aria-label="Receipt" style={{ ["--rp-ms" as string]: `${PRINT_MS}ms` }}>
-      <p className="rp-sr" role="status" aria-live="polite">{say}</p>
-      <div className="rp-feed">
-        <div className="rp-feedin">
-          <div ref={paper} className="rp-paper" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <header className="rp-head"><div className="rp-name"><h2>22° North</h2></div></header>
             <hr />
             <div className="rp-r"><span>{cod ? "Pay on delivery" : "Paid online"}</span><span>Order {o.orderId}</span></div>
@@ -167,6 +186,24 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
             <hr />
             {o.to && <p className="rp-to"><b>Deliver to</b> {o.to.name}<br />{[o.to.line1, o.to.line2].filter(Boolean).join(", ")}, {o.to.city} {o.to.pincode}</p>}
             <p className="rp-thanks">{cod ? `Please keep ${m(o.totalPaise)} ready. ` : ""}Packed by hand and dispatched in 2 to 3 working days. Thank you.</p>
+    </>
+  );
+  const N = SLICES, h = bendH / N;
+  const chain = (i: number): React.ReactNode => (
+    <div key={i} ref={(el) => { sl.current[i] = el; }} className="rp-sl" style={{ top: i ? h : 0, height: h }}>
+      <div className="rp-sc" style={i ? { top: -GAP } : undefined}><div className="rp-paper rp-clone" aria-hidden="true" style={{ top: i ? GAP - i * h : 0, height: bendH }}>{sheet}</div></div>
+      {i < N - 1 && chain(i + 1)}
+    </div>
+  );
+  return (
+    <>
+    <section ref={root} className={`rp rp-${phase}${bendH ? " rp-bent" : ""}${drag ? " rp-dragging" : ""}${jolt ? " rp-jolt" : ""}`} aria-label="Receipt" style={{ ["--rp-ms" as string]: `${PRINT_MS}ms` }}>
+      <p className="rp-sr" role="status" aria-live="polite">{say}</p>
+      <div className="rp-feed">
+        <div className="rp-feedin">
+          <div ref={paper} className="rp-paper" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+            {sheet}
+            {bendH > 0 && <div className="rp-bend" aria-hidden="true">{chain(0)}</div>}
             {phase === "ready" && <span className="rp-grip" aria-hidden="true">Pull up or tap to tear off</span>}
           </div>
         </div>

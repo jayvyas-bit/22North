@@ -40,6 +40,4 @@
 .oc-actions .oc-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .oc-acct .oc-link { display: inline; min-height: 0; padding: 0; }
 .oc-link:focus-visible { outline: 2px solid #8a6a2a; outline-offset: 4px; border-radius: 2px; }
-.oc-tick { background: #241c17 !important; box-shadow: 0 0 0 1px #c9a45f, 0 0 0 8px transparent !important; }
-.oc-tick svg { stroke: #e3c88a !important; stroke-width: 2 !important; }
 @media (max-height: 680px) { .oc:has(.rp) > .rp { position: relative; bottom: auto; margin-top: 28px; } }
