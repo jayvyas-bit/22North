@@ -36,7 +36,7 @@ export function receipt(o: OrderLike, s?: Site) {
 }
 export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.option ? ` (${l.option})` : ""} x ${l.qty}   ${inr(l.unitPaise * l.qty)}`).join("\n") + `${o.discountPaise ? `\nDiscount: -${inr(o.discountPaise)}` : ""}\nDelivery: ${o.shippingPaise ? inr(o.shippingPaise) : "Complimentary"}${o.codFeePaise ? `\nPay on delivery fee: ${inr(o.codFeePaise)}` : ""}\nTotal: ${inr(o.totalPaise)}`;
 
-export function layout(s: Site, o: { preheader: string; eyebrow?: string; title: string; body: string; hero?: { file: string; alt: string } }) {
+export function layout(s: Site, o: { preheader: string; title: string; body: string; hero?: { file: string; alt: string } }) {
   const link = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="color:${C.mute};text-decoration:underline">${t}</a>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
@@ -47,11 +47,10 @@ export function layout(s: Site, o: { preheader: string; eyebrow?: string; title:
 <tr><td style="background:${C.card};border:1px solid ${C.line};padding:0">
 ${o.hero ? photo(s, o.hero.file, o.hero.alt) : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="height:3px;line-height:3px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:44px 44px 40px" class="pad">
-${o.eyebrow ? label(o.eyebrow) : ""}
 <h1 style="margin:0 0 24px;font-family:${SERIF};font-weight:400;font-size:36px;line-height:1.15;color:${C.ink}">${esc(o.title)}</h1>
 ${o.body}
 ${gap(10)}${rule}${gap(18)}
-${small(`Questions? Simply reply to this email, or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}. We read every message.`)}
+${small(`Questions? Reply to this email or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
 </td></tr></table></td></tr>
 <tr><td align="center" style="padding:28px 20px 6px;font-family:${SERIF};font-style:italic;font-size:16px;color:${C.ink}">Made by hand in India.</td></tr>
 <tr><td align="center" style="padding:6px 20px 0;font-family:${SANS};font-size:12px;line-height:1.8;color:${C.mute}">${link("Shipping &amp; returns", "/shipping-and-returns")} &nbsp;·&nbsp; ${link("Privacy", "/privacy-policy")} &nbsp;·&nbsp; ${link("Terms", "/terms")}</td></tr>
