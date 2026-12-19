@@ -1,0 +1,36 @@
+import "server-only";
+import { supabase, supabaseConfigured } from "./supabase";
+import { STAR_PERCENT, STAR_DAYS } from "../site/stars-rule";
+
+// North Stars storage. Everything is a no-op without a database (local dev).
+export type StarLot = { remainingPaise: number; expiresAt: string };
+
+export async function starLots(email: string): Promise<StarLot[]> {
+  if (!supabaseConfigured()) return [];
+  const { data } = await supabase().from("north_stars").select("remaining_paise,expires_at").ilike("email", email).gt("remaining_paise", 0).gt("expires_at", new Date().toISOString()).order("expires_at");
+  return (data ?? []).map((r: any) => ({ remainingPaise: r.remaining_paise, expiresAt: r.expires_at }));
+}
+export const starBalance = async (email: string) => (await starLots(email)).reduce((n, l) => n + l.remainingPaise, 0);
+
+export async function awardStars(orderId: string): Promise<void> {
+  if (!supabaseConfigured()) return;
+  await supabase().rpc("award_stars", { p_order: orderId, p_percent: STAR_PERCENT, p_days: STAR_DAYS });
+}
+export async function spendStars(email: string, paise: number, key: string): Promise<number> {
+  const { data } = await supabase().rpc("spend_stars", { p_email: email, p_paise: paise, p_key: key });
+  return typeof data === "number" ? data : 0;
+}
+export async function attachStars(key: string, orderId: string): Promise<void> { await supabase().rpc("attach_stars", { p_key: key, p_order: orderId }); }
+export async function restoreStars(by: { key?: string; orderId?: string }): Promise<void> {
+  if (!supabaseConfigured()) return;
+  await supabase().rpc("restore_stars", { p_key: by.key ?? null, p_order: by.orderId ?? null });
+}
+
+/** The confirmed email of the signed-in customer behind a request, or null. */
+export async function signedInEmail(req: Request): Promise<string | null> {
+  if (!supabaseConfigured()) return null;
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const { data, error } = await supabase().auth.getUser(token);
+  return error || !data?.user?.email || !data.user.email_confirmed_at ? null : data.user.email.toLowerCase();
+}

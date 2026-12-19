@@ -6,6 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import OrderTools from "./OrderTools";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
@@ -14,7 +22,8 @@ type Say = (t: string, bad?: boolean) => void;
 const STATUSES = ["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"];
 const TONE: Record<string, string> = { awaiting_payment: "warn", placed: "info", paid: "info", packed: "warn", shipped: "info", delivered: "ok", cancelled: "bad", refunded: "bad" };
 const LABEL = (s: string) => s === "awaiting_payment" ? "Awaiting payment" : s[0].toUpperCase() + s.slice(1);
-const Pill = ({ s }: { s: string }) => <span className={"ad-pill " + (TONE[s] ?? "")}>{LABEL(s)}</span>;
+const TONE_CLS: Record<string, string> = { warn: "border-transparent bg-amber-100 text-amber-900", info: "border-transparent bg-blue-100 text-blue-900", ok: "border-transparent bg-emerald-100 text-emerald-900", bad: "border-transparent bg-red-100 text-red-900" };
+const Pill = ({ s }: { s: string }) => <Badge variant="outline" className={TONE_CLS[TONE[s] ?? ""]}>{LABEL(s)}</Badge>;
 const REVENUE = ["placed", "paid", "packed", "shipped", "delivered"]; // orders that count as sales
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -33,7 +42,7 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   if (!d) return <Sk />;
   const s = d.stats, max = Math.max(1, ...s.bars.map((b) => b.v)), aov = s.n ? Math.round(s.rev / s.n) : 0;
   const delta = (a: number, b: number) => b === 0 ? "" : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
-  const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
+  const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <Card className="gap-2 py-4"><CardHeader className="pb-0"><CardDescription>{l}</CardDescription><CardTitle className="text-2xl tabular-nums">{v}</CardTitle></CardHeader>{dd && <CardContent className={cn("text-xs", dd.startsWith("▼") ? "text-destructive" : "text-emerald-700")}>{dd}</CardContent>}</Card>;
   const lowN = low.length;
   const tasks: [string, number, string, string][] = [["COD to confirm", counts.cod_confirm ?? 0, "orders", "Cash on delivery orders to confirm with the customer before shipping"], ["to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
   const open = tasks.filter((t) => t[1] > 0);
@@ -41,7 +50,7 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
     <div className="ad-panel ad-todo"><h3>To do today</h3>{open.length === 0 ? <p className="ad-caught">All caught up. Nothing is waiting on you.</p> : <div className="ad-tasks">{open.map(([l, n, t, h]) => <button key={l} className="ad-task" title={h} onClick={() => go(t)}><b>{n}</b><span>{l}</span></button>)}</div>}</div>
     {setup > 0 && <div className="ad-panel ad-alert"><span><b>{setup} setup item{setup > 1 ? "s" : ""} not finished.</b> Some features will not work until they are.</span><button className="ad-btn sm pri" onClick={() => go("setup")}>Open Setup check</button></div>}
     {d.truncated && <div className="ad-panel ad-alert"><span>Totals cover the latest 20,000 orders in the period.</span></div>}
-    <div className="ad-grid4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} dd={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} dd={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4"><K l="Revenue, last 30 days" v={inrPaise(s.rev)} dd={delta(s.rev, s.prevRev)} /><K l="Orders, last 30 days" v={String(s.n)} dd={delta(s.n, s.prevN)} /><K l="Average order" v={inrPaise(aov)} /><K l="Cash on delivery share" v={s.n ? Math.round((s.cod / s.n) * 100) + "%" : "0%"} /></div>
     <div className="ad-grid2">
       <div className="ad-panel"><h3>Revenue, last 14 days</h3><div className="ad-bars">{s.bars.map((b, i) => <div key={i} title={inrPaise(b.v)}><i style={{ height: `${(b.v / max) * 100}%` }} />{b.label}</div>)}</div></div>
       <div className="ad-panel"><h3>Low stock</h3>
@@ -56,8 +65,8 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
 const itemsText = (o: Order) => { const n = o.lines.reduce((a, l) => a + l.qty, 0); return o.lines.length ? `${o.lines[0].name}${o.lines.length > 1 ? ` +${o.lines.length - 1} more` : ""}${n > 1 ? ` (${n} items)` : ""}` : "–"; };
 function OrderTable({ rows, onOpen }: { rows: Order[]; onOpen: (o: Order) => void }) {
   if (!rows.length) return <p className="ad-empty">No orders yet.</p>;
-  return <div className="ad-tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
-    <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => onOpen(o)}><td><b>{o.id}</b></td><td>{when(o.createdAt)}</td><td>{o.name || o.email}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? "COD" : "Online"}</td><td><Pill s={o.status} /></td></tr>)}</tbody></table></div>;
+  return <Table><TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Total</TableHead><TableHead>Payment</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+    <TableBody>{rows.map((o) => <TableRow key={o.id} className="cursor-pointer" onClick={() => onOpen(o)}><TableCell className="font-medium">{o.id}</TableCell><TableCell>{when(o.createdAt)}</TableCell><TableCell>{o.name || o.email}</TableCell><TableCell>{inrPaise(o.totalPaise)}</TableCell><TableCell>{o.method === "cod" ? "COD" : "Online"}</TableCell><TableCell><Pill s={o.status} /></TableCell></TableRow>)}</TableBody></Table>;
 }
 
 export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: Record<string, number>; tick: number; api: Api; reload: () => void; say: Say; initialQ: string }) {
@@ -98,17 +107,17 @@ export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: R
   const from = data && data.total ? (page - 1) * 50 + 1 : 0, to = data ? Math.min(page * 50, data.total) : 0;
   const allOn = rows.filter(shippable).length > 0 && rows.filter(shippable).every((o) => sel.includes(o.id));
   return <>
-    <div className="ad-tools"><input className="ad-in" placeholder="Search order, name, email, city, pincode or tracking" aria-label="Search orders" value={qi} onChange={(e) => setQi(e.target.value)} /><button className="ad-btn" onClick={csv}>Export CSV</button></div>
+    <div className="flex flex-wrap items-center gap-2"><Input className="max-w-sm flex-1" placeholder="Search order, name, email, city, pincode or tracking" aria-label="Search orders" value={qi} onChange={(e) => setQi(e.target.value)} /><Button variant="outline" onClick={csv}>Export CSV</Button></div>
     <div className="ad-chips">{chips.filter(([k]) => k === "all" || k === "ship" || counts[k]).map(([k, l]) => <button key={k} className="ad-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{l} {counts[k] ?? 0}</button>)}</div>
-    {picked.length > 0 && <div className="ad-panel ad-alert"><span><b>{picked.length}</b> selected</span><span className="ad-tools"><button className="ad-btn pri sm" disabled={!!bulk} onClick={shipAll}>{bulk ?? `Ship ${picked.length} with Delhivery`}</button><button className="ad-btn sm" disabled={!!bulk} onClick={() => setSel([])}>Clear</button></span></div>}
+    {picked.length > 0 && <div className="ad-panel ad-alert"><span><b>{picked.length}</b> selected</span><span className="ad-tools"><Button size="sm" disabled={!!bulk} onClick={shipAll}>{bulk ?? `Ship ${picked.length} with Delhivery`}</Button><Button size="sm" variant="outline" disabled={!!bulk} onClick={() => setSel([])}>Clear</Button></span></div>}
     <div className="ad-panel">
       {err ? <p className="ad-empty">Could not load orders. Press Refresh to try again.</p> : !data ? <Sk /> : rows.length === 0 ? <p className="ad-empty">{q || f !== "all" ? "No orders match. Clear the search or pick All." : "No orders yet."}</p> :
-        <div className="ad-tablewrap"><table><thead><tr><th style={{ width: 28 }}><input type="checkbox" aria-label="Select all shippable orders on this page" checked={allOn} onChange={() => setSel(allOn ? [] : rows.filter(shippable).map((o) => o.id))} /></th><th>Order</th><th>Customer</th><th>Ship to</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
-          <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => setOpen(o.id)}>
-            <td onClick={(e) => e.stopPropagation()}>{shippable(o) && <input type="checkbox" aria-label={`Select ${o.id}`} checked={sel.includes(o.id)} onChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} />}</td>
-            <td><b>{o.id}</b><br /><small className="ad-mute">{when(o.createdAt)}</small></td><td>{o.name || "–"}<br /><small className="ad-mute">{o.email}</small></td>
-            <td>{[o.city, o.pincode].filter(Boolean).join(" ") || "–"}</td><td>{itemsText(o)}</td><td>{inrPaise(o.totalPaise)}</td><td>{o.method === "cod" ? <span className="ad-pill warn">COD</span> : "Online"}</td><td><Pill s={o.status} />{o.trackingRef && <><br /><small className="ad-mute">{o.trackingRef}</small></>}</td></tr>)}</tbody></table></div>}
-      {data && data.total > 0 && <div className="ad-pager"><span className="ad-mute">{from}–{to} of {data.total}</span><span className="ad-tools"><button className="ad-btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><button className="ad-btn sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</button></span></div>}
+        <Table><TableHeader><TableRow><TableHead className="w-8"><Checkbox aria-label="Select all shippable orders on this page" checked={allOn} onCheckedChange={() => setSel(allOn ? [] : rows.filter(shippable).map((o) => o.id))} /></TableHead><TableHead>Order</TableHead><TableHead>Customer</TableHead><TableHead>Ship to</TableHead><TableHead>Items</TableHead><TableHead>Total</TableHead><TableHead>Payment</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>{rows.map((o) => <TableRow key={o.id} className="cursor-pointer" onClick={() => setOpen(o.id)}>
+            <TableCell onClick={(e) => e.stopPropagation()}>{shippable(o) && <Checkbox aria-label={`Select ${o.id}`} checked={sel.includes(o.id)} onCheckedChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} />}</TableCell>
+            <TableCell><div className="font-medium">{o.id}</div><div className="text-xs text-muted-foreground">{when(o.createdAt)}</div></TableCell><TableCell><div>{o.name || "–"}</div><div className="text-xs text-muted-foreground">{o.email}</div></TableCell>
+            <TableCell>{[o.city, o.pincode].filter(Boolean).join(" ") || "–"}</TableCell><TableCell className="max-w-56 truncate">{itemsText(o)}</TableCell><TableCell className="tabular-nums">{inrPaise(o.totalPaise)}</TableCell><TableCell>{o.method === "cod" ? <Badge variant="outline" className={TONE_CLS.warn}>COD</Badge> : "Online"}</TableCell><TableCell><Pill s={o.status} />{o.trackingRef && <div className="mt-1 text-xs text-muted-foreground">{o.trackingRef}</div>}</TableCell></TableRow>)}</TableBody></Table>}
+      {data && data.total > 0 && <div className="ad-pager"><span className="ad-mute">{from}–{to} of {data.total}</span><span className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</Button></span></div>}
     </div>
     {cur && <Drawer o={cur} api={api} reload={reload} say={say} close={() => setOpen(null)} />}
   </>;
@@ -134,9 +143,8 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
   const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
   const canCancel = !!o.trackingRef && ["packed", "shipped"].includes(o.status);
   return <>
-    <div className="ad-scrim" onClick={close} />
-    <aside className="ad-drawer" role="dialog" aria-label={`Order ${o.id}`}>
-      <header><div><h2>{o.id}</h2><small>{when(o.createdAt)} · {o.method === "cod" ? "Cash on delivery" : "Paid online"}</small></div><button className="ad-btn sm" onClick={close} aria-label="Close">✕</button></header>
+    <Sheet open onOpenChange={(v) => !v && close()}><SheetContent className="adm ad w-full gap-4 overflow-y-auto p-4 sm:max-w-lg" aria-describedby={undefined}>
+      <SheetHeader className="p-0"><SheetTitle>{o.id}</SheetTitle><SheetDescription>{when(o.createdAt)} · {o.method === "cod" ? "Cash on delivery" : "Paid online"}</SheetDescription></SheetHeader>
       {o.method === "cod" && !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && <div className={"ad-panel" + (needsCod ? " ad-alert" : "")}><h3>Cash on delivery</h3>
         {o.codConfirmed ? <div className="ad-row"><span className="ad-pill ok">Confirmed with customer</span><button className="ad-btn sm" disabled={cb} onClick={async () => { setCb(true); await patch({ codConfirmed: false }, "Marked as not confirmed."); setCb(false); }}>Undo</button></div>
           : <><p style={{ margin: "0 0 8px" }}>Call or WhatsApp {addr?.phone ? <b>{addr.phone}</b> : "the customer"} to confirm the address and that they will pay on delivery. Then tick it here so it can ship.</p>
@@ -162,7 +170,7 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
         <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
       </div></details>
-    </aside>
+    </SheetContent></Sheet>
   </>;
 }
 

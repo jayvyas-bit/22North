@@ -14,6 +14,7 @@ import { MfaEnroll, MfaVerify } from "./Mfa";
 import PackList from "./PackList";
 import Palette from "./Palette";
 import "./admin.css";
+import "./admin-skin.css";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuBadge, SidebarMenuItem, SidebarTrigger, SidebarRail } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

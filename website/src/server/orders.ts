@@ -2,6 +2,7 @@ import "server-only";
 import type { CheckoutInput } from "./checkout-schema";
 import type { Priced } from "./pricing";
 import { supabase, supabaseConfigured } from "./supabase";
+import { awardStars, restoreStars } from "./stars";
 
 export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shipped" | "delivered" | "cancelled" | "refunded";
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
@@ -84,6 +85,7 @@ const supa = {
   async cancel(id) {
     const { data, error } = await supabase().rpc("cancel_order", { p_id: id });
     if (error) throw new Error("cancel_order failed: " + error.message);
+    if (data === true) await restoreStars({ orderId: id }).catch(() => {}); // North Stars spent on this order go back
     return data === true;
   },
   async stale(minutes) {
@@ -148,6 +150,7 @@ supa.update = async (id, patch) => {
   if (patch.codConfirmed !== undefined) row.cod_confirmed_at = patch.codConfirmed ? new Date().toISOString() : null;
   const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
   if (error) throw new Error(error.message);
+  if (patch.status === "delivered") await awardStars(id).catch(() => {}); // North Stars are earned on delivery, once
   return (data ?? []).length > 0;
 };
 

@@ -7,11 +7,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /* Scoped base (no global preflight, so the storefront is untouched) */
-.adm, .adm *, .adm *::before, .adm *::after { box-sizing: border-box; border-color: var(--border); }
+.adm, .adm *, .adm *::before, .adm *::after, [data-radix-popper-content-wrapper] *, [data-slot^=sheet] *, [data-slot^=dialog] * { box-sizing: border-box; border-color: var(--border); }
 .adm button { cursor: pointer; }
 .adm { width: 100%; flex: 1 1 100%; min-width: 0; }
 
-.adm {
+.adm, body:has(.adm) {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
