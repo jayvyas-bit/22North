@@ -162,10 +162,17 @@ export default function Checkout() {
     if (!/^[1-9]\d{5}$/.test(f.pincode)) return;
     const ctl = new AbortController();
     setLooking(true); setMiss(false);
+    const hop = (city: boolean) => { // the pincode is done: carry the customer to the next thing they must type, only if they have not moved on
+      const cur = document.activeElement as HTMLElement | null;
+      if (cur?.id !== "co-pincode") return;
+      document.getElementById(city ? "co-name" : "co-city")?.focus();
+    };
+    const early = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1]; // show the state at once; the lookup then confirms it
+    if (early && auto.current.state) setF((x) => ({ ...x, state: early }));
     const guess = () => { // lookup failed or found nothing: still fill the state from the prefix and ask for the city
       const st = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1];
       if (st && auto.current.state) { setF((x) => ({ ...x, state: st })); setErr((x) => ({ ...x, state: "" })); }
-      setMiss(true);
+      setMiss(true); hop(false);
     };
     fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
       .then((r) => r.json())
@@ -175,6 +182,8 @@ export default function Checkout() {
         const st = STATES.find((s) => s.toLowerCase() === String(po.State).toLowerCase().replace(" & ", " and ")) || "Other";
         setF((x) => ({ ...x, city: auto.current.city ? po.District : x.city, state: auto.current.state ? st : x.state }));
         setErr((x) => ({ ...x, pincode: "", ...(auto.current.city ? { city: "" } : {}), ...(auto.current.state ? { state: "" } : {}) }));
+
+        hop(true);
       })
       .catch((e) => { if (e?.name !== "AbortError") guess(); })
       .finally(() => setLooking(false));
@@ -290,13 +299,16 @@ export default function Checkout() {
     finally { if (!redirecting) setBusy(false); }
   }
 
-  const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
-      <label htmlFor={`co-${k}`}>{label}</label>
-      <input id={`co-${k}`} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} {...props} />
-      {err[k] && <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small>}
-    </div>
-  );
+  const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, pre?: string) => {
+    const input = <input id={`co-${k}`} name={k} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} enterKeyHint="next" {...props} />;
+    return (
+      <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
+        <label htmlFor={`co-${k}`}>{label}</label>
+        {pre ? <div className="co-pre"><span aria-hidden="true">{pre}</span>{input}</div> : input}
+        {err[k] && <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small>}
+      </div>
+    );
+  };
 
   const sugEl = sug.length > 0 ? (
     <section className="co-sug" aria-labelledby="co-sug-h">
@@ -330,15 +342,15 @@ export default function Checkout() {
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
               <div className="co-row2">
-                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
-                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10 })}
+                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
+                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10, placeholder: "10-digit number" }, "+91")}
               </div>
               <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
             </fieldset>
             <fieldset><legend>Delivery</legend>
               <div className="co-row3">
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
-                {field("city", "City", { autoComplete: "address-level2" })}
+                {field("city", "City", { autoComplete: "address-level2", autoCapitalize: "words" })}
                 <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
                   <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
@@ -346,16 +358,16 @@ export default function Checkout() {
                 </div>
               </div>
               {pinOk && !looking && <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span></p>}
-              {field("name", "Full name", { autoComplete: "name" })}
-              {field("line1", "Address", { autoComplete: "address-line1" })}
+              {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
+              {field("line1", "Address", { autoComplete: "address-line1", autoCapitalize: "words", placeholder: "House number, street, area" })}
               {more || f.line2
-                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoFocus: more && !f.line2 })
+                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoCapitalize: "words", autoFocus: more && !f.line2 })
                 : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
             </fieldset>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
-                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span></label>
-                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span></label>}
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span><i className="co-dot" aria-hidden="true" /></label>
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
