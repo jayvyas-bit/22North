@@ -144,3 +144,19 @@
  .ad-tablewrap{margin:0 -1px;-webkit-overflow-scrolling:touch}.ad-tablewrap td,.ad-tablewrap th{white-space:nowrap}
  .ad-drawer{width:100%}
 }
+
+/* Polish pass 2 */
+.ad-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.ad-kpis .ad-kpi{background:var(--ad-panel);border:1px solid var(--ad-line);border-radius:10px;padding:12px 16px;display:grid;gap:2px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.ad-kpis .ad-kpi b{margin:0}
+.ad-panel:has(table)>p{margin:0!important;padding:12px 16px;border-bottom:1px solid var(--ad-line)}
+.ad-tools{gap:8px}
+.ad-tools select.ad-in{width:auto;flex:0 0 auto}
+.ad-btn:focus-visible,.ad-chip:focus-visible,.ad-nav:focus-visible,.ad-in:focus-visible{outline:2px solid var(--ad-accent);outline-offset:1px}
+.ad-nav{transition:background .12s}.ad-btn{transition:background .12s,border-color .12s}
+.ad td code{font-size:12px;color:var(--ad-mute)}
+/* Polish pass 3 */
+.ad a.ad-btn{text-decoration:none;color:var(--ad-ink);display:inline-flex;align-items:center}
+.ad-panel:has(table) td .ad-in{padding:5px 9px}
+.ad-panel:has(table)>.ad-btn{margin:12px 16px}
+.ad-panel>h3{margin:0 0 4px;font-size:14px}

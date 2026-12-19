@@ -222,7 +222,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
       <input className="ad-in" placeholder="Search product, fragrance or SKU" aria-label="Search stock" value={q} onChange={(e) => setQ(e.target.value)} />
       <button className={"ad-btn sm" + (only === "all" ? " pri" : "")} onClick={() => setOnly("all")}>All</button>
       <button className={"ad-btn sm" + (only === "attention" ? " pri" : "")} onClick={() => setOnly("attention")}>Needs attention</button>
-      <select className="ad-in" aria-label="Reason for the next stock change" title="Recorded in the history of each change" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "auto" }}>{["Correction", "Stock received", "Damaged or lost", "Gift or sample", "Stock count"].map((r) => <option key={r}>{r}</option>)}</select>
+      <span className="ad-mute">Reason for change</span><select className="ad-in" aria-label="Reason for the next stock change" title="Recorded in the history of each change" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "auto" }}>{["Correction", "Stock received", "Damaged or lost", "Gift or sample", "Stock count"].map((r) => <option key={r}>{r}</option>)}</select>
       <select className="ad-in" aria-label="Collection" value={col} onChange={(e) => setCol(e.target.value)} style={{ width: "auto" }}><option value="all">All collections</option>{types.map((t) => <option key={t} value={t}>{t}</option>)}</select>
     </div>
     <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Type how many you have and click away to save. An option with no number is made to order and never sells out. When a sold-out item is restocked, everyone waiting gets an email.</p>
