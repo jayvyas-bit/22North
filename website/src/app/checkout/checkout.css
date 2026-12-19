@@ -176,3 +176,13 @@
   .co-bagstep .co-bagh{order:-2}
 }
 .co-earn-star,.co-stars svg{color:#C74025}
+
+/* Desktop bag: everything sits in one container, the summary rail as a tinted panel inside it. */
+@media (min-width:901px){
+  .co-bagstep{box-sizing:border-box;width:100%;max-width:1278px;margin-inline:auto;grid-template-columns:minmax(0,1fr);padding:36px 48px 44px;background:#fffefb;border:1px solid var(--line);border-radius:6px;margin-top:16px}
+  .co-bagstep .co-reward{background:#fbf3e4;margin:0}
+  .co-bagstep .co-bagr{background:#faf5ea;border-color:rgba(36,28,23,.12)}
+  .co-bagstep .co-pinrow input,.co-bagstep .co-code input{background:#fffefb}
+  .co-bagstep .co-earn{background:#fffefb}
+  .co-bagstep .co-sug{padding-top:28px}
+}
