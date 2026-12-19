@@ -63,7 +63,8 @@ export function webhookAuthOk(header: string | null, key: string | null = null):
 // Delhivery scan -> our order status. StatusType: UD in transit, DL delivered. Pickup pending, returns and anything else are ignored.
 export const mapStatus = (statusType: string, status = ""): "shipped" | "delivered" | null => {
   const t = statusType.toUpperCase(), s = status.toLowerCase();
-  if (t === "DL" || s === "delivered") return "delivered";
+  // DL also covers RTO (returned to us) and DTO; only "Delivered" means the customer has it.
+  if (s === "delivered") return "delivered";
   if (t === "UD" && s !== "manifested" && s !== "not picked") return "shipped";
   return null;
 };

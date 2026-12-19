@@ -20,7 +20,7 @@ test("courier webhook: needs the shared secret, with or without a prefix", () =>
   process.env.DELHIVERY_WEBHOOK_AUTH = "s3cret";
   assert.equal(webhookAuthOk("s3cret"), true); assert.equal(webhookAuthOk("Token s3cret"), true);
   assert.equal(webhookAuthOk("wrong"), false); assert.equal(webhookAuthOk(null), false); assert.equal(webhookAuthOk(null, "s3cret"), true);
-  assert.equal(mapStatus("DL", "Delivered"), "delivered"); assert.equal(mapStatus("UD", "In Transit"), "shipped"); assert.equal(mapStatus("UD", "Manifested"), null); assert.equal(mapStatus("RT", "Returned"), null);
+  assert.equal(mapStatus("DL", "Delivered"), "delivered"); assert.equal(mapStatus("UD", "In Transit"), "shipped"); assert.equal(mapStatus("UD", "Manifested"), null); assert.equal(mapStatus("RT", "Returned"), null); assert.equal(mapStatus("DL", "RTO"), null);
 });
 const good = { items: [{ key: "p1-0-0", qty: 1 }], method: "cod", idempotencyKey: crypto.randomUUID(), email: "A@B.in", phone: "9876543210", name: "A", line1: "1 St", city: "Delhi", state: "Delhi", pincode: "110001" };
 test("checkout input: valid passes, junk and extra fields are rejected", () => {
