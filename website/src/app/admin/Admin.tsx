@@ -95,17 +95,11 @@ export default function Admin() {
 }
 
 function SignIn({ sb }: { sb: NonNullable<ReturnType<typeof browserSupabase>> }) {
-  const [mode, setMode] = useState<"password" | "link">("password");
-  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [sent, setSent] = useState(false);
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
-    if (mode === "password") {
-      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
-      if (error) setErr("That email and password did not match. If you have not set a password yet, use the email link.");
-    } else {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/admin", shouldCreateUser: false } });
-      if (error) setErr("We could not send the link. Check the email address."); else setSent(true);
-    }
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw });
+    if (error) setErr("That email and password did not match.");
     setBusy(false);
   }
   return (
@@ -113,13 +107,10 @@ function SignIn({ sb }: { sb: NonNullable<ReturnType<typeof browserSupabase>> })
       <div className="ad-brand"><b>22° North</b><p>Run the shop from one place.</p><small>Orders, shipping, stock and customers.</small></div>
       <form className="ad-card" onSubmit={submit}>
         <h1>Sign in</h1><p className="ad-sub">Admin access only.</p>
-        <div className="ad-tabs" role="tablist"><button type="button" role="tab" aria-selected={mode === "password"} onClick={() => { setMode("password"); setSent(false); setErr(""); }}>Password</button><button type="button" role="tab" aria-selected={mode === "link"} onClick={() => { setMode("link"); setErr(""); }}>Email link</button></div>
-        {sent ? <p className="ad-okmsg" role="status">Check your inbox for the sign-in link.</p> : <>
-          <label className="ad-lab" htmlFor="ad-e">Email</label><input id="ad-e" className="ad-in" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          {mode === "password" && <><label className="ad-lab" htmlFor="ad-p">Password</label><input id="ad-p" className="ad-in" type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></>}
-          <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Please wait…" : mode === "password" ? "Sign in" : "Send sign-in link"}</button></div>
-          {err && <p className="ad-err" role="alert">{err}</p>}
-        </>}
+        <label className="ad-lab" htmlFor="ad-e">Email</label><input id="ad-e" className="ad-in" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label className="ad-lab" htmlFor="ad-p">Password</label><input id="ad-p" className="ad-in" type="password" required autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <div style={{ marginTop: 18 }}><button className="ad-btn pri" style={{ width: "100%" }} disabled={busy}>{busy ? "Please wait…" : "Sign in"}</button></div>
+        {err && <p className="ad-err" role="alert">{err}</p>}
       </form>
     </div>
   );
