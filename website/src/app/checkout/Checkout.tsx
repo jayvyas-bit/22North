@@ -335,15 +335,6 @@ export default function Checkout() {
               </span></span><span>{inr(l.price * l.qty)}</span></li>)}</ul>
             </div>
             <div className="co-bagr">
-            <div className="cx-f co-code">
-              {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}
-              {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
-                : !codeOpen && !code && !codeMsg ? <button type="button" className="co-add co-havecode" onClick={() => setCodeOpen(true)}>Have a code?</button>
-                : <div className="co-code-row"><input id="co-code" autoFocus={codeOpen && !code} value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
-                  <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
-              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
-              {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
-            </div>
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
@@ -353,6 +344,15 @@ export default function Checkout() {
               <div className="co-total"><dt>Total</dt><dd>{inr(step === "bag" ? sub - disc + ship : total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            <div className="cx-f co-code">
+              {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}
+              {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
+                : !codeOpen && !code && !codeMsg ? <button type="button" className="co-add co-havecode" onClick={() => setCodeOpen(true)}>Have a code?</button>
+                : <div className="co-code-row"><input id="co-code" autoFocus={codeOpen && !code} value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
+                  <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
+              {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
+            </div>
             {step === "bag" ? <Button key="next" type="button" size="lg" block className="co-paysum" disabled={blocked.length > 0} onClick={toPay}>Continue to payment · {inr(sub - disc + ship)}</Button> : <Button key="pay" type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>}
             {step === "bag" ? <ul className="co-trust"><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Ships in 2 to 3 days.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li><li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg><span>Cash on delivery available, {inr(COD_FEE)} extra.</span></li></ul> : <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>}
             </div>
