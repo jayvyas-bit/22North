@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./AdminViews";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 type Item = { key: string; label: string; hint?: string; run: () => void };
 
 /** Cmd-K: jump to any page, or search orders by id, name, email, phone or pincode. */
 export default function Palette({ api, tabs, onClose, goTab, openOrders }: { api: Api; tabs: [string, string][]; onClose: () => void; goTab: (t: string) => void; openOrders: (q: string) => void }) {
-  const [q, setQ] = useState(""), [sel, setSel] = useState(0), [orders, setOrders] = useState<{ id: string; name?: string; status?: string }[]>([]);
-  const seq = useRef(0), inp = useRef<HTMLInputElement>(null);
-  useEffect(() => { inp.current?.focus(); }, []);
+  const [q, setQ] = useState(""), [orders, setOrders] = useState<{ id: string; name?: string; status?: string }[]>([]);
+  const seq = useRef(0);
   useEffect(() => {
     const term = q.trim(); const n = ++seq.current;
     if (term.length < 2) { setOrders([]); return; }
@@ -22,19 +22,17 @@ export default function Palette({ api, tabs, onClose, goTab, openOrders }: { api
     const all = t ? [{ key: "s", label: `Search orders for “${q.trim()}”`, hint: "Orders", run: () => openOrders(q.trim()) }, ...os, ...pages] : pages;
     return all;
   }, [q, tabs, orders, goTab, openOrders]);
-  useEffect(() => setSel(0), [q]);
-  function key(e: React.KeyboardEvent) {
-    if (e.key === "Escape") onClose();
-    else if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
-    else if (e.key === "Enter") { e.preventDefault(); items[sel]?.run(); }
-  }
+  const orderItems = items.filter((i) => i.key[0] !== "p"), pageItems = items.filter((i) => i.key[0] === "p");
   return (
-    <div className="ad-palbg" onMouseDown={onClose}>
-      <div className="ad-pal" role="dialog" aria-label="Search and jump" onMouseDown={(e) => e.stopPropagation()} onKeyDown={key}>
-        <input ref={inp} className="ad-in" placeholder="Type a page, order id, name, email, phone or pincode" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
-        <ul>{items.map((it, i) => <li key={it.key}><button className={i === sel ? "on" : ""} onMouseEnter={() => setSel(i)} onClick={it.run}><span>{it.label}</span><small>{it.hint}</small></button></li>)}{!items.length && <li className="ad-empty">Nothing found</li>}</ul>
-      </div>
-    </div>
+    <CommandDialog open onOpenChange={(v) => !v && onClose()} title="Search and jump" description="Jump to a page or find an order">
+      <Command shouldFilter={false} className="adm">
+        <CommandInput placeholder="Type a page, order id, name, email, phone or pincode" value={q} onValueChange={setQ} />
+        <CommandList>
+          <CommandEmpty>Nothing found</CommandEmpty>
+          {orderItems.length > 0 && <CommandGroup heading="Orders">{orderItems.map((it) => <CommandItem key={it.key} value={it.key} onSelect={it.run}><span>{it.label}</span><span className="ml-auto text-xs text-muted-foreground">{it.hint}</span></CommandItem>)}</CommandGroup>}
+          {pageItems.length > 0 && <CommandGroup heading="Pages">{pageItems.map((it) => <CommandItem key={it.key} value={it.key} onSelect={it.run}>{it.label}</CommandItem>)}</CommandGroup>}
+        </CommandList>
+      </Command>
+    </CommandDialog>
   );
 }
