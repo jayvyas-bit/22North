@@ -38,7 +38,7 @@ export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.op
 
 export function layout(s: Site, o: { preheader: string; title: string; body: string; hero?: { file: string; alt: string } }) {
   const link = (t: string, path: string) => `<a href="${esc(s.url)}${path}" style="color:${C.mute};text-decoration:underline">${t}</a>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.title)}</title><link rel="stylesheet" href="https://use.typekit.net/brp3vul.css"><style>@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.bg};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:36px 14px">
@@ -56,6 +56,6 @@ ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22nort
 <tr><td align="center" style="padding:6px 20px 0;font-family:${SANS};font-size:12px;line-height:1.8;color:${C.mute}">${link("Shipping &amp; returns", "/shipping-and-returns")} &nbsp;·&nbsp; ${link("Privacy", "/privacy-policy")} &nbsp;·&nbsp; ${link("Terms", "/terms")}</td></tr>
 <tr><td align="center" style="padding:10px 20px 0;font-family:${SANS};font-size:11px;line-height:1.7;color:${C.mute}">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</td></tr>
 </table></td></tr></table>
-<style>@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style>
+
 </body></html>`;
 }
