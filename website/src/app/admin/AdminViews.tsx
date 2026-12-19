@@ -18,6 +18,7 @@ const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric"
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
 type Stats = { rev: number; prevRev: number; n: number; prevN: number; cod: number; bars: { label: number; v: number }[] };
+const Sk = () => <div className="ad-skel in" aria-busy="true" aria-label="Loading"><div className="ad-sk" /><div className="ad-sk" /><div className="ad-sk" /></div>;
 export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; tick: number }) {
   const [d, setD] = useState<{ stats: Stats; recent: Order[]; truncated: boolean } | null>(null), [err, setErr] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({}), [badges, setBadges] = useState<Record<string, number>>({});
@@ -27,9 +28,9 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   useEffect(() => { api("/api/admin/inventory").then((r) => r.ok && setLow(r.data.items.filter((i: any) => i.onHand !== null && i.onHand <= 5).sort((a: any, b: any) => a.onHand - b.onHand))); }, [api, tick]);
   useEffect(() => { api("/api/admin/setup").then((r) => r.ok && setSetup(new Set(r.data.tables.filter((t: any) => !t.ok).map((t: any) => t.migration)).size + r.data.env.filter((e: any) => e.needed && !e.ok).length)); }, [api]);
   if (err) return <p className="ad-empty">Could not load the dashboard. Press Refresh to try again.</p>;
-  if (!d) return <p className="ad-empty">Loading…</p>;
+  if (!d) return <Sk />;
   const s = d.stats, max = Math.max(1, ...s.bars.map((b) => b.v)), aov = s.n ? Math.round(s.rev / s.n) : 0;
-  const delta = (a: number, b: number) => b === 0 ? (a > 0 ? "new" : "") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
+  const delta = (a: number, b: number) => b === 0 ? "" : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}% vs previous 30 days`;
   const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
   const todo: [string, number, string][] = [["Ready to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
   const lowN = low.length;
@@ -103,7 +104,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: R
     <div className="ad-chips">{chips.filter(([k]) => k === "all" || k === "ship" || counts[k]).map(([k, l]) => <button key={k} className="ad-chip" aria-pressed={f === k} onClick={() => { setF(k); setPage(1); }}>{l} {counts[k] ?? 0}</button>)}</div>
     {picked.length > 0 && <div className="ad-panel ad-alert"><span><b>{picked.length}</b> selected</span><span className="ad-tools"><button className="ad-btn pri sm" disabled={!!bulk} onClick={shipAll}>{bulk ?? `Ship ${picked.length} with Delhivery`}</button><button className="ad-btn sm" disabled={!!bulk} onClick={() => setSel([])}>Clear</button></span></div>}
     <div className="ad-panel">
-      {err ? <p className="ad-empty">Could not load orders. Press Refresh to try again.</p> : !data ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">{q || f !== "all" ? "No orders match. Clear the search or pick All." : "No orders yet."}</p> :
+      {err ? <p className="ad-empty">Could not load orders. Press Refresh to try again.</p> : !data ? <Sk /> : rows.length === 0 ? <p className="ad-empty">{q || f !== "all" ? "No orders match. Clear the search or pick All." : "No orders yet."}</p> :
         <div className="ad-tablewrap"><table><thead><tr><th style={{ width: 28 }}><input type="checkbox" aria-label="Select all shippable orders on this page" checked={allOn} onChange={() => setSel(allOn ? [] : rows.filter(shippable).map((o) => o.id))} /></th><th>Order</th><th>Customer</th><th>Ship to</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
           <tbody>{rows.map((o) => <tr key={o.id} className="click" onClick={() => setOpen(o.id)}>
             <td onClick={(e) => e.stopPropagation()}>{shippable(o) && <input type="checkbox" aria-label={`Select ${o.id}`} checked={sel.includes(o.id)} onChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} />}</td>
@@ -168,7 +169,7 @@ export function Customers({ api, open }: { api: Api; open: (email: string) => vo
   const [who, setWho] = useState<string | null>(null), [q, setQ] = useState(""), [d, setD] = useState<{ customers: { email: string; n: number; spent: number; last: string }[]; total: number; repeat: number; truncated: boolean } | null>(null), [err, setErr] = useState(false);
   useEffect(() => { api("/api/admin/orders?view=customers").then((r) => (r.ok ? setD(r.data) : setErr(true))); }, [api]);
   if (err) return <p className="ad-empty">Could not load customers. Press Refresh to try again.</p>;
-  if (!d) return <p className="ad-empty">Loading…</p>;
+  if (!d) return <Sk />;
   const shown = d.customers.filter((c) => c.email.includes(q.toLowerCase())).slice(0, 200);
   return <>{who && <CustomerPanel email={who} api={api} close={() => setWho(null)} openOrders={open} />}<div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span className="ad-mute">{d.total} customers, {d.repeat} repeat. Showing the top spenders{d.truncated ? " (latest 20,000 orders)" : ""}.</span></div>
     <div className="ad-panel">{shown.length === 0 ? <p className="ad-empty">No customers match.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
@@ -185,7 +186,7 @@ function CustomerPanel({ email, api, close, openOrders }: { email: string; api: 
   return <><div className="ad-scrim" onClick={close} />
     <aside className="ad-drawer" role="dialog" aria-label={`Customer ${email}`}>
       <header><div><h2>{rows?.find((o) => o.name)?.name || email}</h2><small>{email}{place ? ` · ${[place.city, place.pincode].filter(Boolean).join(" ")}` : ""}</small></div><button className="ad-btn sm" onClick={close} aria-label="Close">✕</button></header>
-      {!rows ? <p className="ad-empty">Loading…</p> : <>
+      {!rows ? <Sk /> : <>
         <div className="ad-grid2"><div className="ad-panel ad-kpi"><small>Spent</small><b>{inrPaise(spent)}</b></div><div className="ad-panel ad-kpi"><small>Orders</small><b>{rows.length}</b>{rows.length > 1 && <span className="ad-up">repeat customer</span>}</div></div>
         <p className="ad-mute" style={{ margin: 0 }}>{cod.length ? `${cod.length} cash on delivery` : "All paid online"}{bad.length ? ` · ${bad.length} cancelled or refunded` : ""}{paid.length ? ` · average ${inrPaise(Math.round(spent / paid.length))}` : ""}. Showing their latest 50 orders.</p>
         <div className="ad-panel"><h3>Orders</h3>{rows.map((o) => <div className="ad-row" key={o.id}><span><b>{o.id}</b> <small className="ad-mute">{when(o.createdAt)} · {itemsText(o)}</small></span><span>{inrPaise(o.totalPaise)} <Pill s={o.status} /></span></div>)}</div>
@@ -205,7 +206,7 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
     setHist(null);
     say(r.ok ? "Stock saved." : "Could not save stock.", !r.ok); load();
   }
-  if (!items) return <p className="ad-empty">Loading…</p>;
+  if (!items) return <Sk />;
   const low = (i: Item) => i.onHand !== null && i.onHand <= 5;
   const types = [...new Set(items.map((i) => i.type))];
   const list = items.filter((i) => (col === "all" || i.type === col) && (!q.trim() || `${i.name} ${i.scentName ?? ""} ${i.type} ${i.sku ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) && (only === "all" || low(i) || i.waiting > 0));
@@ -240,7 +241,7 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function mark(id: number, handled: boolean) { const r = await api("/api/admin/messages", { method: "PATCH", body: JSON.stringify({ id, handled }) }); if (!r.ok) say("Could not update.", true); load(); }
   async function del(id: number) { if (!window.confirm("Delete this message for good?")) return; const r = await api("/api/admin/messages", { method: "DELETE", body: JSON.stringify({ id }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
-  if (!rows) return <p className="ad-empty">Loading…</p>;
+  if (!rows) return <Sk />;
   const open = rows.filter((m) => !m.handled), list = showDone ? rows : open;
   return <div>
     <div className="ad-tools"><span>{open.length} to answer</span><button className="ad-btn sm" onClick={() => setShowDone(!showDone)}>{showDone ? "Hide answered" : "Show answered"}</button></div>
@@ -281,7 +282,7 @@ export function Coupons({ api, say }: { api: Api; say: Say }) {
         <div><label className="ad-lab" htmlFor="cp-exp">Last day (optional)</label><input id="cp-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
       </div>
       <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create code</button></div></form>
-    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">No codes yet.</p>
+    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <Sk /> : rows.length === 0 ? <p className="ad-empty">No codes yet.</p>
       : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th>Takes off</th><th>Minimum</th><th>Used</th><th>Ends</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((c) => { const over = c.max_uses !== null && c.used >= c.max_uses, gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
           return <tr key={c.code}><td><b>{c.code}</b></td><td>{c.kind === "percent" ? `${c.value}%` : inrPaise(c.value * 100)}</td><td>{c.min_subtotal_rupees ? inrPaise(c.min_subtotal_rupees * 100) : "–"}</td>
@@ -313,7 +314,7 @@ function GiftCards({ api, say }: { api: Api; say: Say }) {
         <div><label className="ad-lab" htmlFor="gc-exp">Last day (optional)</label><input id="gc-exp" className="ad-in" type="date" value={f.expires} onChange={set("expires")} /></div>
       </div>
       <div style={{ marginTop: 12 }}><button className="ad-btn pri">Create gift card</button></div></form>
-    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <p className="ad-empty">Loading…</p> : rows.length === 0 ? <p className="ad-empty">No gift cards yet. The buyer types the code in the discount code box at checkout.</p>
+    <div className="ad-panel" style={{ marginTop: 12 }}>{!rows ? <Sk /> : rows.length === 0 ? <p className="ad-empty">No gift cards yet. The buyer types the code in the discount code box at checkout.</p>
       : <div className="ad-tablewrap"><table><thead><tr><th>Code</th><th>Left</th><th>Of</th><th>For</th><th>Ends</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((c) => { const gone = !!c.expires_at && new Date(c.expires_at) <= new Date();
           return <tr key={c.code}><td><b>{c.code}</b></td><td>{inrPaise(c.balance_paise)}</td><td>{inrPaise(c.initial_paise)}</td><td>{c.recipient_email || c.note || "–"}</td><td>{c.expires_at ? when(c.expires_at) : "–"}</td>
@@ -327,7 +328,7 @@ export function Reviews({ api, say }: { api: Api; say: Say }) {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function set(id: number, status: Rv["status"]) { const r = await api("/api/admin/reviews", { method: "PATCH", body: JSON.stringify({ id, status }) }); if (!r.ok) say("Could not update.", true); load(); }
   async function del(id: number) { if (!window.confirm("Delete this review for good?")) return; const r = await api("/api/admin/reviews", { method: "DELETE", body: JSON.stringify({ id }) }); say(r.ok ? "Deleted." : "Could not delete.", !r.ok); load(); }
-  if (!rows) return <p className="ad-empty">Loading…</p>;
+  if (!rows) return <Sk />;
   const pending = rows.filter((r) => r.status === "pending").length;
   return <div><div className="ad-tools"><span>{pending} waiting for your OK</span></div>
     {rows.length === 0 ? <p className="ad-empty">No reviews yet. Buyers get a review link in the email sent when their order is marked delivered. Only approved reviews show on the site.</p>
@@ -343,7 +344,7 @@ export function Reviews({ api, say }: { api: Api; say: Say }) {
 export function Activity({ api }: { api: Api }) {
   const [rows, setRows] = useState<{ id: number; admin_email: string; action: string; target: string; detail: string; created_at: string }[] | null>(null);
   useEffect(() => { api("/api/admin/activity").then((r) => r.ok && setRows(r.data.entries)); }, [api]);
-  if (!rows) return <p className="ad-empty">Loading…</p>;
+  if (!rows) return <Sk />;
   return <div className="ad-panel">{rows.length === 0 ? <p className="ad-empty">Nothing yet. Status changes, shipments, refunds, notes, stock edits and message handling are recorded here.</p>
     : <div className="ad-tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Order or item</th><th>Detail</th></tr></thead>
       <tbody>{rows.map((e) => <tr key={e.id}><td>{when(e.created_at)}</td><td>{e.admin_email}</td><td>{e.action}</td><td>{e.target || "–"}</td><td>{e.detail || "–"}</td></tr>)}</tbody></table></div>}</div>;
