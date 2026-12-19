@@ -440,3 +440,11 @@ a.co-th{display:block;text-decoration:none}
 .co-side > .co-sug .co-it small{font-size:12px;margin-top:2px}
 .co-side > .co-sug .co-sug-add{padding:0 2px;font-size:13px}
 @media (max-width:900px){.co-side > .co-sug{margin-top:12px}}
+
+/* Fewer boxes: once the pincode is known, city and state collapse into the delivery line. */
+.co-row1{display:grid;grid-template-columns:minmax(0,260px)}
+@media (max-width:900px){.co-row1{grid-template-columns:1fr}}
+.co-dlv{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+.co-dlv > b,.co-dlv > span{grid-column:1}
+.co-dlv .co-chg{grid-column:2;grid-row:1 / span 2;margin:0;align-self:center;font-size:13px}
+.co-grid .co-main fieldset:first-of-type .co-row2{margin-top:0}

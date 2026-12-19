@@ -24,6 +24,8 @@ type F = { email: string; phone: string; name: string; line1: string; line2: str
 // First two digits of a pincode name the state for most of India, so we can still fill the state when the lookup is offline.
 const PREFIX_STATE: [RegExp, string][] = [[/^11/, "Delhi"], [/^1[23]/, "Haryana"], [/^1[4-5]/, "Punjab"], [/^17/, "Himachal Pradesh"], [/^3[0-4]/, "Rajasthan"], [/^3[6-9]/, "Gujarat"], [/^403/, "Goa"], [/^4[0-4]/, "Maharashtra"], [/^49/, "Chhattisgarh"], [/^5[6-9]/, "Karnataka"], [/^605/, "Puducherry"], [/^6[0-4]/, "Tamil Nadu"], [/^6[7-9]/, "Kerala"], [/^7[0-4]/, "West Bengal"], [/^7[5-7]/, "Odisha"], [/^78/, "Assam"]];
 const empty: F = { email: "", phone: "", name: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+// The order the fields appear on the page, so an error always sends the customer to the first one they can see.
+const FIELD_ORDER: (keyof F)[] = ["name", "phone", "email", "pincode", "city", "state", "line1", "line2"];
 const rules: Record<keyof F, (v: string) => string> = {
   email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
   phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
@@ -145,6 +147,7 @@ export default function Checkout() {
   const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
   const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
   const [more, setMore] = useState(false);
+  const [editArea, setEditArea] = useState(false); // city and state are filled from the pincode; "Change" opens them
   const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
   const [looking, setLooking] = useState(false);
   const [miss, setMiss] = useState(false);
@@ -158,7 +161,7 @@ export default function Checkout() {
     const hop = (city: boolean) => { // the pincode is done: carry the customer to the next thing they must type, only if they have not moved on
       const cur = document.activeElement as HTMLElement | null;
       if (cur?.id !== "co-pincode") return;
-      document.getElementById(city ? "co-name" : "co-city")?.focus();
+      document.getElementById(city ? "co-line1" : "co-city")?.focus();
     };
     const early = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1]; // show the state at once; the lookup then confirms it
     if (early && auto.current.state) setF((x) => ({ ...x, state: early }));
@@ -192,7 +195,7 @@ export default function Checkout() {
     return () => ctl.abort();
   }, [f.pincode]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
-  const pinOk = /^[1-9]\d{5}$/.test(f.pincode), place = [f.city, f.state].filter(Boolean).join(", ");
+  const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
   const ship = sub >= FREE_AT ? 0 : rate;
   const cod = method === "cod" ? COD_FEE : 0;
 
@@ -245,8 +248,8 @@ export default function Checkout() {
     e.preventDefault();
     const e2 = Object.fromEntries((Object.keys(rules) as (keyof F)[]).map((k) => [k, rules[k](f[k])])) as Record<keyof F, string>;
     setErr(e2);
-    const first = (Object.keys(e2) as (keyof F)[]).find((k) => e2[k]);
-    if (first) { evt("field_error", first); document.getElementById(`co-${first}`)?.focus(); return; }
+    const first = FIELD_ORDER.find((k) => e2[k]);
+    if (first) { evt("field_error", first); if (first === "city" || first === "state") setEditArea(true); setTimeout(() => document.getElementById(`co-${first}`)?.focus(), 0); return; }
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and bag are safe. Reconnect and try again."); return; }
     setBusy(true); setFail(""); setFix(null); evt("order_try", method);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -335,24 +338,24 @@ export default function Checkout() {
             <p className="co-guest">No account needed. We use your details to deliver this order.</p>
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
+              {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
               <div className="co-row2">
-                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
                 {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10, placeholder: "10-digit number" }, "+91")}
+                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
               </div>
               <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
             </fieldset>
             <fieldset><legend>Delivery</legend>
-              <div className="co-row3">
+              <div className={areaOpen ? "co-row3" : "co-row1"}>
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
-                {field("city", "City", { autoComplete: "address-level2", autoCapitalize: "words" })}
-                <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
+                {areaOpen && field("city", "City", { autoComplete: "address-level2", autoCapitalize: "words" })}
+                {areaOpen && <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
                   <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
                   {err.state && <small role="alert">{err.state}</small>}
-                </div>
+                </div>}
               </div>
-              {pinOk && !looking && <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span></p>}
-              {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
+              {pinOk && !looking && <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p>}
               {field("line1", "Address", { autoComplete: "address-line1", autoCapitalize: "words", placeholder: "House number, street, area" })}
               {more || f.line2
                 ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoCapitalize: "words", autoFocus: more && !f.line2 })
