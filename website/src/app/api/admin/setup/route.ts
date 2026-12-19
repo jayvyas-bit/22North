@@ -16,7 +16,7 @@ const ENV: [string, string, boolean][] = [
   ["RAZORPAY_KEY_ID", "Online payments", true], ["RAZORPAY_KEY_SECRET", "Online payments", true], ["RAZORPAY_WEBHOOK_SECRET", "Marking orders paid", true],
   ["RESEND_API_KEY", "Sending emails", true], ["OWNER_EMAIL", "Where new-order alerts go", false],
   ["DELHIVERY_PICKUP_PINCODE", "Delivery charge by zone", false], ["BUSINESS_GSTIN", "GSTIN on invoices", false], ["BUSINESS_ADDRESS", "Seller address on invoices", false],
-  ["NEXT_PUBLIC_PHONE", "Phone number on the site", false], ["NEXT_PUBLIC_STUDIO_ADDRESS", "Studio address on the site", false], ["CRON_SECRET", "Scheduled jobs, and signs review and unsubscribe links", true], ["OTP_SECRET", "Phone check for cash on delivery", false], ["DELHIVERY_TOKEN", "Booking courier shipments", false], ["SENTRY_DSN", "Error reports", false],
+  ["NEXT_PUBLIC_PHONE", "Phone number on the site", false], ["NEXT_PUBLIC_STUDIO_ADDRESS", "Studio address on the site", false], ["CRON_SECRET", "Scheduled jobs, and signs review and unsubscribe links", true], ["OTP_SECRET", "Phone check for cash on delivery", false], ["DELHIVERY_TOKEN", "Booking courier shipments", false], ["DELHIVERY_PICKUP_NAME", "Pickup location name for Delhivery", false], ["DELHIVERY_WEBHOOK_AUTH", "Delhivery tracking updates (webhook)", false], ["SENTRY_DSN", "Error reports", false],
 ];
 
 export async function GET(req: Request) {
