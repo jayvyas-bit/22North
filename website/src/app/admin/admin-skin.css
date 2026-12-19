@@ -1,8 +1,8 @@
 /* shadcn look for screens not yet moved to real shadcn components. Uses the shadcn tokens from admin-tw.css. */
 .adm .ad{--ad-bg:transparent;--ad-panel:var(--card);--ad-ink:var(--foreground);--ad-mute:var(--muted-foreground);--ad-line:var(--border);--ad-accent:var(--primary);--ad-ok:oklch(.527 .154 150);--ad-warn:oklch(.555 .163 48);--ad-bad:var(--destructive);
   min-height:0;background:transparent;font:14px/1.5 inherit;font-family:inherit;color:var(--foreground)}
-.adm .ad-page{padding:0;max-width:none;margin:0;display:block}.adm .ad-page>div{display:grid;gap:16px;align-content:start}
-.adm .ad-panel{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:var(--radius-xl);padding:16px 20px;box-shadow:0 1px 2px #0000000d}
+.adm .ad-page{padding:0;max-width:none;margin:0;display:grid;gap:16px;align-content:start}
+.adm .ad-panel{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:12px;padding:16px 20px;box-shadow:0 1px 2px #0000000d}
 .adm .ad-panel h3{font-size:14px;font-weight:600;margin-bottom:12px}
 .adm .ad-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--input);background:var(--background);border-radius:var(--radius-md);font-size:14px;font-weight:500;box-shadow:0 1px 2px #0000000d;transition:background .15s}
 .adm .ad-btn:hover{background:var(--accent);color:var(--accent-foreground)}.adm .ad-btn:disabled{opacity:.5;pointer-events:none}
@@ -32,3 +32,25 @@
 .adm .ad-badge{background:var(--primary);color:var(--primary-foreground)}
 .adm .ad-photo{border-radius:var(--radius-lg);background:var(--card)}
 .adm .ad-sticky{background:var(--background)}
+
+.adm .ad-grid2{gap:16px}
+.adm .ad-todo{padding:20px 24px}.adm .ad-todo h3{margin-bottom:14px}
+.adm .ad-panel h3{letter-spacing:-.005em}
+.adm .ad-bars{height:170px;gap:8px}.adm .ad-bars i{background:color-mix(in oklab,var(--primary) 88%,transparent)}
+.adm .ad-row{padding:10px 0;border-bottom:1px solid var(--border);align-items:center}.adm .ad-row:last-of-type{border-bottom:0}
+.adm .ad-panel h3{padding:0;margin:0 0 14px}
+.adm .ad-panel{overflow:hidden}
+.adm .ad-panel:not(.ad-alert){gap:0}
+.adm .ad-panel [data-slot=table-container] th:first-child,.adm .ad-panel [data-slot=table-container] td:first-child{padding-left:0}
+.adm .ad-panel [data-slot=table-container] th:last-child,.adm .ad-panel [data-slot=table-container] td:last-child{padding-right:0}
+
+/* admin.css makes every direct child div of the page a grid (unlayered, so it beats Tailwind's layered .flex). Give flex rows their display back. */
+.adm .ad-page>.flex,.adm .ad-page>.ad-chips,.adm .ad-page>.ad-tools,.adm .ad-page>.ad-alert,.adm .ad-page>.ad-phead{display:flex}
+/* A very long name or email must not push the status columns off the edge of the table */
+.adm .ad td>div{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .ad [data-slot=table] td:not(.truncate){white-space:normal}
+.adm .ad [data-slot=table] td:has(>[data-slot=badge]),.adm .ad [data-slot=table] td:nth-child(n+6){white-space:nowrap}
+/* Inside the order sheet the panels must keep their height instead of being squeezed and clipped */
+[data-slot=sheet-content].ad>.ad-panel,[data-slot=sheet-content].ad>details{flex-shrink:0}
+/* Labels carry a top margin meant for stacked forms; inside a grid the row gap already spaces them */
+.adm .ad-grid2>div>.ad-lab:first-child,.adm .ad-grid4>div>.ad-lab:first-child{margin-top:0}
