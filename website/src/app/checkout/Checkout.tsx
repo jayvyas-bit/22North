@@ -327,6 +327,7 @@ export default function Checkout() {
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your bag is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
+        <>
         <form className="co-grid" onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
@@ -384,7 +385,6 @@ export default function Checkout() {
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>
             </div>
-            {sugEl}
             <div className="co-rail">
             <div className="co-bagr">
             <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
@@ -413,6 +413,8 @@ export default function Checkout() {
           </aside>
           </div>
         </form>
+        {sugEl && <div className="co-below">{sugEl}</div>}
+        </>
       )}
     </main>
   );

@@ -425,3 +425,13 @@ a.co-th{display:block;text-decoration:none}
   .co-trust-m .co-trust li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;opacity:.82;padding:0;border:0}
   .co-trust-m .co-trust svg{flex:none;margin-top:2px}
 }
+
+/* "Complete the ritual" sits under the checkout card, on the page, not inside it. */
+.co-below{width:100%;max-width:1080px;margin:28px auto 0;box-sizing:border-box}
+.co-below .co-sug{padding:0;border:0;border-radius:0;background:none}
+.co-below .co-sug h2{font-size:20px;font-weight:500}
+.co-below .co-sug-sub{margin-top:4px}
+.co-below .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin-top:8px}
+.co-below .co-sug li{padding:16px 0;border-top:0;border-bottom:1px solid var(--line);gap:16px}
+.co-below .co-sug .co-th{width:64px;height:80px}
+@media (max-width:900px){.co-below{margin-top:36px}.co-below .co-sug ul{grid-template-columns:1fr}}
