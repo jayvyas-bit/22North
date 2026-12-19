@@ -8,8 +8,10 @@ import { useShop, useCatalog } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import Link from "../../site/Link";
+import EarnCard from "./EarnCard";
+import { starsEarnedPaise } from "../../site/stars-rule";
 import { StarMark } from "../../site/NorthStar";
-import { useAuth } from "../../site/auth";
+import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { PAIRS, bundleSaving, bundleEligible } from "../../site/bundle";
 import "./checkout.css";
@@ -298,7 +300,7 @@ export default function Checkout() {
           </div>
           <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
-            <h2>Your order</h2>
+            <h2>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
               {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
@@ -318,6 +320,7 @@ export default function Checkout() {
               {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Stars <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
+            <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Stars" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
@@ -331,11 +334,11 @@ export default function Checkout() {
           </aside>
           {sug.length > 0 && (
             <section className="co-sug" aria-labelledby="co-sug-h">
-              <h2 id="co-sug-h">Pairs well with your {lines[0]?.name}</h2>
+              <h2 id="co-sug-h">Complete your bag</h2>
               {!off && <p className="co-sug-sub">10% off when added to this order</p>}
               <ul>{sug.map((p) => <li key={p.id}>
                 <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
-                <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span>{ship > 0 && sub + p.price >= FREE_AT && <small>Adds free shipping</small>}</span>
+                <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Stars</small></span>
                 <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
               </li>)}</ul>
             </section>
