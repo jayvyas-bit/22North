@@ -31,7 +31,7 @@ const rules: Record<keyof F, (v: string) => string> = {
   phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
   name: (v) => v.trim() ? "" : "Enter your name",
   line1: (v) => v.trim() ? "" : "Enter your address",
-  line2: () => "",
+  line2: (v) => v.trim() ? "" : "Enter your area or street",
   city: (v) => v.trim() ? "" : "Enter your city",
   state: (v) => v ? "" : "Choose a state",
   pincode: (v) => /^[1-9]\d{5}$/.test(v) ? "" : "Enter a 6-digit pincode",
@@ -138,7 +138,7 @@ export default function Checkout() {
       setRemembered(true);
     } catch { /* storage blocked or corrupt */ }
   }, []);
-  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setRemembered(false); };
+  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setLandmark(""); setRemembered(false); };
   const lastField = useRef(""), placed = useRef(false);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
@@ -146,7 +146,7 @@ export default function Checkout() {
   const [fail, setFail] = useState("");
   const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
   const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
-  const [more, setMore] = useState(false);
+  const [landmark, setLandmark] = useState(""); // joined onto the second address line when the order is sent
   const [editArea, setEditArea] = useState(false); // city and state are filled from the pincode; "Change" opens them
   const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
   const [looking, setLooking] = useState(false);
@@ -257,7 +257,7 @@ export default function Checkout() {
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     let redirecting = false;
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, line2: [f.line2.trim(), landmark.trim() && (/^(near|opp\b|opposite|behind|beside|next to|in front of|above|below)/i.test(landmark.trim()) ? landmark.trim() : `Near ${landmark.trim()}`)].filter(Boolean).join(", ").slice(0, 120), whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         evt("order_fail", String(d.error ?? "unknown").replace(/[^\w-]/g, "").slice(0, 40));
@@ -358,10 +358,11 @@ export default function Checkout() {
                 </div>}
               </div>
               {areaOpen && dlvEl}
-              {field("line1", "Address", { autoComplete: "address-line1", autoCapitalize: "words", placeholder: "House number, street, area" })}
-              {more || f.line2
-                ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoCapitalize: "words", autoFocus: more && !f.line2 })
-                : <button type="button" className="co-add" onClick={() => setMore(true)}>+ Add apartment or landmark</button>}
+              {field("line1", "Flat, house no., building", { autoComplete: "address-line1", autoCapitalize: "words", maxLength: 100, placeholder: "e.g. 402, Sunrise Apartments" })}
+              <div className="co-row2">
+                {field("line2", "Area, street, sector, village", { autoComplete: "address-line2", autoCapitalize: "words", maxLength: 70, placeholder: "e.g. Hiranandani Estate, Ghodbunder Rd" })}
+                <div className="cx-f co-f"><label htmlFor="co-landmark">Landmark <span className="co-opt">(optional)</span></label><input id="co-landmark" name="landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={40} placeholder="e.g. Near Apollo Hospital" enterKeyHint="next" /></div>
+              </div>
             </fieldset>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">

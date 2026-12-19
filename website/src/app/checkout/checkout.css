@@ -460,3 +460,5 @@ a.co-th{display:block;text-decoration:none}
   .co-row1 .co-dlv span{font-size:12.5px}
 }
 @media (max-width:900px){.co-row1 .co-dlv{margin:10px 0 14px;padding:8px 12px;line-height:1.3}.co-row1 .co-dlv b{font-size:14px}.co-row1 .co-dlv span{font-size:12.5px}}
+
+.co-opt{opacity:.55;font-size:.92em}
