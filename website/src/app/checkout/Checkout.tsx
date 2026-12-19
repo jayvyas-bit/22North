@@ -411,9 +411,9 @@ export default function Checkout() {
             </div>
             </div>
           </aside>
+          {sugEl}
           </div>
         </form>
-        {sugEl && <div className="co-below">{sugEl}</div>}
         </>
       )}
     </main>

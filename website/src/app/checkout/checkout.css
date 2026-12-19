@@ -426,12 +426,17 @@ a.co-th{display:block;text-decoration:none}
   .co-trust-m .co-trust svg{flex:none;margin-top:2px}
 }
 
-/* "Complete the ritual" sits under the checkout card, on the page, not inside it. */
-.co-below{width:100%;max-width:1080px;margin:28px auto 0;box-sizing:border-box}
-.co-below .co-sug{padding:0;border:0;border-radius:0;background:none}
-.co-below .co-sug h2{font-size:20px;font-weight:500}
-.co-below .co-sug-sub{margin-top:4px}
-.co-below .co-sug ul{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin-top:8px}
-.co-below .co-sug li{padding:16px 0;border-top:0;border-bottom:1px solid var(--line);gap:16px}
-.co-below .co-sug .co-th{width:64px;height:80px}
-@media (max-width:900px){.co-below{margin-top:36px}.co-below .co-sug ul{grid-template-columns:1fr}}
+/* "Complete the ritual" sits right under the bag panel, in the same column. Two suggestions at most. */
+.co-side > .co-sug{margin:0;padding:20px 22px 8px;border:1px solid var(--line);border-radius:4px;background:#fffefb}
+.co-side > .co-sug h2{font-size:16px;font-weight:500;margin:0}
+.co-side > .co-sug .co-sug-sub{font-size:13px;margin:2px 0 0}
+.co-side > .co-sug ul{margin:6px 0 0}
+.co-side > .co-sug li{gap:14px;padding:12px 0;border-top:0;border-bottom:1px solid var(--line);align-items:center}
+.co-side > .co-sug li:last-child{border-bottom:0}
+.co-side > .co-sug .co-th{width:52px;height:64px}
+.co-side > .co-sug .co-it b{font-size:15px;white-space:nowrap}
+.co-side > .co-sug .co-px{display:flex;gap:8px;align-items:baseline;margin-top:2px;font-size:14px}
+.co-side > .co-sug .co-px s{opacity:.5;font-size:13px}
+.co-side > .co-sug .co-it small{font-size:12px;margin-top:2px}
+.co-side > .co-sug .co-sug-add{padding:0 2px;font-size:13px}
+@media (max-width:900px){.co-side > .co-sug{margin-top:12px}}
