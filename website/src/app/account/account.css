@@ -1,4 +1,12 @@
-.ac{max-width:860px}
+.ac{display:grid;grid-template-columns:280px 1fr;gap:56px;align-items:start;max-width:1040px}
+.ac-side h1{font-size:30px;margin:0 0 8px}.ac-sub{margin:0 0 12px;font-size:15px;opacity:.8;min-height:1.4em}
+.ac-bar{height:4px;background:rgba(36,28,23,.15);border-radius:2px;overflow:hidden}.ac-bar i{display:block;height:100%;background:currentColor}
+.ac-pts{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 0}.ac-pts b{font-weight:600;letter-spacing:.06em}
+.ac-nav{display:grid;margin-top:28px;border-top:1px solid rgba(36,28,23,.2)}
+.ac-nav button{all:unset;cursor:pointer;padding:15px 2px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(36,28,23,.2)}
+.ac-nav button[aria-current=page]{font-weight:700}.ac-nav button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}.ac-nav .ac-out{opacity:.7}
+.ac-main h2{font-size:28px;margin:0 0 20px}.ac-h{font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin:28px 0 10px;opacity:.8}.ac-meta{opacity:.85}
+@media(max-width:820px){.ac{grid-template-columns:1fr;gap:28px}}
 .ac-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(36,28,23,.2);margin:8px 0 28px}
 .ac-tabs button{all:unset;cursor:pointer;padding:12px 14px;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .ac-tabs button[aria-current=page]{border-bottom-color:currentColor;font-weight:600}
@@ -14,4 +22,3 @@
 .ac-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
 .ac-links a,.ac-links button,.ac-x{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .ac-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#241C17;color:#F9F4E8;padding:12px 20px;border-radius:4px;z-index:50}
-@media(max-width:600px){.ac-tabs button{padding:10px}.ac-tabs .ac-out{margin-left:0}}

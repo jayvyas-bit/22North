@@ -8,16 +8,20 @@ import { useAuth, openAuth, type Addr } from "../../site/auth";
 import "./account.css";
 
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
-type Tab = "overview" | "orders" | "addresses" | "details" | "wishlist";
-const TABS: [Tab, string][] = [["overview", "Overview"], ["orders", "Orders"], ["addresses", "Addresses"], ["details", "Details"], ["wishlist", "Wishlist"]];
+type Tab = "rewards" | "orders" | "settings" | "wishlist";
+const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
+const OLD: Record<string, Tab> = { overview: "rewards", addresses: "settings", details: "settings" };
+// Points are worked out from paid orders, nothing is stored. Change the rule here.
+const POINTS_PER_100 = 1, REWARD_AT = 500;
+const earns = (o: any) => !["awaiting_payment", "cancelled", "refunded"].includes(o.status);
 const blank: Addr = { id: "", label: "Home", name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function Account() {
   const { sb, user, token, ready, profile, save, signedIn } = useAuth();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("rewards");
   const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [msg, setMsg] = useState("");
   const [recovery, setRecovery] = useState(false);
-  useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const h = location.hash.slice(1) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
+  useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
   useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
   const load = useCallback(async () => {
     if (!token) return;
@@ -34,45 +38,73 @@ export default function Account() {
 
   const first = (profile.name || user!.email || "").split(/[ @]/)[0];
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
+  const points = Math.floor((rows ?? []).filter(earns).reduce((n, o) => n + o.totalPaise, 0) / 10000) * POINTS_PER_100;
+  const toGo = Math.max(0, REWARD_AT - (points % REWARD_AT)), pct = Math.round(((points % REWARD_AT) / REWARD_AT) * 100);
+  const member = (user!.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
+  const go = (k: Tab) => { setTab(k); history.replaceState(null, "", "#" + k); };
   return (
     <PageChrome>
       <div className="ac">
-        <h1>{first ? `Hello, ${first}.` : "Your account."}</h1>
-        <nav className="ac-tabs" aria-label="Account sections">
-          {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); history.replaceState(null, "", "#" + k); }}>{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
-          <button type="button" className="ac-out" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button>
-        </nav>
-        {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
-        {msg && <p className="ac-toast" role="status">{msg}</p>}
-        {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
+        <aside className="ac-side">
+          <h1>{first ? `Welcome, ${first}` : "Your account"}</h1>
+          <p className="ac-sub">{rows === null ? " " : `${toGo} points to your next reward`}</p>
+          <div className="ac-bar" role="progressbar" aria-valuemin={0} aria-valuemax={REWARD_AT} aria-valuenow={points % REWARD_AT} aria-label="Points to next reward"><i style={{ width: `${pct}%` }} /></div>
+          <p className="ac-pts"><span>Points</span><b>{points % REWARD_AT} / {REWARD_AT}</b></p>
+          {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
+          <nav className="ac-nav" aria-label="Account sections">
+            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
+            <button type="button" className="ac-out" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button>
+          </nav>
+        </aside>
+        <div className="ac-main">
+          {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
+          {msg && <p className="ac-toast" role="status">{msg}</p>}
+          {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
 
-        {tab === "overview" && (
-          <div className="ac-grid">
-            <Tile title="Orders" onClick={() => setTab("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows.length} order${rows.length > 1 ? "s" : ""}. Latest: ${LABEL[rows[0].status] ?? rows[0].status}.` : "No orders yet."}</Tile>
-            <Tile title="Addresses" onClick={() => setTab("addresses")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>
-            <Tile title="Details" onClick={() => setTab("details")}>{profile.name || "Add your name"}<br />{user!.email}</Tile>
-            <Tile title="Wishlist" onClick={() => setTab("wishlist")}>{wish.length ? `${wish.length} saved item${wish.length > 1 ? "s" : ""}.` : "Nothing saved yet."}</Tile>
-          </div>)}
+          {tab === "rewards" && (
+            <>
+              <h2>Account &amp; rewards</h2>
+              <div className="ac-card"><h3>{points} points earned</h3><p>You earn {POINTS_PER_100} point for every ₹100 you spend. Every {REWARD_AT} points unlocks a reward from us.</p></div>
+              <div className="ac-grid">
+                <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
+                <Tile title="Saved addresses" onClick={() => go("settings")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>
+                <Tile title="Wishlist" onClick={() => go("wishlist")}>{wish.length ? `${wish.length} saved item${wish.length > 1 ? "s" : ""}.` : "Nothing saved yet."}</Tile>
+              </div>
+            </>)}
 
-        {tab === "orders" && (rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <p className="cx-lede">No orders under this email yet. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link>.</p> : (
-          <div className="ac-list">{rows.map((o) => (
-            <div className="ac-card" key={o.id}>
-              <div className="ac-row"><h3>{o.id}</h3><span className="ac-pill">{LABEL[o.status] ?? o.status}</span></div>
-              <p>{new Date(o.createdAt).toLocaleDateString("en-IN")} · {inrPaise(o.totalPaise)}</p>
-              <ul className="cx-list">{o.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
-              <p className="ac-links"><a href={`/track?id=${o.id}`}>Track</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}{o.trackingRef && <span>Tracking: <b>{o.trackingRef}</b></span>}</p>
-            </div>))}</div>))}
+          {tab === "orders" && (
+            <>
+              <h2>My purchases</h2>
+              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <p className="cx-lede">No orders under this email yet. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link>.</p> : (
+                <div className="ac-list">{rows.map((o) => (
+                  <div className="ac-card" key={o.id}>
+                    <div className="ac-row"><h3>Order {o.id}</h3><span className="ac-pill">{LABEL[o.status] ?? o.status}</span></div>
+                    <p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {o.lines.reduce((n: number, l: any) => n + l.qty, 0)} item{o.lines.reduce((n: number, l: any) => n + l.qty, 0) > 1 ? "s" : ""} · <b>{inrPaise(o.totalPaise)}</b></p>
+                    <ul className="cx-list">{o.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
+                    <p className="ac-links"><a href={`/track?id=${o.id}`}>Track order</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}{o.trackingRef && <span>Tracking: <b>{o.trackingRef}</b></span>}</p>
+                  </div>))}</div>)}
+            </>)}
 
-        {tab === "addresses" && <Addresses addrs={addrs} defName={profile.name ?? ""} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />}
-        {tab === "details" && (
-          <>
-            <Details name={profile.name ?? ""} phone={profile.phone ?? ""} email={user!.email ?? ""} onSave={(name, phone) => persist({ name, phone }, "Details saved.")} />
-            <div className="ac-card"><h3>Password</h3><PasswordForm onDone={() => flash("Password updated.")} /></div>
-          </>)}
-        {tab === "wishlist" && (wish.length === 0 ? <p className="cx-lede">Nothing saved yet. Tap “Save for later” on any product.</p> : (
-          <div className="ac-list">{wish.map((slug) => (
-            <div className="ac-card ac-row" key={slug}><Link to={`/products/${slug}`} label={slug} className="cx-link">{slug.replace(/-/g, " ")}</Link>
-              <button type="button" className="ac-x" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>))}</div>))}
+          {tab === "settings" && (
+            <>
+              <h2>Settings</h2>
+              <h3 className="ac-h">Contact details</h3>
+              <Details name={profile.name ?? ""} phone={profile.phone ?? ""} email={user!.email ?? ""} onSave={(name, phone) => persist({ name, phone }, "Details saved.")} />
+              <h3 className="ac-h">Addresses</h3>
+              <Addresses addrs={addrs} defName={profile.name ?? ""} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />
+              <h3 className="ac-h">Password</h3>
+              <div className="ac-card"><PasswordForm onDone={() => flash("Password updated.")} /></div>
+            </>)}
+
+          {tab === "wishlist" && (
+            <>
+              <h2>Wishlist</h2>
+              {wish.length === 0 ? <p className="cx-lede">Nothing saved yet. Tap “Save for later” on any product.</p> : (
+                <div className="ac-list">{wish.map((slug) => (
+                  <div className="ac-card ac-row" key={slug}><Link to={`/products/${slug}`} label={slug} className="cx-link">{slug.replace(/-/g, " ")}</Link>
+                    <button type="button" className="ac-x" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>))}</div>)}
+            </>)}
+        </div>
       </div>
     </PageChrome>
   );
