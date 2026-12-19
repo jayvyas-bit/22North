@@ -280,7 +280,6 @@ export default function Checkout() {
     <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
       <header className="co-top">
         <a href="/collections" className="co-logo" onClick={toShop}>22° North</a>
-        <a href="/collections" className="co-back" onClick={toShop}>Back to shop</a>
       </header>
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
