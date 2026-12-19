@@ -10,7 +10,7 @@ const decorImg = "/assets/clay-white.webp";
 
 type Props = { className?: string; style?: React.CSSProperties; defaultOpen?: boolean; defaultPicked?: string[]; picked?: string[]; onPick?: (p: string[]) => void; inline?: boolean };
 
-// Placeholder range; swap in the real one when it is final.
+// Photo for each collection tile; a collection added in the admin without its own photo uses the candle shot.
 const TYPES = [
   { name: "Candles", img: candleImg },
   { name: "Incense", img: incenseImg },
@@ -23,7 +23,8 @@ const TYPES = [
 // and one Filter button at the bottom centre that opens and closes it.
 // Closed, it is a single Filter button at the bottom centre.
 export default function FiltersTiles({ className, style, defaultOpen = true, defaultPicked = ["Incense", "Sandalwood"], picked: pickedProp, onPick, inline }: Props) {
-  const SCENTS = useShop().fragrances.map((f) => f.name);
+  const shop = useShop(), SCENTS = shop.fragrances.map((f) => f.name);
+  const tiles = shop.collections.map((c) => ({ name: c.name, img: c.img ?? TYPES.find((t) => t.name === c.name)?.img ?? candleImg }));
   const [open, setOpen] = useState(defaultOpen);
   const [own, setOwn] = useState<string[]>(defaultPicked);
   const picked = pickedProp ?? own;
@@ -44,7 +45,7 @@ export default function FiltersTiles({ className, style, defaultOpen = true, def
           <div className="ft-sec">
             <div className="ft-title ft-title-row">Type<button type="button" className="ft-reset" disabled={picked.length === 0} onClick={() => setPicked([])}>Reset</button></div>
             <div className="ft-grid">
-              {TYPES.map((t) => (
+              {tiles.map((t) => (
                 <button type="button" key={t.name} className="ft-tile" aria-pressed={picked.includes(t.name)} onClick={() => toggle(t.name)}>
                   <img src={t.img} alt="" loading="lazy" decoding="async" />
                   <span>{t.name}</span>

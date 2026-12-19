@@ -4,13 +4,24 @@ import { requireAdmin } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
 import { getCatalog, dropCatalogCache } from "../../../../server/catalog";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
+import { getSettings } from "../../../../server/settings";
 import { ProductData, Slug } from "../../../../site/product-schema";
+import { skuOf } from "../../../../site/sku";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 const deny = () => Response.json({ error: "forbidden" }, { status: 403, headers: H });
 const done = () => { dropCatalogCache(); revalidatePath("/", "layout"); };
 const num = (id: string) => Number(id.slice(1));
+
+// A product must sit in a collection that exists, and its SKU (set or default) must be unique across the catalogue.
+async function checkPlacement(id: string, d: { type: string; sku?: string }, all: Awaited<ReturnType<typeof getCatalog>>) {
+  const cols = (await getSettings()).collections;
+  if (!cols.some((c) => c.name === d.type)) return "unknown_collection";
+  const mine = skuOf({ ...d, id }, cols);
+  if (all.some((o) => o.id !== id && skuOf(o, cols) === mine)) return "sku_taken";
+  return null;
+}
 
 // Every product, hidden ones included, with where it comes from: built in, built in but edited, or added here.
 export async function GET(req: Request) {
@@ -30,6 +41,8 @@ export async function POST(req: Request) {
   const all = await getCatalog({ includeHidden: true });
   if (all.some((d) => d.slug === p.data.slug)) return Response.json({ error: "slug_taken" }, { status: 409, headers: H });
   const id = "p" + (Math.max(0, ...all.map((d) => num(d.id))) + 1);
+  const bad = await checkPlacement(id, p.data.data, all);
+  if (bad) return Response.json({ error: bad }, { status: 409, headers: H });
   const { error } = await supabase().from("products").insert({ id, slug: p.data.slug, active: p.data.active, sort: num(id), data: p.data.data });
   if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
   await logAdmin(who.email, "product added", id, p.data.data.name);
@@ -46,6 +59,7 @@ export async function PUT(req: Request) {
   dropCatalogCache();
   const cur = (await getCatalog({ includeHidden: true })).find((d) => d.id === p.data.id);
   if (!cur) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+  if (p.data.data) { const bad = await checkPlacement(cur.id, p.data.data, await getCatalog({ includeHidden: true })); if (bad) return Response.json({ error: bad }, { status: 409, headers: H }); }
   const { id: _i, slug: _s, active: _a, source: _o, sort: _t, ...base } = cur;
   const data = p.data.data ?? ProductData.parse({ ...base, notes: base.notes });
   const { error } = await supabase().from("products").upsert({ id: cur.id, slug: cur.slug, active: p.data.active ?? cur.active, sort: num(cur.id), data, updated_at: new Date().toISOString() });

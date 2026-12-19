@@ -1,6 +1,6 @@
 // Product detail content. Placeholder copy and prices until the catalogue moves to the database.
 export type Detail = {
-  id: string; slug: string; name: string; title: string; type: string; tagline: string; price: number; size: string; weightG?: number; // packed weight in grams, used for the courier
+  id: string; slug: string; name: string; title: string; type: string; tagline: string; price: number; size: string; sku?: string; weightG?: number; // packed weight in grams, used for the courier
  
   scents: number[]; // fragrance ids offered (index into the page's SCENTS); empty = no fragrance choice
   gallery: { src: string; alt: string; label: string; contain?: boolean }[];

@@ -3,19 +3,21 @@ import { useEffect, useState } from "react";
 import { inrPaise } from "../../lib/money";
 import type { Api } from "./AdminViews";
 import type { ProductDataIn } from "../../site/product-schema";
-import type { ShopSettings } from "../../site/shop-settings";
+import type { Collection, ShopSettings } from "../../site/shop-settings";
+import { defaultSku, skuOf } from "../../site/sku";
+import Collections from "./Collections";
 import Fragrances from "./Fragrances";
 
 type Say = (t: string, bad?: boolean) => void;
 type Item = ProductDataIn & { id: string; slug: string; active: boolean; source: "code" | "edited" | "added"; notes: string | Record<number, string> };
-type Form = Omit<ProductDataIn, "notes" | "price" | "story" | "weightG"> & { price: string; weightG: string; story: [string, string]; notes: Record<string, string>; single: string };
+type Form = Omit<ProductDataIn, "notes" | "price" | "story" | "weightG" | "sku"> & { sku: string; price: string; weightG: string; story: [string, string]; notes: Record<string, string>; single: string };
 const RITUALS = ["Morning", "Evening", "Gifting"] as const;
 const SOURCE = { code: "Original", edited: "Edited", added: "Added" } as const;
 const slugOf = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 const FALLBACK_IMG = "/assets/candle-22n.webp";
 
 const blank = (): Form => ({
-  name: "", title: "", type: "", tagline: "", note: "", burnLabel: "", price: "", size: "", weightG: "", scents: [], gallery: [], cartImg: "", editorial: "", editorialAlt: "",
+  sku: "", name: "", title: "", type: "", tagline: "", note: "", burnLabel: "", price: "", size: "", weightG: "", scents: [], gallery: [], cartImg: "", editorial: "", editorialAlt: "",
   specs: [["", ""]], story: ["", ""], notesLabel: "Notes", notes: {}, single: "", burn: ["How to burn", ""], care: ["Care", ""], rituals: [],
 });
 function toForm(d: Item): Form {
@@ -23,11 +25,12 @@ function toForm(d: Item): Form {
   delete (rest as { sort?: number }).sort;
   const rec: Record<string, string> = {};
   if (typeof notes === "string") d.scents.forEach((s) => (rec[s] = notes)); else for (const [k, v] of Object.entries(notes)) rec[k] = v;
-  return { ...rest, price: String(price), weightG: String((d as { weightG?: number }).weightG ?? ""), notes: rec, single: typeof notes === "string" ? notes : "" } as Form;
+  return { ...rest, sku: (d as { sku?: string }).sku ?? "", price: String(price), weightG: String((d as { weightG?: number }).weightG ?? ""), notes: rec, single: typeof notes === "string" ? notes : "" } as Form;
 }
 function toData(f: Form): unknown {
   const { single, notes, price, ...rest } = f;
   const out: Record<string, unknown> = { ...rest, price: Number(price), weightG: f.weightG.trim() ? Number(f.weightG) : undefined, notes: f.scents.length ? Object.fromEntries(f.scents.map((s) => [s, (notes[s] ?? "").trim()])) : single.trim() };
+  if (f.sku.trim()) out.sku = f.sku.trim().toUpperCase(); else delete out.sku;
   if (!out.tag) delete out.tag;
   if (!out.colour) delete out.colour;
   if (!out.cartContain) delete out.cartContain;
@@ -55,7 +58,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [canEdit, setCanEdit] = useState(true);
   const [edit, setEdit] = useState<{ id: string | null; slug: string; active: boolean; f: Form } | null>(null);
   const [cfg, setCfg] = useState<ShopSettings | null>(null);
-  const [q, setQ] = useState(""), [flt, setFlt] = useState<"all" | "showing" | "hidden" | "noweight">("all");
+  const [col, setCol] = useState("all"), [q, setQ] = useState(""), [flt, setFlt] = useState<"all" | "showing" | "hidden" | "noweight">("all");
   const [stock, setStock] = useState<Record<string, { tracked: number; low: number; out: number; options: number }>>({});
   const loadStock = () => api("/api/admin/inventory").then((r) => {
     if (!r.ok) return;
@@ -71,7 +74,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   useEffect(() => { loadProducts(); load(); loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items || !cfg) return <p className="ad-empty">Loading…</p>;
-  if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); loadStock(); }} />;
+  if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} collections={cfg.collections} nextId={Math.max(0, ...items.map((d) => Number(d.id.slice(1)))) + 1} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); loadStock(); }} />;
 
   async function toggle(d: Item) {
     const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, active: !d.active }) });
@@ -83,19 +86,25 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
     const r = await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ id: d.id }) });
     say(r.ok ? "Done." : "Could not do that.", !r.ok); loadProducts();
   }
-  const shown = items.filter((d) => (!q.trim() || `${d.name} ${d.type} ${d.slug}`.toLowerCase().includes(q.trim().toLowerCase())) && (flt === "all" || (flt === "showing" ? d.active : flt === "hidden" ? !d.active : !d.weightG)));
+  const cols = cfg.collections, skuFor = (d: Item) => skuOf(d, cols);
+  const known = new Set(cols.map((c) => c.name)), counts: Record<string, number> = {};
+  for (const d of items) counts[d.type] = (counts[d.type] ?? 0) + 1;
+  const order = [...cols.map((c) => c.name), ...Object.keys(counts).filter((t) => !known.has(t))];
+  const shown = items.filter((d) => (col === "all" || d.type === col) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())) && (flt === "all" || (flt === "showing" ? d.active : flt === "hidden" ? !d.active : !d.weightG)));
   const stockCell = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-pill">Made to order</span>;
     return <>{x.out > 0 && <span className="ad-pill bad">{x.out} sold out</span>} {x.low > 0 && <span className="ad-pill warn">{x.low} low</span>} {x.out === 0 && x.low === 0 && <span className="ad-pill ok">In stock</span>}<div style={{ fontSize: 12, color: "var(--ad-mute)" }}>{x.tracked} of {x.options} options tracked</div></>; };
   return <div>
     {!canEdit && <div className="ad-panel" style={{ marginBottom: 12 }}><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>}
     <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button>
-      <input className="ad-in" placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
-      {(["all", "showing", "hidden", "noweight"] as const).map((k) => <button key={k} className={"ad-btn sm" + (flt === k ? " pri" : "")} onClick={() => setFlt(k)}>{{ all: "All", showing: "Showing", hidden: "Hidden", noweight: "No weight set" }[k]}</button>)}</div>
+      <input className="ad-in" placeholder="Search name or SKU" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
+      {(["all", "showing", "hidden", "noweight"] as const).map((k) => <button key={k} className={"ad-btn sm" + (flt === k ? " pri" : "")} onClick={() => setFlt(k)}>{{ all: "All", showing: "Showing", hidden: "Hidden", noweight: "No weight set" }[k]}</button>)}
+      <select className="ad-in" aria-label="Collection" value={col} onChange={(e) => setCol(e.target.value)} style={{ width: "auto" }}><option value="all">All collections</option>{cols.map((c) => <option key={c.name} value={c.name}>{c.name} ({counts[c.name] ?? 0})</option>)}{Object.keys(counts).filter((t) => !known.has(t)).map((t) => <option key={t} value={t}>{t} (unassigned)</option>)}</select></div>
+    <Collections key={JSON.stringify(cfg.collections)} api={api} say={say} settings={cfg} counts={counts} canEdit={canEdit} onSaved={(c) => setCfg({ ...cfg, collections: c })} />
     <Fragrances key={JSON.stringify(cfg.fragrances)} api={api} say={say} settings={cfg} canEdit={canEdit} onSaved={(fr) => setCfg({ ...cfg, fragrances: fr })} />
-    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Type</th><th>Price</th><th>Fragrances</th><th>Stock</th><th>Weight</th><th>Status</th><th /></tr></thead>
-      <tbody>{shown.length === 0 && <tr><td colSpan={9} className="ad-empty">No products match.</td></tr>}{shown.map((d) => <tr key={d.id}>
+    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>SKU</th><th>Price</th><th>Fragrances</th><th>Stock</th><th>Weight</th><th>Status</th><th /></tr></thead>
+      <tbody>{shown.length === 0 && <tr><td colSpan={9} className="ad-empty">No products match.</td></tr>}{order.flatMap((g) => { const rows = shown.filter((d) => d.type === g); if (!rows.length) return []; return [<tr key={"g-" + g} className="ad-grouprow"><td colSpan={9}><b>{g}</b> <span className="ad-mute">{rows.length} product{rows.length === 1 ? "" : "s"}{known.has(g) ? "" : " · not in a collection, edit to assign"}</span></td></tr>, ...rows.map((d) => <tr key={d.id}>
         <td><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
-        <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td>{d.type}</td><td>{inrPaise(d.price * 100)}</td>
+        <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td><code>{skuFor(d)}</code>{!d.sku && <div className="ad-mute" style={{ fontSize: 11 }}>automatic</div>}</td><td>{inrPaise(d.price * 100)}</td>
         <td>{d.scents.length ? d.scents.map((s) => cfg.fragrances[s]?.name).join(", ") : "–"}</td>
         <td>{stockCell(d)}</td>
         <td>{d.weightG ? `${d.weightG} g` : <span className="ad-pill warn" title="The courier weight falls back to the default until you set this">Not set</span>}</td>
@@ -106,12 +115,13 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
           {d.active && <a className="ad-btn sm" href={`/products/${d.slug}`} target="_blank" rel="noreferrer">View ↗</a>}
           <button className="ad-btn sm" disabled={!canEdit} onClick={() => toggle(d)}>{d.active ? "Hide" : "Show"}</button>
           {d.source !== "code" && <button className="ad-btn sm bad" disabled={!canEdit} onClick={() => remove(d)}>{d.source === "added" ? "Delete" : "Reset"}</button>}
-        </div></td></tr>)}</tbody></table></div></div>
+        </div></td></tr>)];
+      })}</tbody></table></div></div>
     <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there. A duplicate starts hidden so you can finish it first.</p>
   </div>;
 }
 
-function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api: Api; say: Say; names: string[]; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
+function Editor({ api, say, names: FRAGRANCES, collections, nextId, state, setState, onDone }: { api: Api; say: Say; names: string[]; collections: Collection[]; nextId: number; state: { id: string | null; slug: string; active: boolean; f: Form }; setState: (s: null | typeof state) => void; onDone: () => void }) {
   const { f } = state, isNew = state.id === null;
   const [busy, setBusy] = useState(false), [up, setUp] = useState(false);
   const [init] = useState(() => JSON.stringify(f)), dirty = JSON.stringify(f) !== init;
@@ -148,7 +158,7 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
       : await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: state.id, data, active: state.active }) });
     setBusy(false);
     if (r.ok) { say(isNew ? "Product added." : "Saved. The shop updates within a few minutes."); onDone(); }
-    else say(r.data?.error === "slug_taken" ? "That web address is already used by another product." : `Check the form${r.data?.detail ? ` (${r.data.detail})` : ""}.`, true);
+    else say(r.data?.error === "slug_taken" ? "That web address is already used by another product." : r.data?.error === "sku_taken" ? "That SKU is already used by another product." : r.data?.error === "unknown_collection" ? "Pick one of the collections." : `Check the form${r.data?.detail ? ` (${r.data.detail})` : ""}.`, true);
   }
   const ready = f.gallery.length > 0;
 
@@ -159,7 +169,8 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
       <div><label className="ad-lab" htmlFor="pr-name">Name</label><input id="pr-name" className="ad-in" maxLength={60} required {...txt("name")} onChange={(e) => setState({ ...state, slug: isNew ? slugOf(e.target.value) : state.slug, f: { ...f, name: e.target.value, title: f.title === f.name ? e.target.value : f.title } })} /></div>
       <div><label className="ad-lab" htmlFor="pr-slug">Web address</label><input id="pr-slug" className="ad-in" value={state.slug} disabled={!isNew} onChange={(e) => setState({ ...state, slug: slugOf(e.target.value) })} placeholder="stone-candle" /></div>
       <div><label className="ad-lab" htmlFor="pr-title">Heading on the product page</label><input id="pr-title" className="ad-in" maxLength={60} required {...txt("title")} /></div>
-      <div><label className="ad-lab" htmlFor="pr-type">Type (Candles, Incense, Home decor)</label><input id="pr-type" className="ad-in" maxLength={30} required {...txt("type")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-type">Collection</label><select id="pr-type" className="ad-in" required value={f.type} onChange={(e) => set({ type: e.target.value })}><option value="" disabled>Choose a collection</option>{collections.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}{f.type && !collections.some((c) => c.name === f.type) && <option value={f.type}>{f.type} (not a collection, pick another)</option>}</select></div>
+      <div><label className="ad-lab" htmlFor="pr-sku">SKU</label><input id="pr-sku" className="ad-in" maxLength={24} pattern="[A-Za-z0-9][A-Za-z0-9\-]{2,23}" placeholder={defaultSku(f.type, isNew ? "p" + nextId : state.id!, collections) + " (automatic)"} value={f.sku} onChange={(e) => set({ sku: e.target.value.toUpperCase() })} /><div className="ad-mute" style={{ fontSize: 12 }}>Leave empty for the automatic one. Each fragrance adds -F1 to -F5.</div></div>
       <div><label className="ad-lab" htmlFor="pr-price">Price, rupees</label><input id="pr-price" className="ad-in" type="number" min={1} max={500000} required {...txt("price")} /></div>
       <div><label className="ad-lab" htmlFor="pr-weight">Packed weight, grams (product plus box, for the courier)</label><input id="pr-weight" className="ad-in" type="number" min={10} max={20000} required {...txt("weightG")} /></div>
       <div><label className="ad-lab" htmlFor="pr-size">Size or count (150 g, 25 sticks)</label><input id="pr-size" className="ad-in" maxLength={40} required {...txt("size")} /></div>

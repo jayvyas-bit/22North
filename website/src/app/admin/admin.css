@@ -75,3 +75,4 @@
 .ad-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .ad-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;flex-wrap:wrap}
 @media (max-width:760px){.ad-gs{display:none}}
+.ad-grouprow td{background:var(--ad-bg,#f5f3ee);padding-top:10px;padding-bottom:10px}
