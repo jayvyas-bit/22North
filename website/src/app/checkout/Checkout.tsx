@@ -11,7 +11,7 @@ import Link from "../../site/Link";
 import EarnCard from "./EarnCard";
 import { starsEarnedPaise } from "../../site/stars-rule";
 import { StarMark } from "../../site/NorthStar";
-import { useAuth, openAuth } from "../../site/auth";
+import { useAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { slugFor } from "../../site/catalog";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
@@ -390,7 +390,7 @@ export default function Checkout() {
             </div>
             <div className="co-rail">
             <div className="co-bagr">
-            <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} signedIn={!!user} onSignIn={() => openAuth("in", "/checkout")} />
+            <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} />
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}

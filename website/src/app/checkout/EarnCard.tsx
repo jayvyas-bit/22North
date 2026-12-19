@@ -5,7 +5,7 @@ import { STAR_DAYS } from "../../site/stars-rule";
 
 // "You will earn N North Rituals": the number counts up to the new value, a star twinkles, a fine ring fills.
 // All motion is CSS or one short rAF; with reduced motion the final number simply shows.
-export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number; signedIn: boolean; onSignIn: () => void }) {
+export default function EarnCard({ stars }: { stars: number }) {
   const [shown, setShown] = useState(stars), prev = useRef(stars), [bump, setBump] = useState(0);
   useEffect(() => {
     const from = prev.current; prev.current = stars;
@@ -24,9 +24,7 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
         <b><span className="co-earn-n">{shown}</span> {word}</b>
-        <small>{signedIn
-          ? `Yours when this order arrives. Worth ₹${shown}, good for ${STAR_DAYS} days.`
-          : <>Worth ₹{shown}. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to keep them.</>}</small>
+        <small>{`Worth ₹${shown}. Yours when this order arrives, kept for ${STAR_DAYS} days.`}</small>
       </span>
     </div>
   );
