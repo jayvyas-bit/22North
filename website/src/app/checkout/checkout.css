@@ -462,3 +462,8 @@ a.co-th{display:block;text-decoration:none}
 @media (max-width:900px){.co-row1 .co-dlv{margin:10px 0 14px;padding:8px 12px;line-height:1.3}.co-row1 .co-dlv b{font-size:14px}.co-row1 .co-dlv span{font-size:12.5px}}
 
 .co-opt{opacity:.55;font-size:.92em}
+
+/* Field height: 48px is the calmer, more editorial size (52px read as heavy next to 15px text). Still above the 44px touch minimum. */
+.co-grid:not(.co-bagstep) .co-f input,.co-grid:not(.co-bagstep) .co-pick > button{min-height:48px;height:48px}
+.co-row1 .co-dlv{height:48px}
+@media (min-width:901px){.co-row1 .co-dlv{height:48px}}
