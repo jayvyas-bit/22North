@@ -165,14 +165,32 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
 }
 
 export function Customers({ api, open }: { api: Api; open: (email: string) => void }) {
-  const [q, setQ] = useState(""), [d, setD] = useState<{ customers: { email: string; n: number; spent: number; last: string }[]; total: number; repeat: number; truncated: boolean } | null>(null), [err, setErr] = useState(false);
+  const [who, setWho] = useState<string | null>(null), [q, setQ] = useState(""), [d, setD] = useState<{ customers: { email: string; n: number; spent: number; last: string }[]; total: number; repeat: number; truncated: boolean } | null>(null), [err, setErr] = useState(false);
   useEffect(() => { api("/api/admin/orders?view=customers").then((r) => (r.ok ? setD(r.data) : setErr(true))); }, [api]);
   if (err) return <p className="ad-empty">Could not load customers. Press Refresh to try again.</p>;
   if (!d) return <p className="ad-empty">Loading…</p>;
   const shown = d.customers.filter((c) => c.email.includes(q.toLowerCase())).slice(0, 200);
-  return <><div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span className="ad-mute">{d.total} customers, {d.repeat} repeat. Showing the top spenders{d.truncated ? " (latest 20,000 orders)" : ""}.</span></div>
+  return <>{who && <CustomerPanel email={who} api={api} close={() => setWho(null)} openOrders={open} />}<div className="ad-tools"><input className="ad-in" placeholder="Search by email" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /><span className="ad-mute">{d.total} customers, {d.repeat} repeat. Showing the top spenders{d.truncated ? " (latest 20,000 orders)" : ""}.</span></div>
     <div className="ad-panel">{shown.length === 0 ? <p className="ad-empty">No customers match.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
-      <tbody>{shown.map((c) => <tr key={c.email} className="click" onClick={() => open(c.email)}><td>{c.email}</td><td>{c.n}{c.n > 1 && <> <span className="ad-pill ok">repeat</span></>}</td><td>{inrPaise(c.spent)}</td><td>{when(c.last)}</td></tr>)}</tbody></table></div>}</div></>;
+      <tbody>{shown.map((c) => <tr key={c.email} className="click" onClick={() => setWho(c.email)}><td>{c.email}</td><td>{c.n}{c.n > 1 && <> <span className="ad-pill ok">repeat</span></>}</td><td>{inrPaise(c.spent)}</td><td>{when(c.last)}</td></tr>)}</tbody></table></div>}</div></>;
+}
+
+function CustomerPanel({ email, api, close, openOrders }: { email: string; api: Api; close: () => void; openOrders: (email: string) => void }) {
+  const [rows, setRows] = useState<Order[] | null>(null);
+  useEffect(() => { setRows(null); api(`/api/admin/orders?page=1&status=&q=${encodeURIComponent(email)}`).then((r) => setRows(r.ok ? r.data.orders.filter((o: Order) => o.email.toLowerCase() === email.toLowerCase()) : [])); }, [email, api]);
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [close]);
+  const paid = (rows ?? []).filter((o) => REVENUE.includes(o.status)), spent = paid.reduce((a, o) => a + o.totalPaise, 0);
+  const cod = (rows ?? []).filter((o) => o.method === "cod"), bad = (rows ?? []).filter((o) => ["cancelled", "refunded"].includes(o.status));
+  const place = rows?.find((o) => o.city || o.pincode);
+  return <><div className="ad-scrim" onClick={close} />
+    <aside className="ad-drawer" role="dialog" aria-label={`Customer ${email}`}>
+      <header><div><h2>{rows?.find((o) => o.name)?.name || email}</h2><small>{email}{place ? ` · ${[place.city, place.pincode].filter(Boolean).join(" ")}` : ""}</small></div><button className="ad-btn sm" onClick={close} aria-label="Close">✕</button></header>
+      {!rows ? <p className="ad-empty">Loading…</p> : <>
+        <div className="ad-grid2"><div className="ad-panel ad-kpi"><small>Spent</small><b>{inrPaise(spent)}</b></div><div className="ad-panel ad-kpi"><small>Orders</small><b>{rows.length}</b>{rows.length > 1 && <span className="ad-up">repeat customer</span>}</div></div>
+        <p className="ad-mute" style={{ margin: 0 }}>{cod.length ? `${cod.length} cash on delivery` : "All paid online"}{bad.length ? ` · ${bad.length} cancelled or refunded` : ""}{paid.length ? ` · average ${inrPaise(Math.round(spent / paid.length))}` : ""}. Showing their latest 50 orders.</p>
+        <div className="ad-panel"><h3>Orders</h3>{rows.map((o) => <div className="ad-row" key={o.id}><span><b>{o.id}</b> <small className="ad-mute">{when(o.createdAt)} · {itemsText(o)}</small></span><span>{inrPaise(o.totalPaise)} <Pill s={o.status} /></span></div>)}</div>
+        <div className="ad-tools"><button className="ad-btn" onClick={() => openOrders(email)}>Open in Orders</button><a className="ad-btn" href={`mailto:${email}`}>Email</a></div></>}
+    </aside></>;
 }
 
 type Item = { key: string; sku?: string; name: string; type: string; scent: number; scentName?: string; pricePaise: number; onHand: number | null; waiting: number };
