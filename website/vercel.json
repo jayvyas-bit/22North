@@ -15,5 +15,6 @@
   ],
   "regions": [
     "sin1"
-  ]
+  ],
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main|jay-vyas/pickled-mozzarella) exit 1;; *) exit 0;; esac"
 }
