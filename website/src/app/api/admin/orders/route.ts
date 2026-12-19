@@ -7,7 +7,7 @@ import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../.
 import { report } from "../../../../server/errors";
 import { orders } from "../../../../server/orders";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
-import { createShipment, cancelShipment, delhiveryConfigured } from "../../../../server/delhivery";
+import { chooseCourier, configuredCouriers, courierAdapter, courierName, courierOf, quoteAll } from "../../../../server/couriers";
 import { refundOrder } from "../../../../server/refunds";
 import { lowStockAt, canMove, hasAwb, isClaim } from "../../../../server/order-flow";
 import { isUnknown } from "../../../../server/http";
@@ -16,7 +16,7 @@ import { allow, tooMany } from "../../../../server/ratelimit";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]) }).strict();
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]), courier: z.enum(["delhivery", "shadowfax"]).optional() }).strict();
 const Q = z.object({ status: z.string().max(30).regex(/^[a-z_]*$/).optional(), q: z.string().max(200).optional() });
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => Response.json({ error, message, ...extra }, { status, headers: H });
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional() }).strict();
@@ -30,6 +30,19 @@ export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return !can(who.role, "orders.view") ? deny() :  Response.json({ address: await orders.address(id) }, { headers: H });
   const sp = new URL(req.url).searchParams, view = sp.get("view");
+  if (view === "couriers") return Response.json({ configured: configuredCouriers() }, { headers: H }); // which couriers are set up: the screens only show a comparison when there are two
+  const qid = sp.get("quotes");
+  if (qid && /^22N-[0-9A-F]{8}$/.test(qid)) { // both couriers' prices for one order. Asked live, kept a minute in memory, never saved.
+    if (!can(who.role, "orders.ship")) return deny();
+    const configured = configuredCouriers();
+    if (configured.length < 2) return Response.json({ configured, quotes: [] }, { headers: H });
+    try {
+      const [o, addr] = await Promise.all([orders.get(qid), orders.address(qid)]);
+      if (!o || !addr) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+      const quotes = await quoteAll(o, addr);
+      return Response.json({ configured, quotes, cheapest: quotes.find((q) => q.cheapest)?.courier ?? null }, { headers: H });
+    } catch (e) { await report(e, { where: "admin.orders.quotes" }); return Response.json({ configured, quotes: [] }, { headers: H }); } // prices are a bonus: never block shipping
+  }
   const REVENUE = ["placed", "paid", "packed", "shipped", "delivered"], D = 86_400_000;
   if (view === "overview") { // cheap: runs every minute for the sidebar badges
     const count = async (table: string, f: (q: any) => any) => { if (!supabaseConfigured()) return 0; const r = await f(supabase().from(table).select(table === "inventory" ? "line_key" : "id", { count: "exact", head: true })); return r.count ?? 0; };
@@ -83,45 +96,53 @@ export async function PATCH(req: Request) {
       return Response.json(r.body, { status: r.status, headers: H });
     }
     if (act.data.action === "cancel_shipment") {
-      const awb = o.trackingRef;
-      if (!hasAwb(awb) || !delhiveryConfigured()) return fail(409, "no_shipment", "There is no shipment to cancel.");
-      try { await cancelShipment(awb!); } catch (e) {
+      const awb = o.trackingRef, courier = courierOf(o), cn = courierName(courier), ad = courierAdapter(courier);
+      if (!hasAwb(awb) || !ad.configured()) return fail(409, "no_shipment", "There is no shipment to cancel.");
+      try { await ad.cancel(awb!); } catch (e) {
         await report(e, { where: "admin.cancel_shipment", extra: { order: o.id } });
-        return fail(502, "courier_failed", isUnknown(e) ? "Delhivery did not answer. The shipment was not changed here. Try again in a minute." : `Delhivery refused it: ${e instanceof Error ? e.message : "no detail"}`, { detail: e instanceof Error ? e.message : undefined });
+        return fail(502, "courier_failed", isUnknown(e) ? `${cn} did not answer. The shipment was not changed here. Try again in a minute.` : `${cn} refused it: ${e instanceof Error ? e.message : "no detail"}`, { detail: e instanceof Error ? e.message : undefined });
       }
-      try { await orders.update(o.id, { trackingRef: "", expectTracking: awb!, ...(o.status === "shipped" ? { status: "packed" as const } : {}) }); }
-      catch (e) { await report(e, { where: "admin.cancel_shipment.save", extra: { order: o.id } }); await logAdmin(who.email, "SHIPMENT CANCELLED, ORDER NOT UPDATED", o.id, `AWB ${awb} is cancelled at Delhivery but the order still shows it. Clear the tracking by hand.`); return fail(500, "save_failed", "Delhivery cancelled the shipment, but the order could not be updated. Clear the tracking number by hand."); }
+      try { await orders.update(o.id, { trackingRef: "", courier: null, expectTracking: awb!, ...(o.status === "shipped" ? { status: "packed" as const } : {}) }); }
+      catch (e) { await report(e, { where: "admin.cancel_shipment.save", extra: { order: o.id } }); await logAdmin(who.email, "SHIPMENT CANCELLED, ORDER NOT UPDATED", o.id, `AWB ${awb} is cancelled at ${cn} but the order still shows it. Clear the tracking by hand.`); return fail(500, "save_failed", `${cn} cancelled the shipment, but the order could not be updated. Clear the tracking number by hand.`); }
       await logAdmin(who.email, "cancel shipment", o.id, awb!);
       return Response.json({ ok: true }, { headers: H });
     }
-    if (!delhiveryConfigured()) return fail(503, "courier_not_configured", "Delhivery is not set up on the server. Add the Delhivery keys in Vercel first.");
+    const asked = act.data.courier ?? null, list = configuredCouriers();
+    if (!list.length) return fail(503, "courier_not_configured", "Delhivery is not set up on the server. Add the Delhivery keys in Vercel first.");
+    if (asked && !list.includes(asked)) return fail(503, "courier_not_configured", `${courierName(asked)} is not set up on the server. Choose another courier, or add its keys in Vercel first.`);
     if (hasAwb(o.trackingRef)) return fail(409, "already_shipped", "This order already has a shipment.", { awb: o.trackingRef });
     if (!["paid", "placed", "packed"].includes(o.status)) return fail(409, "not_ready", `A ${o.status.replace("_", " ")} order cannot be shipped. Only paid or placed orders can.`, { status: o.status });
     const addr = await orders.address(o.id);
     if (!addr) return fail(409, "no_address", "This order has no delivery address.");
+    let courier = (await chooseCourier(o, addr, asked)) ?? "delhivery";
+    if (courier !== "delhivery" && !(await orders.courierSaved().catch(() => false))) { // no column to remember it in: never book a courier we could forget
+      if (asked || !list.includes("delhivery")) return fail(409, "needs_migration", `${courierName(courier)} cannot be used yet: the database needs its small update (migration 0027_courier). Ship with Delhivery for now, or ask your developer to run it.`);
+      courier = "delhivery";
+    }
+    const cn = courierName(courier), ad = courierAdapter(courier);
     // Reserve the booking first: a second click or a second admin gets "already being booked" instead of a second courier shipment.
     const claim = await orders.claimShipment(o.id).catch(() => null);
     if (!claim) { const now = await orders.get(o.id).catch(() => null); return hasAwb(now?.trackingRef) ? fail(409, "already_shipped", "This order already has a shipment.", { awb: now?.trackingRef }) : isClaim(now?.trackingRef) ? fail(409, "busy", "A shipment for this order is being created right now. Wait a minute and reload.") : fail(409, "not_ready", "This order cannot be shipped right now. Reload and check its status."); }
     let awb: string;
-    try { ({ awb } = await createShipment(o, addr)); }
+    try { ({ awb } = await ad.create(o, addr)); }
     catch (e) {
       console.error("shipment failed:", e instanceof Error ? e.message : e);
       await report(e, { where: "admin.ship", extra: { order: o.id } });
-      if (isUnknown(e)) { // Delhivery may have booked it. Keep the reservation (it lapses in 2 minutes) and say so, rather than risk booking twice.
-        await logAdmin(who.email, "SHIPMENT UNCONFIRMED", o.id, `${e instanceof Error ? e.message : "no answer"} Check Delhivery for this order before retrying.`);
-        return fail(504, "courier_unconfirmed", "Delhivery did not answer, so the shipment may or may not exist. Check Delhivery for this order before trying again.");
+      if (isUnknown(e)) { // The courier may have booked it. Keep the reservation (it lapses in 2 minutes) and say so, rather than risk booking twice.
+        await logAdmin(who.email, "SHIPMENT UNCONFIRMED", o.id, `${cn}: ${e instanceof Error ? e.message : "no answer"} Check ${cn} for this order before retrying.`);
+        return fail(504, "courier_unconfirmed", `${cn} did not answer, so the shipment may or may not exist. Check ${cn} for this order before trying again.`);
       }
       await orders.releaseClaim(o.id, claim).catch(() => {});
-      return fail(502, "courier_failed", `Delhivery refused it: ${(e instanceof Error ? e.message : "no detail").replace(/^delhivery \d+: /, "")}`, { detail: e instanceof Error ? e.message : undefined });
+      return fail(502, "courier_failed", `${cn} refused it: ${(e instanceof Error ? e.message : "no detail").replace(/^\w+ \d+: /, "")}`, { detail: e instanceof Error ? e.message : undefined });
     }
     let saved = false;
-    try { saved = await orders.update(o.id, { status: "packed", trackingRef: awb, expectTracking: claim }); } catch (e) { await report(e, { where: "admin.ship.save", extra: { order: o.id, awb } }); }
+    try { saved = await orders.update(o.id, { status: "packed", trackingRef: awb, courier, expectTracking: claim }); } catch (e) { await report(e, { where: "admin.ship.save", extra: { order: o.id, awb } }); }
     if (!saved) {
-      await logAdmin(who.email, "SHIPMENT BOOKED, NOT SAVED", o.id, `Delhivery gave AWB ${awb} but the order was not updated. Add this tracking number to the order by hand.`);
-      return fail(500, "save_failed", `Delhivery booked the shipment (tracking number ${awb}) but the order could not be updated. Add that number to the order by hand. Do not book again.`, { awb });
+      await logAdmin(who.email, "SHIPMENT BOOKED, NOT SAVED", o.id, `${cn} gave AWB ${awb} but the order was not updated. Add this tracking number to the order by hand.`);
+      return fail(500, "save_failed", `${cn} booked the shipment (tracking number ${awb}) but the order could not be updated. Add that number to the order by hand. Do not book again.`, { awb });
     }
-    await logAdmin(who.email, "ship", o.id, awb); // "Shipped" is set when the courier reports pickup
-    return Response.json({ ok: true, awb }, { headers: H });
+    await logAdmin(who.email, "ship", o.id, courier === "delhivery" ? awb : `${cn}: ${awb}`); // "Shipped" is set when the courier reports pickup
+    return Response.json({ ok: true, awb, courier }, { headers: H });
   }
   const p = Patch.safeParse(raw);
   if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });

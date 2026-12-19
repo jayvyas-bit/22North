@@ -427,3 +427,6 @@
 @container pp (max-width: 900px) {
   .pp .pp-grid > .pp-card:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 6px); justify-self: center; }
 }
+
+/* phones: a squarer hero so the name, price and Add to bag come up sooner */
+@container pp (max-width: 900px) { .pp .pp-hero-l { aspect-ratio: 1 / 1; } }

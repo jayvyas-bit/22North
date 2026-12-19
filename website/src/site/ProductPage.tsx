@@ -87,6 +87,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
   const left = stockLeft ?? stock[`${P.id}-${scent}-0`]; // undefined = not tracked (made to order)
   const soldOut = left === 0;
+  const cap = left !== undefined && left < 10 ? left : 20; // the shop API reports at most 10, so 10 means "plenty"
   const [buyOut, setBuyOut] = useState(false); // the main buy button has scrolled out of view
   const buyRef = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -140,13 +141,13 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const add = () => {
     sfx.tap();
     const key = `${P.id}-${scent}-0`;
-    setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { key, name: P.name, type: P.type, option: opt(scent), price: PRICE, qty: 1, img: P.cartImg, contain: P.cartContain }]);
+    setLines((ls) => ls.some((x) => x.key === key) ? ls.map((x) => x.key === key ? { ...x, qty: Math.min(x.qty + 1, cap) } : x) : [...ls, { key, name: P.name, type: P.type, option: opt(scent), price: PRICE, qty: 1, img: P.cartImg, contain: P.cartContain }]);
     const from = heroL.current?.querySelector(".pp-shot.on, .pp-shot")?.getBoundingClientRect() ?? heroL.current?.getBoundingClientRect();
     flyToCart(page.current, from ?? new DOMRect(300, 300, 200, 200), P.cartImg, true, () => setNote({ id: Date.now(), text: `Added: ${P.name}${P.scents.length ? ", " + SCENTS[scent].name : ""}` }), persist);
   };
   const qtyOf = (id: number) => lines.find((x) => x.key === `${P.id}-${id}-0`)?.qty ?? 0;
   const here = qtyOf(scent);
-  const bump = (d: number) => { sfx.tap(); const key = `${P.id}-${scent}-0`; setLines((ls) => ls.flatMap((x) => x.key !== key ? [x] : x.qty + d <= 0 ? [] : [{ ...x, qty: Math.min(x.qty + d, 20) }])); };
+  const bump = (d: number) => { sfx.tap(); const key = `${P.id}-${scent}-0`; setLines((ls) => ls.flatMap((x) => x.key !== key ? [x] : x.qty + d <= 0 ? [] : [{ ...x, qty: Math.min(x.qty + d, cap) }])); };
   const heroL = useRef<HTMLDivElement>(null);
   const curSide = useRef(1);
   // Pointer over the photo: a small hairline label follows it ("Prev" on the left half, "Next" on the right); click turns the photo.
@@ -166,7 +167,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
+        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, k === `${P.id}-${scent}-0` ? cap : 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
       </div>
 
       <div className="pp-zone" style={{ "--sc": TONES[scent].panel, "--g1": TONES[scent].glow[0], "--g2": TONES[scent].glow[1], "--g3": TONES[scent].glow[2] } as React.CSSProperties}>
@@ -203,7 +204,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     <div className="pp-qty" role="group" aria-label={`Quantity of ${P.name}`}>
                       <button type="button" aria-label={here === 1 ? "Remove from cart" : "Remove one"} onClick={() => bump(-1)}>−</button>
                       <span aria-live="polite">{here}</span>
-                      <button type="button" aria-label="Add one" disabled={here >= 20} onClick={() => bump(1)}>+</button>
+                      <button type="button" aria-label="Add one" disabled={here >= cap} onClick={() => bump(1)}>+</button>
                     </div>
                     <Button variant="ghost" block className="pp-view" onClick={() => { sfx.slide(true); setCartOpen(true); }}><svg className="cx-btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>View bag ({count})</Button>
                   </div>
@@ -212,6 +213,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
+                {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
                 {!soldOut && <DeliveryCheck />}
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}

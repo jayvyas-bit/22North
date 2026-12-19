@@ -68,7 +68,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <C.Provider value={ctx}>
       <NavCtx.Provider value={nav}>
-      <div style={{ display: "flex", justifyContent: "center" }}>{children}</div>
+      <main id="main" tabIndex={-1} style={{ display: "flex", justifyContent: "center", outline: "none" }}>{children}</main>
       {shutter.node}
       </NavCtx.Provider>
     </C.Provider>

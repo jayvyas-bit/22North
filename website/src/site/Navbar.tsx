@@ -165,6 +165,11 @@ export default function Navbar({ className, style, defaultSearching = false, def
             </div>
           </div>
         )}
+        {!searching && !open && (
+          <button type="button" className="nb-search nb-search-m" aria-label="Search" onClick={() => { sfx.breath(); setSearching(true); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+          </button>
+        )}
         <button type="button" className={`nb-menu${open && !leaving ? " nb-menu-x" : ""}`} aria-label={open && !leaving ? "Close menu" : "Menu"} aria-expanded={open && !leaving} onClick={() => setOpen(leaving ? true : !open)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path key={open && !leaving ? "x" : "m"} d={open && !leaving ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />

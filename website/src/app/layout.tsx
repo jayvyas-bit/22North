@@ -32,6 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#F9F4E8" }}>
+        <a href="#main" className="skip-link">Skip to content</a>
         <Loader />
         <Announcement a={content.announcement} />
         <SettingsProvider value={settings}><CatalogProvider products={products}><Shell>{children}</Shell></CatalogProvider></SettingsProvider>

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const parsed = CheckoutBody.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
   const { items, idempotencyKey, coupon: couponIn, otp, stars, ...rest } = parsed.data;
-  let priced = await priceCart(items, rest.method, rest.pincode);
+  let priced = await priceCart(items, rest.method, rest.pincode, undefined, { prepaid: true }); // the online-payment saving applies here only
   if ("error" in priced) return json({ error: priced.error }, 422);
   let couponKind = "";
   if (couponIn) {
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     priced = { ...withStars, couponCode: undefined }; // the stars are the discount; they are not a coupon code
   }
   // Owner's COD rules (blocked customers or pincodes, repeat failed deliveries, value cap). They can still pay online. The checkout page shows the message for "cod_unavailable".
-  if (rest.method === "cod") { const d = await checkCod({ phone: rest.phone, email: rest.email, pincode: rest.pincode, totalPaise: priced.totalPaise }); if (!d.ok) return json({ error: "cod_unavailable", reason: d.reason }, 422); }
+  if (rest.method === "cod") { const d = await checkCod({ phone: rest.phone, email: rest.email, pincode: rest.pincode, totalPaise: priced.totalPaise, goodsPaise: priced.subtotalPaise - priced.discountPaise }); if (!d.ok) return json({ error: "cod_unavailable", reason: d.reason }, 422); }
   if (rest.method === "cod" && otpConfigured() && !checkToken(rest.phone, otp)) return json({ error: "phone_unverified" }, 403);
   // Fraud brakes: cash-on-delivery is where fake orders and returns-to-origin cost money, so cap it per phone and per address.
   if (rest.method === "cod" && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, rest.line1 + rest.pincode))) return json({ error: "cod_limit" }, 429);

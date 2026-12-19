@@ -15,6 +15,7 @@ import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { slugFor } from "../../site/catalog";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
+import { prepaidDiscountPaise } from "../../site/prepaid";
 import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
@@ -235,7 +236,9 @@ export default function Checkout() {
   const disc = off ? off.paise / 100 : starOff || bundleOff;
   const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
   useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
-  const total = sub - disc + ship + cod;
+  // Pay-online saving: the same function the server prices with. Not combined with a code or North Rituals.
+  const payOff = !off && !useStars ? prepaidDiscountPaise(shop, Math.round((sub - disc) * 100)) / 100 : 0, onlineOff = method === "online" ? payOff : 0;
+  const total = sub - disc - onlineOff + ship + cod;
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     // A pasted "+91 98765 43210" or "098765-43210" keeps all ten digits: strip the formatting and the country code first, then cap.
@@ -280,6 +283,7 @@ export default function Checkout() {
         } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Rituals balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
+        else if (d.error === "cod_unavailable" && d.reason === "first_order_cap") { setFail(`Cash on delivery is available up to ${inr(shop.codFirstMaxRupees)} for first orders. Pay online to continue.`); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
           : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
@@ -313,7 +317,7 @@ export default function Checkout() {
       <h2 id="co-sug-h">Complete the ritual</h2>
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
       <ul>{sug.map((p) => <li key={p.id}>
-        <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" loading="lazy" decoding="async" /></span>
+        <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" decoding="async" /></span>
         <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
         <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
       </li>)}</ul>
@@ -367,8 +371,8 @@ export default function Checkout() {
             </fieldset>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
-                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>Pay on a secure page.</small></span><i className="co-dot" aria-hidden="true" /></label>
-                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.</small></span><i className="co-dot" aria-hidden="true" /></label>}
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? ` First orders: up to ${inr(shop.codFirstMaxRupees)}.` : ""}</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
@@ -399,6 +403,7 @@ export default function Checkout() {
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
               <div><dt>{ship > 0 && !/^[1-9]\d{5}$/.test(f.pincode) ? "Shipping (estimated)" : "Shipping"}</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
+              {onlineOff > 0 && <div><dt>Online payment saving</dt><dd>-{inr(onlineOff)}</dd></div>}
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>

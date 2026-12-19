@@ -9,7 +9,7 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
@@ -35,11 +35,13 @@ export interface OrderStore {
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
   /** `from` / `expectTracking` make the change conditional (compare-and-set): false if the order is no longer in that status / has other tracking, so two admins or a double click cannot both apply it. */
-  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string; codConfirmed?: boolean; from?: Status | Status[]; expectTracking?: string }): Promise<boolean>;
+  update(id: string, patch: { status?: Status; trackingRef?: string; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; from?: Status | Status[]; expectTracking?: string }): Promise<boolean>;
   /** Reserves the right to book a courier shipment for this order. Returns a claim token, or null when it already has a shipment, another booking is in progress, or it is not in a shippable status. */
   claimShipment(id: string): Promise<string | null>;
   /** Gives the reservation back after a failed booking. */
   releaseClaim(id: string, claim: string): Promise<void>;
+  /** False when migration 0027 (orders.courier) has not been run. Then only Delhivery can be booked, because nothing could remember another courier. */
+  courierSaved(): Promise<boolean>;
   /** Replace the delivery address (admin, before the parcel ships). */
   setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
   /** Total refunded so far, in paise. */
@@ -58,7 +60,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
+  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -148,6 +150,14 @@ supa.byEmail = async (email, limit) => {
   if (error) throw new Error(error.message);
   return (data ?? []).map(view);
 };
+let courierCol: { ok: boolean; at: number } | null = null;
+async function courierColumn(): Promise<boolean> {
+  if (courierCol && (courierCol.ok || Date.now() - courierCol.at < 60_000)) return courierCol.ok;
+  const r = await supabase().from("orders").select("courier").limit(1);
+  courierCol = { ok: !r.error, at: Date.now() };
+  return courierCol.ok;
+}
+supa.courierSaved = courierColumn;
 supa.update = async (id, patch) => {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
   // Cancelling goes through the database function first so stock, gift balance and the coupon use are given back.
@@ -156,6 +166,9 @@ supa.update = async (id, patch) => {
   if (status === "cancelled" && (await supa.cancel(id))) { status = undefined; cancelled = true; }
   if (status) row.status = status;
   if (patch.trackingRef !== undefined) row.tracking_ref = patch.trackingRef;
+  // Without migration 0027 there is no column: a Delhivery booking (or clearing) just skips it, anything else must fail loudly rather than be forgotten.
+  if (patch.courier !== undefined && (await courierColumn())) row.courier = patch.courier === "delhivery" ? null : patch.courier;
+  else if (patch.courier === "shadowfax") throw new Error("orders.courier column missing: run migration 0027_courier.sql");
   if (patch.note !== undefined) row.admin_note = patch.note;
   if (patch.codConfirmed !== undefined) row.cod_confirmed_at = patch.codConfirmed ? new Date().toISOString() : null;
   let qb = supabase().from("orders").update(row).eq("id", id);
@@ -258,6 +271,7 @@ const memory: OrderStore = {
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
   async whatsappOptIn(id) { return memWa.has(id); },
   async extras(ids) { return new Map(ids.map((id) => [id, { refundedPaise: memRef.get(id) ?? 0, state: memAddr.get(id)?.state ?? "" }])); },
+  async courierSaved() { return true; },
   async address(id) { return memAddr.get(id) ?? null; },
   async setAddress(id, a) { if (!mem.has(id)) return false; memAddr.set(id, a); return true; },
   async refunded(id) { return memRef.get(id) ?? 0; },
@@ -265,7 +279,7 @@ const memory: OrderStore = {
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
   async claimShipment(id) { const o = mem.get(id); if (!o || !["paid", "placed", "packed"].includes(o.status) || hasAwb(o.trackingRef) || (o.trackingRef && isClaim(o.trackingRef) && !claimStale(o.trackingRef))) return null; o.trackingRef = makeClaim(); return o.trackingRef; },
   async releaseClaim(id, claim) { const o = mem.get(id); if (o && o.trackingRef === claim) o.trackingRef = null; },
-  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.from && !(Array.isArray(p.from) ? p.from : [p.from]).includes(o.status) && p.status !== "cancelled") return false; if (p.expectTracking !== undefined && (o.trackingRef ?? "") !== p.expectTracking) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
+  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.from && !(Array.isArray(p.from) ? p.from : [p.from]).includes(o.status) && p.status !== "cancelled") return false; if (p.expectTracking !== undefined && (o.trackingRef ?? "") !== p.expectTracking) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.courier !== undefined) o.courier = p.courier; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
 };
 
 export const orders: OrderStore = supabaseConfigured() ? supa : memory;

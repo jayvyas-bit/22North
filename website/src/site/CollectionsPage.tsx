@@ -173,7 +173,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
       <div className="cp-bar">
         <div className="cp-bar-l">
           <FiltersTiles inline defaultOpen={false} picked={picked} onPick={setPicked} />
-          <span>Showing {shown.length} of {PRODUCTS.length}</span>
+          <span>{shown.length === PRODUCTS.length ? `${PRODUCTS.length} pieces` : `Showing ${shown.length} of ${PRODUCTS.length}`}</span>
         </div>
         <span className="cp-ship">
           {count === 0 ? "Free shipping above " + inr(FREE_SHIPPING) : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
