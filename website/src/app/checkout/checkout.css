@@ -313,3 +313,31 @@ a.co-th{display:block;text-decoration:none}
 .co-each{white-space:nowrap}
 .co-each::before{content:" · "}
 @media (max-width:520px){.co-each{display:block}.co-each::before{content:none}}
+
+/* Pay step wears the bag's clothes: one white container, the summary as the same tinted panel, the same quiet line items. */
+@media (min-width:901px){
+  .co-grid:not(.co-bagstep){box-sizing:border-box;width:100%;max-width:1080px;margin:16px auto 0;padding:40px 48px 48px;gap:56px;grid-template-columns:minmax(0,1fr) 340px;background:#fffefb;border:1px solid var(--line);border-radius:6px}
+  .co-grid:not(.co-bagstep) .co-sum{position:sticky;top:24px}
+  .co-grid:not(.co-bagstep) .co-main h1{font-size:clamp(32px,3vw,42px)}
+}
+.co-grid:not(.co-bagstep) .co-sum{background:#faf5ea;border-color:rgba(36,28,23,.12);border-radius:4px}
+.co-grid:not(.co-bagstep) .co-pinrow input,.co-grid:not(.co-bagstep) .co-code input,.co-grid:not(.co-bagstep) .co-earn{background:#fffefb}
+.co-grid:not(.co-bagstep) .co-th{border-radius:2px;background:#efe8da}
+.co-grid:not(.co-bagstep) .co-th i{display:none}
+.co-grid:not(.co-bagstep) .co-sum li{align-items:flex-start;padding:18px 0}
+.co-grid:not(.co-bagstep) .co-sum .co-th{width:64px;height:80px}
+.co-grid:not(.co-bagstep) .co-sum .co-it{padding-top:2px}
+.co-grid:not(.co-bagstep) .co-it b{font-size:16px;line-height:1.3}
+.co-grid:not(.co-bagstep) .co-it small{font-size:14px;opacity:.82;line-height:1.4}
+.co-grid:not(.co-bagstep) .co-rm{border-bottom:0;text-decoration:none;opacity:.6}
+.co-grid:not(.co-bagstep) .co-rm:hover,.co-grid:not(.co-bagstep) .co-rm:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}
+@media (pointer:coarse){.co-grid:not(.co-bagstep) .co-rm{text-decoration:underline;text-underline-offset:4px}}
+@media (hover:hover) and (pointer:fine){
+  .co-grid:not(.co-bagstep) .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-grid:not(.co-bagstep) .co-stepper button{width:32px;height:32px}
+  .co-grid:not(.co-bagstep) .co-stepper button:disabled{opacity:.35}
+}
+.co-grid:not(.co-bagstep) .co-qty{margin-top:6px}
+@media (max-width:900px){.co-grid:not(.co-bagstep){margin-top:12px}}
+.co-grid:not(.co-bagstep) .co-each{display:block}
+.co-grid:not(.co-bagstep) .co-each::before{content:none}
