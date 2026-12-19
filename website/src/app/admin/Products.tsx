@@ -8,14 +8,14 @@ import Fragrances from "./Fragrances";
 
 type Say = (t: string, bad?: boolean) => void;
 type Item = ProductDataIn & { id: string; slug: string; active: boolean; source: "code" | "edited" | "added"; notes: string | Record<number, string> };
-type Form = Omit<ProductDataIn, "notes" | "price" | "story"> & { price: string; story: [string, string]; notes: Record<string, string>; single: string };
+type Form = Omit<ProductDataIn, "notes" | "price" | "story" | "weightG"> & { price: string; weightG: string; story: [string, string]; notes: Record<string, string>; single: string };
 const RITUALS = ["Morning", "Evening", "Gifting"] as const;
 const SOURCE = { code: "Original", edited: "Edited", added: "Added" } as const;
 const slugOf = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 const FALLBACK_IMG = "/assets/candle-22n.webp";
 
 const blank = (): Form => ({
-  name: "", title: "", type: "", tagline: "", note: "", burnLabel: "", price: "", size: "", scents: [], gallery: [], cartImg: "", editorial: "", editorialAlt: "",
+  name: "", title: "", type: "", tagline: "", note: "", burnLabel: "", price: "", size: "", weightG: "", scents: [], gallery: [], cartImg: "", editorial: "", editorialAlt: "",
   specs: [["", ""]], story: ["", ""], notesLabel: "Notes", notes: {}, single: "", burn: ["How to burn", ""], care: ["Care", ""], rituals: [],
 });
 function toForm(d: Item): Form {
@@ -23,11 +23,11 @@ function toForm(d: Item): Form {
   delete (rest as { sort?: number }).sort;
   const rec: Record<string, string> = {};
   if (typeof notes === "string") d.scents.forEach((s) => (rec[s] = notes)); else for (const [k, v] of Object.entries(notes)) rec[k] = v;
-  return { ...rest, price: String(price), notes: rec, single: typeof notes === "string" ? notes : "" } as Form;
+  return { ...rest, price: String(price), weightG: String((d as { weightG?: number }).weightG ?? ""), notes: rec, single: typeof notes === "string" ? notes : "" } as Form;
 }
 function toData(f: Form): unknown {
   const { single, notes, price, ...rest } = f;
-  const out: Record<string, unknown> = { ...rest, price: Number(price), notes: f.scents.length ? Object.fromEntries(f.scents.map((s) => [s, (notes[s] ?? "").trim()])) : single.trim() };
+  const out: Record<string, unknown> = { ...rest, price: Number(price), weightG: f.weightG.trim() ? Number(f.weightG) : undefined, notes: f.scents.length ? Object.fromEntries(f.scents.map((s) => [s, (notes[s] ?? "").trim()])) : single.trim() };
   if (!out.tag) delete out.tag;
   if (!out.colour) delete out.colour;
   if (!out.cartContain) delete out.cartContain;
@@ -95,7 +95,7 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
   const { f } = state, isNew = state.id === null;
   const [busy, setBusy] = useState(false), [up, setUp] = useState(false);
   const set = (patch: Partial<Form>) => setState({ ...state, f: { ...f, ...patch } });
-  const txt = (k: "name" | "title" | "type" | "tagline" | "note" | "burnLabel" | "size" | "price" | "notesLabel" | "editorialAlt" | "single" | "tag" | "colour") => ({ value: (f[k] as string | undefined) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [k]: e.target.value } as Partial<Form>) });
+  const txt = (k: "name" | "title" | "type" | "tagline" | "note" | "burnLabel" | "size" | "price" | "weightG" | "notesLabel" | "editorialAlt" | "single" | "tag" | "colour") => ({ value: (f[k] as string | undefined) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [k]: e.target.value } as Partial<Form>) });
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   async function addPhotos(files: FileList | null) {
@@ -138,6 +138,7 @@ function Editor({ api, say, names: FRAGRANCES, state, setState, onDone }: { api:
       <div><label className="ad-lab" htmlFor="pr-title">Heading on the product page</label><input id="pr-title" className="ad-in" maxLength={60} required {...txt("title")} /></div>
       <div><label className="ad-lab" htmlFor="pr-type">Type (Candles, Incense, Home decor)</label><input id="pr-type" className="ad-in" maxLength={30} required {...txt("type")} /></div>
       <div><label className="ad-lab" htmlFor="pr-price">Price, rupees</label><input id="pr-price" className="ad-in" type="number" min={1} max={500000} required {...txt("price")} /></div>
+      <div><label className="ad-lab" htmlFor="pr-weight">Packed weight, grams (product plus box, for the courier)</label><input id="pr-weight" className="ad-in" type="number" min={10} max={20000} required {...txt("weightG")} /></div>
       <div><label className="ad-lab" htmlFor="pr-size">Size or count (150 g, 25 sticks)</label><input id="pr-size" className="ad-in" maxLength={40} required {...txt("size")} /></div>
     </div>
     <label className="ad-lab" htmlFor="pr-tag">One line under the name</label><input id="pr-tag" className="ad-in" maxLength={140} required {...txt("tagline")} />

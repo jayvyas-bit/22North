@@ -1,5 +1,6 @@
 import "server-only";
 import type { OrderView } from "./orders";
+import { getCatalog } from "./catalog";
 
 // Delhivery (B2C "CMU" API). Docs: https://one.delhivery.com/developer-portal/documents
 // Production base: https://track.delhivery.com    Staging base: https://staging-express.delhivery.com
@@ -14,7 +15,10 @@ const rupees = (paise: number) => Math.round(paise) / 100;
 
 export async function createShipment(o: OrderView, a: Address): Promise<{ awb: string }> {
   const qty = o.lines.reduce((n, l) => n + l.qty, 0);
-  const grams = Math.max(100, Math.round(qty * Number(process.env.DELHIVERY_ITEM_KG ?? "0.3") * 1000));
+  // Each product has its own packed weight (set in the admin). DELHIVERY_ITEM_KG only covers a product with no weight saved.
+  const fallback = Math.round(Number(process.env.DELHIVERY_ITEM_KG ?? "0.3") * 1000) || 300;
+  const w = new Map((await getCatalog({ includeHidden: true })).map((d) => [d.id, d.weightG]));
+  const grams = Math.max(100, o.lines.reduce((n, l) => n + l.qty * ((l.productId && w.get(l.productId)) || fallback), 0));
   const cod = o.method === "cod";
   const data = {
     shipments: [{

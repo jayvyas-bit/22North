@@ -7,7 +7,7 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export interface OrderStore {
@@ -44,7 +44,7 @@ export interface OrderStore {
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
   codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
-  lines: (r.order_lines ?? []).map((l: any) => ({ name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
+  lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
 const supa = {
