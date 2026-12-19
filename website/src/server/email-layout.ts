@@ -56,6 +56,6 @@ ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22nort
 <tr><td align="center" style="padding:6px 20px 0;font-family:${SANS};font-size:12px;line-height:1.8;color:${C.mute}">${link("Shipping &amp; returns", "/shipping-and-returns")} &nbsp;·&nbsp; ${link("Privacy", "/privacy-policy")} &nbsp;·&nbsp; ${link("Terms", "/terms")}</td></tr>
 <tr><td align="center" style="padding:10px 20px 0;font-family:${SANS};font-size:11px;line-height:1.7;color:${C.mute}">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</td></tr>
 </table></td></tr></table>
-<style>@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style>
+<style>@font-face{font-family:Redmarsh;src:url(${esc(s.url)}/assets/redmarsh.otf) format('opentype');font-weight:400}@media(max-width:620px){.pad{padding:32px 22px 28px!important}h1{font-size:30px!important}}</style>
 </body></html>`;
 }
