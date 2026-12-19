@@ -212,9 +212,7 @@
 .co .co-earn-txt small{font-size:13px;opacity:.75;line-height:1.4}
 .co .co-earn-txt .co-add{display:inline;margin:0;font-size:inherit;color:inherit;opacity:1}
 @media (prefers-reduced-motion:reduce){.co .co-earn-ring{stroke-dashoffset:0}.co .co-earn-glint{display:none}}
-/* The icon stays still: ring fully drawn, no twinkle. */
-.co .co-earn-ring{animation:none;stroke-dashoffset:0}
-.co .co-earn-star{animation:none}
+/* The ring draws in, the star twinkles. Reduced motion keeps it still (rule above). */
 
 /* Bag lines, luxury-retail conventions: name and price share one baseline at the top, square quiet photo tiles,
    clearer secondary text and controls, comfortable touch targets. */
