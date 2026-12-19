@@ -12,7 +12,7 @@
   container: cp / inline-size;
 }
 .cp *, .cp *::before, .cp *::after { box-sizing: border-box; }
-.cp button:not(.cx-btn) { font-family: inherit; color: inherit; }
+.cp :where(button):where(:not(.cx-btn)) { font-family: inherit; color: inherit; }
 
 /* split header */
 .cp .cp-head { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; padding: 56px 24px 40px; align-items: stretch; }
@@ -303,3 +303,10 @@
 .cp .cp-tag.cp-soldout { background: var(--navy); color: var(--bg); }
 .cp .cp-chip-out { margin-left: 6px; font-size: var(--text-xs, 12px); opacity: .6; }
 .cp .cp-add:disabled { opacity: .55; cursor: not-allowed; }
+
+/* phones: chips and sizes are 44px to tap; the visible pill stays the same via the inner border */
+@media (max-width: 600px) {
+  .cp .cp-chip, .cp .cp-size { min-height: 44px; height: 44px; }
+  .cp .cp-chips-sm .cp-chip { height: 44px; }
+  .cp .cp-chips, .cp .cp-sizes { gap: 6px; }
+}

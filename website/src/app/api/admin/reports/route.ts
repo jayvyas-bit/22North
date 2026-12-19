@@ -8,7 +8,7 @@ const COUNTED = ["placed", "paid", "packed", "shipped", "delivered"]; // cancell
 
 // Sales figures for a date range (?from=YYYY-MM-DD&to=YYYY-MM-DD). Prices include GST, so tax is backed out the same way the invoice does it.
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "reports.view"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const q = new URL(req.url).searchParams;
   const ok = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
   const from = ok(q.get("from")), to = ok(q.get("to"));

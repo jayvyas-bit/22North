@@ -2,8 +2,9 @@ import "server-only";
 import { supabase, supabaseConfigured } from "./supabase";
 import { sendEmail } from "./email";
 import { report } from "./errors";
+import { lowStockAt } from "./order-flow";
 
-const AT = () => Math.max(1, Number(process.env.LOW_STOCK_AT) || 3);
+const AT = () => lowStockAt(); // same line the admin screens use (LOW_STOCK_AT, default 5)
 
 /** After an order takes stock: if any tracked item just dropped to the low mark (or sold out), tell the owner once.
  *  "Once" needs no stored state: it only fires when this order is the one that carried the count across the line. */

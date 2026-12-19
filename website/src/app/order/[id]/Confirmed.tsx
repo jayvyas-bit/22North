@@ -21,7 +21,7 @@ export default function Confirmed({ id }: { id: string }) {
     if (!o?.email) return;
     let tries = 0, t: ReturnType<typeof setTimeout>;
     const poll = async () => { // the webhook may land a few seconds after the redirect back
-      try { const r = await fetch(`/api/orders/${id}?email=${encodeURIComponent(o.email!)}`); if (r.ok) { const d = await r.json(); setStatus(d.status); if (d.status !== "awaiting_payment") { if (d.status !== "cancelled") { try { localStorage.removeItem("22n-cart"); } catch { /* storage blocked */ } } return; } } else if (r.status === 404) { setUnknown(true); return; } } catch { /* retry */ }
+      try { const r = await fetch(`/api/orders/${id}?email=${encodeURIComponent(o.email!)}`); if (r.ok) { const d = await r.json(); setStatus(d.status); if (d.status !== "awaiting_payment") { if (d.status !== "cancelled") { try { localStorage.removeItem("22n-cart"); window.dispatchEvent(new StorageEvent("storage", { key: "22n-cart", newValue: null })); } catch { /* storage blocked */ } } return; } } else if (r.status === 404) { setUnknown(true); return; } } catch { /* retry */ }
       if (++tries < 12) t = setTimeout(poll, 2500); else setGaveUp(true);
     };
     poll();

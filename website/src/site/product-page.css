@@ -417,3 +417,13 @@
 .pp .pp-rit-l span { font-size: var(--text-md, 16px); line-height: 1.5; }
 @container pp (max-width: 900px) { .pp .pp-rit { width: 100%; padding: 56px 20px; } }
 .pp .pp-dlv-err { margin: -4px 0 0; font-size: var(--text-sm, 14px); color: #a8321c; }
+
+/* gallery labels: 44px tap height, readable over any photo */
+.pp .pp-gal button { min-height: 44px; align-content: end; padding-bottom: 4px !important; }
+.pp .pp-gal button span { font-size: 13px; opacity: .85; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.pp .pp-gal button i { background: rgba(249,244,232,.55); }
+
+/* an odd last card sits centred under the pair instead of alone on the left */
+@container pp (max-width: 900px) {
+  .pp .pp-grid > .pp-card:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 6px); justify-self: center; }
+}

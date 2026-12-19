@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { requireAdmin } from "../../../../../server/admin";
+import { after } from "next/server";
+import { requireAdmin, managerRefundLimit } from "../../../../../server/admin";
+import { mayRefund } from "../../../../../server/permissions";
+import { allow, tooMany } from "../../../../../server/ratelimit";
+import { readJson } from "../../../../../server/admin-input";
+import { refundOrder } from "../../../../../server/refunds";
+import { hasAwb } from "../../../../../server/order-flow";
+import { sendRefunded } from "../../../../../server/email";
 import { logAdmin } from "../../../../../server/audit";
 import { orders } from "../../../../../server/orders";
 import { report } from "../../../../../server/errors";
-import { refundPayment, razorpayConfigured } from "../../../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -16,38 +22,29 @@ const Body = z.discriminatedUnion("action", [
 
 // Admin order edits: change the delivery address before the parcel is handed over, or refund part of an online payment.
 export async function POST(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "orders.manage");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
-  const t = await req.text();
-  let raw: unknown = null; try { if (t.length < 3000) raw = JSON.parse(t); } catch { /* invalid */ }
-  const p = Body.safeParse(raw);
-  if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
-  const o = await orders.get(p.data.id);
-  if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
+  if (!(await allow(req, "admin-order-edit", 60, 60))) return tooMany();
+  const p = Body.safeParse(await readJson(req, 3000));
+  if (!p.success) return Response.json({ error: "invalid", message: "Please check the fields." }, { status: 422, headers: H });
+  let o;
+  try { o = await orders.get(p.data.id); } catch (e) { await report(e, { where: "admin.edit.get" }); return Response.json({ error: "db_failed", message: "Could not reach the database. Try again in a minute." }, { status: 503, headers: H }); }
+  if (!o) return Response.json({ error: "not_found", message: "That order was not found." }, { status: 404, headers: H });
 
   if (p.data.action === "address") {
     // Once a courier has an AWB the label is printed with the old address, so it must be cancelled first.
-    if (o.trackingRef) return Response.json({ error: "already_shipped", detail: "Cancel the shipment first, then edit the address." }, { status: 409, headers: H });
-    if (!["awaiting_payment", "placed", "paid", "packed"].includes(o.status)) return Response.json({ error: "not_editable", status: o.status }, { status: 409, headers: H });
+    if (o.trackingRef) return Response.json({ error: "already_shipped", message: hasAwb(o.trackingRef) ? "Cancel the shipment first, then edit the address." : "A shipment is being booked for this order. Wait a minute, then try again." }, { status: 409, headers: H });
+    if (!["awaiting_payment", "placed", "paid", "packed"].includes(o.status)) return Response.json({ error: "not_editable", message: "This order can no longer be edited.", status: o.status }, { status: 409, headers: H });
     const before = await orders.address(o.id);
-    await orders.setAddress(o.id, p.data.address);
+    try { if (!(await orders.setAddress(o.id, p.data.address))) return Response.json({ error: "not_found", message: "That order was not found." }, { status: 404, headers: H }); }
+    catch (e) { await report(e, { where: "admin.edit.address" }); return Response.json({ error: "db_failed", message: "Could not save the address. Nothing was changed." }, { status: 503, headers: H }); }
     await logAdmin(who.email, "address edit", o.id, `${before ? `${before.line1}, ${before.pincode}` : "?"} -> ${p.data.address.line1}, ${p.data.address.pincode}`);
     return Response.json({ ok: true }, { headers: H });
   }
 
-  const ref = await orders.paymentRef(o.id);
-  if (o.method !== "online" || !ref?.startsWith("pay_") || !["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status)) return Response.json({ error: "not_refundable" }, { status: 409, headers: H });
-  if (!razorpayConfigured()) return Response.json({ error: "razorpay_not_configured" }, { status: 503, headers: H });
-  const left = o.totalPaise - (await orders.refunded(o.id));
-  // Reserve the amount first (atomically, never above what was paid), so two clicks cannot refund the same money twice.
-  if ((await orders.addRefunded(o.id, p.data.amountPaise)) === null) return Response.json({ error: "too_much", leftPaise: left }, { status: 409, headers: H });
-  try { await refundPayment(ref, p.data.amountPaise, o.id); } catch (e) {
-    await orders.addRefunded(o.id, -p.data.amountPaise).catch(() => {});
-    console.error("partial refund failed:", e instanceof Error ? e.message : e);
-    await report(e, { where: "admin.partial_refund", extra: { order: o.id } });
-    return Response.json({ error: "refund_failed", detail: e instanceof Error ? e.message : undefined }, { status: 502, headers: H });
-  }
-  if (p.data.amountPaise === left) await orders.update(o.id, { status: "refunded" });
-  await logAdmin(who.email, "partial refund", o.id, `₹${p.data.amountPaise / 100} of ₹${o.totalPaise / 100}`);
-  return Response.json({ ok: true, leftPaise: left - p.data.amountPaise }, { headers: H });
+  // Part refunds follow the same rule as the Team setting: the owner any amount, a manager up to the limit, nobody else.
+  if (!mayRefund(who.role, p.data.amountPaise, await managerRefundLimit())) return Response.json({ error: "over_refund_limit", message: "That is more than you are allowed to refund. Ask the owner." }, { status: 403, headers: H });
+  const r = await refundOrder(o, p.data.amountPaise, who.email);
+  if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && r.body.full && !(await sendRefunded(f))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
+  return Response.json(r.body, { status: r.status, headers: H });
 }

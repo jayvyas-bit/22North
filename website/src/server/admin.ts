@@ -1,16 +1,31 @@
 import "server-only";
 import { supabase, supabaseConfigured } from "./supabase";
+import { can, normalizeRole, DEFAULT_MANAGER_REFUND_LIMIT_PAISE, type Role } from "./permissions";
 
-export type AdminWho = { email: string; role: "owner" | "staff" };
+export type AdminWho = { email: string; role: Role };
 const list = (v?: string) => (v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 // Verifies the caller's Supabase access token, then checks the email. ADMIN_EMAILS are owners and can do everything.
-// STAFF_EMAILS are helpers: they only get the routes that call requireAdmin(req, "staff") (orders, stock, messages, returns, reviews). Every other route is owner-only by default.
+// STAFF_EMAILS (legacy env list) get the old "staff" role. Others get the role chosen in Admin > Team (owner, manager, packer, support).
+// `allow` is a named permission from permissions.ts, e.g. requireAdmin(req, "orders.ship"). Unknown names are owner/manager only.
+// Legacy values: "owner" (owners only, the default) and "staff" (any signed-in admin; prefer a named permission).
 // Checked in every admin route, not in middleware.
-export async function requireAdmin(req: Request, allow: "owner" | "staff" = "owner"): Promise<AdminWho | null> {
+export async function requireAdmin(req: Request, allow: string = "owner"): Promise<AdminWho | null> {
   const st = await adminStatus(req);
   if (!st.who || st.mfaBlocked) return null;
-  return allow === "staff" || st.who.role === "owner" ? st.who : null;
+  if (allow === "staff") return st.who;
+  if (allow === "owner") return st.who.role === "owner" ? st.who : null;
+  return can(st.who.role, allow) ? st.who : null;
+}
+
+/** Largest refund a manager may make, in paise. Set in Admin > Team; falls back to the default if nothing is saved or the table is missing. */
+export async function managerRefundLimit(): Promise<number> {
+  if (!supabaseConfigured()) return DEFAULT_MANAGER_REFUND_LIMIT_PAISE;
+  try {
+    const r = await supabase().from("settings").select("value").eq("key", "roles").maybeSingle();
+    const v = Number(r.data?.value?.managerRefundLimitRupees);
+    return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : DEFAULT_MANAGER_REFUND_LIMIT_PAISE;
+  } catch { return DEFAULT_MANAGER_REFUND_LIMIT_PAISE; }
 }
 
 // ADMIN_REQUIRE_MFA=1 makes the authenticator app mandatory: a password-only session (aal1) is refused everywhere.
@@ -40,7 +55,7 @@ async function lookup(token: string): Promise<{ who: AdminWho | null; mfaBlocked
   let who: AdminWho | null = list(process.env.ADMIN_EMAILS).includes(email) ? { email, role: "owner" } : null;
   if (!who) {
     const r = await supabase().from("admins").select("role,active").eq("email", email).maybeSingle();
-    if (r.data?.active) who = { email, role: r.data.role === "owner" ? "owner" : "staff" };
+    if (r.data?.active) who = { email, role: normalizeRole(r.data.role) };
     else if (list(process.env.STAFF_EMAILS).includes(email)) who = { email, role: "staff" }; // legacy env list
   }
   if (!who) return none;

@@ -2,24 +2,28 @@
 import { useState } from "react";
 import { inrPaise } from "../../lib/money";
 import type { Api, Order } from "./AdminViews";
+import { plainError } from "./plain";
 
 type Addr = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 // Opens a printable page: a packing slip (what to put in the box) and a shipping label (where it goes) on one sheet.
-function printSlip(o: Order, a: Addr) {
+export function printSlip(o: Order, a: Addr) { return printSlips([[o, a]]); }
+// Many orders on one document, one slip and label per page, so a whole batch prints in one go.
+export function printSlips(list: [Order, Addr][]) {
   const from = process.env.NEXT_PUBLIC_STUDIO_ADDRESS ?? "";
-  const w = window.open("", "_blank"); if (!w) return;
-  w.document.write(`<!doctype html><title>${esc(o.id)}</title><style>
-    body{font:14px/1.5 system-ui,sans-serif;color:#000;margin:24px}h1{font-size:18px;margin:0 0 4px}.lab{border:2px solid #000;padding:16px;margin-bottom:24px;max-width:460px}
-    .big{font-size:18px;font-weight:700}table{border-collapse:collapse;width:100%;max-width:560px}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}small{color:#555}@media print{button{display:none}}</style>
-    <button onclick="print()">Print</button>
+  const w = window.open("", "_blank"); if (!w || !list.length) return false;
+  const one = ([o, a]: [Order, Addr]) => `<section class="pg">
     <div class="lab"><small>SHIP TO</small><div class="big">${esc(a.name)}</div>${esc([a.line1, a.line2].filter(Boolean).join(", "))}<br>${esc(a.city)}, ${esc(a.state)} <b>${esc(a.pincode)}</b><br>Phone: ${esc(a.phone)}
       <hr><small>FROM</small><br>22° North${from ? "<br>" + esc(from) : ""}<hr><b>${esc(o.id)}</b>${o.trackingRef ? ` · AWB ${esc(o.trackingRef)}` : ""}<br>${o.method === "cod" ? `<span class="big">COLLECT ${esc(inrPaise(o.totalPaise))} (COD)</span>` : "PREPAID"}</div>
     <h1>Packing slip</h1><small>Order ${esc(o.id)} · ${esc(new Date(o.createdAt).toLocaleDateString("en-IN"))}</small>
     <table><tr><th>Item</th><th>Qty</th></tr>${o.lines.map((l) => `<tr><td>${esc(l.name)}${l.option && !/^\d+$/.test(l.option) ? ` <small>${esc(l.option)}</small>` : ""}</td><td>${l.qty}</td></tr>`).join("")}</table>
-    <p>Thank you for choosing 22° North.</p>`);
-  w.document.close();
+    <p>Thank you for choosing 22° North.</p></section>`;
+  w.document.write(`<!doctype html><title>Pack slips</title><style>
+    body{font:14px/1.5 system-ui,sans-serif;color:#000;margin:24px}h1{font-size:18px;margin:0 0 4px}.lab{border:2px solid #000;padding:16px;margin-bottom:24px;max-width:460px}
+    .big{font-size:18px;font-weight:700}table{border-collapse:collapse;width:100%;max-width:560px}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}small{color:#555}.pg{break-after:page;margin-bottom:32px}@media print{button{display:none}}</style>
+    <button onclick="print()">Print</button>${list.map(one).join("")}`);
+  w.document.close(); return true;
 }
 
 export default function OrderTools({ o, addr, api, say, reload }: { o: Order; addr: Addr | null; api: Api; say: (t: string, bad?: boolean) => void; reload: () => void }) {
@@ -30,9 +34,10 @@ export default function OrderTools({ o, addr, api, say, reload }: { o: Order; ad
     setBusy(true);
     const r = await api("/api/admin/orders/edit", { method: "POST", body: JSON.stringify({ id: o.id, ...body }) });
     setBusy(false);
-    if (r.ok) { say(ok); setEdit(null); setAmt(""); reload(); return; }
+    if (r.ok) { say(r.data?.warning ? `${ok} ${r.data.warning}` : ok, !!r.data?.warning); setEdit(null); setAmt(""); reload(); return; }
     const e = r.data?.error;
-    say(e === "already_shipped" ? "Cancel the shipment first, then edit the address." : e === "too_much" ? `You can refund at most ${inrPaise(r.data.leftPaise)} more.` : e === "not_refundable" ? "This payment cannot be refunded here." : e === "invalid" ? "Please check the fields." : e === "refund_failed" ? `Razorpay refused it: ${r.data.detail ?? "no detail"}` : "That did not work.", true);
+    say(r.data?.message ? r.data.message : e === "already_shipped" ? "Cancel the shipment first, then edit the address." : e === "too_much" ? `You can refund at most ${inrPaise(r.data.leftPaise)} more.` : e === "not_refundable" ? "This payment cannot be refunded here." : e === "refund_failed" ? `Razorpay refused it: ${r.data.detail ?? "no detail"}` : plainError(r), true);
+    if (e === "refund_unconfirmed") reload();
   }
   const f = (k: keyof Addr, label: string) => <label style={{ display: "block", marginTop: 6 }}><span className="ad-lab">{label}</span><input className="ad-in" value={edit![k]} onChange={(e) => setEdit({ ...edit!, [k]: e.target.value })} /></label>;
   return (

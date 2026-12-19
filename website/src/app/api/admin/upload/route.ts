@@ -14,7 +14,7 @@ function kind(b: Uint8Array): { ext: string; type: string } | null {
 }
 
 export async function POST(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "products.manage"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   if (!supabaseConfigured()) return Response.json({ error: "database_not_configured" }, { status: 503, headers: H });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");

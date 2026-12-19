@@ -20,16 +20,18 @@ const HOURS: { name: string; when: string; line: string; pick: string; price: st
   { name: "Night", when: "The last light", line: "A candle poured into stone, left to burn down while you read.", pick: "Stone Candle", price: "₹950", slug: "stone-candle", img: "candle" },
 ];
 
+export type HomeCopy = { headline: string; subline: string }; // editable in Admin > Site content
+
 // The home page. Shared by the live site and the canvas.
-export default function HomeBody({ img }: { img: HomeImg }) {
+export default function HomeBody({ img, copy }: { img: HomeImg; copy?: HomeCopy }) {
   const [h, setH] = useState(0);
   const hr = HOURS[h];
   return (
     <>
       <section className="hm-hero">
         <div className="hm-hero-text">
-          <h1>Light something<br />slowly.</h1>
-          <p className="cx-lede">Incense, dhoop, candles and home decor, made by hand in small batches in India.</p>
+          <h1>{(copy?.headline ?? "Light something\nslowly.").split("\n").map((l, i) => i ? <span key={i}><br />{l}</span> : l)}</h1>
+          <p className="cx-lede">{copy?.subline ?? "Incense, dhoop, candles and home decor, made by hand in small batches in India."}</p>
           <div className="hm-cta">
             <Link to="/collections" label="Collections" className="cx-btn">Shop the collection</Link>
           </div>

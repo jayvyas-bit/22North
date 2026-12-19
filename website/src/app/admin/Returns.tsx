@@ -10,10 +10,11 @@ export default function Returns({ api, say }: { api: Api; say: (t: string, bad?:
   const load = useCallback(() => { api("/api/admin/returns").then((r) => { if (r.ok) { setItems(r.data.items); setNotes(Object.fromEntries(r.data.items.map((i: Item) => [i.id, i.note]))); } else say("Could not load returns.", true); }); }, [api, say]);
   useEffect(load, [load]);
   async function set(i: Item, status: string) {
+    if (status === "rejected" && !window.confirm(`Reject R-${String(i.id).padStart(4, "0")}? ${i.email} will be emailed${(notes[i.id] ?? "").trim() ? " with your note" : " without a note"}.`)) return;
     const r = await api("/api/admin/returns", { method: "PATCH", body: JSON.stringify({ id: i.id, status, note: notes[i.id] ?? "" }) });
     if (r.ok) { say(`R-${String(i.id).padStart(4, "0")} is ${status}.`); load(); } else say("Could not save that.", true);
   }
-  if (!items) return <p>Loading…</p>;
+  if (!items) return <p role="status" aria-busy="true">Loading…</p>;
   if (!items.length) return <p>No return requests yet. Customers start them at /returns/request.</p>;
   return <div>{items.map((i) => <div className="ad-panel" key={i.id} style={{ marginBottom: 12 }}>
     <h3>R-{String(i.id).padStart(4, "0")}, order {i.orderId} ({i.status})</h3>

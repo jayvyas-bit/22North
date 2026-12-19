@@ -25,7 +25,7 @@ async function checkPlacement(id: string, d: { type: string; sku?: string }, all
 
 // Every product, hidden ones included, with where it comes from: built in, built in but edited, or added here.
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return deny();
+  if (!(await requireAdmin(req, "products.manage"))) return deny();
   dropCatalogCache();
   const items = await getCatalog({ includeHidden: true });
   return Response.json({ items, canEdit: supabaseConfigured() }, { headers: H });
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
 
 // Add a product.
 export async function POST(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "products.manage");
   if (!who) return deny();
   const p = z.object({ slug: Slug, data: ProductData, active: z.boolean().default(true) }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid", detail: p.success ? "database_not_configured" : p.error.issues[0]?.message + " at " + p.error.issues[0]?.path.join(".") }, { status: 422, headers: H });
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
 // Save changes to a product, or just show or hide it.
 export async function PUT(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "products.manage");
   if (!who) return deny();
   const p = z.object({ id: z.string().regex(/^p\d+$/), data: ProductData.optional(), active: z.boolean().optional() }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid", detail: p.success ? "database_not_configured" : p.error.issues[0]?.message + " at " + p.error.issues[0]?.path.join(".") }, { status: 422, headers: H });
@@ -71,7 +71,7 @@ export async function PUT(req: Request) {
 
 // Remove an added product, or put a built-in product back to how it was.
 export async function DELETE(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "products.manage");
   if (!who) return deny();
   const p = z.object({ id: z.string().regex(/^p\d+$/) }).strict().safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });

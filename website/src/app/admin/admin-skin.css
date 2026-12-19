@@ -54,3 +54,52 @@
 [data-slot=sheet-content].ad>.ad-panel,[data-slot=sheet-content].ad>details{flex-shrink:0}
 /* Labels carry a top margin meant for stacked forms; inside a grid the row gap already spaces them */
 .adm .ad-grid2>div>.ad-lab:first-child,.adm .ad-grid4>div>.ad-lab:first-child{margin-top:0}
+/* "+ New ..." disclosure panels: drop the browser triangle, make it read as a control, keep a visible focus ring */
+.adm .ad-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--foreground);font-weight:500;font-size:14px;padding:4px 0;border-radius:var(--radius-sm,6px)}
+.adm .ad-more>summary::-webkit-details-marker{display:none}
+.adm .ad-more>summary::after{content:"";width:7px;height:7px;border:solid var(--muted-foreground);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.adm .ad-more[open]>summary::after{transform:rotate(-135deg)}
+.adm summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* Row buttons of different words (Turn on / Turn off) keep one width so the icon buttons line up down the table */
+.adm .ad td .ad-tools>.ad-btn:not(.ic){min-width:88px}
+/* Filter chips were 29px tall; give them a comfortable touch target */
+.adm .ad-chip{min-height:36px;display:inline-flex;align-items:center}
+/* Product header: image, name and actions were touching */
+.adm .ad-phead{gap:16px;align-items:center}
+.adm .ad-phead .ad-pinfo{display:grid;gap:4px;min-width:0;flex:1}
+/* Numeric columns line up on the right so digits compare at a glance */
+.adm .ad th.num,.adm .ad td.num{text-align:right;font-variant-numeric:tabular-nums}
+/* Touch targets: 40px on phones for buttons, hint toggles and clickable rows */
+@media (max-width:640px){.adm .ad-btn,.adm .ad-btn.sm{min-height:40px}.adm .ad-btn.ic{min-width:40px}.adm .ad-hint>summary{min-height:40px;display:flex;align-items:center}}
+/* Warning pills inside tables wrap instead of running past the panel */
+.adm .ad-pill{max-width:100%;white-space:normal}
+.adm .ad tr.click:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+
+/* ---- Audit pass 2 ---- */
+/* admin.css gives every control inside .ad a transparent text colour (unlayered), which beat the Tailwind text colour on solid shadcn buttons: dark text on a dark button */
+.adm .ad [data-slot=button].text-primary-foreground,.adm .ad [data-slot=button].text-white{color:var(--primary-foreground)}
+/* Settings rows (label on the left, control on the right): .ad-in is 100% wide, which squeezed the label into a sliver and overlapped it */
+.adm .ad-setrow>.ad-in{flex:0 1 min(420px,55%);width:auto;min-width:0}
+.adm .ad-setrow>label{flex:1 1 160px}
+@media (max-width:640px){.adm .ad-setrow{flex-direction:column;align-items:stretch;gap:8px}.adm .ad-setrow>.ad-in{flex:none;width:100%}.adm .ad-setrow>.ad-switch{align-self:flex-start}}
+/* Checkboxes: 13px native boxes with no gap were hard to hit */
+.adm input[type=checkbox]:not(.ad-switch),.adm input[type=radio]{width:16px;height:16px;flex:none;accent-color:var(--primary);vertical-align:-3px;margin-right:2px}
+.adm label:has(>input[type=checkbox]:not(.ad-switch)),.adm label:has(>input[type=radio]){display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+@media (max-width:640px){.adm label:has(>input[type=checkbox]:not(.ad-switch)),.adm label:has(>input[type=radio]){min-height:40px}}
+/* Off switch was light grey on white (about 1.6:1); give it a visible edge colour from the tokens */
+.adm .ad-switch:not(:checked){background:var(--muted-foreground)}
+.adm .ad-switch:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* Button rows in a table cell are not names: do not clip them at 240px */
+.adm .ad td>.ad-tools{max-width:none;overflow:visible;white-space:normal}
+/* Gap between a full-width field and the grid of fields that follows it (product form) */
+.adm .ad-in+.ad-grid2,.adm .ad-in+.ad-grid4{margin-top:14px}
+/* Product photo cards were 150px wide, cutting alt text to a few letters */
+.adm .ad-photos{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+/* Visible keyboard focus on every plain control */
+.adm .ad-btn:focus-visible,.adm .ad-chip:focus-visible,.adm .ad-in:focus-visible,.adm .ad tr.ad-click:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+/* The panel already carries side padding; the legacy 16px on a paragraph above a table doubled it */
+.adm .ad .ad-panel:has(table)>p{padding-left:0;padding-right:0}
+/* Text fields and selects reach the 40px touch size on phones */
+@media (max-width:640px){.adm .ad input.ad-in:not([type=checkbox]):not([type=radio]),.adm .ad select.ad-in,.adm .ad input[type=date],.adm .ad select{min-height:40px}}
+.adm .ad td .ad-pill{white-space:nowrap}
+@media (max-width:640px){.adm .ad-chip{min-height:40px}}

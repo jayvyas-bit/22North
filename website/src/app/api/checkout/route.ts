@@ -3,6 +3,7 @@ import { priceCart } from "../../../server/pricing";
 import { findCoupon } from "../../../server/coupons";
 import { otpConfigured, checkToken } from "../../../server/otp";
 import { allow, tooMany } from "../../../server/ratelimit";
+import { checkCod } from "../../../server/cod-risk";
 import { clearCart } from "../../../server/carts";
 import { signedInEmail, starBalance, spendStars, attachStars, restoreStars } from "../../../server/stars";
 import { orders } from "../../../server/orders";
@@ -28,10 +29,11 @@ export async function POST(req: Request) {
   if ("error" in priced) return json({ error: priced.error }, 422);
   let couponKind = "";
   if (couponIn) {
-    const c = await findCoupon(couponIn, priced.subtotalPaise);
+    const c = await findCoupon(couponIn, priced.subtotalPaise, { email: rest.email });
     if ("error" in c) return json({ error: "coupon_invalid" }, 422);
     const withCode = await priceCart(items, rest.method, rest.pincode, c);
     if ("error" in withCode) return json({ error: withCode.error }, 422);
+    if (!withCode.couponCode && c.kind !== "gift") return json({ error: "coupon_invalid" }, 422); // nothing in the bag qualifies for this code
     priced = withCode; couponKind = c.kind;
   }
 
@@ -48,6 +50,8 @@ export async function POST(req: Request) {
     starsUsed = withStars.discountPaise;
     priced = { ...withStars, couponCode: undefined }; // the stars are the discount; they are not a coupon code
   }
+  // Owner's COD rules (blocked customers or pincodes, repeat failed deliveries, value cap). They can still pay online. The checkout page shows the message for "cod_unavailable".
+  if (rest.method === "cod") { const d = await checkCod({ phone: rest.phone, email: rest.email, pincode: rest.pincode, totalPaise: priced.totalPaise }); if (!d.ok) return json({ error: "cod_unavailable", reason: d.reason }, 422); }
   if (rest.method === "cod" && otpConfigured() && !checkToken(rest.phone, otp)) return json({ error: "phone_unverified" }, 403);
   // Fraud brakes: cash-on-delivery is where fake orders and returns-to-origin cost money, so cap it per phone and per address.
   if (rest.method === "cod" && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, rest.line1 + rest.pincode))) return json({ error: "cod_limit" }, 429);

@@ -75,7 +75,18 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   });
   const load = () => api("/api/admin/settings").then((r) => { if (r.ok) setCfg(r.data.settings); });
   const loadProducts = () => api("/api/admin/products").then((r) => { if (r.ok) { setItems(r.data.items); setCanEdit(r.data.canEdit); } else say("Could not load products.", true); });
-  useEffect(() => { loadProducts(); load(); loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cost price per option (what one piece costs you). `saved` is what the server has, `draft` what is typed.
+  const [cost, setCost] = useState<{ ready: boolean; saved: Record<string, string>; draft: Record<string, string> }>({ ready: true, saved: {}, draft: {} });
+  const loadCosts = () => api("/api/admin/products/costs").then((r) => { if (r.ok) { const m: Record<string, string> = {}; for (const [k, v] of Object.entries(r.data.costs as Record<string, number>)) m[k] = String(v); setCost({ ready: r.data.ready, saved: m, draft: m }); } });
+  async function saveCosts(keys: string[]) {
+    const costs = keys.filter((k) => (cost.draft[k] ?? "") !== (cost.saved[k] ?? "")).map((k) => ({ key: k, rupees: (cost.draft[k] ?? "").trim() === "" ? null : Number(cost.draft[k]) }));
+    if (costs.some((c) => c.rupees !== null && (!Number.isFinite(c.rupees) || c.rupees < 0))) return say("Cost prices must be numbers, like 120 or 85.50.", true);
+    if (!costs.length) return say("Nothing to save.");
+    const r = await api("/api/admin/products/costs", { method: "PUT", body: JSON.stringify({ costs }) });
+    say(r.ok ? "Cost prices saved." : r.data?.error === "needs_update" ? "Cost prices need a one-time database update first (migration 0019)." : "Could not save the cost prices.", !r.ok);
+    if (r.ok) loadCosts();
+  }
+  useEffect(() => { loadProducts(); load(); loadStock(); loadCosts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items || !cfg) return <p className="ad-empty">Loading…</p>;
   if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} collections={cfg.collections} nextId={Math.max(0, ...items.map((d) => Number(d.id.slice(1)))) + 1} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); loadStock(); }} />;
@@ -95,7 +106,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   for (const d of items) counts[d.type] = (counts[d.type] ?? 0) + 1;
   const order = [...cols.map((c) => c.name), ...Object.keys(counts).filter((t) => !known.has(t))];
   const back = (to: typeof nav) => <nav className="ad-crumbs" aria-label="Breadcrumb"><button onClick={() => setNav({})}>Products</button>{to.page && <><span>/</span><b>{to.page === "frag" ? "Fragrances" : "Collections"}</b></>}{to.c && <><span>/</span>{to.p ? <button onClick={() => setNav({ c: to.c })}>{to.c}</button> : <b>{to.c}</b>}</>}{to.p && <><span>/</span><b>{items.find((d) => d.id === to.p)?.name}</b></>}</nav>;
-  const dot = (d: Item) => <span className={"ad-dot " + (d.active ? "ok" : "off")} title={d.active ? "Showing in the shop" : "Hidden from the shop"} />;
+  const dot = (d: Item) => <span role="img" aria-label={d.active ? "Showing in the shop" : "Hidden from the shop"} className={"ad-dot " + (d.active ? "ok" : "off")} title={d.active ? "Showing in the shop" : "Hidden from the shop"} />;
   const sk = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-pill warn">Set stock</span>; if (x.out) return <span className="ad-pill bad">{x.out} sold out</span>; if (x.low) return <span className="ad-pill warn">{x.low} low</span>; return <span className="ad-pill ok">In stock</span>; };
   const add = <button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: { ...blank(), type: nav.c ?? "" } })}>+ Add product</button>;
   const row = (d: Item) => <tr key={d.id} className="ad-click" tabIndex={0} onClick={() => setNav({ c: d.type, p: d.id })} onKeyDown={(e) => e.key === "Enter" && setNav({ c: d.type, p: d.id })}>
@@ -121,10 +132,12 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
           <button className="ad-btn sm ic" title={pd.active ? "Hide" : "Show"} aria-label={pd.active ? "Hide" : "Show"} disabled={!canEdit} onClick={() => toggle(pd)}><Ic n={pd.active ? "hide" : "eye"} s={13} /></button>
           {pd.source !== "code" && <button className="ad-btn sm bad ic" title={pd.source === "added" ? "Delete" : "Reset"} aria-label={pd.source === "added" ? "Delete" : "Reset"} disabled={!canEdit} onClick={() => { remove(pd); setNav({ c: pd.type }); }}><Ic n="trash" s={13} /></button>}
         </div></div>
-      <div className="ad-panel"><div className="ad-tools" style={{ padding: "10px 16px 0", justifyContent: "space-between" }}><b>Options and SKUs</b><button className="ad-btn sm" onClick={() => setNav({ page: "frag" })}>Fragrance names</button></div><div className="ad-tablewrap"><table><thead><tr><th>Option</th><th>SKU</th><th>Price</th><th>Stock</th></tr></thead><tbody>
-        {opts.length === 0 && <tr><td colSpan={4} className="ad-empty">No options yet.</td></tr>}
-        {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td>{o.onHand === null ? <span className="ad-pill warn">Set stock</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
+      <div className="ad-panel"><div className="ad-tools" style={{ padding: "10px 16px 0", justifyContent: "space-between" }}><b>Options and SKUs</b><button className="ad-btn sm" onClick={() => setNav({ page: "frag" })}>Fragrance names</button></div><div className="ad-tablewrap"><table><thead><tr><th>Option</th><th>SKU</th><th>Price</th><th>Cost price</th><th>Stock</th></tr></thead><tbody>
+        {opts.length === 0 && <tr><td colSpan={5} className="ad-empty">No options yet.</td></tr>}
+        {opts.map((o) => <tr key={o.key}><td><span className="ad-swatch" style={{ background: fr(o.scentName)?.color ?? "var(--ad-line)" }} />{o.scentName ?? "Standard"}</td><td><code>{o.sku}</code></td><td>{inrPaise(o.pricePaise)}</td><td><input className="ad-in" style={{ width: 96 }} type="number" min={0} step="0.01" inputMode="decimal" placeholder="Not set" aria-label={`Cost price in rupees for ${o.scentName ?? "Standard"}`} disabled={!canEdit || !cost.ready} value={cost.draft[o.key] ?? ""} onChange={(e) => setCost({ ...cost, draft: { ...cost.draft, [o.key]: e.target.value } })} /></td><td>{o.onHand === null ? <span className="ad-pill warn">Set stock</span> : o.onHand === 0 ? <span className="ad-pill bad">Sold out</span> : <span className={"ad-pill " + (o.onHand <= 5 ? "warn" : "ok")}>{o.onHand} left</span>}</td></tr>)}
       </tbody></table></div></div>
+      <div className="ad-tools"><button className="ad-btn sm" disabled={!canEdit || !cost.ready || opts.every((o) => (cost.draft[o.key] ?? "") === (cost.saved[o.key] ?? ""))} onClick={() => saveCosts(opts.map((o) => o.key))}>Save cost prices</button>{!cost.ready && <span className="ad-mute">Cost prices need a one-time database update (migration 0019) before they can be saved.</span>}</div>
+      <Hint label="What is the cost price?">What one piece costs you to make or buy, in rupees, before GST. It is only used for the Profit panel in Reports and is never shown to customers. Options with no cost are left out of the margin.</Hint>
       <Hint label="Where do I change stock?">Stock for each fragrance is set in the Inventory tab. Until you set a number there, a new product is never counted as sold out.</Hint></div>;
   }
 
@@ -211,12 +224,12 @@ function Editor({ api, say, names: FRAGRANCES, collections, nextId, state, setSt
       <p style={{ margin: "0 0 10px", color: "var(--ad-mute)" }}>The first photo leads the product page. Large photos are shrunk automatically.</p>
       <div className="ad-photos">{f.gallery.map((g, i) => <div className="ad-photo" key={g.src + i}>
         <img src={g.src} alt="" />
-        <input className="ad-in" aria-label="Short name" placeholder="Short name (The vessel)" maxLength={30} required value={g.label} onChange={(e) => photo(i, { label: e.target.value })} />
-        <input className="ad-in" aria-label="Describe the photo" placeholder="Describe the photo" maxLength={120} required value={g.alt} onChange={(e) => photo(i, { alt: e.target.value })} />
+        <input className="ad-in" aria-label={`Photo ${i + 1} short name`} placeholder="Short name (The vessel)" maxLength={30} required value={g.label} onChange={(e) => photo(i, { label: e.target.value })} />
+        <input className="ad-in" aria-label={`Photo ${i + 1} description`} placeholder="Describe the photo" maxLength={120} required value={g.alt} onChange={(e) => photo(i, { alt: e.target.value })} />
         <label className="ad-chk"><input type="checkbox" checked={!!g.contain} onChange={(e) => photo(i, { contain: e.target.checked })} />Show whole image</label>
         <label className="ad-chk"><input type="radio" name="cart" checked={f.cartImg === g.src} onChange={() => set({ cartImg: g.src, cartContain: !!g.contain })} />Cart and tile photo</label>
         <label className="ad-chk"><input type="radio" name="edit" checked={f.editorial === g.src} onChange={() => set({ editorial: g.src })} />Wide photo</label>
-        <div className="ad-tools"><button type="button" className="ad-btn sm" disabled={i === 0} onClick={() => move(i, -1)}>Earlier</button><button type="button" className="ad-btn sm" disabled={i === f.gallery.length - 1} onClick={() => move(i, 1)}>Later</button><button type="button" className="ad-btn sm bad" onClick={() => dropPhoto(i)}>Remove</button></div>
+        <div className="ad-tools"><button type="button" className="ad-btn sm" disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} onClick={() => move(i, -1)}>Earlier</button><button type="button" className="ad-btn sm" disabled={i === f.gallery.length - 1} aria-label={`Move photo ${i + 1} later`} onClick={() => move(i, 1)}>Later</button><button type="button" className="ad-btn sm bad" aria-label={`Remove photo ${i + 1}`} onClick={() => dropPhoto(i)}>Remove</button></div>
       </div>)}</div>
       <div style={{ marginTop: 12 }}><label className="ad-btn" style={{ cursor: "pointer" }}>{up ? "Uploading…" : "Add photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={up || f.gallery.length >= 8} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label></div>
       <label className="ad-lab" htmlFor="pr-ea">Describe the wide photo</label><input id="pr-ea" className="ad-in" maxLength={120} required {...txt("editorialAlt")} /></div>
@@ -224,9 +237,9 @@ function Editor({ api, say, names: FRAGRANCES, collections, nextId, state, setSt
     <div className="ad-panel" style={{ marginTop: 12 }}><h3>Details</h3>
       <label className="ad-lab">Specifications</label>
       {f.specs.map((s, i) => <div className="ad-pair" key={i}>
-        <input className="ad-in" aria-label="Label" placeholder="Burn time" maxLength={40} value={s[0]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [e.target.value, x[1]] : x)) })} />
-        <input className="ad-in" aria-label="Value" placeholder="30 hours" maxLength={240} value={s[1]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [x[0], e.target.value] : x)) })} />
-        <button type="button" className="ad-btn sm bad" disabled={f.specs.length === 1} onClick={() => set({ specs: f.specs.filter((_, j) => j !== i) })}>Remove</button></div>)}
+        <input className="ad-in" aria-label={`Detail ${i + 1} label`} placeholder="Burn time" maxLength={40} value={s[0]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [e.target.value, x[1]] : x)) })} />
+        <input className="ad-in" aria-label={`Detail ${i + 1} value`} placeholder="30 hours" maxLength={240} value={s[1]} onChange={(e) => set({ specs: f.specs.map((x, j) => (j === i ? [x[0], e.target.value] : x)) })} />
+        <button type="button" className="ad-btn sm bad" aria-label={`Remove detail ${i + 1}`} disabled={f.specs.length === 1} onClick={() => set({ specs: f.specs.filter((_, j) => j !== i) })}>Remove</button></div>)}
       <button type="button" className="ad-btn sm" disabled={f.specs.length >= 8} onClick={() => set({ specs: [...f.specs, ["", ""]] })}>Add a line</button>
       <label className="ad-lab" htmlFor="pr-s1">Story, first paragraph</label><textarea id="pr-s1" className="ad-in ad-ta" maxLength={900} required value={f.story[0]} onChange={(e) => set({ story: [e.target.value, f.story[1]] })} />
       <label className="ad-lab" htmlFor="pr-s2">Story, second paragraph (optional)</label><textarea id="pr-s2" className="ad-in ad-ta" maxLength={900} value={f.story[1]} onChange={(e) => set({ story: [f.story[0], e.target.value] })} />

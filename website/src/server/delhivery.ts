@@ -1,6 +1,7 @@
 import "server-only";
 import type { OrderView } from "./orders";
 import { getCatalog } from "./catalog";
+import { ExternalError, fetchT } from "./http";
 
 // Delhivery (B2C "CMU" API). Docs: https://one.delhivery.com/developer-portal/documents
 // Production base: https://track.delhivery.com    Staging base: https://staging-express.delhivery.com
@@ -28,22 +29,22 @@ export async function createShipment(o: OrderView, a: Address): Promise<{ awb: s
     }],
     pickup_location: { name: process.env.DELHIVERY_PICKUP_NAME },
   };
-  const res = await fetch(`${base()}/api/cmu/create.json`, {
+  const res = await fetchT(`${base()}/api/cmu/create.json`, {
     method: "POST", headers: { ...auth(), "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ format: "json", data: JSON.stringify(data) }).toString(),
-  });
+  }, 20_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
   const pk = j?.packages?.[0];
   const awb = pk?.waybill;
   if (res.ok && j?.success !== false && awb && pk?.status !== "Fail") return { awb: String(awb) };
   const why = Array.isArray(pk?.remarks) ? pk.remarks.join("; ") : pk?.remarks ?? j?.rmk ?? j?.error ?? "no detail";
-  throw new Error(`delhivery ${res.status}: ${why}`.slice(0, 300));
+  throw new ExternalError(`delhivery ${res.status}: ${why}`.slice(0, 300), res.status >= 500 ? "unknown" : "definite");
 }
 
 export async function cancelShipment(awb: string): Promise<void> {
-  const res = await fetch(`${base()}/api/p/edit`, { method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) });
+  const res = await fetchT(`${base()}/api/p/edit`, { method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) }, 15_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
-  if (!res.ok || j?.status === false) throw new Error(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200));
+  if (!res.ok || j?.status === false) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
 }
 
 // Delhivery pushes scan updates to a URL set up with their integration team. It has no signature scheme, so we compare a shared

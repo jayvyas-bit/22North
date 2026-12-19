@@ -3,12 +3,13 @@ import type { CheckoutInput } from "./checkout-schema";
 import type { Priced } from "./pricing";
 import { supabase, supabaseConfigured } from "./supabase";
 import { awardStars, restoreStars } from "./stars";
+import { makeClaim, isClaim, claimStale, hasAwb } from "./order-flow";
 
 export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shipped" | "delivered" | "cancelled" | "refunded";
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
@@ -33,7 +34,12 @@ export interface OrderStore {
   stale(minutes: number): Promise<string[]>;
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
-  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string; codConfirmed?: boolean }): Promise<boolean>;
+  /** `from` / `expectTracking` make the change conditional (compare-and-set): false if the order is no longer in that status / has other tracking, so two admins or a double click cannot both apply it. */
+  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string; codConfirmed?: boolean; from?: Status | Status[]; expectTracking?: string }): Promise<boolean>;
+  /** Reserves the right to book a courier shipment for this order. Returns a claim token, or null when it already has a shipment, another booking is in progress, or it is not in a shippable status. */
+  claimShipment(id: string): Promise<string | null>;
+  /** Gives the reservation back after a failed booking. */
+  releaseClaim(id: string, claim: string): Promise<void>;
   /** Replace the delivery address (admin, before the parcel ships). */
   setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
   /** Total refunded so far, in paise. */
@@ -52,7 +58,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
+  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -100,6 +106,8 @@ supa.page = async ({ status, q, offset, limit }) => {
   let qb = supabase().from("orders").select("*, order_lines(*)", { count: "exact" });
   if (status === "ship") qb = qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.");
   else if (status === "cod_confirm") qb = qb.eq("method", "cod").in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.").is("cod_confirmed_at", null);
+  else if (status === "ndr") qb = qb.eq("delivery_issue", "ndr");
+  else if (status === "rto") qb = qb.in("delivery_issue", ["rto_initiated", "rto_delivered"]);
   else if (status && STATUS_ALL.includes(status)) qb = qb.eq("status", status);
   const term = (q ?? "").replace(/[,()*%_\\"']/g, " ").trim().slice(0, 60);
   if (term) qb = qb.or(["id", "email", "ship_name", "tracking_ref", "ship_pincode", "ship_city", "phone"].map((c) => `${c}.ilike.%${term}%`).join(","));
@@ -112,6 +120,7 @@ supa.counts = async () => {
   const entries = await Promise.all([
     ["all", c((qb) => qb)], ["ship", c((qb) => qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq."))],
     ["cod_confirm", c((qb) => qb.eq("method", "cod").in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.").is("cod_confirmed_at", null)).catch(() => 0)],
+    ["ndr", c((qb) => qb.eq("delivery_issue", "ndr")).catch(() => 0)], ["rto", c((qb) => qb.in("delivery_issue", ["rto_initiated", "rto_delivered"])).catch(() => 0)],
     ...STATUS_ALL.map((s) => [s, c((qb) => qb.eq("status", s))] as const),
   ].map(async ([k, v]) => [k as string, await v] as const));
   return Object.fromEntries(entries);
@@ -142,17 +151,34 @@ supa.byEmail = async (email, limit) => {
 supa.update = async (id, patch) => {
   const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
   // Cancelling goes through the database function first so stock, gift balance and the coupon use are given back.
-  let status = patch.status;
-  if (status === "cancelled" && (await supa.cancel(id))) status = undefined;
+  // That function is atomic and safe to repeat, so a cancel that already happened is not a failure.
+  let status = patch.status, cancelled = false;
+  if (status === "cancelled" && (await supa.cancel(id))) { status = undefined; cancelled = true; }
   if (status) row.status = status;
   if (patch.trackingRef !== undefined) row.tracking_ref = patch.trackingRef;
   if (patch.note !== undefined) row.admin_note = patch.note;
   if (patch.codConfirmed !== undefined) row.cod_confirmed_at = patch.codConfirmed ? new Date().toISOString() : null;
-  const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
+  let qb = supabase().from("orders").update(row).eq("id", id);
+  if (!cancelled && patch.from) qb = Array.isArray(patch.from) ? qb.in("status", patch.from) : qb.eq("status", patch.from);
+  if (patch.expectTracking !== undefined) qb = qb.eq("tracking_ref", patch.expectTracking);
+  const { data, error } = await qb.select("id");
   if (error) throw new Error(error.message);
-  if (patch.status === "delivered") await awardStars(id).catch(() => {}); // North Rituals are earned on delivery, once
-  return (data ?? []).length > 0;
+  if (patch.status === "delivered" && (data ?? []).length > 0) await awardStars(id).catch(() => {}); // North Rituals are earned on delivery, once
+  return cancelled || (data ?? []).length > 0;
 };
+supa.claimShipment = async (id) => {
+  const { data: o, error } = await supabase().from("orders").select("status, tracking_ref").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  const ref: string | null = o?.tracking_ref || null;
+  if (!o || !["paid", "placed", "packed"].includes(o.status) || hasAwb(ref) || (ref && isClaim(ref) && !claimStale(ref))) return null;
+  const claim = makeClaim();
+  let qb = supabase().from("orders").update({ tracking_ref: claim, updated_at: new Date().toISOString() }).eq("id", id).in("status", ["paid", "placed", "packed"]);
+  qb = ref === null ? qb.or("tracking_ref.is.null,tracking_ref.eq.") : qb.eq("tracking_ref", ref);
+  const r = await qb.select("id");
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? []).length === 1 ? claim : null;
+};
+supa.releaseClaim = async (id, claim) => { await supabase().from("orders").update({ tracking_ref: "", updated_at: new Date().toISOString() }).eq("id", id).eq("tracking_ref", claim); };
 
 supa.invoiceNo = async (id) => {
   const { data, error } = await supabase().rpc("assign_invoice", { p_id: id });
@@ -237,7 +263,9 @@ const memory: OrderStore = {
   async refunded(id) { return memRef.get(id) ?? 0; },
   async addRefunded(id, p) { const o = mem.get(id); const n = (memRef.get(id) ?? 0) + p; if (!o || n < 0 || n > o.totalPaise) return null; memRef.set(id, n); return n; },
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
-  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
+  async claimShipment(id) { const o = mem.get(id); if (!o || !["paid", "placed", "packed"].includes(o.status) || hasAwb(o.trackingRef) || (o.trackingRef && isClaim(o.trackingRef) && !claimStale(o.trackingRef))) return null; o.trackingRef = makeClaim(); return o.trackingRef; },
+  async releaseClaim(id, claim) { const o = mem.get(id); if (o && o.trackingRef === claim) o.trackingRef = null; },
+  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.from && !(Array.isArray(p.from) ? p.from : [p.from]).includes(o.status) && p.status !== "cancelled") return false; if (p.expectTracking !== undefined && (o.trackingRef ?? "") !== p.expectTracking) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
 };
 
 export const orders: OrderStore = supabaseConfigured() ? supa : memory;

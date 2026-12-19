@@ -87,3 +87,4 @@
   .hm-row-img { display: block; position: absolute; right: 0; top: 50%; width: 76px; height: 100px; object-fit: cover; background: #ece6dc; border-radius: 999px 999px 4px 4px; opacity: 0; transform: translateY(-46%) scale(.96); pointer-events: none; transition: opacity .3s, transform .3s; }
   .hm-row:hover .hm-row-img, .hm-row:focus-visible .hm-row-img { opacity: 1; transform: translateY(-50%) scale(1); }
 }
+.hm-more { display: inline-block; padding: 12px 0; }

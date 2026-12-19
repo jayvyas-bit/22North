@@ -24,6 +24,7 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   const [phase, setPhase] = useState<Phase>("idle");
   const [drag, setDrag] = useState(false);
   const [jolt, setJolt] = useState(false);
+  const [away, setAway] = useState(false); // the slip is being put away
   const soundOn = () => get(localStorage, "22n-sound") !== "0"; // on by default
   const ctx = useRef<AudioContext | null>(null);
   const stopSound = useRef<(() => void) | null>(null);
@@ -117,6 +118,19 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
     setPhase("torn"); setJolt(true); setTimeout(() => setJolt(false), 450);
   }, [audio]);
 
+  /** put the slip away: it fades, then the printer is back to ready, so the page behind is clear again */
+  const putAway = useCallback(() => {
+    if (ph.current !== "torn" && ph.current !== "ready") return;
+    if (reduced()) { setPhase("idle"); return; }
+    setAway(true); setTimeout(() => { setPhase("idle"); setAway(false); }, 260);
+  }, []);
+  useEffect(() => {
+    if (phase !== "torn" && phase !== "ready") return;
+    const on = (e: KeyboardEvent) => { if (e.key === "Escape") putAway(); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [phase, putAway]);
+
   /** let go with a little throw: it lifts, turns and settles a short way up the page */
   const fling = () => {
     const s = sim.current; bounds(); s.held = false; s.vy = -230; s.vx = 70; s.vr = 36; s.rest = 3 + Math.random() * 2; run();
@@ -197,7 +211,7 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   );
   return (
     <>
-    <section ref={root} className={`rp rp-${phase}${bendH ? " rp-bent" : ""}${drag ? " rp-dragging" : ""}${jolt ? " rp-jolt" : ""}`} aria-label="Receipt" style={{ ["--rp-ms" as string]: `${PRINT_MS}ms` }}>
+    <section ref={root} className={`rp rp-${phase}${away ? " rp-away" : ""}${bendH ? " rp-bent" : ""}${drag ? " rp-dragging" : ""}${jolt ? " rp-jolt" : ""}`} aria-label="Receipt" style={{ ["--rp-ms" as string]: `${PRINT_MS}ms` }}>
       <p className="rp-sr" role="status" aria-live="polite">{say}</p>
       <div className="rp-feed">
         <div className="rp-feedin">
@@ -208,6 +222,7 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
           </div>
         </div>
       </div>
+      {(phase === "torn" || phase === "ready") && <button type="button" className="rp-done" onClick={putAway} aria-label="Put the receipt away">{phase === "torn" ? "Done" : "Cancel"}</button>}
       <div className="rp-card">
         <span className="rp-led" aria-hidden="true" />
         <span className="rp-lid" aria-hidden="true"><span className="rp-slot" /></span>

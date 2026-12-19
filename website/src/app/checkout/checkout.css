@@ -467,3 +467,8 @@ a.co-th{display:block;text-decoration:none}
 .co-grid:not(.co-bagstep) .co-f input,.co-grid:not(.co-bagstep) .co-pick > button{min-height:48px;height:48px}
 .co-row1 .co-dlv{height:48px}
 @media (min-width:901px){.co-row1 .co-dlv{height:48px}}
+
+/* tap targets */
+.co-tobag { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
+.co-sug-add { min-width: 44px; min-height: 44px; }
+.co-opt { font-size: 12px; }

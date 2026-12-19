@@ -19,7 +19,7 @@ export default function Review() {
     <PageChrome>
       <h1>How was it?</h1>
       <p className="cx-lede">A few honest words help the next person choose. We read every one.</p>
-      {bad ? <p role="alert">This review link is not valid. Please use the button in your delivery email.</p>
+      {bad ? <p role="alert">This review link is not valid. Please use the button in your delivery email, or <a className="cx-link" href="/contact">write to us</a>.</p>
         : !items ? <p>Loading…</p>
         : items.length === 0 ? <p>There is nothing to review on this order.</p>
         : q && items.map((i) => <Form key={i.slug} item={i} o={q.o} t={q.t} />)}

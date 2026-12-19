@@ -33,7 +33,7 @@ export default function Account() {
   const persist = async (patch: any, ok = "Saved.") => { (await save(patch)) ? flash(ok) : setErr("We could not save that. Please try again."); };
 
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
-  if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email.</p></PageChrome>;
+  if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
   if (!signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
 
   const first = (profile.name || user!.email || "").split(/[ @]/)[0];

@@ -9,12 +9,12 @@ export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "settings.manage"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   dropSettingsCache();
   return Response.json({ settings: await getSettings(), canEdit: supabaseConfigured() }, { headers: H });
 }
 export async function PUT(req: Request) {
-  const who = await requireAdmin(req);
+  const who = await requireAdmin(req, "settings.manage");
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = ShopSettingsSchema.safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });

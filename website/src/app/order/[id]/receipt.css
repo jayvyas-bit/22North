@@ -244,3 +244,35 @@
 
 /* Still attached: the paper runs straight into the slot. The zigzag is the tear edge, so it only exists once it is torn off. */
 .rp-printing .rp-paper, .rp-ready .rp-paper { -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 7px repeat-x, linear-gradient(#000, #000) 0 6.5px / 100% calc(100% - 6.5px) no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 7px repeat-x, linear-gradient(#000, #000) 0 6.5px / 100% calc(100% - 6.5px) no-repeat; }
+
+/* Put away: a small pill beside the printer, above the slip, so the page behind can always be reached again */
+.rp-done { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 70; min-height: 44px; padding: 0 20px; border: 1px solid #0b0907; border-radius: 999px; background: #1d1a16; color: #f7f1e3; font: 500 14px/1 inherit; letter-spacing: .06em; cursor: pointer; box-shadow: 0 6px 16px -6px #0008; }
+.rp-done:hover { background: #2b2620; }
+.rp-done:focus-visible { outline: 2px solid #c9a45f; outline-offset: 3px; }
+.rp-feed { transition: opacity .25s ease; }
+.rp-away .rp-feed, .rp-away .rp-done { opacity: 0; transition: opacity .25s ease; }
+
+/* While a slip is out the page behind steps back, so a slip over text reads as intent; Done brings it all back */
+.oc:has(.rp-printing, .rp-ready, .rp-torn) > :not(.rp) { transition: opacity .3s ease; }
+.oc:has(.rp-printing, .rp-ready) > :not(.rp) { opacity: .22; }
+.oc:has(.rp-torn) > :not(.rp) { opacity: .45; }
+
+/* Wide screens: once torn off, the slip lands on the right of the page and leaves the text clear */
+@media (min-width: 1240px) {
+  .rp-torn .rp-feedin { transform: translateX(calc(50vw - 164px - 48px)); transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+  .oc:has(.rp-torn) > :not(.rp) { opacity: 1; }
+}
+
+/* Narrow phones: keep the readout and the key side by side */
+@media (max-width: 360px) {
+  .rp-card { padding-left: 16px; padding-right: 16px; gap: 10px; }
+  .rp-btn { min-width: 0; padding: 0 12px; letter-spacing: .08em; font-size: 12px; }
+  .rp-btn svg { display: none; }
+  .rp-lcd { padding: 8px 10px; }
+}
+
+/* Small type on the printer and the slip */
+.rp-lcd small { font-size: 10.5px; }
+.rp-btn { font-size: 12px; }
+.rp-sub, .rp-r, .rp-cap, .rp-fin th, .rp-to b { font-size: 11px; }
+.rp-thanks { font-size: 12px; }

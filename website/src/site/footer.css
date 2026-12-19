@@ -64,7 +64,7 @@
 .nf-art.tall .ember { fill: none; }
 
 .nf-info { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); display: flex; gap: 44px; }
-.nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-2xl, 24px); margin-bottom: 10px; }
+.nf .nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-2xl, 24px); line-height: normal; margin: 0 0 10px; } /* .nf prefix: page-level `.cx h2` rules must not resize the footer */
 .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
 
 .nf-shop { position: absolute; left: 60px; top: 36px; }
@@ -167,7 +167,7 @@
 
   .nf-band.b { height: 444px; }
   .nf-info { top: 32px; transform: none; flex-direction: column; gap: 16px; right: 120px; }
-  .nf-info h2 { font-size: var(--text-2xl, 24px); margin-bottom: 6px; }
+  .nf .nf-info h2 { font-size: var(--text-2xl, 24px); margin-bottom: 6px; }
   .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
   .nf-art.tall { top: 374px; right: 0; width: 100px; height: auto; }
 
@@ -197,4 +197,21 @@
   .nf-art.tall { width: 84px; top: 412px; }
   .nf-art.c-jar { right: 78px !important; width: 190px; height: auto; }
   .nf-art.c-bottle { width: 70px; height: auto; }
+}
+
+/* footer links: easier to tap */
+.nf-info a, .nf-shop a { display: inline-block; padding: 8px 0; }
+
+/* mobile: the jar sat on top of the last link column ("Grievance") */
+@container nf (max-width: 720px) {
+  .nf-art.c-jar { right: 104px !important; width: 150px; height: auto; }
+}
+@container nf (max-width: 360px) {
+  .nf-art.c-jar { right: 78px !important; width: 130px; height: auto; }
+}
+
+/* phones: the small link lists get a 44px tap row */
+@container nf (max-width: 720px) {
+  .nf-small { line-height: 1.6; }
+  .nf-small a { display: block; padding: 9px 0; }
 }

@@ -46,7 +46,7 @@ export function MfaEnroll({ sb, onDone, bare }: { sb: Sb; onDone: () => void; ba
   }
   const body = <form onSubmit={go}>
     <p className="ad-sub">1. Scan this with an authenticator app. 2. Type the 6-digit code it shows.</p>
-    {f ? <><img src={f.qr} alt="QR code for the authenticator app" width={180} height={180} style={{ background: "#fff", padding: 8, borderRadius: 8 }} />
+    {f ? <><img src={f.qr} alt="QR code for the authenticator app" width={180} height={180} style={{ background: "white", padding: 8, borderRadius: 8 }} />
       <p className="ad-mute" style={{ fontSize: 12, wordBreak: "break-all" }}>Cannot scan? Enter this key: <code>{f.secret}</code></p></> : !err && <p className="ad-mute">Preparing…</p>}
     <label className="ad-lab" htmlFor="mf-e">6-digit code</label><input id="mf-e" className="ad-in" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
     <div style={{ marginTop: 14 }}><button className="ad-btn pri" disabled={busy || !f || code.length !== 6}>{busy ? "Checking…" : "Turn on"}</button></div>

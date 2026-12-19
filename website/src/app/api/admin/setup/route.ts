@@ -20,7 +20,7 @@ const ENV: [string, string, boolean][] = [
 ];
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "settings.manage"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const tables = await Promise.all(TABLES.map(async ([name, migration, label]) => {
     if (!supabaseConfigured()) return { name, migration, label, ok: false };
     const r = await supabase().from(name).select("*", { head: true, count: "exact" }).limit(1);

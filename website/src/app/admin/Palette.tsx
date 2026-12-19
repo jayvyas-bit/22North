@@ -9,6 +9,8 @@ type Item = { key: string; label: string; hint?: string; run: () => void };
 export default function Palette({ api, tabs, onClose, goTab, openOrders }: { api: Api; tabs: [string, string][]; onClose: () => void; goTab: (t: string) => void; openOrders: (q: string) => void }) {
   const [q, setQ] = useState(""), [orders, setOrders] = useState<{ id: string; name?: string; status?: string }[]>([]);
   const seq = useRef(0);
+  // Give focus back to whatever opened the palette when it closes
+  useEffect(() => { const from = document.activeElement as HTMLElement | null; return () => { setTimeout(() => { if (from && document.contains(from)) from.focus(); }, 0); }; }, []);
   useEffect(() => {
     const term = q.trim(); const n = ++seq.current;
     if (term.length < 2) { setOrders([]); return; }
@@ -26,7 +28,7 @@ export default function Palette({ api, tabs, onClose, goTab, openOrders }: { api
   return (
     <CommandDialog open onOpenChange={(v) => !v && onClose()} title="Search and jump" description="Jump to a page or find an order">
       <Command shouldFilter={false} className="adm">
-        <CommandInput placeholder="Type a page, order id, name, email, phone or pincode" value={q} onValueChange={setQ} />
+        <CommandInput aria-label="Search pages and orders" placeholder="Type a page, order id, name, email, phone or pincode" value={q} onValueChange={setQ} />
         <CommandList>
           <CommandEmpty>Nothing found</CommandEmpty>
           {orderItems.length > 0 && <CommandGroup heading="Orders">{orderItems.map((it) => <CommandItem key={it.key} value={it.key} onSelect={it.run}><span>{it.label}</span><span className="ml-auto text-xs text-muted-foreground">{it.hint}</span></CommandItem>)}</CommandGroup>}

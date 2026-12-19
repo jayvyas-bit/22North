@@ -2,17 +2,26 @@
 import { Ic } from "./Icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
-import { Dashboard, Orders, Customers, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
+import { Dashboard, Orders, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
 import Products from "./Products";
 import Shipping from "./Shipping";
+import CodRisk from "./CodRisk";
 import ManualOrder from "./ManualOrder";
 import Reports from "./Reports";
+import Gst from "./Gst";
+import Settlements from "./Settlements";
 import Returns from "./Returns";
 import Setup from "./Setup";
 import Team from "./Team";
+import { Customers } from "./Customers";
+import { tabAllowed, normalizeRole, type Role } from "../../server/permissions";
 import { MfaEnroll, MfaVerify } from "./Mfa";
 import PackList from "./PackList";
 import Palette from "./Palette";
+import Waitlist from "./Waitlist";
+import Carts from "./Carts";
+import Content from "./Content";
+import ImportExport from "./ImportExport";
 import "./admin.css";
 import "./admin-skin.css";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuBadge, SidebarMenuItem, SidebarTrigger, SidebarRail } from "@/components/ui/sidebar";
@@ -28,16 +37,16 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast as sonner } from "sonner";
 import { RefreshCw, Search } from "lucide-react";
 
-type Tab = "dashboard" | "orders" | "manual" | "pack" | "reports" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "reviews" | "activity" | "settings" | "setup" | "team";
-const SECTIONS: [string, string, Tab[]][] = [["Home", "dashboard", ["dashboard"]], ["Orders", "orders", ["orders", "pack", "manual", "returns"]], ["Products", "products", ["products", "inventory", "coupons", "reviews"]], ["Customers", "customers", ["customers", "messages"]], ["Analytics", "reports", ["reports", "activity"]], ["Settings", "settings", ["shipping", "team", "settings", "setup"]]];
+type Tab = "dashboard" | "codrisk" | "orders" | "manual" | "pack" | "reports" | "gst" | "settlements" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "waitlist" | "carts" | "reviews" | "activity" | "settings" | "setup" | "team" | "content" | "importexport";
+const SECTIONS: [string, string, Tab[]][] = [["Home", "dashboard", ["dashboard"]], ["Orders", "orders", ["orders", "codrisk", "pack", "manual", "returns"]], ["Products", "products", ["products", "inventory", "importexport", "coupons", "waitlist", "reviews"]], ["Customers", "customers", ["customers", "carts", "messages"]], ["Analytics", "reports", ["reports", "gst", "settlements", "activity"]], ["Settings", "settings", ["shipping", "content", "team", "settings", "setup"]]];
 const WARM: Partial<Record<Tab, string>> = { dashboard: "/api/admin/orders?view=dashboard", orders: "/api/admin/orders?page=1&status=&q=", customers: "/api/admin/orders?view=customers", inventory: "/api/admin/inventory", messages: "/api/admin/messages", coupons: "/api/admin/coupons", reviews: "/api/admin/reviews", activity: "/api/admin/activity", products: "/api/admin/products" };
-const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["pack", "Pack list"], ["manual", "New order"], ["reports", "Reports"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["settings", "Settings"], ["setup", "Setup check"]];
+const TABS: [Tab, string][] = [["dashboard", "Dashboard"], ["orders", "Orders"], ["pack", "Pack list"], ["manual", "New order"], ["reports", "Reports"], ["gst", "GST"], ["settlements", "Settlements"], ["customers", "Customers"], ["inventory", "Inventory"], ["products", "Products"], ["shipping", "Shipping and COD"], ["codrisk", "COD & RTO"], ["messages", "Messages"], ["returns", "Returns"], ["coupons", "Coupons"], ["waitlist", "Waiting list"], ["carts", "Carts"], ["reviews", "Reviews"], ["activity", "Activity"], ["team", "Team"], ["content", "Site content"], ["importexport", "Import / export"], ["settings", "Settings"], ["setup", "Setup check"]];
 
 export default function Admin() {
   const sb = browserSupabase();
   const [token, setToken] = useState<string | null>(null), [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard"), [menu, setMenu] = useState(false);
-  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [me, setMe] = useState(""), [role, setRole] = useState<"owner" | "staff">("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
+  const [ov, setOv] = useState<{ counts: Record<string, number>; badges: Record<string, number> } | null>(null), [tick, setTick] = useState(0), [me, setMe] = useState(""), [role, setRole] = useState<Role>("owner"), [denied, setDenied] = useState(false), [gate, setGate] = useState<null | "verify" | "enroll">(null), [recovering, setRecovering] = useState(false);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState(""); // search carried from Customers to Orders
   const [pal, setPal] = useState(false), [slim, setSlim] = useState(() => { try { return localStorage.getItem("ad-slim") === "1"; } catch { return false; } });
@@ -84,7 +93,7 @@ export default function Admin() {
     if (r.status === 401 && r.data?.error === "mfa_required") { setGate("enroll"); return; }
     setGate(null);
     if (r.status === 403) { setDenied(true); return; }
-    if (r.ok) { setDenied(false); setOv({ counts: r.data.counts, badges: r.data.badges }); setMe(r.data.email); setRole(r.data.role === "staff" ? "staff" : "owner"); } else setToast({ t: "Could not reach the server. Check your connection and press Refresh.", bad: true });
+    if (r.ok) { setDenied(false); setOv({ counts: r.data.counts, badges: r.data.badges }); setMe(r.data.email); setRole(normalizeRole(r.data.role)); } else setToast({ t: "Could not reach the server. Check your connection and press Refresh.", bad: true });
   }, [token, api, sb]);
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
@@ -100,8 +109,7 @@ export default function Admin() {
   if (gate === "verify") return <MfaVerify sb={sb} onDone={() => { setGate(null); load(); }} />;
   if (gate === "enroll") return <MfaEnroll sb={sb} onDone={() => { setGate(null); load(); }} />;
 
-  const STAFF: Tab[] = ["orders", "pack", "manual", "inventory", "messages", "returns", "reviews"];
-  const tabs = role === "staff" ? TABS.filter(([k]) => STAFF.includes(k)) : TABS;
+  const tabs = TABS.filter(([k]) => tabAllowed(role, k)); // permissions.ts decides; unknown new tabs are owner and manager only
   const shown: Tab = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
   const go = (t: Tab) => { setTab(t); setMenu(false); };
   const sec = SECTIONS.find((x) => x[2].includes(shown)), kids = sec ? tabs.filter(([k]) => sec[2].includes(k)) : [];
@@ -120,17 +128,17 @@ export default function Admin() {
         </Sidebar>
         <SidebarInset className="min-w-0 bg-muted/30">
           <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-            <SidebarTrigger aria-label="Toggle menu" /><Separator orientation="vertical" className="h-5" />
+            <SidebarTrigger aria-label="Toggle menu" className="max-md:size-10" /><Separator orientation="vertical" className="h-5" />
             <h1 className="whitespace-nowrap text-base font-semibold">{sec?.[0] ?? TABS.find((t) => t[0] === shown)![1]}</h1>
             <Button variant="outline" className="mx-auto hidden h-9 w-full max-w-md justify-start gap-2 font-normal text-muted-foreground md:flex" onClick={() => setPal(true)} aria-label="Search and jump"><Search className="size-4" />Search orders, customers, pages<kbd className="ml-auto rounded border bg-muted px-1.5 text-[11px]">⌘K</kbd></Button>
-            <div className="ml-auto flex items-center gap-2 md:ml-0"><Button variant="ghost" size="icon" className="md:hidden" onClick={() => setPal(true)} aria-label="Search"><Search className="size-4" /></Button><span className="hidden max-w-52 truncate text-sm text-muted-foreground lg:inline">{me}</span><Button variant="outline" size="sm" onClick={reload}><RefreshCw className="size-3.5" />Refresh</Button></div>
+            <div className="ml-auto flex items-center gap-2 md:ml-0"><Button variant="ghost" size="icon" className="size-10 md:hidden" onClick={() => setPal(true)} aria-label="Search"><Search className="size-4" /></Button><span className="hidden max-w-52 truncate text-sm text-muted-foreground lg:inline">{me}</span><Button variant="outline" size="sm" className="max-md:h-10" onClick={reload}><RefreshCw className="size-3.5" />Refresh</Button></div>
           </header>
           <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
             {kids.length > 1 && <Tabs value={shown} onValueChange={(v) => go(v as Tab)} className="mb-4"><TabsList className="h-auto flex-wrap justify-start">{kids.map(([k, l]) => { const n = ov?.badges[k] ?? 0; return <TabsTrigger key={k} value={k}>{l}{n > 0 && <Badge variant="secondary" className="ml-1.5 h-5 px-1.5">{n}</Badge>}</TabsTrigger>; })}</TabsList></Tabs>}
             <div className="ad ad-page" key={shown + rev}>{ov === null ? <Skeleton /> : shown === "dashboard" ? <Dashboard api={api} go={go} tick={tick} />
               : shown === "orders" ? <Orders counts={ov.counts} tick={tick} api={api} reload={reload} say={say} initialQ={q} />
               : shown === "pack" ? <PackList api={api} tick={tick} />
-              : shown === "customers" ? <Customers api={api} open={(email) => { setQ(email); go("orders"); }} />
+              : shown === "customers" ? <Customers api={api} say={say} role={role} open={(email) => { setQ(email); go("orders"); }} />
               : shown === "inventory" ? <Inventory api={api} say={say} />
               : shown === "returns" ? <Returns api={api} say={say} />
               : shown === "messages" ? <Messages api={api} say={say} />
@@ -138,9 +146,16 @@ export default function Admin() {
               : shown === "setup" ? <Setup api={api} />
               : shown === "team" ? <Team api={api} say={say} me={me} />
               : shown === "reports" ? <Reports api={api} />
+              : shown === "gst" ? <Gst api={api} />
+              : shown === "settlements" ? <Settlements api={api} say={say} />
+              : shown === "codrisk" ? <CodRisk api={api} say={say} />
               : shown === "shipping" ? <Shipping api={api} say={say} />
               : shown === "products" ? <Products api={api} say={say} />
+              : shown === "content" ? <Content api={api} say={say} />
+              : shown === "importexport" ? <ImportExport api={api} say={say} />
               : shown === "coupons" ? <Coupons api={api} say={say} />
+              : shown === "waitlist" ? <Waitlist api={api} say={say} />
+              : shown === "carts" ? <Carts api={api} say={say} />
               : shown === "reviews" ? <Reviews api={api} say={say} />
               : shown === "activity" ? <Activity api={api} />
               : <Settings sb={sb} email={me} say={say} />}</div>

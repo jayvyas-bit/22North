@@ -13,9 +13,9 @@ type Form = { free: string; codOn: boolean; codFee: string; codMax: string; zone
 const toForm = (s: ShopSettings): Form => ({ free: String(s.freeShippingRupees), codOn: s.codEnabled, codFee: String(s.codFeeRupees), codMax: String(s.codMaxRupees), zones: Object.fromEntries(Object.entries(s.zoneRupees).map(([k, v]) => [k, String(v)])) });
 
 export default function Shipping({ api, say }: { api: Api; say: Say }) {
-  const [f, setF] = useState<Form | null>(null), [canEdit, setCan] = useState(true), [busy, setBusy] = useState(false);
-  useEffect(() => { api("/api/admin/settings").then((r) => { if (r.ok) { setF(toForm(r.data.settings)); setCan(r.data.canEdit); } else say("Could not load settings.", true); }); }, [api, say]);
-  if (!f) return <p className="ad-empty">Loading…</p>;
+  const [f, setF] = useState<Form | null>(null), [canEdit, setCan] = useState(true), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  useEffect(() => { api("/api/admin/settings").then((r) => { if (r.ok) { setF(toForm(r.data.settings)); setCan(r.data.canEdit); } else { setFailed(true); say("Could not load settings.", true); } }); }, [api, say]);
+  if (!f) return failed ? <p className="ad-empty" role="alert">Could not load shipping settings. Refresh to try again.</p> : <p className="ad-empty" role="status">Loading…</p>;
   const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +25,7 @@ export default function Shipping({ api, say }: { api: Api; say: Say }) {
     say(r.ok ? "Saved. The shop updates within a few minutes." : "Check the numbers. Use whole rupees, 0 or more.", !r.ok);
   }
   const inp = (id: string, v: string, set: (x: string) => void) => <span className="ad-rs"><i>₹</i><input id={id} className="ad-in" type="number" inputMode="numeric" min={0} step={1} required value={v} onChange={(e) => set(e.target.value)} /></span>;
-  const row = (id: string, label: string, hint: string | undefined, ctl: React.ReactNode) => <div className="ad-setrow"><label htmlFor={id}><b>{label}</b>{hint && <small>{hint}</small>}</label>{ctl}</div>;
+  const row = (id: string, label: string, hint: string | undefined, ctl: React.ReactNode) => <div className="ad-setrow" key={id}><label htmlFor={id}><b>{label}</b>{hint && <small>{hint}</small>}</label>{ctl}</div>;
   return <form onSubmit={save}>
     {!canEdit && <div className="ad-panel"><p style={{ margin: 0 }}>The database is not connected, so these can be read but not saved.</p></div>}
     <div className="ad-panel ad-setlist"><h3>Delivery charges</h3>
