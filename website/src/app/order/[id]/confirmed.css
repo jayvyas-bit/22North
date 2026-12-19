@@ -24,3 +24,22 @@
 .oc-actions > span { display: flex; gap: 28px; }
 .oc-link { display: inline; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; font-size: var(--text-sm, 14px); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
 .oc-acct { margin: 32px 0 0; font-size: var(--text-sm, 14px); opacity: .6; }
+.oc:has(.rp) { display: flex; flex-direction: column; align-items: center; min-height: calc(100svh - 80px); padding-bottom: 24px; }
+.oc:has(.rp) > .rp { margin-top: auto; }
+.oc:has(.rp) > * { max-width: 100%; }
+.oc:has(.rp) .oc-actions { margin-bottom: 0; }
+.oc:has(.rp) .oc-acct { margin-top: 18px; }
+
+/* Audit pass: contrast, targets, focus, tone */
+.oc-eyebrow { opacity: .72; }
+.oc-lede { opacity: .85; }
+.oc-acct { opacity: .75; }
+.oc-ref { margin: 14px 0 0; font-size: var(--text-sm, 14px); letter-spacing: .04em; opacity: .75; font-variant-numeric: tabular-nums; }
+.oc-ref b { font-weight: 500; }
+.oc-actions > span { gap: 12px; }
+.oc-actions .oc-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.oc-acct .oc-link { display: inline; min-height: 0; padding: 0; }
+.oc-link:focus-visible { outline: 2px solid #8a6a2a; outline-offset: 4px; border-radius: 2px; }
+.oc-tick { background: #241c17 !important; box-shadow: 0 0 0 1px #c9a45f, 0 0 0 8px transparent !important; }
+.oc-tick svg { stroke: #e3c88a !important; stroke-width: 2 !important; }
+@media (max-height: 680px) { .oc:has(.rp) > .rp { position: relative; bottom: auto; margin-top: 28px; } }

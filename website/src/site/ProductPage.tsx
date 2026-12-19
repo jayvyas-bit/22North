@@ -247,6 +247,18 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
 
           {/* 3 · full-bleed editorial photo */}
           <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
+
+          {/* 4 · refill and reuse ritual, candles only */}
+          {P.type === "Candles" && (
+            <section className="pp-rit" aria-labelledby="pp-rt">
+              <h2 id="pp-rt" className="pp-story-h">Burn it. Refill it. Keep it.</h2>
+              <ol className="pp-rit-l">
+                <li><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M36 34V28"/><path className="ember flame" d="M36 28C32 23 38 19 36 12 41 19 40 24 36 28Z"/><path className="shelf" d="M0 64H72"/></svg><div><b>Burn</b><span>Enjoy the candle down to the last of the wax.</span></div></li>
+                <li><svg className="pp-ico ico-refill" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><rect x="30" y="8" width="12" height="14" rx="1"/><path className="ember" d="M33 8H39"/><path className="ember" d="M36 26V32M33 29.5 36 32.5 39 29.5"/><path className="shelf" d="M0 64H72"/></svg><div><b>Refill</b><span>Drop a fresh candle pod into the same stone vessel.</span></div></li>
+                <li><svg className="pp-ico ico-reuse" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M30 34 26 16M36 34V8M42 34 47 18"/><circle className="tip ember" cx="26" cy="15" r="2.2"/><circle className="tip ember t2" cx="36" cy="7" r="2.2"/><circle className="tip ember t3" cx="47" cy="17" r="2.2"/><path className="shelf" d="M0 64H72"/></svg><div><b>Reuse</b><span>Or keep the vessel for incense, flowers and small things on a shelf.</span></div></li>
+              </ol>
+            </section>
+          )}
         </div>
       </div>
 

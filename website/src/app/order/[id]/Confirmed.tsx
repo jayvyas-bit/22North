@@ -5,6 +5,7 @@ import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
 import { browserSupabase } from "../../../site/supabase-browser";
 import { openAuth } from "../../../site/auth";
+import Receipt from "./Receipt";
 import "./confirmed.css";
 
 type Saved = { email?: string; orderId: string; totalPaise: number; shippingPaise: number; codFeePaise: number; subtotalPaise?: number; discountPaise?: number; lines: { name: string; qty: number; linePaise: number }[]; to?: { name: string; line1: string; line2?: string; city: string; state: string; pincode: string }; pics?: Record<string, { src: string; contain?: boolean }> };
@@ -77,10 +78,12 @@ export default function Confirmed({ id }: { id: string }) {
   return (
     <PageChrome>
       <main className="oc">
+        {!waiting && !cancelled && <span className="oc-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>}
         <p className="oc-eyebrow">{cancelled ? "Order cancelled" : waiting ? "Awaiting payment" : "Order confirmed"}</p>
         <h1>{cancelled ? "Nothing was charged." : waiting ? "Confirming your payment" : "Thank you."}</h1>
-        <p className="oc-lede">{cancelled ? "Your bag is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>Your order is placed.{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
-        {o && (
+        <p className="oc-lede">{cancelled ? "Your bag is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>{cod ? `Your order is placed. Please keep ${inrPaise(o!.totalPaise)} ready for delivery.` : "Your order is placed and paid."}{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
+        {!cancelled && <p className="oc-ref">Order <b>{id}</b>{o && !waiting && <> · {inrPaise(o.totalPaise)}</>}</p>}
+        {o && !(status && !waiting && !cancelled) && (
           <section className="oc-slip" aria-label="Receipt">
             <header><span>22° North</span><span>{placed}</span></header>
             <p className="oc-no">Order <b>{id}</b></p>
@@ -97,7 +100,6 @@ export default function Confirmed({ id }: { id: string }) {
               <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Dispatched in 2 to 3 working days</p>)}
           </section>)}
         <div className="oc-actions">
-          <Link to="/collections" label="Collections" className="cx-btn">Continue shopping</Link>
           <span>
             <Link to={`/track?id=${id}`} label="Track" className="oc-link">Track this order</Link>
             {o?.email && !waiting && !cancelled && <a className="oc-link" href={`/invoice/${id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice</a>}
@@ -110,6 +112,7 @@ export default function Confirmed({ id }: { id: string }) {
               ? <button type="button" className="oc-link" onClick={() => openAuth("up", "/account", { email: o.email, name: o.to?.name })}>Create an account</button>
               : <Link to={`/account?email=${encodeURIComponent(o.email)}`} label="Account" className="oc-link">Sign in with {o.email}</Link>}
           </p>)}
+        {o && status && !waiting && !cancelled && <Receipt o={o} placed={placed} />}
       </main>
     </PageChrome>
   );
