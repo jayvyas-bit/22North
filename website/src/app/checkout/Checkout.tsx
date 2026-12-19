@@ -7,6 +7,7 @@ import { useShell } from "../Shell";
 import { useShop, useCatalog } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
+import Link from "../../site/Link";
 import { useAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { PAIRS, bundleSaving, bundleEligible } from "../../site/bundle";
@@ -69,6 +70,12 @@ export default function Checkout() {
   const router = useRouter();
   const [lit] = useLights();
   const [lines, setLines] = usePersistedLines(true, []);
+  // Remaining units per tracked line (capped at 10). A line that is not listed is made to order and always available.
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const loadStock = () => fetch("/api/stock", { cache: "no-store" }).then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {});
+  useEffect(() => { loadStock(); }, []);
+  const short = (l: { key: string; qty: number; bundle?: boolean }) => (l.bundle ? undefined : stock[l.key]) !== undefined && stock[l.key] < l.qty;
+  const blocked = lines.filter(short);
   const catalog = useCatalog();
   // Up to two things from other families that go with what is in the bag, so adding one is a single tap.
   const sug = useMemo(() => {
@@ -201,6 +208,7 @@ export default function Checkout() {
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
         if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
         else if (d.error === "out_of_stock") {
+          loadStock();
           const name = lines.find((l) => l.key === d.lineKey)?.name;
           setFail(`Sorry, ${name ?? "one of your items"} just sold out.`);
           setFix({ label: name ? `Remove ${name} and continue` : "Review my cart", run: name ? gone(d.lineKey) : () => go("Collections", "/collections") });
@@ -280,12 +288,14 @@ export default function Checkout() {
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
-            <Button type="submit" size="lg" block className="co-paybar" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
           </div>
           <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
             <h2>Your order</h2>
+            {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <ul>{lines.map((l) => <li key={l.key}><span className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></span><span className="co-it"><b>{l.name}</b><small>{l.option}</small>
+              {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
               <span className="co-qty">
                 <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
                   <button type="button" aria-label={`Decrease quantity of ${l.name}`} disabled={l.qty <= 1} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
@@ -309,7 +319,7 @@ export default function Checkout() {
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <Button type="submit" size="lg" block className="co-paysum" disabled={busy}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
+            <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? "Placing order…" : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
             <p className="co-note">Prices include taxes. Ships in 2 to 3 days.</p>
           </aside>
           {sug.length > 0 && (
