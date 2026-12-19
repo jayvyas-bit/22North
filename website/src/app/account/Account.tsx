@@ -12,6 +12,7 @@ type Tab = "rewards" | "stars" | "orders" | "settings" | "wishlist";
 const TABS: [Tab, string][] = [["rewards", "Account & rewards"], ["stars", "North Stars"], ["orders", "Orders"], ["settings", "Account settings"], ["wishlist", "Wishlist"]];
 const OLD: Record<string, Tab> = { overview: "rewards", addresses: "settings", details: "settings" };
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
+import { StarMark, StarSky } from "../../site/NorthStar";
 import { STAR_PERCENT, STAR_DAYS } from "../../site/stars-rule";
 const blank: Addr = { id: "", label: "Home", name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
@@ -40,6 +41,7 @@ export default function Account() {
   const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired"; paise: number; at: string; orderId: string | null }[] } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
+  const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const member = (user!.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
   const go = (k: Tab) => { setTab(k); history.replaceState(null, "", "#" + k); };
@@ -53,7 +55,7 @@ export default function Account() {
           {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
           <nav className="ac-nav" aria-label="Account sections">
-            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
+            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
             <button type="button" className="ac-out" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button>
           </nav>
         </aside>
@@ -65,7 +67,7 @@ export default function Account() {
           {tab === "rewards" && (
             <>
               <h2>Account &amp; rewards</h2>
-              <div className="ac-card"><h3>{bal > 0 ? `${bal / 100} North Stars` : "North Stars"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Stars. Each star is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{bal > 0 ? `${bal / 100} North Stars` : "North Stars"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Stars. Each star is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div></div>
               <div className="ac-grid">
                 <Tile title="North Stars" onClick={() => go("stars")}>{stars === null ? "Loading…" : bal > 0 ? `${bal / 100} to spend. View activity.` : "View your activity and how they work."}</Tile>
                 <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
@@ -77,11 +79,11 @@ export default function Account() {
           {tab === "stars" && (
             <>
               <h2>North Stars</h2>
-              <div className="ac-card"><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one star for each ₹1 off your next order. Stars last {STAR_DAYS} days. Choose “Use my North Stars” at checkout.</p></div>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one star for each ₹1 off your next order. Stars last {STAR_DAYS} days. Choose “Use my North Stars” at checkout.</p></div></div>
               {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} stars</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
               {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first stars arrive when an order is delivered.</p> : (
-                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><b>{e.kind === "earned" ? "+" : "−"}{e.paise / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : "expired"}{e.orderId ? ` · order ${e.orderId}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
+                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" ? "+" : "−"}{e.paise / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : "expired"}{e.orderId ? ` · order ${e.orderId}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
             </>)}
 
           {tab === "orders" && (

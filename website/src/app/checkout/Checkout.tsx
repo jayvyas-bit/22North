@@ -8,6 +8,7 @@ import { useShop, useCatalog } from "../../site/catalog-context";
 import { useLights, NIGHT_PAGE } from "../../site/lights";
 import { Button, TextField } from "../../ui";
 import Link from "../../site/Link";
+import { StarMark } from "../../site/NorthStar";
 import { useAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { PAIRS, bundleSaving, bundleEligible } from "../../site/bundle";
@@ -314,7 +315,7 @@ export default function Checkout() {
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
                 : <div className="co-code-row"><input id="co-code" value={code} autoComplete="off" autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(code); } }} aria-describedby={codeMsg ? "co-code-e" : undefined} />
                   <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
-              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> Use my North Stars <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
+              {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> Use my North Stars <b>({inr(Math.min(starBal / 100, sub))})</b></label>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <dl>
