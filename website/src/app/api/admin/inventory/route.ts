@@ -5,6 +5,7 @@ import { supabase, supabaseConfigured } from "../../../../server/supabase";
 import { after } from "next/server";
 import { sendBackInStock } from "../../../../server/email";
 import { getCatalog } from "../../../../server/catalog";
+import { getSettings } from "../../../../server/settings";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -21,10 +22,10 @@ export async function GET(req: Request) {
     const n = await supabase().from("notify_requests").select("line_key");
     for (const r of n.data ?? []) waiting.set(r.line_key, (waiting.get(r.line_key) ?? 0) + 1);
   }
-  const DETAILS = await getCatalog({ includeHidden: true });
+  const [DETAILS, cfg] = [await getCatalog({ includeHidden: true }), await getSettings()];
   const items = DETAILS.flatMap((d) => (d.scents.length ? d.scents : [0]).map((sc) => {
     const key = `${d.id}-${sc}-0`;
-    return { key, productId: d.id, name: d.name, type: d.type, scent: sc, pricePaise: d.price * 100, onHand: stock.has(key) ? stock.get(key)! : null, waiting: waiting.get(key) ?? 0 };
+    return { key, productId: d.id, name: d.name, type: d.type, scent: sc, scentName: d.scents.length ? cfg.fragrances[sc]?.name ?? `Scent ${sc}` : "Standard", pricePaise: d.price * 100, onHand: stock.has(key) ? stock.get(key)! : null, waiting: waiting.get(key) ?? 0 };
   }));
   return Response.json({ items }, { headers: H });
 }

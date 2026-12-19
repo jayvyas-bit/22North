@@ -55,12 +55,23 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [canEdit, setCanEdit] = useState(true);
   const [edit, setEdit] = useState<{ id: string | null; slug: string; active: boolean; f: Form } | null>(null);
   const [cfg, setCfg] = useState<ShopSettings | null>(null);
+  const [q, setQ] = useState(""), [flt, setFlt] = useState<"all" | "showing" | "hidden" | "noweight">("all");
+  const [stock, setStock] = useState<Record<string, { tracked: number; low: number; out: number; options: number }>>({});
+  const loadStock = () => api("/api/admin/inventory").then((r) => {
+    if (!r.ok) return;
+    const m: typeof stock = {};
+    for (const i of r.data.items as { key: string; onHand: number | null }[]) {
+      const id = i.key.split("-").slice(0, -2).join("-").slice(1), x = (m[id] ??= { tracked: 0, low: 0, out: 0, options: 0 });
+      x.options++; if (i.onHand !== null) { x.tracked++; if (i.onHand === 0) x.out++; else if (i.onHand <= 5) x.low++; }
+    }
+    setStock(m);
+  });
   const load = () => api("/api/admin/settings").then((r) => { if (r.ok) setCfg(r.data.settings); });
   const loadProducts = () => api("/api/admin/products").then((r) => { if (r.ok) { setItems(r.data.items); setCanEdit(r.data.canEdit); } else say("Could not load products.", true); });
-  useEffect(() => { loadProducts(); load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadProducts(); load(); loadStock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!items || !cfg) return <p className="ad-empty">Loading…</p>;
-  if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); }} />;
+  if (edit) return <Editor api={api} say={say} names={cfg.fragrances.map((x) => x.name)} state={edit} setState={setEdit} onDone={() => { setEdit(null); loadProducts(); loadStock(); }} />;
 
   async function toggle(d: Item) {
     const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, active: !d.active }) });
@@ -72,22 +83,31 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
     const r = await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ id: d.id }) });
     say(r.ok ? "Done." : "Could not do that.", !r.ok); loadProducts();
   }
+  const shown = items.filter((d) => (!q.trim() || `${d.name} ${d.type} ${d.slug}`.toLowerCase().includes(q.trim().toLowerCase())) && (flt === "all" || (flt === "showing" ? d.active : flt === "hidden" ? !d.active : !d.weightG)));
+  const stockCell = (d: Item) => { const x = stock[d.id]; if (!x || !x.tracked) return <span className="ad-pill">Made to order</span>;
+    return <>{x.out > 0 && <span className="ad-pill bad">{x.out} sold out</span>} {x.low > 0 && <span className="ad-pill warn">{x.low} low</span>} {x.out === 0 && x.low === 0 && <span className="ad-pill ok">In stock</span>}<div style={{ fontSize: 12, color: "var(--ad-mute)" }}>{x.tracked} of {x.options} options tracked</div></>; };
   return <div>
     {!canEdit && <div className="ad-panel" style={{ marginBottom: 12 }}><p style={{ margin: 0 }}>The database is not connected, so products can be read but not changed.</p></div>}
-    <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button></div>
+    <div className="ad-tools" style={{ marginBottom: 12 }}><button className="ad-btn pri" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: true, f: blank() })}>Add product</button>
+      <input className="ad-in" placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
+      {(["all", "showing", "hidden", "noweight"] as const).map((k) => <button key={k} className={"ad-btn sm" + (flt === k ? " pri" : "")} onClick={() => setFlt(k)}>{{ all: "All", showing: "Showing", hidden: "Hidden", noweight: "No weight set" }[k]}</button>)}</div>
     <Fragrances key={JSON.stringify(cfg.fragrances)} api={api} say={say} settings={cfg} canEdit={canEdit} onSaved={(fr) => setCfg({ ...cfg, fragrances: fr })} />
-    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Type</th><th>Price</th><th>Fragrances</th><th>Status</th><th /></tr></thead>
-      <tbody>{items.map((d) => <tr key={d.id}>
+    <div className="ad-panel"><div className="ad-tablewrap"><table><thead><tr><th /><th>Product</th><th>Type</th><th>Price</th><th>Fragrances</th><th>Stock</th><th>Weight</th><th>Status</th><th /></tr></thead>
+      <tbody>{shown.length === 0 && <tr><td colSpan={9} className="ad-empty">No products match.</td></tr>}{shown.map((d) => <tr key={d.id}>
         <td><img className="ad-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /></td>
         <td><b>{d.name}</b><div style={{ fontSize: 12, color: "var(--ad-mute)" }}>/products/{d.slug}</div></td><td>{d.type}</td><td>{inrPaise(d.price * 100)}</td>
         <td>{d.scents.length ? d.scents.map((s) => cfg.fragrances[s]?.name).join(", ") : "–"}</td>
+        <td>{stockCell(d)}</td>
+        <td>{d.weightG ? `${d.weightG} g` : <span className="ad-pill warn" title="The courier weight falls back to the default until you set this">Not set</span>}</td>
         <td>{d.active ? <span className="ad-pill ok">Showing</span> : <span className="ad-pill warn">Hidden</span>} <span className="ad-pill">{SOURCE[d.source]}</span></td>
         <td><div className="ad-tools">
           <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: d.id, slug: d.slug, active: d.active, f: toForm(d) })}>Edit</button>
+          <button className="ad-btn sm" disabled={!canEdit} onClick={() => setEdit({ id: null, slug: "", active: false, f: { ...toForm(d), name: `${d.name} copy` } })}>Duplicate</button>
+          {d.active && <a className="ad-btn sm" href={`/products/${d.slug}`} target="_blank" rel="noreferrer">View ↗</a>}
           <button className="ad-btn sm" disabled={!canEdit} onClick={() => toggle(d)}>{d.active ? "Hide" : "Show"}</button>
           {d.source !== "code" && <button className="ad-btn sm bad" disabled={!canEdit} onClick={() => remove(d)}>{d.source === "added" ? "Delete" : "Reset"}</button>}
         </div></td></tr>)}</tbody></table></div></div>
-    <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Stock for each fragrance is set in Inventory. A new product starts as made to order until you set a number there.</p>
+    <p style={{ color: "var(--ad-mute)", fontSize: 13 }}>Stock for each fragrance is set in the Inventory tab. A new product starts as made to order until you set a number there. A duplicate starts hidden so you can finish it first.</p>
   </div>;
 }
 

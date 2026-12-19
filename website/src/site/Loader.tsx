@@ -1,9 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import "./loader.css";
 
 /** Loading screen: the wordmark splits, a photo opens in the gap as the percent climbs, the gap shuts to a bar and the screen lifts away. Once per visit; skipped for reduced motion. */
-export default function Loader({ preview = false, image = "/assets/candle-22n.webp", images }: { preview?: boolean; image?: string; images?: string[] }) {
+// The admin panel is a tool, not a storefront: it never shows the intro.
+export default function Loader(props: LoaderProps) {
+  const path = usePathname();
+  if (!props.preview && path?.startsWith("/admin")) return null;
+  return <LoaderInner {...props} />;
+}
+
+type LoaderProps = { preview?: boolean; image?: string; images?: string[] };
+function LoaderInner({ preview = false, image = "/assets/candle-22n.webp", images }: LoaderProps) {
   const imgs = images ?? (image === "/assets/candle-22n.webp" ? [image, "/assets/incense-lit.webp", "/assets/terracotta.webp"] : [image]);
   const [phase, setPhase] = useState<"on" | "shut" | "out" | "off">("on");
   const [p, setP] = useState(preview ? 0.62 : 0);

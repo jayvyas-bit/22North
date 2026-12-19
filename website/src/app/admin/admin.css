@@ -68,3 +68,4 @@
 .ad-pair{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:8px}
 .ad-sticky{position:sticky;bottom:0;background:var(--ad-bg);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--ad-line);margin-top:16px}
 .ad-ta{min-height:88px;resize:vertical;font:inherit}
+.ad-stk{display:inline-flex;gap:6px;align-items:center}

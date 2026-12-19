@@ -130,9 +130,9 @@ export function Customers({ rows, open }: { rows: Order[]; open: (email: string)
       <tbody>{shown.map((c) => <tr key={c.email} className="click" onClick={() => open(c.email)}><td>{c.email}</td><td>{c.n}{c.n > 1 && <> <span className="ad-pill ok">repeat</span></>}</td><td>{inrPaise(c.spent)}</td><td>{when(c.last)}</td></tr>)}</tbody></table></div>}</div></>;
 }
 
-type Item = { key: string; name: string; type: string; scent: number; pricePaise: number; onHand: number | null; waiting: number };
+type Item = { key: string; name: string; type: string; scent: number; scentName?: string; pricePaise: number; onHand: number | null; waiting: number };
 export function Inventory({ api, say }: { api: Api; say: Say }) {
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(null), [q, setQ] = useState(""), [only, setOnly] = useState<"all" | "attention">("all");
   const load = () => api("/api/admin/inventory").then((r) => r.ok && setItems(r.data.items));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function save(key: string, onHand: number | null) {
@@ -140,12 +140,27 @@ export function Inventory({ api, say }: { api: Api; say: Say }) {
     say(r.ok ? "Stock saved." : "Could not save stock.", !r.ok); load();
   }
   if (!items) return <p className="ad-empty">Loading…</p>;
-  return <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Set how many you have. An option with no number is made to order and never sells out. Customers can ask to be told when a sold-out item is back; that count shows under Waiting.</p>
-    <div className="ad-tablewrap"><table><thead><tr><th>Product</th><th>Option</th><th>Price</th><th>In stock</th><th>Waiting</th><th /></tr></thead>
-      <tbody>{items.map((i) => <tr key={i.key}><td>{i.name}<br /><small style={{ color: "var(--ad-mute)" }}>{i.type}</small></td><td>{i.scent ? `Scent ${i.scent}` : "Standard"}</td><td>{inrPaise(i.pricePaise)}</td>
-        <td>{i.onHand === null ? <span className="ad-pill">Made to order</span> : <input className="ad-in" style={{ width: 90 }} type="number" min={0} defaultValue={i.onHand} key={i.onHand} aria-label={`Stock for ${i.name}`} onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} />}
-          {i.onHand === 0 && <> <span className="ad-pill bad">Sold out</span></>}{i.onHand !== null && i.onHand > 0 && i.onHand <= 5 && <> <span className="ad-pill warn">Low</span></>}</td>
-        <td>{i.waiting || "–"}</td><td>{i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div></div>;
+  const low = (i: Item) => i.onHand !== null && i.onHand <= 5;
+  const list = items.filter((i) => (!q.trim() || `${i.name} ${i.scentName ?? ""} ${i.type}`.toLowerCase().includes(q.trim().toLowerCase())) && (only === "all" || low(i) || i.waiting > 0));
+  const tracked = items.filter((i) => i.onHand !== null);
+  return <div>
+    <div className="ad-kpis">
+      <div className="ad-kpi"><small>Options tracked</small><b>{tracked.length}</b><small>of {items.length}</small></div>
+      <div className="ad-kpi"><small>Low stock (5 or fewer)</small><b>{tracked.filter((i) => i.onHand! > 0 && i.onHand! <= 5).length}</b></div>
+      <div className="ad-kpi"><small>Sold out</small><b>{tracked.filter((i) => i.onHand === 0).length}</b></div>
+      <div className="ad-kpi"><small>Customers waiting</small><b>{items.reduce((n, i) => n + i.waiting, 0)}</b></div>
+    </div>
+    <div className="ad-tools" style={{ margin: "12px 0" }}>
+      <input className="ad-in" placeholder="Search product or fragrance" aria-label="Search stock" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button className={"ad-btn sm" + (only === "all" ? " pri" : "")} onClick={() => setOnly("all")}>All</button>
+      <button className={"ad-btn sm" + (only === "attention" ? " pri" : "")} onClick={() => setOnly("attention")}>Needs attention</button>
+    </div>
+    <div className="ad-panel"><p style={{ marginTop: 0, color: "var(--ad-mute)" }}>Type how many you have and click away to save. An option with no number is made to order and never sells out. When a sold-out item is restocked, everyone waiting gets an email.</p>
+      {list.length === 0 ? <p className="ad-empty">Nothing matches.</p> : <div className="ad-tablewrap"><table><thead><tr><th>Product</th><th>Option</th><th>Price</th><th>In stock</th><th>Waiting</th><th /></tr></thead>
+        <tbody>{list.map((i) => <tr key={i.key}><td>{i.name}<br /><small style={{ color: "var(--ad-mute)" }}>{i.type}</small></td><td>{i.scentName ?? (i.scent ? `Scent ${i.scent}` : "Standard")}</td><td>{inrPaise(i.pricePaise)}</td>
+          <td>{i.onHand === null ? <span className="ad-pill">Made to order</span> : <span className="ad-stk"><button className="ad-btn sm" aria-label={`One less ${i.name}`} disabled={i.onHand === 0} onClick={() => save(i.key, i.onHand! - 1)}>−</button><input className="ad-in" style={{ width: 70 }} type="number" min={0} defaultValue={i.onHand} key={i.onHand} aria-label={`Stock for ${i.name}`} onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n !== i.onHand) save(i.key, n); }} /><button className="ad-btn sm" aria-label={`One more ${i.name}`} onClick={() => save(i.key, i.onHand! + 1)}>+</button></span>}
+            {i.onHand === 0 && <> <span className="ad-pill bad">Sold out</span></>}{i.onHand !== null && i.onHand > 0 && i.onHand <= 5 && <> <span className="ad-pill warn">Low</span></>}</td>
+          <td>{i.waiting || "–"}</td><td>{i.onHand === null ? <button className="ad-btn sm" onClick={() => save(i.key, 0)}>Track stock</button> : <button className="ad-btn sm" onClick={() => save(i.key, null)}>Stop tracking</button>}</td></tr>)}</tbody></table></div>}</div></div>;
 }
 
 export function Messages({ api, say }: { api: Api; say: Say }) {
