@@ -280,8 +280,7 @@ export default function Checkout() {
         <section className="co-empty"><h1>Your cart is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <form className={`co-grid${step === "bag" ? " co-bagstep" : ""}`} onSubmit={submit} noValidate>
-          {step === "bag" && <h1 className="co-bagh">{firstName ? `${firstName}, your bag` : "Your bag"}</h1>}
-          <div className="co-main">
+                    <div className="co-main">
             <button type="button" className="co-add co-tobag" onClick={toBag}>← Back to your bag</button>
             <h1>Checkout</h1>
             <p className="co-guest">No account needed. We use your details to deliver this order. If you leave before paying, we may send you one reminder.</p>
@@ -320,6 +319,7 @@ export default function Checkout() {
           </div>
           <div className="co-side">
           <aside className="co-sum" aria-label="Order summary">
+            {step === "bag" && <h1 className="co-bagh">{firstName ? `${firstName}, your bag` : "Your bag"}</h1>}
             <h2>{step === "bag" ? "Review" : "Your bag"} <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. <Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
             <div className="co-bagl">
