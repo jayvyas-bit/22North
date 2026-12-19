@@ -28,3 +28,4 @@
 .ac-sky{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center}.ac-sky-art{width:200px;height:auto;color:#2b2118}
 .ac-nav-ic{margin-right:8px;vertical-align:-2px}.ac-row-ic{margin-right:8px;vertical-align:-2px;opacity:.75}
 @media(max-width:560px){.ac-sky{grid-template-columns:1fr}.ac-sky-art{width:170px}}
+.ac-sky-art,.ac-nav-ic{color:#C74025}

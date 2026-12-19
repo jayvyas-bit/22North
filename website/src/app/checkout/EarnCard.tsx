@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { StarMark } from "../../site/NorthStar";
 import { STAR_DAYS, STAR_PERCENT } from "../../site/stars-rule";
 
-// "You will earn N North Stars": the number counts up to the new value, a star twinkles, a fine ring fills.
+// "You will earn N Rays": the number counts up to the new value, a star twinkles, a fine ring fills.
 // All motion is CSS or one short rAF; with reduced motion the final number simply shows.
 export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number; signedIn: boolean; onSignIn: () => void }) {
   const [shown, setShown] = useState(stars), prev = useRef(stars), [bump, setBump] = useState(0);
@@ -22,7 +22,7 @@ export default function EarnCard({ stars, signedIn, onSignIn }: { stars: number;
     <div className="co-earn" role="status" aria-live="polite">
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
-        <b><span className="co-earn-n">{shown}</span> North Stars</b>
+        <b><span className="co-earn-n">{shown}</span> Rays</b>
         <small>{signedIn ? `Yours when this order arrives. ${STAR_PERCENT}% back, ₹1 each, good for ${STAR_DAYS} days.` : <>Added to your order email once it arrives. <button type="button" className="co-add" onClick={onSignIn}>Sign in</button> to see and use them.</>}</small>
       </span>
       <i className="co-earn-glint" aria-hidden="true" />
