@@ -21,7 +21,7 @@ const bamboo = "/assets/bamboo.webp";
 const potter = "/assets/potter.webp";
 const shelves = "/assets/clay-shelves.webp";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: () => void; onOpenProduct?: (id: string) => void };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: (to?: "bag" | "pay") => void; onOpenProduct?: (id: string) => void };
 
 type Product = { id: string; type: string; name: string; note: string; price: number; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.

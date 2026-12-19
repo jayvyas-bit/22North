@@ -18,7 +18,7 @@ export default function PageChrome({ children, active = "collections" }: { child
   return (
     <div className={`cx${lit ? "" : " cx-night"}`} style={{ width, ...(lit ? {} : NIGHT_PAGE) }}>
       <Navbar style={{ width }} active={active} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
-      <CartDrawer onCheckout={() => { setCartOpen(false); go("checkout", "/checkout"); }} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }}
+      <CartDrawer onCheckout={(to) => { setCartOpen(false); go("checkout", to === "bag" ? "/checkout" : "/checkout#pay"); }} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }}
         onQty={(key, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x))}
         onRemove={(key) => setLines((ls) => ls.filter((x) => x.key !== key))} />
       <div className="cx-body">{children}</div>

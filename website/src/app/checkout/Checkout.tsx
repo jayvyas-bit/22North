@@ -95,8 +95,9 @@ export default function Checkout() {
   // Two steps on one page so nothing typed or chosen is lost: first the bag, then details and payment. "#pay" lets Back and reload behave.
   const [step, setStep] = useState<"bag" | "pay">("bag");
   useEffect(() => { const sync = () => setStep(location.hash === "#pay" ? "pay" : "bag"); sync(); addEventListener("popstate", sync); return () => removeEventListener("popstate", sync); }, []);
-  const toPay = () => { history.pushState(null, "", "#pay"); setStep("pay"); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
-  const toBag = () => { if (location.hash === "#pay") history.back(); else setStep("bag"); };
+  const pushedPay = useRef(false); // true only when this page pushed #pay itself, so Back is safe
+  const toPay = () => { history.pushState(null, "", "#pay"); pushedPay.current = true; setStep("pay"); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
+  const toBag = () => { if (pushedPay.current) { pushedPay.current = false; history.back(); } else { history.replaceState(null, "", location.pathname + location.search); setStep("bag"); } window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };
   const [f, setF] = useState<F>(empty);
   const { user, profile, token } = useAuth();
   const firstName = (profile.name || "").trim().split(/\s+/)[0];

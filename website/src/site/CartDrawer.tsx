@@ -47,7 +47,7 @@ type Props = {
   onClose: () => void;
   onQty: (key: string, qty: number) => void;
   onRemove: (key: string) => void;
-  onCheckout?: () => void;
+  onCheckout?: (to?: "bag" | "pay") => void;
 };
 
 
@@ -130,7 +130,8 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                 </span>
                 <strong>{inr(total)}</strong>
               </div>
-              <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
+              <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout("pay"); else setSoon(true); }}>Checkout</Button>
+              <button type="button" className="cd-viewbag" onClick={() => { sfx.tap(); if (onCheckout) onCheckout("bag"); else setSoon(true); }}>View bag</button>
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your cart is saved." : ""}</p>
             </footer>

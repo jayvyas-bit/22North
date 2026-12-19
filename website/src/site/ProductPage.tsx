@@ -24,7 +24,7 @@ const potter = "/assets/potter.webp";
 const shelves = "/assets/clay-shelves.webp";
 const flowers = "/assets/flowers-ritual.webp";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: () => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: (to?: "bag" | "pay") => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
 
 // The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
 const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
