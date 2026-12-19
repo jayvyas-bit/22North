@@ -280,3 +280,4 @@ a.co-th{display:block;text-decoration:none}
   .co-bagstep .co-bagr{grid-column:auto;grid-row:auto;position:static}
 }
 @media (max-width:900px){.co-cont{margin:16px 0 24px}}
+.co-cont::before{display:inline-block;text-decoration:none}
