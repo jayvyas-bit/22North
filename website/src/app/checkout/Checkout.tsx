@@ -413,7 +413,6 @@ export default function Checkout() {
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
-            <p className="co-note">Prices include taxes.{pinOk ? " Delivery usually takes 3 to 7 working days after dispatch." : " Dispatched in 2 to 3 working days, then usually 3 to 7 to deliver."}</p>
             <Trust />
             </div>
             </div>
