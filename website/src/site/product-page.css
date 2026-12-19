@@ -350,12 +350,6 @@
 
 
 /* delivery: one quiet line under Add to cart, then a map slide at the end of the track */
-.pp .pp-dlv { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; margin: 14px 0 0; max-width: none; font-size: var(--text-sm, 14px); line-height: 1.5; color: var(--soft); }
-.pp .pp-dlv label { display: inline; margin: 0; }
-.pp .pp-dlv input { width: 15ch; padding: 2px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: transparent; color: var(--navy); font: inherit; letter-spacing: .06em; outline: none; }
-.pp .pp-dlv input::placeholder { color: var(--soft); opacity: .6; letter-spacing: 0; }
-.pp .pp-dlv input:focus-visible { border-bottom: 2px solid var(--navy); }
-.pp .pp-dlv p { margin: 0 0 0 12px; color: var(--navy); overflow: hidden; text-overflow: ellipsis; }
 
 .pp .pp-cost { margin: 12px 0 0; font-size: var(--text-sm, 14px); opacity: .8; max-width: 420px; }
 .pp .pp-acc { margin-top: 20px; border-top: 1px solid var(--line); }
@@ -393,8 +387,22 @@
 
 /* restock notice: same height and radius as the buy buttons */
 .pp .pp-notify { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+.pp .pp-notify .cx-btn { color: var(--pc); border-color: var(--navy); }
+.pp .pp-notify .cx-btn:hover { color: var(--pc); }
 .pp .pp-notify input { flex: 1 1 0; min-width: 0; height: var(--button-h, 52px); padding: 0 16px; font: inherit; font-size: var(--text-md, 16px); color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--radius-sm); }
 .pp .pp-notify input::placeholder { color: inherit; opacity: .6; }
 .pp .pp-notify input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .pp .pp-note { margin: 0; flex-basis: 100%; font-size: var(--text-sm, 14px); opacity: .8; }
 .pp .pp-note--lg { font-size: var(--text-lg, 18px); opacity: 1; }
+
+/* delivery check: label, boxed field the height of the buy buttons, estimate on its own line */
+.pp .pp-dlv { width: 100%; display: flex; flex-direction: column; gap: 12px; margin: 8px 0 24px; color: var(--navy); }
+.pp .pp-dlv label { font-size: var(--text-sm, 14px); letter-spacing: 0; opacity: .7; } /* same as the Fragrance label */
+.pp .pp-dlv-box { display: flex; align-items: center; gap: 12px; height: var(--button-h, 52px); padding: 0 18px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: var(--radius-sm); transition: border-color .2s; }
+.pp .pp-dlv-box:hover, .pp .pp-dlv-box:focus-within { border-color: currentColor; }
+.pp .pp-dlv-box input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: var(--text-md, 16px); letter-spacing: .12em; outline: none; }
+.pp .pp-dlv-box input::placeholder { color: inherit; opacity: .55; letter-spacing: 0; }
+.pp .pp-dlv-box svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+.pp .pp-dlv-box.ok svg { opacity: 1; }
+.pp .pp-dlv p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--text-lg, 18px); }
+.pp .pp-dlv p span { opacity: .75; }

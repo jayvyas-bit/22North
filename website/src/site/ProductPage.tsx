@@ -212,12 +212,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
-                <DeliveryCheck />
+                {!soldOut && <DeliveryCheck />}
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}
-                {!soldOut && left !== undefined && left <= 3 && (
-                  <p role="status" className="pp-note">Only {left} left</p>
-                )}
               </div>
 
               <div className="pp-specs">

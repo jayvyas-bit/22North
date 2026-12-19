@@ -299,3 +299,7 @@
   .cp .cp-media:hover .cp-prod { transform: scale(.9) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); box-shadow: 0 24px 40px -18px rgba(36,28,23,.45); }
   .cp .cp-media:hover .cp-prod.cp-contain { box-shadow: none; transform: scale(.96) translate(calc(var(--mx) * -10px), calc(var(--my) * -10px)); }
 }
+
+.cp .cp-tag.cp-soldout { background: var(--navy); color: var(--bg); }
+.cp .cp-chip-out { margin-left: 6px; font-size: var(--text-xs, 12px); opacity: .6; }
+.cp .cp-add:disabled { opacity: .55; cursor: not-allowed; }

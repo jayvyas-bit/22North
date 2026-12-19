@@ -20,11 +20,15 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
       .catch((e) => { if (e?.name !== "AbortError") setRes({ place: "" }); });
     return () => ctl.abort();
   }, [pin, preview]);
+  const ok = res !== null;
   return (
     <div className="pp-dlv">
-      <label htmlFor="pp-dlv-pin">Delivery to</label>
-      <input id="pp-dlv-pin" inputMode="numeric" maxLength={6} placeholder="Enter pincode" autoComplete="postal-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
-      {res && <p role="status">Arrives {range(addDays(3), addDays(7))}{res.place ? ` in ${res.place.split(",")[0]}` : ""}</p>}
+      <label htmlFor="pp-dlv-pin">Delivery</label>
+      <div className={`pp-dlv-box${ok ? " ok" : ""}`}>
+        <input id="pp-dlv-pin" inputMode="numeric" maxLength={6} placeholder="Enter your pincode" autoComplete="postal-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
+        <svg viewBox="0 0 24 24" aria-hidden="true">{ok ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M5 12h14M13 6l6 6-6 6" />}</svg>
+      </div>
+      {res && <p role="status">Arrives {range(addDays(3), addDays(7))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
     </div>
   );
 }

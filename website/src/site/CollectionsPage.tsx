@@ -30,7 +30,7 @@ const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
 
-function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p: Product; stock?: Record<string, number>; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const SCENTS = useShop().fragrances;
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
@@ -47,7 +47,11 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
   const hoverOff = () => { stopHover.current?.(); stopHover.current = null; };
   const keyFor = (sc: number, sz: number) => `${p.id}-${p.scents.length ? sc : 0}-${sz}`;
   const here = qtyOf(keyFor(scent, size));
+  const outAt = (sc: number, sz: number) => stock[keyFor(sc, sz)] === 0;
+  const soldOutHere = outAt(scent, size);
+  const allOut = (p.scents.length ? p.scents : [0]).every((sc) => p.sizes.every((_, sz) => outAt(sc, sz)));
   const add = (e: React.MouseEvent<HTMLElement>) => {
+    if (soldOutHere) return;
     const b = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--ax", `${e.clientX - b.left}px`); e.currentTarget.style.setProperty("--ay", `${e.clientY - b.top}px`);
     sfx.tap();
@@ -63,7 +67,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
         <a className="cp-media" href={`#/product/${p.id}`} aria-label={p.name} onClick={(e) => { e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
           <img className="cp-img cp-alt" src={p.alt} alt="" loading="lazy" decoding="async" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
-          {p.tag && <span className="cp-tag">{p.tag}</span>}
+          {allOut ? <span className="cp-tag cp-soldout">Sold out</span> : p.tag && <span className="cp-tag">{p.tag}</span>}
           {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
@@ -77,7 +81,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
               <div className="cp-chips" role="group" aria-label="Fragrance">
                 {p.scents.map((i) => (
                   <button type="button" key={i} className="cp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                    <i style={{ background: SCENTS[i].color }} aria-hidden="true" />{SCENTS[i].name}{qtyOf(keyFor(i, size)) > 0 && <b className="cp-chip-n" aria-label={`${qtyOf(keyFor(i, size))} in cart`}>{qtyOf(keyFor(i, size))}</b>}
+                    <i style={{ background: SCENTS[i].color }} aria-hidden="true" />{SCENTS[i].name}{outAt(i, size) && <small className="cp-chip-out">Sold out</small>}{qtyOf(keyFor(i, size)) > 0 && <b className="cp-chip-n" aria-label={`${qtyOf(keyFor(i, size))} in cart`}>{qtyOf(keyFor(i, size))}</b>}
                   </button>
                 ))}
               </div>
@@ -103,8 +107,8 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
               <p className="cp-spec">{p.sizes[0]}</p>
             </div>
           )}
-          <Button size="sm" className={`cp-add${added ? " cp-added" : ""}`} onClick={add}>
-            <span className="cp-add-a">{here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
+          <Button size="sm" className={`cp-add${added ? " cp-added" : ""}`} onClick={add} disabled={soldOutHere}>
+            <span className="cp-add-a">{soldOutHere ? "Sold out" : here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
           </Button>
         </div>
@@ -116,7 +120,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0 }: { p: Product; o
         </div>
         <div className="cp-namerow"><h2 className="cp-name">{p.name}</h2><span className="cp-price">{inr(price)}</span></div>
         <p className="cp-note">{p.note}</p>
-        <p className="cp-sum">{summary}</p>
+        <p className="cp-sum">{allOut ? "Sold out for now" : summary}</p>
       </div>
     </article>
   );
@@ -129,6 +133,8 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const [lights] = useLights();
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -183,7 +189,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           </div>
         )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
+          <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 
