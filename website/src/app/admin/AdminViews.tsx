@@ -5,7 +5,7 @@ import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import OrderTools from "./OrderTools";
 
-export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
 type Say = (t: string, bad?: boolean) => void;
 
@@ -33,7 +33,7 @@ export function Dashboard({ api, go, tick }: { api: Api; go: (t: any) => void; t
   const K = ({ l, v, dd }: { l: string; v: string; dd?: string }) => <div className="ad-panel ad-kpi"><small>{l}</small><b>{v}</b><span className={dd?.startsWith("▼") ? "ad-down" : "ad-up"}>{dd}</span></div>;
   const todo: [string, number, string][] = [["Ready to ship", counts.ship ?? 0, "orders"], ["Waiting for payment", counts.awaiting_payment ?? 0, "orders"]];
   const lowN = low.length;
-  const tasks: [string, number, string, string][] = [["to ship", counts.ship ?? 0, "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
+  const tasks: [string, number, string, string][] = [["COD to confirm", counts.cod_confirm ?? 0, "orders", "Cash on delivery orders to confirm with the customer before shipping"], ["to ship", Math.max(0, (counts.ship ?? 0) - (counts.cod_confirm ?? 0)), "orders", "Orders paid and waiting to be packed and shipped"], ["awaiting payment", counts.awaiting_payment ?? 0, "orders", "Customers who started but have not paid"], ["return requests", badges.returns ?? 0, "returns", "Customers asking to send something back"], ["messages", badges.messages ?? 0, "messages", "Unanswered contact messages"], ["reviews to approve", badges.reviews ?? 0, "reviews", "Waiting for your OK before they show"], ["low or sold out", lowN, "inventory", "Items with 5 or fewer in stock"]];
   const open = tasks.filter((t) => t[1] > 0);
   return <>
     <div className="ad-panel ad-todo"><h3>To do today</h3>{open.length === 0 ? <p className="ad-caught">All caught up. Nothing is waiting on you.</p> : <div className="ad-tasks">{open.map(([l, n, t, h]) => <button key={l} className="ad-task" title={h} onClick={() => go(t)}><b>{n}</b><span>{l}</span></button>)}</div>}</div>
@@ -73,7 +73,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: R
     api(`/api/admin/orders?page=${page}&status=${f === "all" ? "" : f}&q=${encodeURIComponent(q)}`).then((r) => { if (n !== seq.current) return; if (r.ok) { setData(r.data); setErr(false); } else setErr(true); });
   }, [api, page, f, q, tick]);
   const rows = data?.orders ?? [], cur = rows.find((o) => o.id === open) ?? null;
-  const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
+  const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && (o.method !== "cod" || !!o.codConfirmed); // COD goes out only after the customer is confirmed
   const picked = rows.filter((o) => sel.includes(o.id) && shippable(o));
   useEffect(() => { setSel([]); }, [page, f, q]);
   async function shipAll() {
@@ -95,7 +95,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ }: { counts: R
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
     say(`Exported ${all.length} order${all.length === 1 ? "" : "s"}.`);
   }
-  const chips: [string, string][] = [["all", "All"], ["ship", "To ship"], ["awaiting_payment", "Awaiting payment"], ...STATUSES.map((s): [string, string] => [s, LABEL(s)])];
+  const chips: [string, string][] = [["all", "All"], ["ship", "To ship"], ["cod_confirm", "COD to confirm"], ["awaiting_payment", "Awaiting payment"], ...STATUSES.map((s): [string, string] => [s, LABEL(s)])];
   const from = data && data.total ? (page - 1) * 50 + 1 : 0, to = data ? Math.min(page * 50, data.total) : 0;
   const allOn = rows.filter(shippable).length > 0 && rows.filter(shippable).every((o) => sel.includes(o.id));
   return <>
@@ -128,6 +128,8 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
   }
   const [note, setNote] = useState(o.note ?? "");
   useEffect(() => { setNote(o.note ?? ""); }, [o.id, o.note]);
+  const [cb, setCb] = useState(false);
+  const needsCod = o.method === "cod" && !o.codConfirmed && !o.trackingRef && ["paid", "placed"].includes(o.status);
   const canShip = !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
   const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
   const canCancel = !!o.trackingRef && ["packed", "shipped"].includes(o.status);
@@ -143,13 +145,17 @@ function Drawer({ o, api, reload, say, close }: { o: Order; api: Api; reload: ()
         {o.codFeePaise > 0 && <div className="ad-row"><span>COD fee</span><span>{inrPaise(o.codFeePaise)}</span></div>}<div className="ad-row"><b>Total</b><b>{inrPaise(o.totalPaise)}</b></div></div>
       <div className="ad-panel"><h3>Customer</h3><div>{o.email}</div>
         {addr ? <p style={{ margin: "8px 0 0" }}>{addr.name} · {addr.phone}<br />{[addr.line1, addr.line2, addr.city, addr.state, addr.pincode].filter(Boolean).join(", ")}</p> : <p className="ad-empty" style={{ padding: 8 }}>Loading address…</p>}</div>
+      {o.method === "cod" && !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && <div className={"ad-panel" + (needsCod ? " ad-alert" : "")}><h3>Cash on delivery</h3>
+        {o.codConfirmed ? <div className="ad-row"><span className="ad-pill ok">Confirmed with customer</span><button className="ad-btn sm" disabled={cb} onClick={async () => { setCb(true); await patch({ codConfirmed: false }, "Marked as not confirmed."); setCb(false); }}>Undo</button></div>
+          : <><p style={{ margin: "0 0 8px" }}>Call or WhatsApp {addr?.phone ? <b>{addr.phone}</b> : "the customer"} to confirm the address and that they will pay on delivery. Then tick it here so it can ship.</p>
+            <div className="ad-tools">{addr?.phone && <a className="ad-btn" href={`tel:${addr.phone}`}>Call</a>}{addr?.phone && <a className="ad-btn" target="_blank" rel="noreferrer" href={`https://wa.me/${String(addr.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`}>WhatsApp</a>}<button className="ad-btn pri" disabled={cb} onClick={async () => { setCb(true); await patch({ codConfirmed: true }, "Confirmed. It can be shipped now."); setCb(false); }}>Customer confirmed</button></div></>}</div>}
       <OrderTools o={o} addr={addr} api={api} say={say} reload={reload} />
       <div className="ad-panel"><h3>Internal note</h3><p style={{ margin: "0 0 8px", color: "var(--ad-mute)", fontSize: 12 }}>Only you and your team see this. The customer never does.</p>
         <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />
         <div style={{ marginTop: 8 }}><button className="ad-btn sm" disabled={busy || note === (o.note ?? "")} onClick={() => patch({ note }, "Note saved.")}>Save note</button></div></div>
       <div className="ad-panel"><h3>Shipping</h3>
         {o.trackingRef ? <div className="ad-row"><span>Tracking (AWB)</span><b>{o.trackingRef}</b></div> : <p style={{ margin: "0 0 8px", color: "var(--ad-mute)" }}>No shipment yet.</p>}
-        <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => patch({ action: "ship" }, "Shipment created with Delhivery.")}>Ship with Delhivery</button>}
+        <div className="ad-tools">{canShip && <button className="ad-btn pri" disabled={busy} onClick={() => (!needsCod || window.confirm("This COD order is not confirmed with the customer yet. Ship anyway?")) && patch({ action: "ship" }, "Shipment created with Delhivery.")}>Ship with Delhivery</button>}
           {canCancel && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Cancel the Delhivery shipment ${o.trackingRef}?`) && patch({ action: "cancel_shipment" }, "Shipment cancelled.")}>Cancel shipment</button>}
           {canRefund && <button className="ad-btn bad" disabled={busy} onClick={() => window.confirm(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`) && patch({ action: "refund" }, "Refund sent. The customer has been emailed.")}>Refund {inrPaise(o.totalPaise)}</button>}
           <a className="ad-btn" href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Customer tracking page ↗</a>

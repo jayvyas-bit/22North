@@ -12,7 +12,7 @@ import { createShipment, cancelShipment, delhiveryConfigured } from "../../../..
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]) }).strict();
-const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional(), note: z.string().max(2000).optional() }).strict();
+const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().max(80).optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional() }).strict();
 
 export async function GET(req: Request) {
   const st = await adminStatus(req);
@@ -107,7 +107,7 @@ export async function PATCH(req: Request) {
   if (patch.status === "paid" && who.role !== "owner") return Response.json({ error: "owner_only" }, { status: 403, headers: H }); // only the owner can say money arrived
   if (patch.status === "cancelled" && before && before.method === "online" && ["paid", "packed"].includes(before.status) && (await orders.refunded(id)) < before.totalPaise) return Response.json({ error: "refund_first", detail: "This order is paid. Use Refund, which also puts the stock back." }, { status: 409, headers: H });
   const ok = await orders.update(id, patch);
-  if (ok) await logAdmin(who.email, patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ?? patch.trackingRef ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
+  if (ok) await logAdmin(who.email, patch.codConfirmed !== undefined ? (patch.codConfirmed ? "cod confirmed" : "cod unconfirmed") : patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ?? patch.trackingRef ?? (patch.codConfirmed !== undefined ? "" : undefined) ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
   if (ok && before && patch.status && before.status !== patch.status) {
     const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? sendCancelled : null;
     if (send) after(async () => { const o = await orders.get(id); if (o) await send(o); });

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Api, Order } from "./AdminViews";
 
-const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status);
+const shippable = (o: Order) => !o.trackingRef && ["paid", "placed", "packed"].includes(o.status) && (o.method !== "cod" || !!o.codConfirmed);
 
 /** Packing day: everything waiting to be packed, totalled by item and fragrance, with one printable slip per order. */
 export default function PackList({ api, tick }: { api: Api; tick: number }) {
@@ -30,7 +30,7 @@ export default function PackList({ api, tick }: { api: Api; tick: number }) {
 
   if (err) return <p className="ad-empty">Could not load orders. Press Refresh to try again.</p>;
   if (!rows) return <p className="ad-empty">Loading…</p>;
-  if (!rows.length) return <div className="ad-panel"><p className="ad-caught" style={{ margin: 0 }}>Nothing to pack. Every paid order already has a shipment.</p></div>;
+  if (!rows.length) return <div className="ad-panel"><p className="ad-caught" style={{ margin: 0 }}>Nothing to pack. Every confirmed order already has a shipment.</p></div>;
   return <>
     <div className="ad-tools ad-noprint"><span><b>{rows.length}</b> order{rows.length > 1 ? "s" : ""} to pack, {totals.reduce((a, t) => a + t.qty, 0)} items</span><button className="ad-btn pri" onClick={() => window.print()}>Print list and slips</button></div>
     <div className="ad-panel"><h3>Pick list</h3>

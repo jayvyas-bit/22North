@@ -7,7 +7,7 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
@@ -32,7 +32,7 @@ export interface OrderStore {
   stale(minutes: number): Promise<string[]>;
   list(limit: number): Promise<OrderView[]>;
   byEmail(email: string, limit: number): Promise<OrderView[]>;
-  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string }): Promise<boolean>;
+  update(id: string, patch: { status?: Status; trackingRef?: string; note?: string; codConfirmed?: boolean }): Promise<boolean>;
   /** Replace the delivery address (admin, before the parcel ships). */
   setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
   /** Total refunded so far, in paise. */
@@ -51,7 +51,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", createdAt: r.created_at,
+  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -97,6 +97,7 @@ const STATUS_ALL = ["awaiting_payment", "placed", "paid", "packed", "shipped", "
 supa.page = async ({ status, q, offset, limit }) => {
   let qb = supabase().from("orders").select("*, order_lines(*)", { count: "exact" });
   if (status === "ship") qb = qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.");
+  else if (status === "cod_confirm") qb = qb.eq("method", "cod").in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.").is("cod_confirmed_at", null);
   else if (status && STATUS_ALL.includes(status)) qb = qb.eq("status", status);
   const term = (q ?? "").replace(/[,()*%_\\"']/g, " ").trim().slice(0, 60);
   if (term) qb = qb.or(["id", "email", "ship_name", "tracking_ref", "ship_pincode", "ship_city", "phone"].map((c) => `${c}.ilike.%${term}%`).join(","));
@@ -108,6 +109,7 @@ supa.counts = async () => {
   const c = async (f: (qb: any) => any) => { const r = await f(supabase().from("orders").select("id", { count: "exact", head: true })); return r.count ?? 0; };
   const entries = await Promise.all([
     ["all", c((qb) => qb)], ["ship", c((qb) => qb.in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq."))],
+    ["cod_confirm", c((qb) => qb.eq("method", "cod").in("status", ["paid", "placed"]).or("tracking_ref.is.null,tracking_ref.eq.").is("cod_confirmed_at", null)).catch(() => 0)],
     ...STATUS_ALL.map((s) => [s, c((qb) => qb.eq("status", s))] as const),
   ].map(async ([k, v]) => [k as string, await v] as const));
   return Object.fromEntries(entries);
@@ -143,6 +145,7 @@ supa.update = async (id, patch) => {
   if (status) row.status = status;
   if (patch.trackingRef !== undefined) row.tracking_ref = patch.trackingRef;
   if (patch.note !== undefined) row.admin_note = patch.note;
+  if (patch.codConfirmed !== undefined) row.cod_confirmed_at = patch.codConfirmed ? new Date().toISOString() : null;
   const { data, error } = await supabase().from("orders").update(row).eq("id", id).select("id");
   if (error) throw new Error(error.message);
   return (data ?? []).length > 0;
@@ -218,10 +221,10 @@ const memory: OrderStore = {
   async list(n) { return [...mem.values()].slice(-n).reverse(); },
   async page({ status, q, offset, limit }) {
     const t = (q ?? "").toLowerCase();
-    const all = [...mem.values()].reverse().filter((o) => (!status || (status === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : o.status === status)) && (!t || `${o.id} ${o.email} ${o.trackingRef ?? ""}`.toLowerCase().includes(t)));
+    const all = [...mem.values()].reverse().filter((o) => (!status || (status === "ship" ? ["paid", "placed"].includes(o.status) && !o.trackingRef : status === "cod_confirm" ? o.method === "cod" && ["paid", "placed"].includes(o.status) && !o.trackingRef && !o.codConfirmed : o.status === status)) && (!t || `${o.id} ${o.email} ${o.trackingRef ?? ""}`.toLowerCase().includes(t)));
     return { rows: all.slice(offset, offset + limit), total: all.length };
   },
-  async counts() { const c: Record<string, number> = { all: mem.size, ship: 0 }; for (const o of mem.values()) { c[o.status] = (c[o.status] ?? 0) + 1; if (["paid", "placed"].includes(o.status) && !o.trackingRef) c.ship++; } return c; },
+  async counts() { const c: Record<string, number> = { all: mem.size, ship: 0, cod_confirm: 0 }; for (const o of mem.values()) { c[o.status] = (c[o.status] ?? 0) + 1; if (["paid", "placed"].includes(o.status) && !o.trackingRef) { c.ship++; if (o.method === "cod" && !o.codConfirmed) c.cod_confirm++; } } return c; },
   async light(since) { return { rows: [...mem.values()].filter((o) => !since || o.createdAt >= since).map((o) => ({ email: o.email, status: o.status, method: o.method, totalPaise: o.totalPaise, createdAt: o.createdAt })), truncated: false }; },
   async byEmail(email, n) { return [...mem.values()].filter((o) => o.email.toLowerCase() === email.toLowerCase()).slice(-n).reverse(); },
   async whatsappOptIn(id) { return memWa.has(id); },
@@ -231,7 +234,7 @@ const memory: OrderStore = {
   async refunded(id) { return memRef.get(id) ?? 0; },
   async addRefunded(id, p) { const o = mem.get(id); const n = (memRef.get(id) ?? 0) + p; if (!o || n < 0 || n > o.totalPaise) return null; memRef.set(id, n); return n; },
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
-  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; return true; },
+  async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
 };
 
 export const orders: OrderStore = supabaseConfigured() ? supa : memory;
