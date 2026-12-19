@@ -197,6 +197,7 @@ export default function Checkout() {
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
   const ship = sub >= FREE_AT ? 0 : rate;
+  const dlvEl = pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p> : null;
   const cod = method === "cod" ? COD_FEE : 0;
 
   // Discount code. The server decides what it is worth, both here and again at checkout.
@@ -348,6 +349,7 @@ export default function Checkout() {
             <fieldset><legend>Delivery</legend>
               <div className={areaOpen ? "co-row3" : "co-row1"}>
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
+                {!areaOpen && dlvEl}
                 {areaOpen && field("city", "City", { autoComplete: "address-level2", autoCapitalize: "words" })}
                 {areaOpen && <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
@@ -355,7 +357,7 @@ export default function Checkout() {
                   {err.state && <small role="alert">{err.state}</small>}
                 </div>}
               </div>
-              {pinOk && !looking && <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p>}
+              {areaOpen && dlvEl}
               {field("line1", "Address", { autoComplete: "address-line1", autoCapitalize: "words", placeholder: "House number, street, area" })}
               {more || f.line2
                 ? field("line2", "Apartment, landmark", { autoComplete: "address-line2", autoCapitalize: "words", autoFocus: more && !f.line2 })
