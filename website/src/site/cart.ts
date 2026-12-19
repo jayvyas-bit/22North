@@ -15,6 +15,13 @@ export function usePersistedLines(persist: boolean, fallback: CartLine[]): [Cart
     try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(s)) setLines(s.filter(valid)); } catch { /* storage blocked or corrupt */ }
     setLoaded(true);
   }, [persist]);
+  // Another tab changed the bag: follow it, so this tab never checks out a stale bag.
+  useEffect(() => {
+    if (!persist) return;
+    const on = (e: StorageEvent) => { if (e.key !== KEY) return; try { const s = JSON.parse(e.newValue || "[]"); if (Array.isArray(s)) setLines(s.filter(valid)); } catch { /* corrupt */ } };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [persist]);
   useEffect(() => {
     if (!persist || !loaded) return;
     try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* storage blocked */ }

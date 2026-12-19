@@ -341,7 +341,7 @@ a.co-th{display:block;text-decoration:none}
 .co-grid:not(.co-bagstep) .co-each::before{content:none}
 
 /* Delivery line under the pincode: where, when, what it costs. */
-.co-dlv{display:grid;gap:2px;margin:2px 0 22px;padding:12px 14px;border-left:2px solid #C74025;background:#faf5ea;border-radius:2px;font-size:14px;line-height:1.45}
+.co-dlv{display:grid;gap:2px;margin:2px 0 22px;padding:12px 14px;border-left:2px solid #8a6a2a;background:#faf5ea;border-radius:2px;font-size:14px;line-height:1.45}
 .co-dlv b{font-weight:500;font-size:15px}
 .co-dlv span{opacity:.78}
 .co-back{margin-top:-10px}

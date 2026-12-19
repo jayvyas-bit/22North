@@ -29,7 +29,7 @@ const FIELD_ORDER: (keyof F)[] = ["name", "phone", "email", "pincode", "city", "
 const rules: Record<keyof F, (v: string) => string> = {
   email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
   phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
-  name: (v) => v.trim() ? "" : "Enter your name",
+  name: (v) => v.trim().length >= 2 ? "" : "Enter your full name",
   line1: (v) => v.trim() ? "" : "Enter your address",
   line2: (v) => v.trim() ? "" : "Enter your area or street",
   city: (v) => v.trim() ? "" : "Enter your city",
@@ -238,7 +238,8 @@ export default function Checkout() {
   const total = sub - disc + ship + cod;
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const v = k === "phone" || k === "pincode" ? e.target.value.replace(/\D/g, "") : e.target.value;
+    // A pasted "+91 98765 43210" or "098765-43210" keeps all ten digits: strip the formatting and the country code first, then cap.
+    const v = k === "phone" ? e.target.value.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "").slice(0, 10) : k === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : e.target.value;
     if (k === "city" || k === "state") auto.current[k] = false;
     setF((x) => ({ ...x, [k]: v }));
     if (err[k]) setErr((x) => ({ ...x, [k]: rules[k](v) }));
@@ -341,7 +342,7 @@ export default function Checkout() {
             <fieldset><legend>Contact</legend>
               {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
               <div className="co-row2">
-                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", maxLength: 10, placeholder: "10-digit number" }, "+91")}
+                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", placeholder: "10-digit number" }, "+91")}
                 {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
               </div>
               <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>

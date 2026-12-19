@@ -416,3 +416,4 @@
 .pp .pp-rit-l b { display: block; font-weight: 400; font-size: var(--text-sm, 14px); color: var(--soft); margin-bottom: 6px; }
 .pp .pp-rit-l span { font-size: var(--text-md, 16px); line-height: 1.5; }
 @container pp (max-width: 900px) { .pp .pp-rit { width: 100%; padding: 56px 20px; } }
+.pp .pp-dlv-err { margin: -4px 0 0; font-size: var(--text-sm, 14px); color: #a8321c; }
