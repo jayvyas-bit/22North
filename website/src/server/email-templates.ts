@@ -137,3 +137,26 @@ export const authTemplates: Record<string, { subject: string; build: (s: Site) =
   "change-email": { subject: "Confirm your new email", build: (s) => layout(s, { theme: "umber", preheader: "Confirm the change to your email.", title: "Confirm your new email.", body: lede("Tap below to make this the email for your account.") + button("Confirm new email", link) }) },
   "invite": { subject: "You are invited to 22° North", build: (s) => layout(s, { theme: "moss", preheader: "Accept your invitation.", title: "You are invited.", body: lede("You have been invited to 22° North. Tap below to set up your account.") + button("Accept invitation", link) }) },
 };
+
+// The courier is on the last leg. Short and calm: be reachable, keep the phone close.
+export const orderOutForDelivery = (s: Site, o: TOrder): Msg => ({
+  subject: `Your 22° North order ${o.id} arrives today`,
+  html: layout(s, {
+    preheader: "The courier is on the way to you now.", hero: { file: "hero-bamboo", alt: "Hand-rolled incense on bamboo" }, theme: "brown", eyebrow: `Order ${o.id}`, title: "It is out for delivery.",
+    body: lede(`${who(o)}${first(o) ? "y" : "Y"}our parcel is with the courier and should reach you today. Please keep your phone close, as they may call.`)
+      + steps(2) + (paidOnline(o) ? "" : p(`Pay at the door: ${inr(o.totalPaise)}. Cash or UPI is fine.`)) + button("Track your order", track(s, o)),
+  }),
+  text: `Order ${o.id} is out for delivery and should reach you today. Keep your phone close.${paidOnline(o) ? "" : ` Pay at the door: ${inr(o.totalPaise)}.`}\n\nTrack it: ${track(s, o)}`,
+});
+
+// The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps.
+export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => ({
+  subject: `We could not deliver your 22° North order ${o.id}`,
+  html: layout(s, {
+    preheader: "The courier could not reach you. A quick reply gets it moving.", theme: "clay", eyebrow: `Order ${o.id}`, title: "The courier could not reach you.",
+    body: lede(`${who(o)}${first(o) ? "t" : "T"}he courier tried to deliver your order but could not hand it over${reason ? ` (${esc(reason.slice(0, 120))})` : ""}. They will usually try again the next working day.`)
+      + p("To make the next try work: keep your phone on, and if your address or landmark is unclear, reply to this email with a better one. If you will be away, tell us and we will arrange another day.")
+      + button("Track your order", track(s, o)) + small("After a few failed tries the parcel is sent back to us, and a returned order cannot be re-sent without a new booking."),
+  }),
+  text: `The courier could not deliver order ${o.id}${reason ? ` (${reason.slice(0, 120)})` : ""}. They usually try again the next working day. Keep your phone on, and reply to this email with a clearer address or landmark if needed.\n\nTrack it: ${track(s, o)}`,
+});

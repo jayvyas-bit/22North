@@ -60,17 +60,18 @@ export async function checkCod(o: { phone: string; email: string; pincode: strin
 }
 
 /** Courier scan about a problem delivery. Called from the Delhivery webhook; a repeated scan is not counted twice. */
-export async function recordCourier(id: string, kind: CourierKind, reason: string, scanAt: string): Promise<void> {
-  if (!supabaseConfigured()) return;
+export async function recordCourier(id: string, kind: CourierKind, reason: string, scanAt: string): Promise<{ ndrAttempt: number } | null> {
+  if (!supabaseConfigured()) return null;
   try {
     const { data } = await supabase().from("orders").select("delivery_issue, ndr_attempts, ndr_last_scan, status").eq("id", id).maybeSingle();
-    if (!data || ["cancelled", "refunded", "delivered"].includes(data.status)) return;
-    if (data.delivery_issue === "rto_delivered" && kind !== "rto_delivered") return; // never step backwards
+    if (!data || ["cancelled", "refunded", "delivered"].includes(data.status)) return null;
+    if (data.delivery_issue === "rto_delivered" && kind !== "rto_delivered") return null; // never step backwards
     const row: Record<string, unknown> = { delivery_issue: kind, updated_at: new Date().toISOString() };
     if (reason) row.ndr_reason = reason.slice(0, 200);
     if (kind === "ndr" && scanAt !== data.ndr_last_scan) { row.ndr_attempts = (data.ndr_attempts ?? 0) + 1; row.ndr_last_scan = scanAt; }
     await supabase().from("orders").update(row).eq("id", id);
-  } catch (e) { console.error("courier issue not recorded (run migration 0020?)", e instanceof Error ? e.message : e); }
+    return typeof row.ndr_attempts === "number" ? { ndrAttempt: row.ndr_attempts } : null;
+  } catch (e) { console.error("courier issue not recorded (run migration 0020?)", e instanceof Error ? e.message : e); return null; }
 }
 export async function clearIssue(id: string): Promise<void> {
   if (!supabaseConfigured()) return;
