@@ -6,10 +6,12 @@ import { csvCell } from "./csv";
 import { inrPaise } from "../../lib/money";
 import { RangePicker, presets, recentRanges } from "./Gst";
 import type { Api } from "./AdminViews";
+import ProfitByProduct from "./ProfitByProduct";
 import { DataTable, EmptyState, InlineStatus, SkeletonBar, SkeletonRows, SkeletonStats, StatCard, StatusPill } from "./ui";
 
 type Report = { rate: number; truncated: boolean; summary: Record<string, number>; products: { name: string; units: number; paise: number }[]; repeat: { email: string; orders: number; paise: number; last: string }[]; rows: Record<string, string | number>[] };
 type PRow = { name: string; units: number; unitsNoCost: number; revenuePaise: number; revenueCostedPaise: number; costPaise: number; marginPaise: number; marginPct: number | null };
+type OCost = { orders: number; online: number; cod: number; gatewayFeePaise: number; courierPaise: number; courierActualOrders: number; shippingChargedPaise: number; netShippingPaise: number; rtoCount: number; rtoLossPaise: number; perOrderPaise: number; refundedOnlinePaise: number; feePct: number; courierRupees: number };
 type Profit = { rows: PRow[]; total: PRow; coveragePct: number; costsReady: boolean };
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -46,7 +48,7 @@ function SalesChart({ rows, from, to }: { rows: Report["rows"]; from: string; to
   </figure>;
 }
 
-export default function Reports({ api }: { api: Api }) {
+export default function Reports({ api, openProducts }: { api: Api; openProducts?: () => void }) {
   const init = presets()[0];
   const [from, setFrom] = useState(init[1]), [to, setTo] = useState(init[2]);
   const [r, setR] = useState<Report | null>(null), [err, setErr] = useState(false);
@@ -54,6 +56,8 @@ export default function Reports({ api }: { api: Api }) {
   useEffect(load, [load]);
   const [pf, setPf] = useState<Profit | null | undefined>(undefined);
   useEffect(() => { setPf(undefined); api(`/api/admin/profit?from=${from}&to=${to}`).then((x) => setPf(x.ok ? x.data : null)); }, [api, from, to]);
+  const [oc, setOc] = useState<OCost | null | undefined>(undefined);
+  useEffect(() => { setOc(undefined); api(`/api/admin/order-cost?from=${from}&to=${to}`).then((x) => setOc(x.ok ? x.data : null)); }, [api, from, to]);
   const ranges = useMemo(() => [...presets().slice(0, 2), ...recentRanges(), ...presets().slice(2, 3)] as [string, string, string][], []);
   function csv() {
     if (!r) return;
@@ -116,6 +120,20 @@ export default function Reports({ api }: { api: Api }) {
               { key: "c", header: "Cost", num: true, render: (p) => (p.revenueCostedPaise ? rs(p.costPaise) : "Not entered") },
               { key: "m", header: "Profit", num: true, render: (p) => p.marginPct === null ? <StatusPill tone="warn">No cost price</StatusPill> : <>{rs(p.marginPaise)} ({p.marginPct}%){p.unitsNoCost > 0 && <small className="p2c-sub">{p.unitsNoCost} sold without a cost price</small>}</> }]} />
           </>}
+        </>}
+      </section>
+      <ProfitByProduct api={api} from={from} to={to} openProducts={openProducts} />
+      <section className="adx-block" aria-labelledby="rp-cost">
+        <h2 id="rp-cost">What each order really cost you</h2>
+        <p className="p2c-lede">Besides the goods, every order costs you the payment fee and the courier. These are estimates until the real charges are stored, so use them to spot trends, not to the rupee.</p>
+        {oc === undefined ? <SkeletonRows rows={3} cols={3} /> : oc === null ? <InlineStatus tone="warn" detail="Try again in a moment, or pick other dates.">Costs could not be worked out</InlineStatus> : oc.orders === 0 && oc.rtoCount === 0 ? <EmptyState compact icon={BarChart3} title="No orders to work costs out from" hint="Once orders are paid or confirmed, their fees show here." /> : <>
+          <div className="adx-stats">
+            <StatCard label="Cost per order (estimate)" value={rs(oc.perOrderPaise)} hint="Payment fee plus delivery you paid for, minus delivery customers paid" />
+            <StatCard label="Payment fees (estimate)" value={rs(oc.gatewayFeePaise)} hint={`${oc.feePct}% on ${oc.online} online order${oc.online === 1 ? "" : "s"}. Not returned on refunds`} />
+            <StatCard label="Delivery, net (estimate)" value={rs(oc.netShippingPaise)} hint={`Courier ${rs(oc.courierPaise)} less ${rs(oc.shippingChargedPaise)} paid by customers`} />
+            <StatCard label="Parcels sent back (estimate)" value={oc.rtoCount ? rs(oc.rtoLossPaise) : "None"} hint={oc.rtoCount ? `${oc.rtoCount} parcel${oc.rtoCount === 1 ? "" : "s"}, out and back` : "Good. Cash orders are the usual cause"} />
+          </div>
+          <p className="adx-note">Courier charges use {oc.courierActualOrders > 0 ? `${oc.courierActualOrders} real charge${oc.courierActualOrders === 1 ? "" : "s"} and` : ""} your estimate of {rs(oc.courierRupees * 100)} per parcel for the rest. Change the payment fee and courier estimate under Shipping, Cost estimates. {oc.refundedOnlinePaise > 0 && <>Refunded online orders ({rs(oc.refundedOnlinePaise)}) still paid their fee.</>}</p>
         </>}
       </section>
     </>}

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { CartLine } from "./CartDrawer";
+import { useCatalog } from "./catalog-context";
 
 const KEY = "22n-cart";
+const MAX_LINE_QTY = 20; // the shop refuses more than this per item, so a saved bag is trimmed to it
+const clean = (s: unknown[]): CartLine[] => s.filter(valid).map((l) => (l.qty > MAX_LINE_QTY ? { ...l, qty: MAX_LINE_QTY } : l));
 const valid = (l: any): l is CartLine => l && typeof l.key === "string" && typeof l.price === "number" && Number.isInteger(l.qty) && l.qty > 0 && typeof l.img === "string";
 
 // The cart lives on this device. It starts as `fallback` on both server and first paint, then loads the saved cart,
@@ -10,15 +13,21 @@ export function usePersistedLines(persist: boolean, fallback: CartLine[]): [Cart
   const [lines, setLines] = useState<CartLine[]>(fallback);
   const [loaded, setLoaded] = useState(!persist);
   const prev = useRef<CartLine[] | null>(null);
+  const catalog = useCatalog();
   useEffect(() => {
     if (!persist) return;
-    try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(s)) setLines(s.filter(valid)); } catch { /* storage blocked or corrupt */ }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(s)) setLines(clean(s)); } catch { /* storage blocked or corrupt */ }
     setLoaded(true);
   }, [persist]);
+  // A bag saved before a price change shows today's price, so the total on screen is the total charged. (The server always prices the order itself.)
+  useEffect(() => {
+    if (!persist || !loaded) return;
+    setLines((ls) => { let changed = false; const next = ls.map((l) => { const d = catalog.find((x) => x.id === l.key.split("-")[0]); if (d && typeof d.price === "number" && d.price !== l.price) { changed = true; return { ...l, price: d.price }; } return l; }); return changed ? next : ls; });
+  }, [catalog, lines, loaded, persist]);
   // Another tab changed the bag: follow it, so this tab never checks out a stale bag.
   useEffect(() => {
     if (!persist) return;
-    const on = (e: StorageEvent) => { if (e.key !== KEY) return; try { const s = JSON.parse(e.newValue || "[]"); if (Array.isArray(s)) setLines(s.filter(valid)); } catch { /* corrupt */ } };
+    const on = (e: StorageEvent) => { if (e.key !== KEY) return; try { const s = JSON.parse(e.newValue || "[]"); if (Array.isArray(s)) setLines(clean(s)); } catch { /* corrupt */ } };
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);
   }, [persist]);

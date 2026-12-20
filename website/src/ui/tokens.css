@@ -57,3 +57,6 @@
 /* Design rule: never leave a single word alone on the last line (an orphan). */
 h1, h2, h3, h4, blockquote { text-wrap: balance; }
 p, li, dd, figcaption, small, label { text-wrap: pretty; }
+
+.skip-link { position: fixed; left: 12px; top: -64px; z-index: 200; padding: 10px 16px; background: #241C17; color: #F9F4E8; border-radius: 4px; font: 16px/1.2 system-ui, sans-serif; text-decoration: none; transition: top .15s; }
+.skip-link:focus { top: 12px; }

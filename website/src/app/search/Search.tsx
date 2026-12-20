@@ -6,16 +6,17 @@ import Link from "../../site/Link";
 import { notesText } from "../../site/product-data";
 import { useCatalog } from "../../site/catalog-context";
 import { INFO } from "../../site/info-pages";
+import { matcher, strength } from "../../lib/search-match";
 
 export default function Search() {
   const DETAILS = useCatalog();
   const q = (useSearchParams().get("q") ?? "").trim().slice(0, 80);
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hit = (s: string) => terms.every((t) => s.toLowerCase().includes(t));
+  const hit = matcher(q), power = strength(q), exactOnly = matcher(q, { fuzzy: false });
   // Name and type matches come first; fragrance notes and the tagline count too, but the long story text does not (it only mentions other scents in passing).
   const rank = (d: (typeof DETAILS)[number]) => hit(`${d.name} ${d.type}`) ? 0 : hit(`${d.tagline} ${notesText(d)}`) ? 1 : 2;
-  const products = terms.length ? DETAILS.map((d) => ({ d, r: rank(d) })).filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => x.d) : [];
-  const pages = terms.length ? INFO.filter((i) => hit(`${i.title} ${i.intro}`)) : [];
+  const products = terms.length ? DETAILS.map((d) => ({ d, r: rank(d) })).filter((x) => x.r < 2).sort((a, b) => a.r - b.r || power(`${b.d.name} ${b.d.type}`) - power(`${a.d.name} ${a.d.type}`)).map((x) => x.d) : [];
+  const pages = terms.length ? INFO.filter((i) => exactOnly(`${i.title} ${i.intro}`)) : [];
   return (
     <PageChrome>
       <div className="cx-search">

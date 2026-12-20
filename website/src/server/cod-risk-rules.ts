@@ -26,7 +26,7 @@ export function cleanRules(x: unknown): CodRules {
   };
 }
 
-export type CodReason = "blocked_customer" | "blocked_pincode" | "too_many_returns" | "over_cap";
+export type CodReason = "blocked_customer" | "blocked_pincode" | "too_many_returns" | "over_cap" | "first_order_cap";
 /** Decides if a COD order is allowed. `rtoCount` = failed COD deliveries already on record for this phone or email. Order total in paise. */
 export function codDecision(rules: CodRules, o: { phone: string; email: string; pincode: string; totalPaise: number; rtoCount: number }): { ok: true } | { ok: false; reason: CodReason } {
   if (rules.blockPhones.includes(normPhone(o.phone)) || rules.blockEmails.includes(normEmail(o.email))) return { ok: false, reason: "blocked_customer" };
@@ -45,3 +45,6 @@ export function classifyCourier(statusType: string, status: string, instructions
   if (t === "UD" && (s === "pending" || s.includes("undelivered") || s.includes("not delivered") || /unavailable|refus|not reachable|incomplete|wrong address|not attempted|undelivered|reschedul|attempt/i.test(ins))) return { kind: "ndr", reason: ins };
   return null;
 }
+
+/** Cap on cash on delivery for a customer who has never had an order delivered. Goods after discounts, in paise. capRupees 0 = off. */
+export const firstOrderCapHit = (capRupees: number, hasDelivered: boolean, goodsPaise: number): boolean => capRupees > 0 && !hasDelivered && goodsPaise > capRupees * 100;

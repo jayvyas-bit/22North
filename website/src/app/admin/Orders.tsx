@@ -13,6 +13,7 @@ import type { Api, Order } from "./AdminViews";
 import OrderSheet, { localPatch, useOrderAction } from "./OrderSheet";
 import { printSlips } from "./OrderTools";
 import { DataTable, EmptyState, FilterBar, StatusPill, useConfirm, type Chip, type Col } from "./ui";
+import { courierName, type Courier } from "../../server/couriers/model";
 import { ageText, isLate, needsCodConfirm, nextStep, STATUS_TONE, statusLabel, stepRequest } from "./orders-model";
 
 type Say = (t: string, bad?: boolean) => void;
@@ -48,6 +49,8 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
   const [open, setOpen] = useState<Order | null>(null), [patches, setPatches] = useState<Record<string, Partial<Order>>>({});
   const [sel, setSel] = useState<string[]>([]), [bulk, setBulk] = useState<string | null>(null), [results, setResults] = useState<{ title: string; rows: { id: string; ok: boolean; text: string }[] } | null>(null);
   const ask = useConfirm(), act = useOrderAction(api, say, reload);
+  const [couriers, setCouriers] = useState<Courier[]>(["delhivery"]), many = couriers.length > 1; // which couriers are set up: with one, nothing about comparing is shown
+  useEffect(() => { api("/api/admin/orders?view=couriers").then((r) => { if (r.ok && Array.isArray(r.data?.configured) && r.data.configured.length) setCouriers(r.data.configured); }); }, [api]);
   useEffect(() => { setQi(initialQ); setQ(initialQ); setPage(1); }, [initialQ]);
   useEffect(() => { if (initialFilter) { const m = LEGACY[initialFilter] ?? initialFilter; if (SERVER[m]) { setF(m); setPage(1); } } }, [initialFilter]);
   useEffect(() => { const t = setTimeout(() => { setQ(qi); setPage(1); }, 300); return () => clearTimeout(t); }, [qi]);
@@ -84,12 +87,12 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
 
   // The same next step the sheet offers, run straight from the row. Confirming a COD order needs the call, so it opens the sheet.
   async function quick(o: Order) {
-    const nx = nextStep(o, role);
-    if (nx.key === "confirm") return setOpen(o);
+    const nx = nextStep(o, role, couriers);
+    if (nx.key === "confirm" || (nx.key === "ship" && many)) return setOpen(o); // choosing a courier needs the sheet
     const req = stepRequest(nx.key); if (!req || !nx.allowed) return setOpen(o);
     if (nx.ask && !ask(nx.ask)) return;
     const r = await act.patch(o.id, req.body, nx.done);
-    if (r.ok) onLocal(o.id, localPatch(nx.key, r.data?.awb));
+    if (r.ok) onLocal(o.id, localPatch(nx.key, r.data?.awb, r.data?.courier));
   }
 
   async function runBulk(title: string, ids: string[], one: (id: string) => Promise<{ ok: boolean; text: string }>) {
@@ -105,8 +108,9 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
   }
   const patchOne = async (id: string, body: object, okText: string) => { const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id, ...body }) }); return { ok: r.ok, text: r.ok ? okText : plainError(r) }; };
   function shipAll() {
-    if (!ask(`Book Delhivery shipments for ${picked.length} order${picked.length > 1 ? "s" : ""}? Customers are emailed when each one is picked up.`)) return;
-    runBulk("Shipping", picked.map((o) => o.id), (id) => patchOne(id, { action: "ship" }, "Shipment booked."));
+    const who = many ? "the cheapest courier for each" : courierName(couriers[0]);
+    if (!ask(`Book shipments with ${who} for ${picked.length} order${picked.length > 1 ? "s" : ""}? Customers are emailed when each one is picked up.`)) return;
+    runBulk("Shipping", picked.map((o) => o.id), async (id) => { const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id, action: "ship" }) }); return { ok: r.ok, text: r.ok ? `Booked with ${courierName(r.data?.courier)}.` : plainError(r) }; });
   }
   function packAll() {
     const ids = picked.filter((o) => o.status !== "packed").map((o) => o.id);
@@ -147,12 +151,12 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
   const cols: Col<Order>[] = [
     { key: "sel", width: "44px", hideLabel: true, actions: false, header: selectable.length ? <Checkbox aria-label="Select every order on this page that can be shipped" checked={allOn} onCheckedChange={() => setSel(allOn ? [] : selectable.map((o) => o.id))} /> : <span className="sr-only">Select</span>, render: (o) => <span onClick={(e) => e.stopPropagation()} className="adx-selcell">{shippable(o) ? <Checkbox aria-label={`Select ${o.id}`} checked={sel.includes(o.id)} onCheckedChange={() => setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id])} /> : null}</span> },
     { key: "id", header: "Order", primary: true, render: (o) => <span className="adx-oid"><b>{o.id}</b>{o.method === "cod" && <i className="adx-cod">COD</i>}</span> },
-    { key: "status", header: "Status", render: (o) => <><StatusPill tone={needsCodConfirm(o) ? "warn" : STATUS_TONE[o.status] ?? "neutral"}>{needsCodConfirm(o) ? "Confirm with customer" : statusLabel(o.status)}</StatusPill>{o.trackingRef && <small className="adx-sub">{isClaim(o.trackingRef) ? "Booking with Delhivery…" : o.trackingRef}</small>}</> },
+    { key: "status", header: "Status", render: (o) => <><StatusPill tone={needsCodConfirm(o) ? "warn" : STATUS_TONE[o.status] ?? "neutral"}>{needsCodConfirm(o) ? "Confirm with customer" : statusLabel(o.status)}</StatusPill>{o.trackingRef && <small className="adx-sub">{isClaim(o.trackingRef) ? "Booking with the courier…" : many || o.courier ? `${courierName(o.courier)} ${o.trackingRef}` : o.trackingRef}</small>}</> },
     { key: "cust", header: "Customer", render: (o) => <><span>{o.name || o.email}</span><small className="adx-sub">{[o.city, o.pincode].filter(Boolean).join(" ") || o.email}</small></> },
     { key: "items", header: "Items", render: (o) => <span className="adx-items">{itemsShort(o)}</span> },
     { key: "age", header: "Placed", render: (o) => <span className={isLate(o) ? "adx-late" : undefined}>{ageText(o.createdAt)}{isLate(o) && <small className="adx-sub">Waiting 2+ days</small>}</span> },
     { key: "total", header: "Total", num: true, render: (o) => inrPaise(o.totalPaise) },
-    { key: "act", header: <span className="sr-only">Next step</span>, actions: true, hideLabel: true, width: "176px", render: (o) => { const nx = nextStep(o, role); const can = nx.allowed && (stepRequest(nx.key) || nx.key === "confirm"); return can ? <Button size="sm" className="adx-quick" disabled={!!act.busy || !!bulk} variant={nx.key === "confirm" ? "outline" : "default"} onClick={() => quick(o)} aria-label={`${nx.key === "confirm" ? "Call and confirm" : nx.label}, order ${o.id}`}>{nx.key === "confirm" ? "Call and confirm" : nx.label}</Button> : <span className="adx-quick-none" aria-label="Open order"><ChevronRight size={16} aria-hidden="true" /></span>; } },
+    { key: "act", header: <span className="sr-only">Next step</span>, actions: true, hideLabel: true, width: "176px", render: (o) => { const nx = nextStep(o, role, couriers); const can = nx.allowed && (stepRequest(nx.key) || nx.key === "confirm"); return can ? <Button size="sm" className="adx-quick" disabled={!!act.busy || !!bulk} variant={nx.key === "confirm" ? "outline" : "default"} onClick={() => quick(o)} aria-label={`${nx.key === "confirm" ? "Call and confirm" : nx.label}, order ${o.id}`}>{nx.key === "confirm" ? "Call and confirm" : nx.label}</Button> : <span className="adx-quick-none" aria-label="Open order"><ChevronRight size={16} aria-hidden="true" /></span>; } },
   ];
 
   const emp = EMPTY[f] ?? EMPTY.all;
@@ -166,8 +170,8 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
       <ul>{results.rows.map((r) => <li key={r.id}><span>{r.id}</span><StatusPill tone={r.ok ? "ok" : "bad"}>{r.text}</StatusPill></li>)}</ul></div>}
     <DataTable columns={cols} rows={rows} rowKey={(o) => o.id} onRowClick={(o) => setOpen(o)} rowLabel={(o) => `Open order ${o.id}`} loading={!data && !err} empty={empty} mobileCards />
     {data && data.total > PER && <div className="adx-pager"><span>{from}–{to} of {data.total}</span><span className="adx-pager-b"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="outline" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</Button></span></div>}
-    {picked.length > 0 && <div className="adx-bulk" role="region" aria-label="Selected orders"><span><b>{picked.length}</b> selected</span>
-      <span className="adx-bulk-b"><Button disabled={!!bulk} onClick={shipAll}>{bulk ?? `Ship ${picked.length} with Delhivery`}</Button><Button variant="outline" disabled={!!bulk} onClick={packAll}><Check size={16} aria-hidden="true" />Mark packed</Button><Button variant="outline" disabled={!!bulk} onClick={slipAll}>Print slips</Button><Button variant="ghost" disabled={!!bulk} onClick={() => setSel([])}>Clear</Button></span></div>}
-    {live && <OrderSheet o={live} role={role} api={api} reload={reload} say={say} close={() => setOpen(null)} onLocal={onLocal} />}
+    {picked.length > 0 && <div className="adx-bulk" role="region" aria-label="Selected orders"><span><b>{picked.length}</b> selected{many && <small className="adx-sub">Each order ships with the cheapest courier that delivers there.</small>}</span>
+      <span className="adx-bulk-b"><Button disabled={!!bulk} onClick={shipAll}>{bulk ?? (many ? `Ship ${picked.length} (cheapest courier)` : `Ship ${picked.length} with ${courierName(couriers[0])}`)}</Button><Button variant="outline" disabled={!!bulk} onClick={packAll}><Check size={16} aria-hidden="true" />Mark packed</Button><Button variant="outline" disabled={!!bulk} onClick={slipAll}>Print slips</Button><Button variant="ghost" disabled={!!bulk} onClick={() => setSel([])}>Clear</Button></span></div>}
+    {live && <OrderSheet couriers={couriers} o={live} role={role} api={api} reload={reload} say={say} close={() => setOpen(null)} onLocal={onLocal} />}
   </div>;
 }

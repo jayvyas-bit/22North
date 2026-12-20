@@ -3,7 +3,7 @@ import { requireAdmin } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
 import { report } from "../../../../server/errors";
 import { getRules, saveRules, listIssues, markContacted, restockUndelivered } from "../../../../server/cod-risk";
-import { cancelShipment, delhiveryConfigured } from "../../../../server/delhivery";
+import { adapterForOrder } from "../../../../server/couriers";
 import { orders } from "../../../../server/orders";
 import { supabaseConfigured } from "../../../../server/supabase";
 
@@ -48,7 +48,7 @@ export async function PATCH(req: Request) {
     const o = await orders.get(id);
     if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
     // Cancel: also tell the courier to stop (best effort; it may already be on its way back). Received: the parcel is physically back.
-    if (action === "cancel" && o.trackingRef && delhiveryConfigured()) await cancelShipment(o.trackingRef).catch(() => {});
+    if (action === "cancel" && o.trackingRef && adapterForOrder(o).configured()) await adapterForOrder(o).cancel(o.trackingRef).catch(() => {});
     const ok = await restockUndelivered(id, action === "received");
     if (!ok) return Response.json({ error: "not_allowed" }, { status: 409, headers: H }); // already cancelled/restocked, or not in a state that allows it
     await logAdmin(who.email, action === "received" ? "RTO received, restocked" : "undelivered: cancelled, restocked", id);

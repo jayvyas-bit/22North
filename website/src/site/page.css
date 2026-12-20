@@ -177,3 +177,10 @@ a.cx-card:hover { border-top-color: var(--navy); }
   .cx li > a, .cx a.cx-link { display: inline-block; padding: 10px 0; }
 }
 @container cx (max-width: 560px) { .cx .cx-closing a { display: inline-block; padding: 12px 0; } }
+
+/* Quiet notes on the track page: a hairline, not a box. Links keep the text colour and are underlined. */
+.cx-note { margin: 0; padding: 2px 0 2px 14px; border-left: 1px solid var(--line); font-size: var(--text-sm, 14px); line-height: 1.55; opacity: .85; }
+.cx-note-bad { border-left: 2px solid var(--clay-600, #8a5a2b); opacity: 1; }
+.cx-note a, .cx-jn-awb { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.cx-note a:hover, .cx-jn-awb:hover { text-decoration-thickness: 2px; }
+.cx-aside { border-left: 0; padding-left: 0; opacity: .7; }

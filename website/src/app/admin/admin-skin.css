@@ -300,6 +300,7 @@
 .p2c-select,.p2c-input{height:40px;border:1px solid var(--input);border-radius:var(--radius-lg);background:var(--background);color:var(--foreground);padding:0 12px;font:inherit;font-size:14px;min-width:0}
 .p2c-input:focus-visible,.p2c-select:focus-visible{outline:2px solid var(--ring);outline-offset:1px;border-color:var(--ring)}
 textarea.p2c-input.p2c-ta{height:auto;padding:10px 12px;line-height:1.5;resize:vertical;width:100%;display:block}
+.p2c-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .adm .p2c-stack [data-slot=button],.adx-panel [data-slot=button]{min-height:40px}
 .adm .p2c-stack .adx-search{max-width:420px}
 /* tags */
@@ -709,3 +710,26 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 .adx-menu a{color:inherit;text-decoration:none}
 .adx-menu [data-slot=dropdown-menu-label]{font-weight:600}
 .adx-mi b{font-weight:500}
+
+/* Courier comparison on a packed order */
+.adm .adx-cc{border:0;margin:var(--sp-2) 0 0;padding:0;display:grid;gap:var(--sp-2);min-width:0}
+.adm .adx-cc-leg{padding:0;font-size:13px;font-weight:650;margin-bottom:var(--sp-1)}
+.adm .adx-cc-row{display:grid;grid-template-columns:auto 1fr auto;gap:var(--sp-3);align-items:center;padding:var(--sp-3);min-height:56px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);cursor:pointer}
+.adm .adx-cc-row.on{border-color:color-mix(in oklab,var(--ember) 55%,var(--border));background:var(--ember-wash)}
+.adm .adx-cc-row.off{opacity:.65;cursor:not-allowed}
+.adm .adx-cc-row:focus-within{outline:2px solid var(--ember);outline-offset:2px}
+.adm .adx-cc-radio{width:20px;height:20px;accent-color:var(--ember);margin:0}
+.adm .adx-cc-main{display:grid;gap:2px;min-width:0}
+.adm .adx-cc-name{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:15px}
+.adm .adx-cc-meta,.adm .adx-cc-note{font-size:13px;color:var(--muted-foreground);line-height:1.4}
+.adm .adx-cc-price{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Profit by product */
+.adm .pbp-insights{list-style:none;margin:var(--sp-4) 0 0;padding:0;display:grid;gap:var(--sp-2);font-size:14px;line-height:1.5}
+.adm .pbp-insights li{padding-left:var(--sp-3);border-left:3px solid var(--ember)}
+.adm .pbp-insights .pbp-soft{border-left-color:var(--border);color:var(--muted-foreground)}
+.adm .pbp-name{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.adm .pbp-bar{width:120px;max-width:100%;margin:0}
+.adm .pbp-missing{margin-top:var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px dashed var(--border);border-radius:var(--radius-lg);display:grid;gap:var(--sp-3);justify-items:start;font-size:14px}
+.adm .pbp-missing-t{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);align-items:center}
+.adm .p2c-stack .adx-block>.pbp-insights,.adm .p2c-stack .adx-block>.adx-seg,.adm .p2c-stack .adx-block>.adx-dt{margin-top:var(--sp-4)}

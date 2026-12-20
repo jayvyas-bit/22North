@@ -14,7 +14,7 @@ export default function Track() {
     e.preventDefault(); setBusy(true); setMsg(""); setRes(null);
     try {
       const r = await fetch(`/api/orders/${encodeURIComponent(id.trim().toUpperCase())}?email=${encodeURIComponent(email.trim())}`);
-      if (r.ok) setRes(await r.json()); else setMsg("We could not find an order with that number and email.");
+      if (r.ok) setRes(await r.json()); else setMsg(r.status === 429 ? "Too many tries. Please wait a few minutes and try again." : "We could not find an order with that number and email.");
     } catch { setMsg("We could not reach the server. Please try again."); } finally { setBusy(false); }
   }
   const at = res ? Math.max(0, FLOW.indexOf(res.status === "paid" ? "placed" : res.status)) : 0;
@@ -37,8 +37,18 @@ export default function Track() {
           <div className="cx-trk" aria-live="polite">
             {["cancelled", "refunded", "awaiting_payment"].includes(res.status)
               ? <h3>{LABEL[res.status] ?? res.status}</h3>
-              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} />}
-            <ul className="cx-trk-items">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
+              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} courier={res.courier} />}
+            {res.status === "shipped" && res.deliveryIssue === "ndr" && <p className="cx-note cx-note-bad" role="status">The courier could not deliver {res.ndrAttempts > 1 ? `on ${res.ndrAttempts} attempts` : "on the first attempt"}. They will usually try again the next working day, so please keep your phone on. If you were not reachable or want a different time, write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery attempt for order ${id}`)}`}>hello@22north.in</a> and we will arrange it with them.</p>}
+            {res.deliveryIssue === "rto_initiated" && <p className="cx-note cx-note-bad" role="status">The courier could not deliver this parcel and is sending it back to us. Write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Returned parcel for order ${id}`)}`}>hello@22north.in</a> and we will send it again or refund you, whichever you prefer.</p>}
+            {res.deliveryIssue === "rto_delivered" && <p className="cx-note cx-note-bad" role="status">This parcel has come back to us undelivered. Write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Returned parcel for order ${id}`)}`}>hello@22north.in</a> and we will send it again or refund you, whichever you prefer.</p>}
+            {res.status === "awaiting_payment" &&<p className="cx-note">We have not received your payment yet. If money left your account, write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Payment for order ${id}`)}`}>hello@22north.in</a> with this order number and we will sort it out.</p>}
+            {(["placed", "paid", "packed"].includes(res.status) || ["paid", "packed", "shipped", "delivered", "placed"].includes(res.status)) && <p className="cx-note cx-aside">
+              {["placed", "paid", "packed"].includes(res.status) && <span>Need to change or cancel? <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change or cancel order ${id}`)}`}>Write to us</a> before it ships.</span>}
+              {["placed", "paid", "packed"].includes(res.status) && <span aria-hidden="true"> · </span>}
+              <a href={`/invoice/${res.id}?email=${encodeURIComponent(email.trim())}`} target="_blank" rel="noopener noreferrer">View or print your invoice</a>
+            </p>}
+            
+            <ul className="cx-trk-items">{(res.lines ?? []).map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
           </div>
         )}
       </div>

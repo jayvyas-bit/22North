@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCheck, Inbox, Mail, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { plainError } from "./plain";
+import { REPLIES, fillReply } from "./reply-templates";
 import type { Api } from "./AdminViews";
 import { ConfirmButton, EmptyState, FilterBar, SidePanel, SkeletonRows, StatusPill } from "./ui";
 
@@ -59,6 +60,7 @@ function Reader({ m, onClose, mark, del }: { m: Msg; onClose: () => void; mark: 
     <div className="p2c-pstack">
       <section aria-labelledby="p2c-mh"><h3 id="p2c-mh" className="p2c-h">What they wrote</h3><p className="p2c-quote">{m.message}</p></section>
       <section aria-labelledby="p2c-rh"><h3 id="p2c-rh" className="p2c-h">Your reply</h3>
+        <div className="p2c-chips" role="group" aria-label="Ready-made replies">{REPLIES.map((t) => <Button key={t.key} type="button" size="sm" variant="outline" onClick={() => setText(fillReply(t.body, m))}>{t.label}</Button>)}</div>
         <textarea className="p2c-input p2c-ta" rows={7} aria-label="Your reply" value={text} onChange={(e) => setText(e.target.value)} />
         <p className="p2c-mute">&quot;Reply by email&quot; opens your email app with this text and their address filled in. Come back and press &quot;Mark as answered&quot; once it is sent.</p></section>
     </div>

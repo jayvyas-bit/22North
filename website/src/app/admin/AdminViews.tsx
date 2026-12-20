@@ -18,7 +18,7 @@ import { CircleAlert, CircleCheck, Circle, ShoppingBag, X } from "lucide-react";
 import { DataTable, EmptyState, SkeletonBar, SkeletonRows, StatCard, StatusPill, type Tone } from "./ui";
 import type { Go, Tab } from "./nav";
 
-export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
+export type Order = { name?: string; city?: string; pincode?: string; id: string; status: string; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: string | null; note?: string; codConfirmed?: boolean; createdAt: string; lines: { name: string; option: string; qty: number; unitPaise: number }[] };
 export type Api = (path: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; data: any }>;
 type Say = (t: string, bad?: boolean) => void;
 

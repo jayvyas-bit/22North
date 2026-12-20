@@ -1,6 +1,6 @@
 "use client";
 import { inr } from "../lib/money";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../ui";
 import "./cart.css";
 import { sfx } from "./sound";
@@ -23,14 +23,29 @@ export const thumbOf = (l: { key: string; img: string; contain?: boolean }) => T
 export type AddedNote = { id: number; text: string } | null;
 // Quiet confirmation under the cart button, in place of throwing the whole cart open on every add.
 export function AddedToast({ note, onView, onDone }: { note: AddedNote; onView: () => void; onDone: () => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   useEffect(() => {
     if (!note) return;
     const t = window.setTimeout(onDone, 4000);
     return () => window.clearTimeout(t);
   }, [note?.id]);
+  // Sit directly under the Cart button in the navbar (it is sticky, so it is always on screen). If that button is hidden, fall back to the bottom of the screen.
+  useLayoutEffect(() => {
+    if (!note) { setAt(null); return; }
+    const place = () => {
+      const b = document.querySelector(".nb-center")?.getBoundingClientRect(), w = el.current?.offsetWidth ?? 0;
+      if (!b || b.width === 0) { setAt(null); return; }
+      const half = w / 2, vw = document.documentElement.clientWidth;
+      setAt({ top: Math.round(b.bottom + 10), left: Math.round(Math.min(Math.max(b.left + b.width / 2, 16 + half), vw - 16 - half)) });
+    };
+    place(); const raf = requestAnimationFrame(place);  // second pass once the toast has its natural width under the button
+    window.addEventListener("resize", place); window.addEventListener("scroll", place, { passive: true });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", place); window.removeEventListener("scroll", place); };
+  }, [note?.id]);
   if (!note) return null;
   return (
-    <div className="cd-toast" role="status" key={note.id}>
+    <div ref={el} className={`cd-toast${at ? " cd-toast--under" : ""}`} role="status" key={note.id} style={at ?? undefined}>
       <span className="cd-toast-t">{note.text}</span>
       <button type="button" className="cd-toast-b" onClick={onView}>View cart</button>
     </div>
@@ -54,7 +69,7 @@ type Props = {
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
 export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
   const shop = useShop(), freeAt = shop.freeShippingRupees;
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null), panelRef = useRef<HTMLElement>(null);
   const [soon, setSoon] = useState(false), [tip, setTip] = useState(false);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
@@ -64,7 +79,18 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
     if (!open) { setSoon(false); return; }
     const prev = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab") return;
+      // Keep Tab and Shift+Tab inside the bag while it is open, so focus never lands on the page behind it.
+      const panel = panelRef.current; if (!panel) return;
+      const items = [...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")].filter((el) => el.getClientRects().length > 0);
+      if (!items.length) { e.preventDefault(); return; }
+      const first = items[0], last = items[items.length - 1], on = document.activeElement;
+      if (!panel.contains(on)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && on === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && on === last) { e.preventDefault(); first.focus(); }
+    };
     const away = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest?.(".cd-panel") && !t.closest?.(".nb-center")) onClose(); };
     window.addEventListener("keydown", onKey); document.addEventListener("pointerdown", away);
     return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", away); prev?.focus?.(); };
@@ -72,7 +98,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
 
   return (
     <div className={`cd${embedded ? " cd-embed" : ""}`} data-open={open} aria-hidden={!open}>
-            <aside className="cd-panel" role="dialog" aria-label="Your bag" inert={!open}>
+            <aside ref={panelRef} className="cd-panel" role="dialog" aria-modal={embedded ? undefined : true} aria-label="Your bag" inert={!open}>
         <header className="cd-head">
           <h2 className="cd-title">Your bag{count > 0 && <span> ({count})</span>}</h2>
           <button ref={closeRef} type="button" className="cd-x" aria-label="Close cart" onClick={onClose}>
@@ -102,7 +128,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
                         </button>
                         <span aria-live="polite">{l.qty}</span>
-                        <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => { sfx.tick(2); onQty(l.key, l.qty + 1); }}>
+                        <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={l.qty >= 20} title={l.qty >= 20 ? "20 is the most per item. For more, write to gifts@22north.in" : undefined} onClick={() => { sfx.tick(2); onQty(l.key, l.qty + 1); }}>
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
                         </button>
                       </div>
@@ -133,6 +159,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
               <div className="cd-actions">
                 <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
               </div>
+              {lines.some((l) => l.qty >= 20) && <p className="cd-cap">20 is the most of one item per order. Need more? <a href="mailto:gifts@22north.in">Write to us</a>.</p>}
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your bag is saved." : ""}</p>
             </footer>

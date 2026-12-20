@@ -8,18 +8,22 @@ import { ExternalError, fetchT } from "./http";
 // The pickup location must already be registered in the Delhivery panel; we send only its name.
 export type Address = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
 
-const base = () => (process.env.DELHIVERY_BASE_URL ?? "https://track.delhivery.com").replace(/\/$/, "");
+export const delhiveryBase = () => (process.env.DELHIVERY_BASE_URL ?? "https://track.delhivery.com").replace(/\/$/, "");
 export const delhiveryConfigured = () => !!(process.env.DELHIVERY_TOKEN && process.env.DELHIVERY_PICKUP_NAME);
 
-const auth = () => ({ authorization: `Token ${process.env.DELHIVERY_TOKEN}`, accept: "application/json" });
+export const delhiveryAuth = () => ({ authorization: `Token ${process.env.DELHIVERY_TOKEN}`, accept: "application/json" });
 const rupees = (paise: number) => Math.round(paise) / 100;
+
+/** Packed weight of the whole order in grams. Each product has its own weight (set in the admin); DELHIVERY_ITEM_KG only covers a product with no weight saved. Shared by every courier. */
+export async function parcelGrams(o: OrderView): Promise<number> {
+  const fallback = Math.round(Number(process.env.DELHIVERY_ITEM_KG ?? "0.3") * 1000) || 300;
+  const w = new Map((await getCatalog({ includeHidden: true })).map((d) => [d.id, d.weightG]));
+  return Math.max(100, o.lines.reduce((n, l) => n + l.qty * ((l.productId && w.get(l.productId)) || fallback), 0));
+}
 
 export async function createShipment(o: OrderView, a: Address): Promise<{ awb: string }> {
   const qty = o.lines.reduce((n, l) => n + l.qty, 0);
-  // Each product has its own packed weight (set in the admin). DELHIVERY_ITEM_KG only covers a product with no weight saved.
-  const fallback = Math.round(Number(process.env.DELHIVERY_ITEM_KG ?? "0.3") * 1000) || 300;
-  const w = new Map((await getCatalog({ includeHidden: true })).map((d) => [d.id, d.weightG]));
-  const grams = Math.max(100, o.lines.reduce((n, l) => n + l.qty * ((l.productId && w.get(l.productId)) || fallback), 0));
+  const grams = await parcelGrams(o);
   const cod = o.method === "cod";
   const data = {
     shipments: [{
@@ -29,8 +33,8 @@ export async function createShipment(o: OrderView, a: Address): Promise<{ awb: s
     }],
     pickup_location: { name: process.env.DELHIVERY_PICKUP_NAME },
   };
-  const res = await fetchT(`${base()}/api/cmu/create.json`, {
-    method: "POST", headers: { ...auth(), "content-type": "application/x-www-form-urlencoded" },
+  const res = await fetchT(`${delhiveryBase()}/api/cmu/create.json`, {
+    method: "POST", headers: { ...delhiveryAuth(), "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ format: "json", data: JSON.stringify(data) }).toString(),
   }, 20_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
@@ -42,7 +46,7 @@ export async function createShipment(o: OrderView, a: Address): Promise<{ awb: s
 }
 
 export async function cancelShipment(awb: string): Promise<void> {
-  const res = await fetchT(`${base()}/api/p/edit`, { method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) }, 15_000, "Delhivery");
+  const res = await fetchT(`${delhiveryBase()}/api/p/edit`, { method: "POST", headers: { ...delhiveryAuth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) }, 15_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
   if (!res.ok || j?.status === false) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
 }

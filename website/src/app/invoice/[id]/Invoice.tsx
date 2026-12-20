@@ -19,7 +19,7 @@ export default function Invoice({ id }: { id: string }) {
       <style>{`@media print{.no-print{display:none!important}body{background:#fff}}`}</style>
       <div className="no-print" style={{ textAlign: "right", marginBottom: 16 }}><button onClick={() => window.print()} style={{ padding: "8px 16px", cursor: "pointer" }}>Print or save as PDF</button></div>
       <h1 style={{ margin: 0, fontSize: 24 }}>{tax ? "Tax invoice" : "Order receipt"}</h1>
-      <p style={{ margin: "4px 0 20px", color: "#555" }}>Invoice no. {d.invoiceNo} · Order {d.id} · {new Date(d.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>
+      <p style={{ margin: "4px 0 20px", color: "#555" }}>Invoice no. {d.invoiceNo} · Order {d.id} · {new Date(d.date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}{d.buyer?.state && <> · Place of supply: {d.buyer.state}</>}</p>
       <div style={{ display: "flex", gap: 32, flexWrap: "wrap", marginBottom: 24 }}>
         <div style={{ flex: 1, minWidth: 220 }}><b>Sold by</b><br />{d.seller.name || "22° North"}<br />{d.seller.address}{d.seller.gstin && <><br />GSTIN: {d.seller.gstin}</>}</div>
         <div style={{ flex: 1, minWidth: 220 }}><b>Billed and shipped to</b><br />{d.buyer ? <>{d.buyer.name}<br />{d.buyer.address}<br />{d.buyer.phone}</> : "—"}</div>

@@ -54,13 +54,13 @@ export default function CodRisk({ api, say }: { api: Api; say: Say }) {
       {!o.restocked && o.issue === "ndr" && <><Button size="sm" disabled={!!busy || o.contacted} onClick={() => act(o, "contacted")}>{o.contacted ? "Customer reached" : "I spoke to them"}</Button><Button size="sm" variant="outline" disabled={!!busy} onClick={() => act(o, "cancel")}>Cancel and restock</Button></>}
       {!o.restocked && o.issue !== "ndr" && <Button size="sm" disabled={!!busy} onClick={() => act(o, "received")}>Parcel is back, restock</Button>}
       {o.method === "cod" && canEdit && !rules.blockPhones.includes(o.phone) && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => blockPhone(o)}>Stop COD for this phone</Button>}
-      {!o.restocked && o.issue === "ndr" && o.contacted && <small className="adx-sub">Now ask Delhivery to try again in their panel.</small>}
+      {!o.restocked && o.issue === "ndr" && o.contacted && <small className="adx-sub">Now ask the courier to try again in their panel.</small>}
       {o.method === "online" && o.restocked && <small className="adx-sub">Paid online: refund it from Orders if needed.</small>}
     </div> },
   ];
   return <div className="adx-orders">
     {!ready && <p className="adx-hint adx-warnbox">Delivery problems are not tracked yet. Ask your developer to run the 0020_cod_risk database update. The rules below still work.</p>}
-    <p className="adx-hint">These fill in by themselves when Delhivery reports a delivery that failed or a parcel coming back. Couriers call these NDR (not delivered) and RTO (returned to origin). Cancelling or restocking here puts the items back in stock once only.</p>
+    <p className="adx-hint">These fill in by themselves when the courier reports a delivery that failed or a parcel coming back. Couriers call these NDR (not delivered) and RTO (returned to origin). Cancelling or restocking here puts the items back in stock once only.</p>
     <FilterBar chips={[{ key: "open", label: "Needs action", count: nOpen }, { key: "done", label: "Done", count: rows.length - nOpen }]} active={f} onChip={(k) => setF(k as "open" | "done")} />
     <DataTable columns={cols} rows={shown} rowKey={(o) => o.id} mobileCards empty={<EmptyState icon={PackageX} title={f === "open" ? "Nothing to chase." : "Nothing here yet."} hint={f === "open" ? "No failed deliveries or returning parcels right now." : "Handled orders move here."} />} />
     <form onSubmit={submit} className="adx-mform">

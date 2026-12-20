@@ -4,6 +4,7 @@ import { shippingRatePaise } from "./zones";
 import { getSettings } from "./settings";
 import { DEFAULT_SETTINGS } from "../site/shop-settings";
 import { discountPaise, eligibleBase, type Coupon } from "./coupons";
+import { prepaidDiscountPaise } from "../site/prepaid";
 import { bundleSaving, bundleEligible } from "../site/bundle";
 
 // Every amount is an integer number of paise. Prices come from the catalogue here, never from the browser.
@@ -17,7 +18,7 @@ export type Method = "online" | "cod";
 export type PricedLine = { key: string; productId: string; slug: string; name: string; option: string; qty: number; unitPaise: number; linePaise: number };
 export type Priced = { lines: PricedLine[]; subtotalPaise: number; discountPaise: number; couponCode?: string; shippingPaise: number; codFeePaise: number; totalPaise: number };
 
-export async function priceCart(items: { key: string; qty: number; bundle?: boolean }[], method: Method, pincode?: string, coupon?: Coupon): Promise<Priced | { error: string }> {
+export async function priceCart(items: { key: string; qty: number; bundle?: boolean }[], method: Method, pincode?: string, coupon?: Coupon, opts?: { prepaid?: boolean }): Promise<Priced | { error: string }> {
   const [DETAILS, cfg] = [await getCatalog(), await getSettings()]; // visible products only, with any edits made in the admin
   if (items.length === 0) return { error: "empty_cart" };
   const merged = new Map<string, number>(), bundled = new Set<string>();
@@ -40,7 +41,10 @@ export async function priceCart(items: { key: string; qty: number; bundle?: bool
   const bundleDiscount = lines.reduce((n, l) => bundled.has(l.key) && bundleEligible(types.get(l.key)!, lines.filter((o) => o.key !== l.key).map((o) => types.get(o.key)!)) ? n + bundleSaving(l.unitPaise / 100) * 100 : n, 0);
   // A code may be limited to some products or collections: only those lines are discounted.
   const eligible = coupon ? eligibleBase(coupon, lines.map((l) => ({ productId: l.productId, type: types.get(l.key)!, linePaise: l.linePaise }))) : 0;
-  const discount = coupon ? discountPaise(coupon, subtotalPaise, eligible) : bundleDiscount;
+  const baseDiscount = coupon ? discountPaise(coupon, subtotalPaise, eligible) : bundleDiscount;
+  // Online-payment saving: only when asked for (checkout), only for online payment, and never together with a code or North Rituals, which arrive as a coupon.
+  const prepaid = opts?.prepaid && method === "online" && !coupon ? prepaidDiscountPaise(cfg, subtotalPaise - baseDiscount) : 0;
+  const discount = baseDiscount + prepaid;
   // A free-shipping code works when the minimum is met and (if it is limited to products) one of them is in the bag.
   // Free shipping is judged on the basket before the discount, so a code never makes delivery cost more.
   const baseShipping = subtotalPaise >= cfg.freeShippingRupees * 100 ? 0 : shippingRatePaise(pincode, cfg.zoneRupees);

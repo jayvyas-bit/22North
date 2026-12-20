@@ -18,7 +18,10 @@ export default function ReturnRequest() {
   const [orderId, setOrderId] = useState(""), [email, setEmail] = useState(""), [kind, setKind] = useState("replacement"), [reason, setReason] = useState("damaged"), [details, setDetails] = useState(""), [hp, setHp] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "failed">(""), [ref, setRef] = useState(""), [msg, setMsg] = useState("");
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); if (state === "sending") return; setState("sending"); setMsg("");
+    e.preventDefault(); if (state === "sending") return;
+    // A mistyped order number is the commonest slip: say so here instead of sending it and getting a vague failure back.
+    if (!/^22N-[0-9A-F]{8}$/i.test(orderId.trim())) { setMsg("That order number does not look right. It looks like 22N-XXXXXXXX, and it is in your confirmation email."); setState("failed"); return; }
+    setState("sending"); setMsg("");
     try {
       const r = await fetch("/api/returns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId, email, kind, reason, details, website: hp }) });
       const d = await r.json().catch(() => ({}));

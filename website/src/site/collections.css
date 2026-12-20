@@ -310,3 +310,9 @@
   .cp .cp-chips-sm .cp-chip { height: 44px; }
   .cp .cp-chips, .cp .cp-sizes { gap: 6px; }
 }
+
+/* phones: shorter photos so more of the range shows per screen */
+@media (max-width: 700px) {
+  .cp .cp-media { aspect-ratio: 1 / 1; }
+  .cp .cp-bar-l { gap: 12px; }
+}

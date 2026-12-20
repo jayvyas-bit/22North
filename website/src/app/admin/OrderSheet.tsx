@@ -14,6 +14,9 @@ import { optionName } from "./Icons";
 import { plainError } from "./plain";
 import { AddressEditor, PartialRefund, printSlip } from "./OrderTools";
 import { InlineStatus, SidePanel, StatusPill, useConfirm } from "./ui";
+import { COURIER_NAME, courierName, courierOf, trackUrl, type Courier } from "../../server/couriers/model";
+import AddressCheck from "./AddressCheck";
+import CourierCompare, { defaultCourier, useQuotes } from "./CourierCompare";
 import { ageText, isClosed, logText, manualStatuses, needsCodConfirm, nextStep, STATUS_TONE, statusLabel, stepRequest, STEPS, stepsDone, waLink, whenText, type Addr, type Next } from "./orders-model";
 
 type Say = (t: string, bad?: boolean) => void;
@@ -21,7 +24,7 @@ type LogRow = { id: number; admin_email: string; action: string; target: string;
 type Tool = null | "address" | "partial" | "note" | "status";
 
 /** What changes on screen the moment an action succeeds, before the fresh copy arrives from the server. */
-export const localPatch = (key: Next["key"], awb?: string): Partial<Order> => key === "confirm" ? { codConfirmed: true } : key === "pack" ? { status: "packed" } : key === "ship" ? { status: "packed", trackingRef: awb ?? "" } : key === "handoff" ? { status: "shipped" } : key === "deliver" ? { status: "delivered" } : {};
+export const localPatch = (key: Next["key"], awb?: string, courier?: string): Partial<Order> => key === "confirm" ? { codConfirmed: true } : key === "pack" ? { status: "packed" } : key === "ship" ? { status: "packed", trackingRef: awb ?? "", courier: courier === "shadowfax" ? "shadowfax" : null } : key === "handoff" ? { status: "shipped" } : key === "deliver" ? { status: "delivered" } : {};
 
 /** Runs one order change and reports it in words. Shared by the sheet and the quick buttons in the list. */
 export function useOrderAction(api: Api, say: Say, reload: () => void) {
@@ -38,9 +41,9 @@ export function useOrderAction(api: Api, say: Say, reload: () => void) {
   return { busy, patch };
 }
 
-export default function OrderSheet({ o, role, api, reload, say, close, onLocal }: { o: Order; role: Role; api: Api; reload: () => void; say: Say; close: () => void; onLocal: (id: string, p: Partial<Order>) => void }) {
+export default function OrderSheet({ o, role, api, reload, say, close, onLocal, couriers = ["delhivery"] }: { o: Order; role: Role; api: Api; reload: () => void; say: Say; close: () => void; onLocal: (id: string, p: Partial<Order>) => void; couriers?: Courier[] }) {
   const fnames = useShop().fragrances.map((x) => x.name), ask = useConfirm();
-  const [addr, setAddr] = useState<Addr | null>(null), [log, setLog] = useState<LogRow[] | null>(null), [tool, setTool] = useState<Tool>(null), [note, setNote] = useState(o.note ?? ""), [pick, setPick] = useState("");
+  const [addr, setAddr] = useState<Addr | null>(null), [log, setLog] = useState<LogRow[] | null>(null), [tool, setTool] = useState<Tool>(null), [note, setNote] = useState(o.note ?? ""), [pick, setPick] = useState(""), [chosen, setChosen] = useState<Courier | null>(null);
   const { busy, patch } = useOrderAction(api, say, reload);
   useEffect(() => { setAddr(null); setTool(null); api(`/api/admin/orders?address=${o.id}`).then((r) => r.ok && setAddr(r.data.address)); }, [o.id, api]);
   useEffect(() => { setNote(o.note ?? ""); }, [o.id, o.note]);
@@ -51,7 +54,10 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal }
     return () => { live = false; };
   }, [api, role, o.id, o.status, o.trackingRef, o.codConfirmed, o.note]);
 
-  const nx = nextStep(o, role), closed = isClosed(o), done = stepsDone(o), cod = o.method === "cod", awb = hasAwb(o.trackingRef);
+  const nx = nextStep(o, role, couriers), compare = couriers.length > 1 && nx.key === "ship" && nx.allowed, quotes = useQuotes(api, o.id, compare);
+  useEffect(() => { setChosen(null); }, [o.id]);
+  const eff: Courier = chosen && couriers.includes(chosen) ? chosen : couriers.includes(defaultCourier(quotes)) ? defaultCourier(quotes) : couriers[0] ?? "delhivery";
+  const closed = isClosed(o), done = stepsDone(o), cod = o.method === "cod", awb = hasAwb(o.trackingRef);
   const canEditAddr = !o.trackingRef && ["awaiting_payment", "placed", "paid", "packed"].includes(o.status);
   const canRefund = o.method === "online" && ["paid", "packed", "shipped", "delivered", "cancelled"].includes(o.status);
   const ownerOnlyRefund = !can(role, "orders.refund") || role !== "owner";
@@ -63,19 +69,19 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal }
     if (!n.allowed) return;
     if (n.ask && !ask(n.ask)) return;
     const req = stepRequest(n.key); if (!req) return;
-    const r = await patch(o.id, req.body, n.done);
-    if (r.ok) onLocal(o.id, localPatch(n.key, r.data?.awb));
+    const r = await patch(o.id, n.key === "ship" && compare ? { ...req.body, courier: eff } : req.body, n.key === "ship" && compare ? `Shipment booked with ${COURIER_NAME[eff]}. Next: print the slip and hand it over.` : n.done);
+    if (r.ok) onLocal(o.id, localPatch(n.key, r.data?.awb, r.data?.courier));
   }
   async function run(body: object, okMsg: string, local: Partial<Order> = {}) { const r = await patch(o.id, body, okMsg); if (r.ok) onLocal(o.id, local); return r.ok; }
 
-  const primary = nx.allowed && stepRequest(nx.key) ? <Button size="lg" className="adx-primary" disabled={!!busy} onClick={() => go(nx)}>{busy ? "Working…" : nx.label}</Button> : null;
+  const primary = nx.allowed && stepRequest(nx.key) ? <Button size="lg" className="adx-primary" disabled={!!busy || (compare && quotes === null)} onClick={() => go(nx)}>{busy ? "Working…" : compare ? `Ship with ${COURIER_NAME[eff]}` : nx.label}</Button> : null;
   const noPrimaryNote = !primary && (nx.key === "done" || nx.key === "closed");
 
   const footer = <div className="adm adx-ord-foot">
     {primary}
     {!primary && nx.key === "confirm" && !nx.allowed && <span className="adx-ord-why">{nx.hint}</span>}
     {noPrimaryNote && <span className="adx-ord-finished"><Check size={18} aria-hidden="true" />{nx.key === "done" ? "Done" : nx.label}</span>}
-    {nx.key === "pack" && nx.allowed && <Button size="lg" variant="outline" disabled={!!busy} onClick={() => go({ ...nextStep({ ...o, status: "packed" }, role), done: "Shipment booked with Delhivery. Next: print the slip and hand it over." })}>Pack and ship now</Button>}
+    {nx.key === "pack" && nx.allowed && <Button size="lg" variant="outline" disabled={!!busy} onClick={() => go(nextStep({ ...o, status: "packed" }, role, couriers))}>Pack and ship now</Button>}
     {o.status === "shipped" && <Button size="lg" variant="outline" asChild><a href={`/track?id=${o.id}`} target="_blank" rel="noreferrer">Track <ExternalLink size={14} aria-hidden="true" /></a></Button>}
     <DropdownMenu>
       <DropdownMenuTrigger asChild><Button size="lg" variant="outline" className="adx-more-btn" aria-label="More actions for this order"><Ellipsis size={18} aria-hidden="true" /><span>More</span></Button></DropdownMenuTrigger>
@@ -88,7 +94,7 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal }
         {can(role, "orders.manage") && <DropdownMenuItem onSelect={() => setTool("note")}><StickyNote aria-hidden="true" />{o.note ? "Edit internal note" : "Add internal note"}</DropdownMenuItem>}
         {can(role, "orders.manage") && addr && <DropdownMenuItem disabled={!canEditAddr} onSelect={() => setTool("address")}><Pencil aria-hidden="true" /><MenuText t="Edit delivery address" why={canEditAddr ? "" : o.trackingRef ? "Cancel the shipment first" : "Not possible for a finished order"} /></DropdownMenuItem>}
         {(canCancelShipment || canCancel || canRefund) && <DropdownMenuSeparator />}
-        {canCancelShipment && can(role, "orders.ship") && <DropdownMenuItem variant="destructive" onSelect={() => { if (ask(`Cancel the Delhivery shipment ${o.trackingRef}? The order goes back to packed.`)) run({ action: "cancel_shipment" }, "Shipment cancelled. It is back to packed: book it again when ready.", { trackingRef: "", ...(o.status === "shipped" ? { status: "packed" } : {}) }); }}>Cancel shipment</DropdownMenuItem>}
+        {canCancelShipment && can(role, "orders.ship") && <DropdownMenuItem variant="destructive" onSelect={() => { if (ask(`Cancel the ${courierName(o.courier)} shipment ${o.trackingRef}? The order goes back to packed.`)) run({ action: "cancel_shipment" }, "Shipment cancelled. It is back to packed: book it again when ready.", { trackingRef: "", ...(o.status === "shipped" ? { status: "packed" } : {}) }); }}>Cancel shipment</DropdownMenuItem>}
         {canCancel && can(role, "orders.manage") && <DropdownMenuItem variant="destructive" onSelect={() => { if (ask(`Cancel order ${o.id}? The items go back into stock and the customer is emailed.${o.method === "online" && ["paid", "packed"].includes(o.status) ? " This order is paid, so refund it instead." : ""}`)) run({ status: "cancelled" }, "Order cancelled. The items are back in stock.", { status: "cancelled" }); }}>Cancel order</DropdownMenuItem>}
         {canRefund && <DropdownMenuItem variant="destructive" disabled={ownerOnlyRefund} onSelect={() => { if (ask(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`)) run({ action: "refund" }, "Refund sent. The customer has been emailed.", { status: "refunded" }); }}><MenuText t={`Refund ${inrPaise(o.totalPaise)}`} why={ownerOnlyRefund ? "Only the owner can refund the full amount" : ""} /></DropdownMenuItem>}
         {canRefund && can(role, "orders.manage") && <DropdownMenuItem variant="destructive" disabled={!mayRefund(role, 100)} onSelect={() => setTool("partial")}><MenuText t="Refund part of it" why={!mayRefund(role, 100) ? "Only the owner or a manager can refund" : ""} /></DropdownMenuItem>}
@@ -109,7 +115,9 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal }
             <Button variant="outline" asChild><a href={waLink(addr.phone)} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" />WhatsApp</a></Button>
           </div>}
           {cod && o.codConfirmed && !o.trackingRef && !closed && o.status !== "delivered" && <div className="adx-next-acts"><InlineStatus tone="ok">Confirmed with the customer</InlineStatus>{can(role, "orders.manage") && <Button variant="ghost" disabled={!!busy} onClick={() => run({ codConfirmed: false }, "Marked as not confirmed.", { codConfirmed: false })}>Undo</Button>}</div>}
-          {o.trackingRef && !isClaim(o.trackingRef) && <p className="adx-awb">Tracking number <b>{o.trackingRef}</b></p>}
+          {addr && !o.trackingRef && !closed && o.status !== "delivered" && <AddressCheck addr={addr} />}
+          {compare && <CourierCompare quotes={quotes} value={eff} onChange={setChosen} disabled={!!busy} />}
+          {o.trackingRef && !isClaim(o.trackingRef) && <p className="adx-awb">{courierName(o.courier)} tracking number <b>{o.trackingRef}</b> <a href={trackUrl(courierOf(o), o.trackingRef)} target="_blank" rel="noreferrer">Track with {courierName(o.courier)} <ExternalLink size={12} aria-hidden="true" /></a></p>}
           {cod && o.status === "shipped" && <p className="adx-awb">Cash on delivery: the courier collects <b>{inrPaise(o.totalPaise)}</b>.</p>}
         </section>
 

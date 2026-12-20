@@ -2,9 +2,10 @@
 // The server still decides everything (order-flow.ts and permissions.ts); this only picks which button to show and explains the ones that are off.
 import { can, type Role } from "../../server/permissions";
 import { canMove, hasAwb, isClaim } from "../../server/order-flow";
+import { courierName, type Courier } from "../../server/couriers/model";
 
 /** The fields of an order this file looks at (the full Order type in AdminViews is a superset). */
-export type OrderLike = { id: string; status: string; method: "online" | "cod"; trackingRef: string | null; codConfirmed?: boolean; totalPaise: number };
+export type OrderLike = { id: string; status: string; method: "online" | "cod"; trackingRef: string | null; courier?: string | null; codConfirmed?: boolean; totalPaise: number };
 
 export const STATUS_LABEL: Record<string, string> = { awaiting_payment: "Awaiting payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 export const statusLabel = (s: string) => STATUS_LABEL[s] ?? s[0].toUpperCase() + s.slice(1);
@@ -42,7 +43,8 @@ export type Next = {
 };
 
 /** The single next step for an order, for this role. Always returns something: even a finished order says so. */
-export function nextStep(o: OrderLike, role: Role): Next {
+export function nextStep(o: OrderLike, role: Role, couriers: Courier[] = ["delhivery"]): Next {
+  const booked = courierName(o.courier), many = couriers.length > 1, shipWith = many ? "your chosen courier" : courierName(couriers[0]);
   const ship = can(role, "orders.ship"), manage = can(role, "orders.manage");
   const lock = (n: Omit<Next, "allowed">, ok: boolean, why: string): Next => ({ ...n, allowed: ok, hint: ok ? n.hint : why });
   if (o.status === "cancelled") return { key: "closed", label: "Cancelled", title: "This order was cancelled", hint: "The stock was put back. Nothing more to do.", allowed: false, done: "" };
@@ -50,9 +52,9 @@ export function nextStep(o: OrderLike, role: Role): Next {
   if (o.status === "awaiting_payment") return { key: "wait_payment", label: "Waiting for payment", title: "The customer has not paid yet", hint: "It moves on by itself when the payment arrives. If they paid another way, use Change status by hand in the menu.", allowed: false, done: "" };
   if (o.status === "delivered") return { key: "done", label: "Done", title: "Delivered", hint: "Nothing more to do. If something went wrong, refund it or check Returns.", allowed: false, done: "" };
   if (needsCodConfirm(o)) return lock({ key: "confirm", label: "Mark confirmed", title: "Confirm with the customer first", hint: "Call or WhatsApp them to check the address and that they will pay on delivery. Then tick it here so it can ship.", done: "Confirmed. Next: pack it." }, manage, "Only the owner or a manager can confirm cash on delivery orders.");
-  if (isClaim(o.trackingRef)) return { key: "booking", label: "Booking with Delhivery", title: "Booking the shipment", hint: "If this stays here for more than a few minutes, check Delhivery before trying again.", allowed: false, done: "" };
-  if (o.status === "packed" && hasAwb(o.trackingRef)) return lock({ key: "handoff", label: "Mark shipped", title: "Packed and booked with Delhivery", hint: "Delhivery marks it shipped when they pick it up. If they already have it, mark it here. The customer is emailed.", done: "Marked shipped. The customer was emailed. Next: mark delivered when it arrives.", ask: `Mark ${o.id} as shipped? The customer will be emailed.` }, ship, "Only packers, managers and the owner can ship.");
-  if (o.status === "packed") return lock({ key: "ship", label: "Ship with Delhivery", title: "Packed, ready for the courier", hint: "Books the pickup with Delhivery and gives you the tracking number.", done: "Shipment booked with Delhivery. Next: print the slip and hand it over.", ask: o.method === "cod" && !o.codConfirmed ? "This cash on delivery order is not confirmed with the customer yet. Ship anyway?" : undefined }, ship, "Only packers, managers and the owner can ship.");
+  if (isClaim(o.trackingRef)) return { key: "booking", label: "Booking with the courier", title: "Booking the shipment", hint: "If this stays here for more than a few minutes, check the courier before trying again.", allowed: false, done: "" };
+  if (o.status === "packed" && hasAwb(o.trackingRef)) return lock({ key: "handoff", label: "Mark shipped", title: `Packed and booked with ${booked}`, hint: `${booked} marks it shipped when they pick it up. If they already have it, mark it here. The customer is emailed.`, done: "Marked shipped. The customer was emailed. Next: mark delivered when it arrives.", ask: `Mark ${o.id} as shipped? The customer will be emailed.` }, ship, "Only packers, managers and the owner can ship.");
+  if (o.status === "packed") return lock({ key: "ship", label: many ? "Choose courier" : `Ship with ${shipWith}`, title: "Packed, ready for the courier", hint: many ? "Compare the couriers and book the one you pick. You get the tracking number." : `Books the pickup with ${shipWith} and gives you the tracking number.`, done: many ? "Shipment booked. Next: print the slip and hand it over." : `Shipment booked with ${shipWith}. Next: print the slip and hand it over.`, ask: o.method === "cod" && !o.codConfirmed ? "This cash on delivery order is not confirmed with the customer yet. Ship anyway?" : undefined }, ship, "Only packers, managers and the owner can ship.");
   if (o.status === "shipped") return lock({ key: "deliver", label: "Mark delivered", title: "On its way to the customer", hint: "Press it when the customer has it. They are told it arrived.", done: "Delivered. That is the last step.", ask: `Mark ${o.id} as delivered? The customer will be emailed.` }, ship, "Only packers, managers and the owner can mark delivered.");
   return lock({ key: "pack", label: "Mark packed", title: o.method === "cod" ? "Confirmed, ready to pack" : "Paid, ready to pack", hint: "Put it in the box, then press this. Next you will ship it.", done: "Packed. Next: ship it." }, ship, "Only packers, managers and the owner can pack.");
 }
@@ -97,7 +99,7 @@ export const waLink = (phone: string) => `https://wa.me/${String(phone).replace(
 export function logText(action: string, detail: string): string {
   const a = action.toLowerCase();
   if (a === "status") { const m = /^(\w+) to (\w+)$/.exec(detail); return m ? `Status changed from ${statusLabel(m[1]).toLowerCase()} to ${statusLabel(m[2]).toLowerCase()}` : "Status changed"; }
-  if (a === "ship") return `Shipment booked with Delhivery${detail ? ` (tracking ${detail})` : ""}`;
+  if (a === "ship") { const m = /^(\w+): (.+)$/.exec(detail); return `Shipment booked with ${m ? m[1] : "Delhivery"}${detail ? ` (tracking ${m ? m[2] : detail})` : ""}`; }
   if (a === "cancel shipment") return `Shipment cancelled${detail ? ` (${detail})` : ""}`;
   if (a === "refund") return `Refunded${detail ? ` ${detail}` : ""}`;
   if (a === "partial refund") return `Part refund${detail ? `: ${detail}` : ""}`;

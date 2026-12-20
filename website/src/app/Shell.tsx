@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Storyboard1 from "../site/Storyboard1";
 import { usePageShutter } from "../site/PageShutter";
 import { useLights, useLightsReveal, NIGHT_FOOTER } from "../site/lights";
-import { setSound } from "../site/sound";
+import { setSound, useSound } from "../site/sound";
 import { NavCtx } from "../site/navctx";
 
 const footerCss = `
@@ -43,7 +43,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const shutter = usePageShutter(lit ? "#F9F4E8" : "#241C17", lit ? "#241C17" : "#F9F4E8", pathname);
-  useEffect(() => { startSoundOnFirstTouch(); }, []);
+  // The admin is a workspace, not the shop: no sound there. Never start it on /admin, and switch it off if it was already on when the owner clicked through.
+  const inAdmin = pathname.startsWith("/admin");
+  const [soundOn] = useSound();
+  useEffect(() => { if (!inAdmin) startSoundOnFirstTouch(); }, [inAdmin]);
+  useEffect(() => { if (inAdmin && soundOn) setSound(false); }, [inAdmin, soundOn]);
   // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
   useEffect(() => {
     const warm = (e: Event) => {
@@ -55,6 +59,19 @@ export default function Shell({ children }: { children: ReactNode }) {
     document.addEventListener("touchstart", warm, { passive: true });
     return () => { document.removeEventListener("pointerover", warm); document.removeEventListener("touchstart", warm); };
   }, [router]);
+  // Footer links are plain anchors: send a normal click through the same shutter and client-side route change as the rest of the site.
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.(".fm a[href^='/']") as HTMLAnchorElement | null;
+      const h = a?.getAttribute("href");
+      if (!a || !h || h.startsWith("//") || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      e.preventDefault();
+      goRef.current((a.textContent ?? "").trim(), h);
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, []);
   const footer = useMemo(() => (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>
@@ -62,13 +79,13 @@ export default function Shell({ children }: { children: ReactNode }) {
     </div>
   ), [width, lit]);
   const goRef = useRef<(label: string, to: string) => void>(() => {});
-  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } router.push(to); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };  // go straight there; the old page-shutter animation added about 1.5s to every click (shutter.go(label, ...) still works if it is wanted back)
+  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
   const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
   const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <C.Provider value={ctx}>
       <NavCtx.Provider value={nav}>
-      <div style={{ display: "flex", justifyContent: "center" }}>{children}</div>
+      <main id="main" tabIndex={-1} style={{ display: "flex", justifyContent: "center", outline: "none" }}>{children}</main>
       {shutter.node}
       </NavCtx.Provider>
     </C.Provider>

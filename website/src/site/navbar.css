@@ -157,9 +157,9 @@
   .nb { padding: 0 12px 0 16px; height: 64px; }
   .nb-left { gap: 8px; }
   .nb-logo { font-size: var(--text-xl, 20px); white-space: nowrap; }
-  .nb-search { width: 32px; height: 32px; }
-  .nb-search svg { width: 18px; height: 18px; }
-  .nb-divider, .nb-search { display: none; }
+  .nb-search svg { width: 20px; height: 20px; }
+  .nb-divider, .nb-left > .nb-search { display: none; }
+  .nb .nb-search.nb-search-m { display: inline-flex; width: 44px; height: 44px; }
   .nb .nb-center button { height: 44px; }
   .nb .nb-center .nb-grid { width: 44px; }
   .nb .nb-center .nb-exp { width: 84px; font-size: var(--text-xs, 12px); }
@@ -262,3 +262,6 @@
 .nb .nb-center .nb-grid { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .nb .nb-center .nb-exp { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .nb .nb-center:hover button { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
+
+/* on phones the search icon sits beside the menu button so it never crowds the cart */
+.nb-search-m { display: none; }
