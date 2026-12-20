@@ -14,7 +14,7 @@ export default function Track() {
     e.preventDefault(); setBusy(true); setMsg(""); setRes(null);
     try {
       const r = await fetch(`/api/orders/${encodeURIComponent(id.trim().toUpperCase())}?email=${encodeURIComponent(email.trim())}`);
-      if (r.ok) setRes(await r.json()); else setMsg("We could not find an order with that number and email.");
+      if (r.ok) setRes(await r.json()); else setMsg(r.status === 429 ? "Too many tries. Please wait a few minutes and try again." : "We could not find an order with that number and email.");
     } catch { setMsg("We could not reach the server. Please try again."); } finally { setBusy(false); }
   }
   const at = res ? Math.max(0, FLOW.indexOf(res.status === "paid" ? "placed" : res.status)) : 0;
@@ -37,7 +37,7 @@ export default function Track() {
           <div className="cx-trk" aria-live="polite">
             {["cancelled", "refunded", "awaiting_payment"].includes(res.status)
               ? <h3>{LABEL[res.status] ?? res.status}</h3>
-              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} />}
+              : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} courier={res.courier} />}
             <ul className="cx-trk-items">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
           </div>
         )}

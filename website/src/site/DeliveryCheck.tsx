@@ -9,7 +9,7 @@ const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n
 export default function DeliveryCheck({ preview }: { preview?: string }) {
   const [pin, setPin] = useState(preview ?? "");
   const [touched, setTouched] = useState(false);
-  const [res, setRes] = useState<{ place: string } | null>(preview ? { place: "Mumbai, Maharashtra" } : null);
+  const [res, setRes] = useState<{ place: string; missing?: boolean } | null>(preview ? { place: "Mumbai, Maharashtra" } : null);
   // Remember the pincode so checkout can prefill it, and so the shopper does not retype it on the next product.
   useEffect(() => { if (!preview) try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setPin(v); } catch {} }, [preview]);
   useEffect(() => { if (!preview && /^[1-9]\d{5}$/.test(pin)) try { localStorage.setItem("22n-pin", pin); } catch {} }, [pin, preview]);
@@ -17,11 +17,12 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
     if (preview || !/^[1-9]\d{5}$/.test(pin)) { if (!preview) setRes(null); return; }
     const ctl = new AbortController();
     fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: ctl.signal }).then((r) => r.json())
-      .then((j) => { const o = j?.[0]?.PostOffice?.[0]; setRes({ place: o ? `${o.District}, ${o.State}` : "" }); })
+      .then((j) => { const o = j?.[0]?.PostOffice?.[0]; setRes(o ? { place: `${o.District}, ${o.State}` } : { place: "", missing: true }); })
       .catch((e) => { if (e?.name !== "AbortError") setRes({ place: "" }); });
     return () => ctl.abort();
   }, [pin, preview]);
-  const ok = res !== null;
+  // "missing" means the postal service answered and has no such pincode. If it could not be reached at all we still show the usual window.
+  const ok = res !== null && !res.missing;
   const bad = !preview && touched && pin.length > 0 && !/^[1-9]\d{5}$/.test(pin);
   return (
     <div className="pp-dlv">
@@ -31,7 +32,8 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">{ok ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M5 12h14M13 6l6 6-6 6" />}</svg>
       </div>
       {bad && <p id="pp-dlv-err" role="alert" className="pp-dlv-err">Enter a valid 6-digit pincode.</p>}
-      {res && <p role="status">Arrives {range(addDays(3), addDays(7))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
+      {res?.missing && <p role="status" className="pp-dlv-err">We could not find that pincode. Check the six digits.</p>}
+      {res && !res.missing && <p role="status">Arrives {range(addDays(3), addDays(7))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
     </div>
   );
 }

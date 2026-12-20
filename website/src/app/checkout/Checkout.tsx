@@ -216,6 +216,7 @@ export default function Checkout() {
       const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) { setUseStars(false); setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
+      else if (r.status === 429) setCodeMsg("Too many tries. Please wait a few minutes and try again.");
       else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : "That code is not valid."); }
     } catch { setCodeMsg("Could not check the code. Try again."); }
     setCodeBusy(false);
@@ -284,8 +285,8 @@ export default function Checkout() {
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else if (d.error === "cod_unavailable" && d.reason === "first_order_cap") { setFail(`Cash on delivery is available up to ${inr(shop.codFirstMaxRupees)} for first orders. Pay online to continue.`); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
-        else setFail(d.error === "cod_limit" ? "You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."
-          : d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
+        else if (d.error === "cod_limit") { setFail("You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
+        else setFail(d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
           : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."

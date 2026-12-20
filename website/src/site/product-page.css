@@ -420,7 +420,7 @@
 
 /* gallery labels: 44px tap height, readable over any photo */
 .pp .pp-gal button { min-height: 44px; align-content: end; padding-bottom: 4px !important; }
-.pp .pp-gal button span { font-size: 13px; opacity: .85; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.pp .pp-gal button span { font-size: 13px; opacity: 1; justify-self: start; padding: 3px 9px; border-radius: 999px; background: rgba(36,28,23,.68); text-shadow: none; } /* a dark chip keeps the cream words above 4.5:1 on any photo, light ones included */
 .pp .pp-gal button i { background: rgba(249,244,232,.55); }
 
 /* an odd last card sits centred under the pair instead of alone on the left */

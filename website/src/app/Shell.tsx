@@ -59,6 +59,19 @@ export default function Shell({ children }: { children: ReactNode }) {
     document.addEventListener("touchstart", warm, { passive: true });
     return () => { document.removeEventListener("pointerover", warm); document.removeEventListener("touchstart", warm); };
   }, [router]);
+  // Footer links are plain anchors: send a normal click through the same shutter and client-side route change as the rest of the site.
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.(".fm a[href^='/']") as HTMLAnchorElement | null;
+      const h = a?.getAttribute("href");
+      if (!a || !h || h.startsWith("//") || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      e.preventDefault();
+      goRef.current((a.textContent ?? "").trim(), h);
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, []);
   const footer = useMemo(() => (
     <div className="fm" style={{ width }}>
       <style>{footerCss}</style>
@@ -66,7 +79,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     </div>
   ), [width, lit]);
   const goRef = useRef<(label: string, to: string) => void>(() => {});
-  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } router.push(to); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior }); };  // go straight there; the old page-shutter animation added about 1.5s to every click (shutter.go(label, ...) still works if it is wanted back)
+  goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
   const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
   const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
   return (

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { courierName, courierOf, trackUrl } from "../server/couriers/model";
+import { isClaim } from "../server/order-flow";
 
 const STEPS = [
   ["Order placed", "We have your order and are getting the wax ready."],
@@ -9,7 +11,7 @@ const STEPS = [
 ] as const;
 
 // A wick-line: the flame sits at the stage your order has reached. Tap any stage to read it.
-export default function TrackJourney({ at, tracking }: { at: number; tracking?: string }) {
+export default function TrackJourney({ at, tracking, courier }: { at: number; tracking?: string | null; courier?: string | null }) {
   const [open, setOpen] = useState(at);
   return (
     <ol className="cx-jny" aria-label="Order progress">
@@ -25,7 +27,7 @@ export default function TrackJourney({ at, tracking }: { at: number; tracking?: 
               <span>{name}</span><small>{state === "now" ? "You are here" : state === "done" ? "Done" : "Next"}</small>
             </button>
             {open === i && (
-              <p className="cx-jn-text">{text}{i === 2 && tracking ? <> Tracking: <b>{tracking}</b></> : null}</p>
+              <p className="cx-jn-text">{text}{i === 2 && tracking && !isClaim(tracking) ? <> {courierName(courier)} tracking: <a className="cx-jn-awb" href={trackUrl(courierOf({ courier }), tracking)} target="_blank" rel="noopener noreferrer"><b>{tracking}</b></a></> : null}</p>
             )}
           </li>
         );

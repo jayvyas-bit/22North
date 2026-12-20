@@ -46,6 +46,13 @@ test("an order is created once per idempotency key", async () => {
   const a = await orders.create(k, { status: "placed", input, priced }), b = await orders.create(k, { status: "placed", input, priced });
   assert.ok("id" in a && "id" in b); assert.equal((a as any).replay, false); assert.equal((b as any).replay, true); assert.equal((a as any).id, (b as any).id);
 });
+test("hasKey is false until an order exists for the key, so a double click is not counted as a new COD order", async () => {
+  const priced = ok(await priceCart([item], "cod", "110001"));
+  const k = crypto.randomUUID();
+  assert.equal(await orders.hasKey(k), false);
+  await orders.create(k, { status: "placed", input, priced });
+  assert.equal(await orders.hasKey(k), true);
+});
 test("a payment event is applied once; a repeat is ignored", async () => {
   const priced = ok(await priceCart([item], "online", "110001"));
   const c: any = await orders.create(crypto.randomUUID(), { status: "awaiting_payment", input: { ...input, method: "online" }, priced });

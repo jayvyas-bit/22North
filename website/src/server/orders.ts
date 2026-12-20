@@ -22,6 +22,8 @@ export interface OrderStore {
   /** Just the money columns of the newest orders (up to `cap`), for dashboard and customer totals. */
   light(sinceISO: string | null, cap: number): Promise<{ rows: LightOrder[]; truncated: boolean }>;
   create(key: string, o: NewOrder): Promise<Created>;
+  /** True if an order was already placed with this idempotency key (a double click or retry), so it is not a new order. */
+  hasKey(key: string): Promise<boolean>;
   get(id: string): Promise<OrderView | null>;
   setPaymentRef(id: string, ref: string): Promise<void>;
   /** Razorpay payment id (pay_…) once paid; before that the payment-link id. Never sent to the browser. */
@@ -77,6 +79,10 @@ const supa = {
     if (data.error === "out_of_stock") return { error: "out_of_stock", lineKey: data.line_key };
     if (data.error === "coupon_invalid") return { error: "coupon_invalid" };
     return { id: data.id, status: data.status, replay: data.replay, totalPaise: data.total_paise ?? p.totalPaise };
+  },
+  async hasKey(key) {
+    const { data } = await supabase().from("orders").select("id").eq("idempotency_key", key).maybeSingle();
+    return !!data;
   },
   async get(id) {
     const { data, error } = await supabase().from("orders").select("*, order_lines(*)").eq("id", id).maybeSingle();
@@ -248,6 +254,7 @@ const memory: OrderStore = {
     mem.set(id, { key, id, status: o.status, method: o.input.method, email: o.input.email, totalPaise: p.totalPaise, subtotalPaise: p.subtotalPaise, discountPaise: p.discountPaise, couponCode: p.couponCode, shippingPaise: p.shippingPaise, codFeePaise: p.codFeePaise, trackingRef: null, createdAt: new Date().toISOString(), lines: p.lines.map((l) => ({ name: l.name, option: l.option ?? "", qty: l.qty, unitPaise: l.unitPaise })) });
     return { id, status: o.status, replay: false, totalPaise: p.totalPaise };
   },
+  async hasKey(key) { return [...mem.values()].some((x) => x.key === key); },
   async get(id) { return mem.get(id) ?? null; },
   async setPaymentRef() {},
   async paymentRef() { return null; },

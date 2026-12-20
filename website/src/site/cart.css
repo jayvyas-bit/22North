@@ -97,6 +97,9 @@
 .cd-toast-b { all: unset; box-sizing: border-box; cursor: pointer; flex: none; height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: var(--radius-sm, 4px); background: var(--paper-50); color: var(--ink-900); font-size: var(--text-sm, 14px); }
 .cd-toast-b:hover { background: var(--white); }
 .cd-toast-b:focus-visible { outline: 2px solid var(--paper-50); outline-offset: 2px; }
+/* Anchored under the navbar's Cart button: top and left come from the button's position. */
+.cd-toast.cd-toast--under { bottom: auto; width: max-content; animation-name: cdToastDrop; }
+@keyframes cdToastDrop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes cdToast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .cd-toast { animation: none; } }
 .cd-toast .cd-toast-b { color: var(--ink-900); font-family: inherit; }
@@ -128,4 +131,4 @@
 .cd .cd-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 /* on phones the add-to-bag bar sits at the bottom of a product page: lift the toast above it and let the name wrap on a wide card */
-@media (max-width: 900px) { .cd-toast { bottom: 92px; width: calc(100vw - 32px); justify-content: space-between; } }
+@media (max-width: 900px) { .cd-toast { bottom: 92px; width: calc(100vw - 32px); justify-content: space-between; } .cd-toast.cd-toast--under { bottom: auto; width: max-content; max-width: calc(100vw - 32px); } }
