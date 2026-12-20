@@ -475,3 +475,11 @@ a.co-th{display:block;text-decoration:none}
 
 label.co-stars{cursor:pointer;flex-wrap:nowrap;padding:6px 0}label.co-stars input{margin-top:3px;flex:none}label.co-stars span{flex:1 1 auto}label.co-stars small{display:block;font-size:13px;opacity:.7;line-height:1.4}
 .co-bagr label.co-stars input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:2px 0 0;flex:none;border-radius:3px}
+
+/* Links added inside notes follow the site's quiet style: inherited colour, underlined, never browser blue. */
+.co-guest a,.co-note a,.co-fail a,.co-trust a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.co-guest a:hover,.co-note a:hover,.co-trust a:hover{text-decoration-thickness:2px}
+.co-trust .co-trust-priv{padding-left:26px}
+fieldset .co-note{margin:16px 0 0}
+.co-inapp{border-left:2px solid var(--clay-600,#8a5a2b);padding:2px 0 2px 14px;opacity:.85}
+.co-inapp .co-add{margin-left:4px}

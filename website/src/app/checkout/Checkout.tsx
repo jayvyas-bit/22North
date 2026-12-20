@@ -76,6 +76,7 @@ function Trust() {
   return <ul className="co-trust">
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li>
+    <li className="co-trust-priv"><span><a href="/privacy-policy">How we use your details</a></span></li>
   </ul>;
 }
 
@@ -368,7 +369,7 @@ export default function Checkout() {
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
-            <p className="co-guest">No account needed. We use your details to deliver this order. <a href="/privacy-policy">Privacy policy</a></p>
+            <p className="co-guest">No account needed. We use your details only to deliver this order.</p>
             {inApp && <p className="co-guest co-inapp" role="note">You are in {inApp}&apos;s built-in browser, where payment apps can fail to open. If paying does not work, open this page in Chrome or Safari. <button type="button" className="co-add" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button></p>}
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>

@@ -41,3 +41,5 @@
 .oc-acct .oc-link { display: inline; min-height: 0; padding: 0; }
 .oc-link:focus-visible { outline: 2px solid #8a6a2a; outline-offset: 4px; border-radius: 2px; }
 @media (max-height: 680px) { .oc:has(.rp) > .rp { position: relative; bottom: auto; margin-top: 28px; } }
+
+.oc-acct a{color:inherit;text-underline-offset:4px}

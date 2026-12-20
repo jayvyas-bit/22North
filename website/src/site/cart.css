@@ -133,3 +133,6 @@
 
 /* on phones the add-to-bag bar sits at the bottom of a product page: lift the toast above it and let the name wrap on a wide card */
 @media (max-width: 900px) { .cd-toast { bottom: 92px; width: calc(100vw - 32px); justify-content: space-between; } .cd-toast.cd-toast--under { bottom: auto; width: max-content; max-width: calc(100vw - 32px); } }
+
+.cd .cd-cap { margin: 0 0 8px; font-size: var(--text-sm, 14px); text-align: center; opacity: .75; }
+.cd .cd-cap a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

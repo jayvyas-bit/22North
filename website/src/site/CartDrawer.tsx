@@ -159,6 +159,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
               <div className="cd-actions">
                 <Button block onClick={() => { sfx.tap(); if (onCheckout) onCheckout(); else setSoon(true); }}>Checkout</Button>
               </div>
+              {lines.some((l) => l.qty >= 20) && <p className="cd-cap">20 is the most of one item per order. Need more? <a href="mailto:gifts@22north.in">Write to us</a>.</p>}
               <p className="cd-guest">No account needed to check out.</p>
               <p className="cd-soon" role="status">{soon ? "Checkout is not live yet. Your bag is saved." : ""}</p>
             </footer>
