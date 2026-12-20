@@ -27,6 +27,7 @@
 .cd .cd-qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); height: 44px; }
 .cd .cd-qty button { all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); cursor: pointer; }
 .cd .cd-qty button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.cd .cd-qty button:disabled { opacity: .35; cursor: not-allowed; background: none; }
 .cd .cd-qty span { min-width: 22px; text-align: center; font-size: var(--text-md, 16px); }
 .cd .cd-remove { all: unset; font-size: var(--text-sm, 14px); border-bottom: 1px solid currentColor; cursor: pointer; opacity: .75; padding: 2px 0; }
 .cd .cd-remove:hover { opacity: 1; }

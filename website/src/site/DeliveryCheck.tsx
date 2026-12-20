@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 
 const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const range = (a: Date, b: Date) => (a.getMonth() === b.getMonth() ? `${a.getDate()} to ${fmt(b)}` : `${fmt(a)} to ${fmt(b)}`);
-const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+/** Counts working days (Monday to Friday) from today. The same words as the shipping policy: dispatch takes 2 to 3 working days, then delivery 3 to 7. */
+const addWorkingDays = (n: number) => { const d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; } return d; };
 
-/** Pincode delivery estimate. Placeholder window (3 to 7 days) until real courier rates are set. */
+/** Pincode delivery estimate: 2 to 3 working days to dispatch plus 3 to 7 working days in transit, so 5 to 10 working days from today. Placeholder until real courier rates are set. */
 export default function DeliveryCheck({ preview }: { preview?: string }) {
   const [pin, setPin] = useState(preview ?? "");
   const [touched, setTouched] = useState(false);
@@ -33,7 +34,7 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
       </div>
       {bad && <p id="pp-dlv-err" role="alert" className="pp-dlv-err">Enter a valid 6-digit pincode.</p>}
       {res?.missing && <p role="status" className="pp-dlv-err">We could not find that pincode. Check the six digits.</p>}
-      {res && !res.missing && <p role="status">Arrives {range(addDays(3), addDays(7))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
+      {res && !res.missing && <p role="status">Estimated arrival {range(addWorkingDays(5), addWorkingDays(10))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
     </div>
   );
 }

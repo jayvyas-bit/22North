@@ -1,5 +1,5 @@
 .au-scrim{position:fixed;inset:0;background:rgba(21,15,12,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;animation:au-f .18s ease}
-.au{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper-50);color:var(--ink-900);border-radius:8px;padding:36px 32px 28px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:au-u .22s ease;font-family:var(--font-body,"Helvetica Neue",sans-serif)}
+.au{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper-50);color:var(--ink-900);border-radius:8px;padding:36px 32px 28px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:au-u .22s ease;font-family:var(--font-body,"Helvetica Neue",sans-serif)}
 .au h2{font-family:"Redmarsh",serif;font-weight:400;font-size:34px;line-height:1;margin:0 0 8px;text-align:center}
 .au-sub{text-align:center;margin:0 0 20px;font-size:14px;line-height:1.5;opacity:.75}
 .au label{display:block;font-size:13px;margin:14px 0 6px}

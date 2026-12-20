@@ -81,7 +81,7 @@ function Trust() {
 
 // Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
 const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
-const DETAILS_KEY = "22n-details";
+const DETAILS_KEY = "22n-details", DRAFT_KEY = "22n-draft";
 // Why a discount code was refused, in plain words. The server sends a short reason; anything unknown falls back to "not valid".
 const CODE_WHY: Record<string, string> = {
   ended: "That code has ended.", used_up: "That code has been used up.", not_started: "That code is not active yet.",
@@ -120,6 +120,10 @@ export default function Checkout() {
     document.addEventListener("visibilitychange", gone);
     return () => document.removeEventListener("visibilitychange", gone);
   }, []);
+  // Instagram, Facebook and similar apps open links in their own browser, where UPI and payment apps often fail to open: say so and offer the link.
+  const [inApp, setInApp] = useState(""), [copied, setCopied] = useState(false);
+  useEffect(() => { const m = navigator.userAgent.match(/Instagram|FBAN|FBAV|FB_IAB/i); if (m) setInApp(/instagram/i.test(m[0]) ? "Instagram" : "Facebook"); }, []);
+  const copyLink = () => { const u = window.location.origin + window.location.pathname; (navigator.clipboard?.writeText(u) ?? Promise.reject()).then(() => setCopied(true)).catch(() => { window.prompt("Copy this link", u); }); };
   const [bagOpen, setBagOpen] = useState(false); // phones: the bag folds to one row so the form is the first thing they see
   const [f, setF] = useState<F>(empty);
   const { user, profile, token, sb: authSb } = useAuth();
@@ -136,6 +140,14 @@ export default function Checkout() {
   useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
   // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
   const [remembered, setRemembered] = useState(false);
+  // A draft of what is being typed, kept for this tab only, so a refresh or a trip to a product page and Back does not wipe the form. It is cleared when the order is placed.
+  useEffect(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+      if (d && typeof d === "object") setF((p) => { const n = { ...p }; (Object.keys(empty) as (keyof F)[]).forEach((k) => { if (!p[k] && typeof d[k] === "string") n[k] = d[k].slice(0, 200); }); return n; });
+    } catch { /* storage blocked or corrupt */ }
+  }, []);
+  useEffect(() => { if (!Object.values(f).some(Boolean)) return; try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(f)); } catch { /* storage blocked */ } }, [f]);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) || "null");
@@ -144,7 +156,7 @@ export default function Checkout() {
       setRemembered(true);
     } catch { /* storage blocked or corrupt */ }
   }, []);
-  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setLandmark(""); setRemembered(false); };
+  const forget = () => { try { localStorage.removeItem(DETAILS_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setLandmark(""); setRemembered(false); };
   const lastField = useRef(""), placed = useRef(false);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
   const [method, setMethod] = useState<"online" | "cod">("online");
@@ -305,6 +317,7 @@ export default function Checkout() {
         return;
       }
       placed.current = true; evt("order_ok", method);
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
       try { localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); } catch { /* storage blocked */ }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
@@ -355,7 +368,8 @@ export default function Checkout() {
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
-            <p className="co-guest">No account needed. We use your details to deliver this order.</p>
+            <p className="co-guest">No account needed. We use your details to deliver this order. <a href="/privacy-policy">Privacy policy</a></p>
+            {inApp && <p className="co-guest co-inapp" role="note">You are in {inApp}&apos;s built-in browser, where payment apps can fail to open. If paying does not work, open this page in Chrome or Safari. <button type="button" className="co-add" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button></p>}
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
               {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
@@ -388,6 +402,8 @@ export default function Checkout() {
                 <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
                 {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? ` First orders: up to ${inr(shop.codFirstMaxRupees)}.` : ""}</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
+              {shop.codEnabled && !codOk && shop.codMaxRupees > 0 && <p className="co-note">Pay on delivery is for orders up to {inr(shop.codMaxRupees)}. This one is paid online.</p>}
+              {lines.some((l) => l.qty >= 20) && <p className="co-note">Need more than 20 of one item, or ordering for a wedding or festival? Write to <a href="mailto:gifts@22north.in">gifts@22north.in</a> and we will quote you.</p>}
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}

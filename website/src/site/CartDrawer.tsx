@@ -128,7 +128,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
                         </button>
                         <span aria-live="polite">{l.qty}</span>
-                        <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => { sfx.tick(2); onQty(l.key, l.qty + 1); }}>
+                        <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={l.qty >= 20} title={l.qty >= 20 ? "20 is the most per item. For more, write to gifts@22north.in" : undefined} onClick={() => { sfx.tick(2); onQty(l.key, l.qty + 1); }}>
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
                         </button>
                       </div>
