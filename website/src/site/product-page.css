@@ -430,3 +430,6 @@
 
 /* phones: a squarer hero so the name, price and Add to bag come up sooner */
 @container pp (max-width: 900px) { .pp .pp-hero-l { aspect-ratio: 1 / 1; } }
+
+/* very narrow phones: the three photo tabs share the width instead of running past the edge */
+@container pp (max-width: 420px) { .pp .pp-gal { left: 16px; right: 16px; gap: 10px; } .pp .pp-gal button, .pp .pp-gal button:hover { min-width: 0; flex: 1 1 0; } }

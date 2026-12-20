@@ -82,6 +82,11 @@ function Trust() {
 // Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
 const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
 const DETAILS_KEY = "22n-details";
+// Why a discount code was refused, in plain words. The server sends a short reason; anything unknown falls back to "not valid".
+const CODE_WHY: Record<string, string> = {
+  ended: "That code has ended.", used_up: "That code has been used up.", not_started: "That code is not active yet.",
+  first_order_only: "That code is for a first order only.", already_used: "You have already used that code.", not_applicable: "That code does not apply to anything in your bag.",
+};
 
 export default function Checkout() {
   const shop = useShop(), FREE_AT = shop.freeShippingRupees, SHIP_DEFAULT = shop.zoneRupees.A, COD_FEE = shop.codFeeRupees;
@@ -162,6 +167,7 @@ export default function Checkout() {
     const hop = (city: boolean) => { // the pincode is done: carry the customer to the next thing they must type, only if they have not moved on
       const cur = document.activeElement as HTMLElement | null;
       if (cur?.id !== "co-pincode") return;
+      if (!window.matchMedia?.("(pointer: coarse)").matches) return; // a keyboard user presses Tab themselves; moving focus for them would make that Tab skip the next field
       document.getElementById(city ? "co-line1" : "co-city")?.focus();
     };
     const early = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1]; // show the state at once; the lookup then confirms it
@@ -203,7 +209,9 @@ export default function Checkout() {
   const cod = method === "cod" ? COD_FEE : 0;
 
   // Discount code. The server decides what it is worth, both here and again at checkout.
-  const [otpAsk, setOtpAsk] = useState(false), [otpTok, setOtpTok] = useState(""), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
+  const [otpAsk, setOtpAsk] = useState(false), [otpToks, setOtpToks] = useState<Record<string, string>>({}), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
+  // A phone code proves one number. Keep it per number, so correcting a typo in the phone and going back does not ask for a new code.
+  const otpTok = otpToks[f.phone] ?? "", setOtpTok = (tok: string) => setOtpToks((m) => ({ ...m, [f.phone]: tok }));
   const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
   const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
   // North Rituals: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
@@ -214,11 +222,12 @@ export default function Checkout() {
     const c = raw.trim(); if (!c) return;
     setCodeBusy(true); if (!quiet) setCodeMsg("");
     try {
-      const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }) });
+      // The email and pincode let "first order only" and "once per customer" codes be judged now, not only when the order is placed.
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: c, items: lines.map((l) => ({ key: l.key, qty: l.qty })), ...(!rules.email(f.email) ? { email: f.email.trim() } : {}), ...(/^[1-9]\d{5}$/.test(f.pincode) ? { pincode: f.pincode } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) { setUseStars(false); setOff({ code: d.code, paise: d.discountPaise }); setCode(""); setCodeMsg(""); }
       else if (r.status === 429) setCodeMsg("Too many tries. Please wait a few minutes and try again.");
-      else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : "That code is not valid."); }
+      else { setOff(null); setCodeMsg(d.error === "min_not_met" ? `This code needs an order of at least ${inr(d.minRupees)}.` : CODE_WHY[d.reason as string] ?? "That code is not valid."); }
     } catch { setCodeMsg("Could not check the code. Try again."); }
     setCodeBusy(false);
   }
@@ -281,7 +290,8 @@ export default function Checkout() {
         } else if (d.error === "invalid" && Array.isArray(d.fields)) {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
-          setFail("Please check the highlighted fields."); if (bad[0]) document.getElementById(`co-${bad[0]}`)?.focus();
+          if (!bad.length) { setFail("Something in your bag is no longer available or has changed."); setFix({ label: "Empty my bag and start again", run: () => { gone()(); go("Collections", "/collections"); } }); }
+          else { setFail("Please check the highlighted fields."); document.getElementById(`co-${bad[0]}`)?.focus(); }
         } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Rituals balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
@@ -395,7 +405,7 @@ export default function Checkout() {
                 <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
                   <button type="button" aria-label={`Decrease quantity of ${l.name}`} disabled={l.qty <= 1} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
                   <span aria-live="polite">{l.qty}</span>
-                  <button type="button" aria-label={`Increase quantity of ${l.name}`} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: x.qty + 1 } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
+                  <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={l.qty >= 20} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.min(20, x.qty + 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
                 </span>
                 <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>Remove<span className="co-sr"> {l.name}</span></button>
               </span></span><span className="co-price">{inr(l.price * l.qty)}</span></li>)}</ul>

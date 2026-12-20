@@ -20,7 +20,7 @@ export function TextField({ label, multiline, rows, error: given, hint, fieldCla
   return (
     <div className={`cx-f${fieldClass ? " " + fieldClass : ""}`}>
       <label htmlFor={fid}>{label}</label>
-      {multiline ? <textarea {...common} rows={rows} value={rest.value as string | undefined} defaultValue={rest.defaultValue as string | undefined} placeholder={rest.placeholder} required={rest.required} onChange={onChange as unknown as TextareaHTMLAttributes<HTMLTextAreaElement>["onChange"]} /> : <input {...common} {...rest}
+      {multiline ? <textarea {...common} rows={rows} value={rest.value as string | undefined} defaultValue={rest.defaultValue as string | undefined} placeholder={rest.placeholder} required={rest.required} maxLength={rest.maxLength} autoComplete={rest.autoComplete} onChange={onChange as unknown as TextareaHTMLAttributes<HTMLTextAreaElement>["onChange"]} /> : <input {...common} {...rest}
         onBlur={(e) => { setOwn(check(e.target.value)); onBlur?.(e); }}
         onChange={(e) => { if (own) setOwn(check(e.target.value)); onChange?.(e); }} />}
       {hint && !error && <small className="cx-hint">{hint}</small>}
