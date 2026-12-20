@@ -1,11 +1,14 @@
 import { STAR_DAYS, starsEarnedPaise } from "../site/stars-rule";
-import { C, esc, p, lede, small, items, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, type Site, type OrderLike } from "./email-layout";
+import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, type Site, type OrderLike, type Bag } from "./email-layout";
 
 export type Msg = { subject: string; html: string; text: string };
-export type TOrder = OrderLike & { email: string; trackingRef: string | null; createdAt?: string; name?: string; city?: string; pincode?: string };
+export type TOrder = OrderLike & { email: string; trackingRef: string | null; refundedPaise?: number; ship?: { phone?: string; line1?: string; line2?: string; city?: string; state?: string; pincode?: string } | null; createdAt?: string; name?: string; city?: string; pincode?: string };
 const first = (o: TOrder) => (o.name ?? "").trim().split(/\s+/)[0] || "";
 const to = (o: TOrder) => [o.name?.trim(), [o.city, o.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 const track = (s: Site, o: TOrder) => `${s.url}/track?id=${o.id}`;
+/** What was actually refunded when the store knows it, else the whole order. */
+const refund = (o: TOrder) => (o.refundedPaise && o.refundedPaise > 0 ? o.refundedPaise : o.totalPaise);
+const addr = (o: TOrder) => { const a = o.ship; if (!a) return o.name || o.city ? esc(to(o)) : ""; return [o.name, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(", "), a.pincode].filter(Boolean).map((x) => esc(String(x))).join("<br>"); };
 const paidOnline = (o: TOrder) => o.method === "online";
 
 const names = (o: TOrder) => o.lines.map((l) => l.name);
@@ -28,7 +31,7 @@ export const orderShipped = (s: Site, o: TOrder): Msg => ({
   html: layout(s, {
     preheader: `Order ${o.id} has left our studio.`, hero: { file: "hero-bamboo", alt: "Hand-rolled incense on bamboo" }, theme: "brown", eyebrow: `Order ${o.id}`, title: "Your order is out the door.",
     body: lede(`${who(o)}${first(o) ? "i" : "I"}t has left our studio and is headed to you.`)
-      + steps(2) + meta([["Delivering to", to(o) ? esc(to(o)) : "Your address"], ["Tracking", o.trackingRef ? esc(o.trackingRef) : "On the way"]]) + button("Track your order", track(s, o))
+      + steps(2) + meta([["Delivering to", to(o) ? esc(to(o)) : "Your address"], ["Tracking", o.trackingRef ? `<a href="${esc(track(s, o))}" style="color:${C.ink}">${esc(o.trackingRef)}</a>` : "On the way"]]) + button("Track your order", track(s, o))
       + small("Delivery usually takes 3 to 7 working days. Candles are handmade and a little delicate: if anything arrives broken, send us a photo within 48 hours by replying here, and we will make it right."),
   }),
   text: `Order ${o.id} has shipped.${o.trackingRef ? `\nTracking reference: ${o.trackingRef}` : ""}\nDelivering to: ${to(o) || "your address"}\n\nTrack it: ${track(s, o)}`,
@@ -39,8 +42,8 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
   return {
     subject: `Your 22° North order ${o.id} has arrived`,
     html: layout(s, {
-      preheader: "Delivered. Time to light the first one.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "moss", eyebrow: `Order ${o.id}`, title: "It has reached you.",
-      body: lede("Light the first one this evening, maybe with a cup of chai. Then tell us how it smells. Reply to this email and a real person will read it.")
+      preheader: "Delivered. We hope you love it.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "moss", eyebrow: `Order ${o.id}`, title: "It has reached you.",
+      body: lede(o.lines.length && o.lines.every((l) => /vessel|jar/i.test(l.name)) ? "Give it a place on the shelf, and tell us how it looks in your home. Reply to this email and a real person will read it." : "Light the first one this evening, maybe with a cup of chai. Then tell us how it smells. Reply to this email and a real person will read it.")
         + steps(3)
         + (stars > 0 ? panel(`${stars} North Rituals added`, `Each is worth ₹1 off your next order, and they last ${STAR_DAYS} days.`) : "")
         + (reviewUrl ? button("Share your review", reviewUrl) : button("Visit the shop", `${s.url}/collections`)) + small(`Your GST invoice is available any time: <a href="${esc(s.url)}/invoice/${esc(o.id)}?email=${encodeURIComponent(o.email)}" style="color:${C.ink}">view invoice</a>.`),
@@ -64,11 +67,11 @@ export const orderCancelled = (s: Site, o: TOrder): Msg => ({
 export const orderRefunded = (s: Site, o: TOrder): Msg => ({
   subject: `Your refund for order ${o.id}`,
   html: layout(s, {
-    preheader: `${inr(o.totalPaise)} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
+    preheader: `${inr(refund(o))} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
     body: lede("We have sent your money back the way you paid. Your bank can take 5 to 7 working days to show it.")
-      + meta([["Refund", inr(o.totalPaise)], ["Arrives", "5 to 7 working days"]]) + p("Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
+      + meta([["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]]) + p("Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
   }),
-  text: `Order ${o.id}: ${inr(o.totalPaise)} has been refunded to your original payment method. Banks take 5 to 7 working days.`,
+  text: `Order ${o.id}: ${inr(refund(o))} has been refunded to your original payment method. Banks take 5 to 7 working days.`,
 });
 
 export const backInStock = (s: Site, product: { name: string; slug: string; tagline?: string }): Msg => ({
@@ -81,23 +84,26 @@ export const backInStock = (s: Site, product: { name: string; slug: string; tagl
   text: `${product.name} is back in stock.\n\n${s.url}/products/${product.slug}`,
 });
 
-export const cartReminder = (s: Site, lines: { name: string; qty: number }[], unsubUrl: string): Msg => ({
-  subject: "You left something at 22° North",
-  html: layout(s, {
-    preheader: "Your bag is still waiting.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Your bag is still here.",
-    body: lede("You left these behind. Open the shop on the same phone or computer and your bag will be there.") + slip(items(s, lines))
-      + p("We pour in small batches, so they do sell out.") + button("Back to checkout", `${s.url}/checkout`)
-      + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
-  }),
-  text: `You left these at 22° North:\n${lines.map((l) => `${l.name} x ${l.qty}`).join("\n")}\n\nReturn to checkout: ${s.url}/checkout\n\nNo more reminders: ${unsubUrl}`,
-});
+export const cartReminder = (s: Site, bag: Bag, unsubUrl: string): Msg => {
+  const back = bag.restoreUrl ?? `${s.url}/checkout`;
+  return {
+    subject: "You left something at 22° North",
+    html: layout(s, {
+      preheader: "Hand-poured in small batches. Your bag is saved.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Hand-poured, and waiting.",
+      body: lede("Everything here is made by hand in small batches. Your bag is saved, on this phone or any other device.") + slip(items(s, bag.lines)) + bagNotes(bag)
+        + button("Back to checkout", back) + small("We pour in small batches, so they do sell out.")
+        + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
+    }),
+    text: `Hand-poured in small batches, and your bag is saved:\n${bagText(bag.lines)}\n\nReturn to checkout: ${back}\n\nNo more reminders: ${unsubUrl}`,
+  };
+};
 
 export const ritualsExpiring = (s: Site, paise: number, expiresAt: string, unsubUrl: string): Msg => {
   const n = paise / 100, when = new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
   return {
     subject: `${n} North Rituals expire on ${when}`,
     html: layout(s, {
-      preheader: `Use them by ${when}.`, hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "North Rituals", title: `${n} Rituals, until ${when}.`,
+      preheader: `Use them by ${when}.`, hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "North Rituals", title: `${n} Rituals, until ${when.replace(" ", "\u00a0")}.`,
       body: lede(`You have ${inr(paise)} to spend on your next order. They lapse on ${esc(when)}, and a lapsed Ritual cannot be brought back.`) + p("Tick “Use my North Rituals” at checkout and they come off the price of your goods.") + button("Spend them", `${s.url}/collections`)
         + small(`One reminder per batch. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Stop these emails</a>.`),
     }),
@@ -111,9 +117,9 @@ export const ownerAlert = (s: Site, o: TOrder): Msg => ({
   html: layout(s, {
     preheader: `${o.email} ordered ${inr(o.totalPaise)}.`, theme: "night", eyebrow: `Order ${o.id}`, title: "A new order to pack.",
     body: meta([["Customer", esc(o.name || o.email)], ["Payment", paidOnline(o) ? "Paid online" : "Pay on delivery"]])
-      + (o.name ? small(`${esc(o.email)}${to(o) ? " · " + esc([o.city, o.pincode].filter(Boolean).join(" ")) : ""}`) : "") + slip(receipt(o, s)) + button("Open orders", `${s.url}/admin`),
+      + small(`${esc(o.email)}${o.ship?.phone ? " · " + esc(o.ship.phone) : ""}`) + (addr(o) ? `<p style="margin:0 0 22px;text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:${C.ink}"><b>Ship to</b><br>${addr(o)}</p>` : "") + slip(receipt(o, s)) + button("Open orders", `${s.url}/admin`),
   }),
-  text: `New order ${o.id} from ${o.name ? o.name + " " : ""}${o.email}\n\n${receiptText(o)}\n\n${s.url}/admin`,
+  text: `New order ${o.id} from ${o.name ? o.name + " " : ""}${o.email}${o.ship?.phone ? " " + o.ship.phone : ""}\n${o.ship ? "Ship to: " + [o.name, o.ship.line1, o.ship.line2, o.ship.city, o.ship.state, o.ship.pincode].filter(Boolean).join(", ") + "\n" : ""}\n${receiptText(o)}\n\n${s.url}/admin`,
 });
 
 export const welcome = (s: Site, name?: string): Msg => ({

@@ -1,7 +1,7 @@
 import "server-only";
 import { report } from "./errors";
 import { sendWhatsApp } from "./whatsapp";
-import type { OrderView } from "./orders";
+import { orders, type OrderView } from "./orders";
 import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
 import { reviewUrl } from "./reviews";
 import { registerPhotos, type Site } from "./email-layout";
@@ -45,7 +45,7 @@ export const sendOrderConfirmation = async (o: OrderView) => (await warm(), toCu
 export const sendShipped = async (o: OrderView) => (await warm(), toCustomer(o, orderShipped(site(), o), "shipped"));
 export const sendDelivered = async (o: OrderView) => (await warm(), toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered"));
 export const sendCancelled = async (o: OrderView) => (await warm(), toCustomer(o, orderCancelled(site(), o)));
-export const sendRefunded = async (o: OrderView) => (await warm(), toCustomer(o, orderRefunded(site(), o)));
+export const sendRefunded = async (o: OrderView) => { await warm(); const x = await orders.extras([o.id]).catch(() => null); return toCustomer(o, orderRefunded(site(), { ...o, refundedPaise: x?.get(o.id)?.refundedPaise })); };
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });
 
 // To the owner: a new order to pack. Goes to OWNER_EMAIL, else the first ADMIN_EMAILS address.
@@ -53,5 +53,6 @@ export async function sendOwnerAlert(o: OrderView) {
   const to = process.env.OWNER_EMAIL || (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
   if (!to) return false;
   await warm();
-  return sendEmail({ to, replyTo: o.email, ...ownerAlert(site(), o) });
+  const ship = await orders.address(o.id).catch(() => null);
+  return sendEmail({ to, replyTo: o.email, ...ownerAlert(site(), { ...o, ship }) });
 }

@@ -102,6 +102,23 @@ export default function Checkout() {
   const short = (l: { key: string; qty: number; bundle?: boolean }) => (l.bundle ? undefined : stock[l.key]) !== undefined && stock[l.key] < l.qty;
   const blocked = lines.filter(short);
   const catalog = useCatalog();
+  // A link from a reminder email (?bag=...) opens the saved bag on any device, but never replaces a bag already in this browser.
+  useEffect(() => {
+    const bag = new URLSearchParams(window.location.search).get("bag");
+    if (!bag || !catalog.length) return;
+    window.history.replaceState(null, "", "/checkout");
+    fetch(`/api/cart-restore?bag=${encodeURIComponent(bag)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d: { items: { key: string; qty: number }[] } | null) => {
+      if (!d?.items?.length) return;
+      const built = d.items.flatMap((it) => {
+        const m = /^(p\d+)-(\d+)-0$/.exec(it.key), p = m && catalog.find((x) => x.id === m[1]);
+        if (!m || !p) return [];
+        const sc = Number(m[2]);
+        return [{ key: it.key, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: it.qty }];
+      });
+      if (built.length) setLines((ls) => ls.length ? ls : built);
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog.length]);
   // Up to two things from other families that go with what is in the bag, so adding one is a single tap.
   const sug = useMemo(() => {
     const inBag = new Set(lines.map((l) => l.key.split("-")[0]));
