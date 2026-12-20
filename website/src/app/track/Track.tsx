@@ -38,6 +38,8 @@ export default function Track() {
             {["cancelled", "refunded", "awaiting_payment"].includes(res.status)
               ? <h3>{LABEL[res.status] ?? res.status}</h3>
               : <TrackJourney key={res.status} at={at} tracking={res.trackingRef} courier={res.courier} />}
+            {res.status === "awaiting_payment" && <p className="cx-msg">We have not received your payment yet. If money left your account, write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Payment for order ${id}`)}`}>hello@22north.in</a> with this order number and we will sort it out.</p>}
+            {["placed", "paid", "packed"].includes(res.status) && <p className="cx-msg">Need to change or cancel? Write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change or cancel order ${id}`)}`}>hello@22north.in</a> before it ships.</p>}
             <ul className="cx-trk-items">{res.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
           </div>
         )}

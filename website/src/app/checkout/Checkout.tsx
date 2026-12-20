@@ -169,6 +169,7 @@ export default function Checkout() {
     const guess = () => { // lookup failed or found nothing: still fill the state from the prefix and ask for the city
       const st = PREFIX_STATE.find(([re]) => re.test(f.pincode))?.[1];
       if (st && auto.current.state) { setF((x) => ({ ...x, state: st })); setErr((x) => ({ ...x, state: "" })); }
+      if (auto.current.city) setF((x) => ({ ...x, city: "" })); // a city left over from the previous pincode must not ride along with a pincode we could not find
       setMiss(true); hop(false);
     };
     fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
@@ -285,10 +286,10 @@ export default function Checkout() {
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else if (d.error === "cod_unavailable" && d.reason === "first_order_cap") { setFail(`Cash on delivery is available up to ${inr(shop.codFirstMaxRupees)} for first orders. Pay online to continue.`); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
+        else if (d.error === "online_payments_unavailable") { setFail("Online payment is not switched on yet. You can pay on delivery instead."); setFix({ label: "Pay on delivery instead", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
         else if (d.error === "cod_limit") { setFail("You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else setFail(d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Pay on delivery is not available for this order. Please pay online."
-          : d.error === "online_payments_unavailable" ? "Online payment is not switched on yet. You can pay on delivery instead."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."
           : "Something went wrong. Your bag is safe. Please try again.");
         return;
@@ -303,7 +304,9 @@ export default function Checkout() {
   }
 
   const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, pre?: string) => {
-    const input = <input id={`co-${k}`} name={k} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} enterKeyHint="next" {...props} />;
+    // Same ceilings the server enforces (line 2 leaves room for the landmark that is joined onto it), so a long entry is stopped while typing instead of failing at the end.
+    const cap = ({ name: 80, line1: 120, line2: 70, city: 60 } as Partial<Record<keyof F, number>>)[k];
+    const input = <input id={`co-${k}`} name={k} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} enterKeyHint="next" maxLength={cap} {...props} />;
     return (
       <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
         <label htmlFor={`co-${k}`}>{label}</label>

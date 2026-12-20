@@ -105,6 +105,8 @@ export default function Confirmed({ id }: { id: string }) {
             {o?.email && !waiting && !cancelled && <a className="oc-link" href={`/invoice/${id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice</a>}
           </span>
         </div>
+        {!cancelled && !waiting && (
+          <p className="oc-acct">Need to change or cancel? Write to <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change or cancel order ${id}`)}`}>hello@22north.in</a> with your order number before it ships.</p>)}
         {o?.email && (
           <p className="oc-acct">
             Keep your orders, addresses and wishlist in one place.{" "}
