@@ -8,9 +8,6 @@ const ICO = {
   user: <><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.200 1.900 7 5.500"/></>,
   mail: <><rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="m4 7.500 8 5.500 8-5.500"/></>,
   lock: <><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/></>,
-  box: <><path d="M4 8l8-4 8 4v8l-8 4-8-4V8Z"/><path d="m4 8 8 4 8-4M12 12v8"/></>,
-  bolt: <path d="M13 3 5 13.500h6L10 21l8-10.500h-6L13 3Z"/>,
-  heart: <path d="M12 20s-7-4.300-7-9.500A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.700 12 20 12 20Z"/>,
 };
 function Ico({ n }: { n: keyof typeof ICO }) { return <svg className="au-ico" viewBox="0 0 24 24" aria-hidden="true">{ICO[n]}</svg>; }
 export type Addr = { id: string; label: string; name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
@@ -119,7 +116,6 @@ export default function AuthModal() {
             {mode === "up" && <><label htmlFor="au-n">Name</label><div className="au-f"><Ico n="user" /><input id="au-n" ref={first} autoComplete="name" aria-invalid={!!fe.n} aria-describedby={fe.n ? "au-n-e" : undefined} value={name} onChange={(e) => setName(e.target.value)} /></div>{fe.n && <p className="au-fe" id="au-n-e" role="alert">{fe.n}</p>}</>}
             <label htmlFor="au-e">Email</label><div className="au-f"><Ico n="mail" /><input id="au-e" ref={mode === "up" ? undefined : first} type="email" autoComplete="email" aria-invalid={!!fe.e} aria-describedby={fe.e ? "au-e-e" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></div>{fe.e && <p className="au-fe" id="au-e-e" role="alert">{fe.e}</p>}
             {mode !== "forgot" && <><label htmlFor="au-p">Password</label><div className="au-f au-pw"><Ico n="lock" /><input id="au-p" type={showPw ? "text" : "password"} aria-invalid={!!fe.p} aria-describedby={fe.p ? "au-p-e" : mode === "up" ? "au-p-h" : undefined} autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="au-eye" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPw && <path d="M4 4l16 16"/>}</svg></button></div>{fe.p && <p className="au-fe" id="au-p-e" role="alert">{fe.p}</p>}{mode === "up" && !fe.p && <p className="au-hint" id="au-p-h">At least 8 characters.</p>}</>}
-            {mode === "up" && <ul className="au-perks"><li><Ico n="box" />Track every order</li><li><Ico n="bolt" />Faster checkout</li><li><Ico n="heart" />Early word on new batches</li></ul>}
             {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("forgot"); setErr(""); setFe({}); }}>Forgot your password?</button>}
             <button className="au-go" disabled={busy}>{busy ? "Please wait…" : title}</button>
             {err && <p className="au-err" role="alert">{err}</p>}
