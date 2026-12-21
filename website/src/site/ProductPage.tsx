@@ -35,20 +35,6 @@ const TONES: Record<number, { panel: string; glow: [string, string, string] }> =
   3: { panel: "#5B2F26", glow: ["#F6E4C9", "#E8935A", "#B9552F"] },
   4: { panel: "#3F4A38", glow: ["#DCE2CB", "#AAB58F", "#7C8466"] },
 };
-// Line icon of what each fragrance is made from (24px, same stroke family as the rest of the site).
-const petals = (n: number) => Array.from({ length: n }, (_, k) => <path key={k} transform={`rotate(${(360 / n) * k} 12 12)`} d="M12 11C10.5 9 10.5 5.8 12 3.4c1.5 2.4 1.5 5.6 0 7.6z" />);
-function ScentIcon({ id }: { id: number }) {
-  const g = (() => {
-    switch (id) {
-      case 1: return <><path d="M12 22.5V7" /><path d="M12 2.6c1 1.2 1 2.8 0 4.2-1-1.4-1-3-0-4.2z" /><path d="M12 10.5c-2-.2-3.3-1.3-3.7-3.1 2-.1 3.4 1 3.7 3.1z" /><path d="M12 10.5c2-.2 3.3-1.3 3.7-3.1-2-.1-3.4 1-3.7 3.1z" /><path d="M12 15.5c-1.2-3-3.8-4.4-6.6-3.9.5 2.9 3.2 4.4 6.6 3.9z" /><path d="M12 20c1.2-3 3.8-4.4 6.6-3.9-.5 2.9-3.2 4.4-6.6 3.9z" /></>;
-      case 3: return <>{Array.from({length:5},(_,k)=><path key={k} transform={`rotate(${72*k} 12 12)`} d="M12 12.2C8.8 10.8 8.2 6.2 10.8 3.2c2.8.6 4 4 1.2 9z" />)}<circle cx="12" cy="12" r=".8" /></>;
-      case 0: return <><path d="M4 9.5c0-1.1.9-2 2-2h11.5l2 2v5l-2 2H6c-1.1 0-2-.9-2-2z" /><path d="M17.5 7.5l2 2-2 2-2-2z" /><path d="M8 12h5" /></>;
-      case 2: return <><path d="M5 14.5l2.6-6.2 5-2.3 5.2 3 1.4 5-4 4.2-6.2.2z" /><path d="M9 13.5l3-2.5 3 1.8" /></>;
-      default: return <><path d="M12 21V8" /><path d="M12 21c0-6-4-9.5-7-14.5" /><path d="M12 21c0-5 3-9 7-13" /><path d="M8.5 21c-.4-3-1.8-5-4-7" /></>;
-    }
-  })();
-  return <svg className="pp-sc" viewBox="0 0 24 24" aria-hidden="true">{g}</svg>;
-}
 
 
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
@@ -196,10 +182,11 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 {P.scents.length > 0 && <div className="pp-chips" role="group" aria-label="Fragrance">
                   {SCENT_IDS.map((i) => (
                     <button type="button" key={i} className="pp-chip" aria-pressed={scent === i} onClick={() => { sfx.tick(i); setScent(i); }}>
-                      <span className="pp-fico"><ScentIcon id={i} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
+                      <span className="pp-fico"><i className="pp-dot" style={{ background: SCENTS[i].color }} /></span><span className="pp-ct"><b>{SCENTS[i].name}</b><small>{SCENTS[i].note}</small></span>
                     </button>
                   ))}
                 </div>}
+                {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note pp-low">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
                 {here > 0 ? (
                   <div className="pp-bag" key="bag">
                     <div className="pp-qty" role="group" aria-label={`Quantity of ${P.name}`}>
@@ -215,7 +202,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
                 <WishHeart slug={P.slug} name={P.name} label />
-                {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
                 {!soldOut && <DeliveryCheck />}
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}
