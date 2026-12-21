@@ -35,16 +35,17 @@ export function useAuth() {
 
 export const openAuth = (mode: "in" | "up" = "in", next?: string, prefill?: { email?: string; name?: string }) => window.dispatchEvent(new CustomEvent("22n-auth", { detail: { mode, next, ...prefill } }));
 
-type Mode = "in" | "up" | "forgot";
+type Mode = "in" | "up" | "forgot" | "phone";
 export default function AuthModal() {
   const sb = browserSupabase();
   const [open, setOpen] = useState(false), [mode, setMode] = useState<Mode>("in"), [showPw, setShowPw] = useState(false), [next, setNext] = useState<string | undefined>();
   const [name, setName] = useState(""), [email, setEmail] = useState(""), [pw, setPw] = useState("");
+  const [ph, setPh] = useState(""), [otp, setOtp] = useState(""), [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [note, setNote] = useState(""), [fe, setFe] = useState<{ n?: string; e?: string; p?: string }>({});
   const opener = useRef<HTMLElement | null>(null);
   const first = useRef<HTMLInputElement>(null);
   const close = useCallback(() => {
-    setOpen(false); setErr(""); setNote(""); setPw(""); setFe({});
+    setOpen(false); setErr(""); setNote(""); setPw(""); setFe({}); setOtp(""); setSent(false);
     // Hand focus back to whatever opened the modal (or the menu button if that control has since closed).
     const o = opener.current; opener.current = null;
     setTimeout(() => { const t = o && o.isConnected ? o : document.querySelector<HTMLElement>('button[aria-label="Menu"]'); t?.focus(); }, 0);
@@ -100,30 +101,59 @@ export default function AuthModal() {
       }
     } finally { setBusy(false); }
   }
+  // Phone sign-in: a code by SMS, then a one-time token the browser swaps for a session. Only for numbers linked in Settings.
+  async function phoneStep(e: React.FormEvent) {
+    e.preventDefault(); setErr("");
+    if (!/^[6-9]\d{9}$/.test(ph)) { setErr("Enter your 10-digit mobile number."); return; }
+    setBusy(true);
+    try {
+      if (!sent) {
+        const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: ph }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 429) setErr("Too many tries. Please wait a little and try again.");
+        else if (!r.ok || j.required === false) setErr("Phone sign-in is not available right now. Please use your email.");
+        else { setSent(true); setNote(""); }
+      } else {
+        const r = await fetch("/api/auth/phone", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: ph, code: otp }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 429) setErr("Too many tries. Please wait a little and try again.");
+        else if (!r.ok || !j.tokenHash) setErr("That code did not work, or this number is not linked to an account yet. You can link it in Settings after signing in with your email.");
+        else { const { error } = await sb!.auth.verifyOtp({ token_hash: j.tokenHash, type: "email" }); if (error) setErr("We could not sign you in. Please try again."); }
+      }
+    } finally { setBusy(false); }
+  }
   async function google() {
     setErr(""); setBusy(true);
     const { error } = await sb!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + (next ?? "/account") } });
     if (error) { setBusy(false); setErr("Google sign-in is not available right now."); }
   }
-  const title = mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Reset password";
+  const title = mode === "in" || mode === "phone" ? "Sign in" : mode === "up" ? "Create account" : "Reset password";
   return (
     <div className="au-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="au" role="dialog" aria-modal="true" aria-labelledby="au-t">
         <button type="button" className="au-x" aria-label="Close" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <h2 id="au-t">{title}</h2>
-        <p className="au-sub">{mode === "in" ? "Welcome back. Your orders and details are waiting." : mode === "up" ? "Save your details and follow your orders. You never need an account to buy." : "Enter your email and we will send a link to set a new password."}</p>
-        {!note && mode !== "forgot" && <><button type="button" className="au-alt au-google" disabled={busy} onClick={google}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button><p className="au-or"><span>or use email</span></p></>}
-        {note ? <p className="au-note" role="status">{note}</p> : (
+        <p className="au-sub">{mode === "phone" ? "Use the mobile number linked to your account." : mode === "in" ? "Welcome back. Your orders and details are waiting." : mode === "up" ? "Save your details and follow your orders. You never need an account to buy." : "Enter your email and we will send a link to set a new password."}</p>
+        {!note && mode !== "forgot" && mode !== "phone" && <><button type="button" className="au-alt au-google" disabled={busy} onClick={google}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button><p className="au-or"><span>or use email</span></p></>}
+        {mode === "phone" && !note && (
+          <form onSubmit={phoneStep} noValidate>
+            <label htmlFor="au-ph">Mobile number</label><div className="au-f"><input id="au-ph" ref={first} type="tel" inputMode="numeric" autoComplete="tel-national" enterKeyHint="next" placeholder="10-digit number" disabled={sent} value={ph} onChange={(e) => setPh(e.target.value.replace(/\D/g, "").slice(0, 10))} /></div>
+            {sent && <><label htmlFor="au-otp">Code we sent you</label><div className="au-f"><input id="au-otp" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="go" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} /></div></>}
+            <button className="au-go" disabled={busy || (sent && otp.length !== 6)}>{busy ? "Please wait…" : sent ? "Sign in" : "Send code"}</button>
+            {err && <p className="au-err" role="alert">{err}</p>}
+          </form>)}
+        {mode === "phone" ? null : note ? <p className="au-note" role="status">{note}</p> : (
           <form onSubmit={submit} noValidate>
             {mode === "up" && <><label htmlFor="au-n">Name</label><div className="au-f"><input id="au-n" ref={first} autoComplete="name" enterKeyHint="next" aria-invalid={!!fe.n} aria-describedby={fe.n ? "au-n-e" : undefined} value={name} onChange={(e) => setName(e.target.value)} /></div>{fe.n && <p className="au-fe" id="au-n-e" role="alert">{fe.n}</p>}</>}
             <label htmlFor="au-e">Email</label><div className="au-f"><input id="au-e" ref={mode === "up" ? undefined : first} type="email" autoComplete="email" enterKeyHint="next" aria-invalid={!!fe.e} aria-describedby={fe.e ? "au-e-e" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></div>{fe.e && <p className="au-fe" id="au-e-e" role="alert">{fe.e}</p>}
             {mode !== "forgot" && <><label htmlFor="au-p">Password</label><div className="au-f au-pw"><input id="au-p" enterKeyHint="go" type={showPw ? "text" : "password"} aria-invalid={!!fe.p} aria-describedby={fe.p ? "au-p-e" : mode === "up" ? "au-p-h" : undefined} autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="au-eye" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPw && <path d="M4 4l16 16"/>}</svg></button></div>{fe.p && <p className="au-fe" id="au-p-e" role="alert">{fe.p}</p>}{mode === "up" && !fe.p && <p className="au-hint" id="au-p-h">At least 8 characters.</p>}</>}
             {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("forgot"); setErr(""); setFe({}); }}>Forgot your password?</button>}
+            {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("phone"); setErr(""); setFe({}); }}>Sign in with mobile number</button>}
             <button className="au-go" disabled={busy}>{busy ? "Please wait…" : title}</button>
             {err && <p className="au-err" role="alert">{err}</p>}
                       </form>)}
         <p className="au-foot">
-          {mode === "in" ? <>New here? <button type="button" className="au-link" onClick={() => { setMode("up"); setErr(""); setNote(""); setFe({}); }}>Create an account</button></>
+          {mode === "phone" ? <><button type="button" className="au-link" onClick={() => { setMode("in"); setErr(""); setSent(false); setOtp(""); }}>Use email instead</button></> : mode === "in" ? <>New here? <button type="button" className="au-link" onClick={() => { setMode("up"); setErr(""); setNote(""); setFe({}); }}>Create an account</button></>
             : <>Already have an account? <button type="button" className="au-link" onClick={() => { setMode("in"); setErr(""); setNote(""); setFe({}); }}>Sign in</button></>}
         </p>
       </div>

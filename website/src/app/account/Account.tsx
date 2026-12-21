@@ -47,8 +47,10 @@ export default function Account() {
 
   const catalog = useCatalog(), shop = useShop();
   const [stock, setStock] = useState<Record<string, number>>({});
+  const [lp, setLp] = useState<{ available: boolean; last4: string | null } | null>(null);
+  useEffect(() => { if (!token) return; fetch("/api/account/phone", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => setLp(j && typeof j === "object" ? { available: !!j.available, last4: typeof j.last4 === "string" ? j.last4 : null } : null)).catch(() => {}); }, [token]);
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
-  const [panel, setPanel] = useState<null | "details" | "addresses" | "password">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
+  const [panel, setPanel] = useState<null | "details" | "addresses" | "password" | "mobile">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
 
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
   if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
@@ -135,12 +137,14 @@ export default function Account() {
                 <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {sPhone}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
                 <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : <span className="ac-dim">None saved</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</button></div>
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
+                {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
                 <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
               </div>
               <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
               <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => { const b = new Blob([JSON.stringify({ email: user!.email, profile, orders: rows ?? [] }, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "22-north-my-data.json"; a.click(); URL.revokeObjectURL(a.href); }}>Download my data</button>{" · "}<a className="ac-ulink" href="mailto:hello@22north.in?subject=Delete%20my%20account">Request account deletion</a></p>
               {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
+              {panel === "mobile" && <Drawer title="Mobile sign-in" onClose={() => setPanel(null)}><MobileLink token={token!} last4={lp?.last4 ?? null} onDone={(l4) => { setLp({ available: true, last4: l4 }); flash(l4 ? "Mobile sign-in is on." : "Mobile sign-in removed."); setPanel(null); }} /></Drawer>}
               {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
             </>)}
 
@@ -224,6 +228,38 @@ function Details({ name, phone, email, onSave }: { name: string; phone: string; 
       <TextField label="Phone" id="d-p" type="tel" inputMode="numeric" autoComplete="tel-national" value={p} onChange={(e) => setP(e.target.value.replace(/\D/g, "").slice(0, 10))} />
       <TextField label="Email" id="d-e" type="email" autoComplete="email" value={email} disabled readOnly />
       <div className="ac-act"><Button type="submit" className="ac-outline">Save details</Button></div>
+    </form>);
+}
+
+// Link a mobile number so it can be used to sign in: current password, then a code sent to the number.
+function MobileLink({ token, last4, onDone }: { token: string; last4: string | null; onDone: (l4: string | null) => void }) {
+  const { sb, user } = useAuth();
+  const [cur, setCur] = useState(""), [ph, setPh] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [e, setE] = useState("");
+  const auth = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  async function check() { const { error } = await sb!.auth.signInWithPassword({ email: user?.email ?? "", password: cur }); return !error; }
+  return (
+    <form className="ac-card ac-narrow cx-form" noValidate onSubmit={async (ev) => {
+      ev.preventDefault(); setE("");
+      if (!/^[6-9]\d{9}$/.test(ph)) { setE("Enter your 10-digit mobile number."); return; }
+      setBusy(true);
+      try {
+        if (!sent) {
+          if (!(await check())) { setE("That is not your current password."); return; }
+          const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: ph }) });
+          if (r.status === 429) setE("Too many tries. Please wait a little and try again."); else if (!r.ok) setE("We could not send the code. Please try again."); else setSent(true);
+        } else {
+          const r = await fetch("/api/account/phone", { method: "POST", headers: auth, body: JSON.stringify({ phone: ph, code }) });
+          if (r.ok) onDone(ph.slice(-4)); else setE(r.status === 409 ? "That number is already linked to another account." : r.status === 429 ? "Too many tries. Please wait a little." : "That code did not work.");
+        }
+      } finally { setBusy(false); }
+    }}>
+      <p className="ac-meta">{last4 ? `Now linked: •••• ${last4}. ` : ""}We text a code to the number to prove it is yours. After that you can sign in with the number and a code instead of your password.</p>
+      {!sent && <TextField label="Current password" id="m-cpw" type="password" autoComplete="current-password" value={cur} onChange={(x) => setCur(x.target.value)} />}
+      <TextField label="Mobile number" id="m-ph" type="tel" inputMode="numeric" autoComplete="tel-national" value={ph} disabled={sent} onChange={(x) => setPh(x.target.value.replace(/\D/g, "").slice(0, 10))} />
+      {sent && <TextField label="Code we sent you" id="m-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(x) => setCode(x.target.value.replace(/\D/g, "").slice(0, 6))} />}
+      <div className="ac-act"><Button type="submit" className="ac-outline" disabled={busy || (sent && code.length !== 6)}>{sent ? "Link this number" : "Send code"}</Button></div>
+      {last4 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={async () => { const r = await fetch("/api/account/phone", { method: "DELETE", headers: auth }); if (r.ok) onDone(null); else setE("We could not remove it. Try again."); }}>Remove mobile sign-in</button></p>}
+      {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
     </form>);
 }
 

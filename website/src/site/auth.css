@@ -25,3 +25,4 @@
 
 .au-f{position:relative}
 .au-note{text-align:center}
+.au form>.au-link{display:flex;width:fit-content;min-height:40px}
