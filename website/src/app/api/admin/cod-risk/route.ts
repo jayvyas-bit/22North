@@ -17,7 +17,7 @@ const Rules = z.object({
 const Act = z.object({ id: Id, action: z.enum(["contacted", "cancel", "received"]) }).strict();
 
 export async function GET(req: Request) {
-  if (!(await requireAdmin(req, "staff"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await requireAdmin(req, "orders.view"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const [rules, issues] = await Promise.all([getRules(), listIssues()]);
   return Response.json({ rules, rows: issues.rows, ready: issues.ready, canEdit: supabaseConfigured() }, { headers: H });
 }
@@ -34,7 +34,7 @@ export async function PUT(req: Request) {
   } catch (e) { await report(e, { where: "cod-risk.save" }); return Response.json({ error: "failed" }, { status: 500, headers: H }); }
 }
 export async function PATCH(req: Request) {
-  const who = await requireAdmin(req, "staff");
+  const who = await requireAdmin(req, "orders.manage"); // cancelling and restocking needs the same permission as everywhere else
   if (!who) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const p = Act.safeParse(await req.json().catch(() => null));
   if (!p.success || !supabaseConfigured()) return Response.json({ error: "invalid" }, { status: 422, headers: H });

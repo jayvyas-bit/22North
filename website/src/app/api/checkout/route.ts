@@ -19,6 +19,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 
 export async function POST(req: Request) {
   if (!(await allow(req, "checkout", 12, 600))) return tooMany();
+  if (Number(req.headers.get("content-length") ?? 0) > 20_000) return json({ error: "too_large" }, 413); // refuse before reading a huge body
   const text = await req.text();
   if (text.length > 20_000) return json({ error: "too_large" }, 413);
   let raw: unknown;
@@ -58,13 +59,19 @@ export async function POST(req: Request) {
   // A double click or retry repeats the same idempotency key: it returns the same order, so it must not use up the day's allowance.
   if (rest.method === "cod" && !(await orders.hasKey(idempotencyKey)) && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, addressKey(rest.line1, rest.pincode)))) return json({ error: "cod_limit" }, 429);
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
-
   // Unpaid online orders hold stock for 30 minutes, so one phone may only start a handful a day (a retry with the same key is free).
   if (rest.method === "online" && !(await orders.hasKey(idempotencyKey)) && !(await allow(req, "online-phone", 6, 86400, rest.phone))) return tooMany();
+
   // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.
   try { await Promise.all((await orders.stale(35)).slice(0, 10).map((id) => orders.cancel(id))); } catch { /* never block a checkout on cleanup */ }
   // Stock, coupon use and gift-card balance are all taken inside one database step: if any part fails, none of it sticks.
-  if (starsUsed > 0 && (await spendStars(rest.email, starsUsed, idempotencyKey)) < starsUsed) { await restoreStars({ key: idempotencyKey }); return json({ error: "stars_changed" }, 409); }
+  // A retry of an order that already exists (same key) never spends or gives back Rituals: they belong to the first request.
+  if (starsUsed > 0 && (await orders.hasKey(idempotencyKey))) starsUsed = 0;
+  if (starsUsed > 0) {
+    const took = await spendStars(rest.email, starsUsed, idempotencyKey);
+    if (took < 0) return json({ error: "stars_changed" }, 409); // this key already carries a different spend: leave it alone
+    if (took < starsUsed) { await restoreStars({ key: idempotencyKey }); return json({ error: "stars_changed" }, 409); }
+  }
   let created;
   try { created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced, couponKind }); }
   catch (err) { if (starsUsed > 0) await restoreStars({ key: idempotencyKey }).catch(() => {}); await report(err, { where: "checkout.create" }); return json({ error: "order_failed" }, 500); }

@@ -9,9 +9,9 @@ export function cronAuthorized(req: Request): boolean {
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
-/** The daily job's check, pure so it can be tested. A secret must match; with no secret set it is refused in production and open only for local development. */
+/** The daily job's check, pure so it can be tested. A secret must match; with no secret set it is always refused (it sends customer emails, so no environment gets a free pass). */
 export function dailyAuthorized(authorization: string | null, secret: string | undefined, env: string | undefined): boolean {
-  if (!secret) return env !== "production";
+  if (!secret) return false;
   const got = Buffer.from(authorization ?? ""), want = Buffer.from(`Bearer ${secret}`);
   return got.length === want.length && timingSafeEqual(got, want);
 }

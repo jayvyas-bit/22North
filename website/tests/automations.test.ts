@@ -167,12 +167,20 @@ test("review request: no signing secret or no email set up means nothing is sent
 });
 
 // ---- cron auth ----
-test("daily cron: needs the exact bearer secret; with no secret it is refused in production only", () => {
+test("daily cron: needs the exact bearer secret; with no secret it is refused everywhere", () => {
   assert.equal(dailyAuthorized("Bearer s3cret", "s3cret", "production"), true);
   assert.equal(dailyAuthorized("Bearer wrong!", "s3cret", "production"), false);
   assert.equal(dailyAuthorized(null, "s3cret", "production"), false);
   assert.equal(dailyAuthorized("Bearer ", "s3cret", "development"), false);
   assert.equal(dailyAuthorized(null, undefined, "production"), false);
   assert.equal(dailyAuthorized(null, "", "production"), false);
-  assert.equal(dailyAuthorized(null, undefined, "development"), true);
+  assert.equal(dailyAuthorized(null, undefined, "development"), false);
+});
+
+test("checkout schema: control characters and RTL overrides are refused in names and addresses", async () => {
+  const { CheckoutBody } = await import("../src/server/checkout-schema");
+  const base = { items: [{ key: "p1-0-0", qty: 1 }], method: "cod", idempotencyKey: "00000000-0000-4000-8000-000000000000", email: "a@b.co", phone: "9820012345", name: "Asha", line1: "12 Lake Road", city: "Thane", state: "Maharashtra", pincode: "400601" };
+  assert.equal(CheckoutBody.safeParse(base).success, true);
+  for (const bad of ["a\u0000b", "a\nb", "a\u202eb"]) assert.equal(CheckoutBody.safeParse({ ...base, name: bad }).success, false);
+  assert.equal(CheckoutBody.safeParse({ ...base, line2: "x\u0000" }).success, false);
 });

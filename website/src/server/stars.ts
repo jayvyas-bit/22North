@@ -7,7 +7,7 @@ export type StarLot = { remainingPaise: number; expiresAt: string };
 
 export async function starLots(email: string): Promise<StarLot[]> {
   if (!supabaseConfigured()) return [];
-  const { data } = await supabase().from("north_stars").select("remaining_paise,expires_at").ilike("email", email).gt("remaining_paise", 0).gt("expires_at", new Date().toISOString()).order("expires_at");
+  const { data } = await supabase().from("north_stars").select("remaining_paise,expires_at").ilike("email", email.replace(/[\\%_]/g, "\\$&")).gt("remaining_paise", 0).gt("expires_at", new Date().toISOString()).order("expires_at");
   return (data ?? []).map((r: any) => ({ remainingPaise: r.remaining_paise, expiresAt: r.expires_at }));
 }
 export const starBalance = async (email: string) => (await starLots(email)).reduce((n, l) => n + l.remainingPaise, 0);
@@ -32,7 +32,7 @@ export async function adjustStars(email: string, paise: number, days: number, re
 export type StarAdjustment = { paise: number; reason: string; by: string; at: string };
 export async function starAdjustments(email: string): Promise<StarAdjustment[]> {
   if (!supabaseConfigured()) return [];
-  const { data } = await supabase().from("star_adjustments").select("paise,reason,by,created_at").ilike("email", email).order("created_at", { ascending: false }).limit(50);
+  const { data } = await supabase().from("star_adjustments").select("paise,reason,by,created_at").ilike("email", email.replace(/[\\%_]/g, "\\$&")).order("created_at", { ascending: false }).limit(50);
   return (data ?? []).map((r: any) => ({ paise: r.paise, reason: r.reason, by: r.by, at: r.created_at }));
 }
 /** Live batches that expire within `days` and have not had a reminder yet, grouped by customer. */
@@ -72,7 +72,7 @@ export type StarEvent = { kind: "earned" | "spent" | "expired" | "adjusted"; pai
 /** Everything that has happened to this customer's stars, newest first. */
 export async function starHistory(email: string): Promise<StarEvent[]> {
   if (!supabaseConfigured()) return [];
-  const { data: lots } = await supabase().from("north_stars").select("id,order_id,amount_paise,remaining_paise,expires_at,created_at").ilike("email", email);
+  const { data: lots } = await supabase().from("north_stars").select("id,order_id,amount_paise,remaining_paise,expires_at,created_at").ilike("email", email.replace(/[\\%_]/g, "\\$&"));
   const ids = (lots ?? []).map((l: any) => l.id);
   const { data: spends } = ids.length ? await supabase().from("star_spends").select("star_id,order_id,paise,created_at").in("star_id", ids) : { data: [] as any[] };
   const now = Date.now(), ev: StarEvent[] = [];

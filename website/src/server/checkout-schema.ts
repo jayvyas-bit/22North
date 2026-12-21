@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { fakePhone } from "../site/phone";
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+// No control characters (null bytes, line breaks) or right-to-left overrides in anything that ends up on a label, an email or an invoice.
+const clean = (v: string) => !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(v);
+const text = (max: number) => z.string().trim().min(1).max(max).refine(clean, "invalid characters");
 export const CheckoutBody = z.object({
   items: z.array(z.object({ key: z.string().max(40), qty: z.number().int().min(1).max(20), bundle: z.boolean().optional() })).min(1).max(30),
   method: z.enum(["online", "cod"]),
@@ -11,7 +13,7 @@ export const CheckoutBody = z.object({
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "10-digit Indian mobile number").refine((p) => !fakePhone(p), "a real mobile number"),
   name: text(80),
   line1: text(120),
-  line2: z.string().trim().max(120).optional().default(""),
+  line2: z.string().trim().max(120).refine(clean, "invalid characters").optional().default(""),
   city: text(60),
   state: text(40),
   pincode: z.string().trim().regex(/^[1-9]\d{5}$/, "6-digit pincode"),

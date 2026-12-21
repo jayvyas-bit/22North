@@ -24,6 +24,9 @@ export async function savedCart(email: string): Promise<CartItem[] | null> {
   return data && Array.isArray(data.items) && data.items.length ? data.items : null;
 }
 
+// Someone else's address cannot be used to send a stream of reminders: a changed cart earns a new one only after a week.
+const recentlyReminded = (at?: string | null) => !!at && Date.now() - new Date(at).getTime() < 7 * 86_400_000;
+
 export async function saveCart(email: string, items: CartItem[]) {
   if (!supabaseConfigured()) return;
   const e = email.toLowerCase();
@@ -31,7 +34,7 @@ export async function saveCart(email: string, items: CartItem[]) {
   // A changed cart is a fresh chance for one reminder; the same cart saved again is not.
   const { data: old } = await supabase().from("abandoned_carts").select("items,reminded_at").eq("email", e).maybeSingle();
   const same = old && JSON.stringify(old.items) === JSON.stringify(items);
-  await supabase().from("abandoned_carts").upsert({ email: e, items, saved_at: new Date().toISOString(), reminded_at: same ? old.reminded_at : null });
+  await supabase().from("abandoned_carts").upsert({ email: e, items, saved_at: new Date().toISOString(), reminded_at: same || recentlyReminded(old?.reminded_at) ? old?.reminded_at ?? null : null });
 }
 export async function clearCart(email: string) {
   if (supabaseConfigured()) await supabase().from("abandoned_carts").delete().eq("email", email.toLowerCase());
