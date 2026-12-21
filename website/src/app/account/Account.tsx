@@ -1,7 +1,8 @@
 "use client";
 import { Button, TextField } from "../../ui";
 import { inrPaise } from "../../lib/money";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import PageChrome from "../../site/PageChrome";
 import Link from "../../site/Link";
 import { useAuth, openAuth, type Addr } from "../../site/auth";
@@ -37,6 +38,8 @@ export default function Account() {
   const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired" | "adjusted"; paise: number; at: string; orderId: string | null; note?: string }[] } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
 
+  const [panel, setPanel] = useState<null | "details" | "addresses" | "password">(null), [all, setAll] = useState(false);
+
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
   if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
   if (!signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
@@ -47,7 +50,8 @@ export default function Account() {
   const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const member = (user!.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
-  const go = (k: Tab) => { setTab(k); history.replaceState(null, "", "#" + k); };
+  const go = (k: Tab) => { setTab(k); setAll(false); setPanel(null); history.replaceState(null, "", "#" + k); };
+  const sName = profile.name || contact.name, sPhone = profile.phone || contact.phone, a0 = addrs[0];
   return (
     <PageChrome>
       <div className="ac">
@@ -82,48 +86,80 @@ export default function Account() {
             <>
               <h2>North Rituals</h2>
               <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} North Rituals · ${inrPaise(bal)} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one North Ritual for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
-              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
+              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-card ac-stack">{(all ? stars.lots : stars.lots.slice(0, 2)).map((l, i) => <p key={i}><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>)}</div></>}
               <h3 className="ac-h">Activity</h3>
               {stars === null ? null : stars.history.length === 0 ? <p className="ac-empty">Nothing yet. Your first North Rituals arrive when an order is delivered. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link></p> : (
-                <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0) ? "+" : "−"}{Math.abs(e.paise) / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : e.kind === "adjusted" ? (e.paise > 0 ? "added by 22° North" : "taken back") : "expired"}{e.orderId ? ` · order ${e.orderId}` : e.note ? ` · ${e.note}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
+                <div className="ac-card ac-stack">{(all ? stars.history : stars.history.slice(0, 3)).map((e, i) => <div className="ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0) ? "+" : "−"}{Math.abs(e.paise) / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : e.kind === "adjusted" ? (e.paise > 0 ? "added by 22° North" : "taken back") : "expired"}{e.orderId ? ` · order ${e.orderId}` : e.note ? ` · ${e.note}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
+              {stars && (stars.history.length > 3 || stars.lots.length > 2) && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show less" : "Show all activity"}</button></p>}
             </>)}
 
           {tab === "orders" && (
             <>
-              <h2>My purchases</h2>
+              <h2>Orders</h2>
               {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <div className="ac-card ac-blank"><h3>No orders yet</h3><p>Orders placed with this email appear here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-list">{rows.map((o) => (
-                  <div className="ac-card" key={o.id}>
-                    <div className="ac-row"><h3>Order {o.id}</h3><span className="ac-pill">{LABEL[o.status] ?? o.status}</span></div>
-                    <p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {o.lines.reduce((n: number, l: any) => n + l.qty, 0)} item{o.lines.reduce((n: number, l: any) => n + l.qty, 0) > 1 ? "s" : ""} · <b>{inrPaise(o.totalPaise)}</b></p>
-                    <ul className="cx-list">{o.lines.map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
-                    <p className="ac-links"><a href={`/track?id=${o.id}`}>Track order</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}{o.trackingRef && <span>Tracking: <b>{o.trackingRef}</b></span>}</p>
+                <div className="ac-list">{(all ? rows : rows.slice(0, 3)).map((o) => (
+                  <div className="ac-card ac-order" key={o.id}>
+                    <div><h3>Order {o.id}</h3>
+                      <p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {o.lines.reduce((n: number, l: any) => n + l.qty, 0)} item{o.lines.reduce((n: number, l: any) => n + l.qty, 0) > 1 ? "s" : ""} · <b>{inrPaise(o.totalPaise)}</b></p>
+                      <p className="ac-meta ac-lines">{o.lines.map((l: any) => `${l.name} × ${l.qty}`).join(", ")}</p></div>
+                    <div className="ac-oside"><span className="ac-pill">{LABEL[o.status] ?? o.status}</span>
+                      <p className="ac-links"><a href={`/track?id=${o.id}`}>Track order</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}</p>
+                      {o.trackingRef && <p className="ac-meta">Tracking: <b>{o.trackingRef}</b></p>}</div>
                   </div>))}</div>)}
+              {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length} orders`}</button></p>}
             </>)}
 
           {tab === "settings" && (
             <>
               <h2>Settings</h2>
-              <h3 className="ac-h">Contact details</h3>
-              <Details key={`${profile.name ?? contact.name}|${profile.phone ?? contact.phone}`} name={profile.name || contact.name} phone={profile.phone || contact.phone} email={user!.email ?? ""} onSave={(name, phone) => persist({ name, phone }, "Details saved.")} />
-              <h3 className="ac-h">Addresses</h3>
-              <Addresses addrs={addrs} defName={profile.name || contact.name} defPhone={profile.phone || contact.phone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />
-              <h3 className="ac-h">Password</h3>
-              <div className="ac-card ac-narrow"><PasswordForm onDone={() => flash("Password updated.")} /></div>
+              <div className="ac-set ac-narrow">
+                <div className="ac-srow"><div><p className="ac-k">Contact details</p><p className="ac-v"><b>{sName || "Add your name"}</b>{sPhone ? ` · ${sPhone}` : ""}</p><p className="ac-v2">{user!.email}{member ? ` · Member ID ${member}` : ""}</p></div><Button className="ac-outline" onClick={() => setPanel("details")}>Edit</Button></div>
+                <div className="ac-srow"><div><p className="ac-k">Addresses</p>{a0 ? <><p className="ac-v"><b>{a0.label || "Address"}</b> · {[a0.line1, a0.city].filter(Boolean).join(", ")}</p><p className="ac-v2">{addrs.length} saved · checkout fills in the first one</p></> : <><p className="ac-v">None saved yet</p><p className="ac-v2">Save one and checkout fills it in for you</p></>}</div><Button className="ac-outline" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</Button></div>
+                <div className="ac-srow"><div><p className="ac-k">Password</p><p className="ac-v">••••••••</p><p className="ac-v2">At least 8 characters</p></div><Button className="ac-outline" onClick={() => setPanel("password")}>Change</Button></div>
+              </div>
+              {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
+              {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
+              {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
             </>)}
 
           {tab === "wishlist" && (
             <>
               <h2>Wishlist</h2>
               {wish.length === 0 ? <div className="ac-card ac-blank"><h3>Nothing saved yet</h3><p>Tap “Save for later” on any product and it will wait for you here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-list">{wish.map((slug) => (
+                <div className="ac-list ac-two">{(all ? wish : wish.slice(0, 6)).map((slug) => (
                   <div className="ac-card ac-row" key={slug}><Link to={`/products/${slug}`} label={slug} className="cx-link">{slug.replace(/-/g, " ")}</Link>
                     <button type="button" className="ac-x" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>))}</div>)}
+              {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
         </div>
       </div>
     </PageChrome>
   );
+}
+
+function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null, prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    box.current?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab" || !box.current) return;
+      const f = [...box.current.querySelectorAll<HTMLElement>("input,button:not([disabled]),a[href],select,textarea")]; if (!f.length) return;
+      if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === box.current)) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    };
+    addEventListener("keydown", k);
+    return () => { removeEventListener("keydown", k); document.body.style.overflow = prev; if (opener?.isConnected) opener.focus(); };
+  }, [onClose]);
+  return createPortal(
+    <div className="ac-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ac-drawer" role="dialog" aria-modal="true" aria-labelledby="ac-dt" tabIndex={-1} ref={box}>
+        <div className="ac-dh"><h3 id="ac-dt">{title}</h3><button type="button" className="ac-dx" aria-label="Close" onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+        <div className="ac-db">{children}</div>
+      </div>
+    </div>, document.body);
 }
 
 const Tile = ({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) => (
@@ -133,7 +169,6 @@ function Details({ name, phone, email, onSave }: { name: string; phone: string; 
   const [n, setN] = useState(name), [p, setP] = useState(phone);
   return (
     <form className="ac-card ac-narrow cx-form" onSubmit={(e) => { e.preventDefault(); onSave(n.trim(), p.trim()); }}>
-      <h3>Your details</h3>
       <TextField label="Name" id="d-n" autoComplete="name" value={n} onChange={(e) => setN(e.target.value)} />
       <TextField label="Phone" id="d-p" type="tel" inputMode="numeric" autoComplete="tel-national" value={p} onChange={(e) => setP(e.target.value.replace(/\D/g, "").slice(0, 10))} />
       <TextField label="Email" id="d-e" type="email" autoComplete="email" value={email} disabled readOnly />
