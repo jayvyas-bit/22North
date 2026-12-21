@@ -308,7 +308,7 @@
 @media(min-width:821px){.ac .ac-main .ac-h{padding-left:2px}}
 .ac-thumbs img.ac-contain{object-fit:cover;padding:0}
 .ac .ac-nav button:focus,.ac .ac-nav button:focus-visible{outline:0;box-shadow:none;border-radius:0}
-.ac .ac-nav button:focus-visible{color:inherit;border-bottom-color:currentColor}
+@media(hover:hover){.ac .ac-nav button:focus-visible{color:inherit;border-bottom-color:currentColor}}
 
 /* Designer pass: header, tabs, wishlist */
 .ac{--ink2:rgba(36,28,23,.74)}
@@ -365,3 +365,7 @@
   .ac .ac-hero-r{padding:20px 0 0;border-left:0;border-top:1px solid var(--hl);grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
   .ac .ac-hero-r dd{font-size:18px}
 }
+
+/* Contained product photos: padding must sit inside the frame, never push the image past it */
+.ac-wimg img,.ac-thumbs img{box-sizing:border-box}
+.ac-signout{margin-top:28px}

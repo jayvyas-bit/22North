@@ -65,7 +65,7 @@ export default function Account() {
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
-          <h1 className="ac-hi">{first ? `Hi, ${cap(first)}` : "Welcome"}</h1>
+          <h1 className="ac-hi" aria-live="polite">{first ? `Hi, ${cap(first)}` : rows === null && !oerr ? "\u00A0" : "Welcome"}</h1>
           <nav className="ac-nav" aria-label="Account sections">
             {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}</button>)}
           </nav>
@@ -120,8 +120,9 @@ export default function Account() {
                 <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {sPhone}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
                 <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : <span className="ac-dim">None saved</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</button></div>
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
-                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button></div>
+                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
               </div>
+              <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button></p>
               {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
               {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
