@@ -252,7 +252,6 @@
 @media (prefers-reduced-motion: reduce) { .cp .cp-incart { animation: none; } }
 
 /* navbar gutters follow the page gutters so the logo and the content share one left edge */
-@media (min-width: 701px) { .cp .nb { padding-left: clamp(24px, 3vw, 48px); padding-right: clamp(16px, 2.6vw, 40px); } }
 
 /* in-cart cues: badge moves to the top right (the quick-add panel covers the bottom), chips show how many of that exact choice are in the cart */
 .cp .cp-incart { left: auto; right: 12px; bottom: auto; top: 12px; }
