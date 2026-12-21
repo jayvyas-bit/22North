@@ -483,3 +483,13 @@
   .pp .pp-rider, .pp .pp-route[data-done] .pp-rider, .pp .pp-wh, .pp .pp-route[data-done] .pp-pin { animation: none; }
   .pp .pp-route[data-done] .pp-rider { left: calc(100% - 78px); }
 }
+
+/* In-bag state: View bag is the one solid block (same as Add to cart), the stepper is a quiet outlined control beside it, labels sit with what they label, the wishlist row keeps the same rhythm as the rest. */
+.pp .pp-bag { gap: 12px; }
+.pp .pp-qty { flex: 0 0 38%; grid-template-columns: 48px 1fr 48px; background: transparent; color: var(--navy); border-color: color-mix(in srgb, var(--navy) 55%, transparent); }
+.pp .pp-qty button:hover:not(:disabled) { background: color-mix(in srgb, var(--navy) 12%, transparent); }
+.pp .pp-view, .pp .pp-bag .pp-view { flex: 1; background: var(--navy); color: var(--pc); border-color: var(--navy); }
+.pp .pp-bag .pp-view:hover { background: color-mix(in srgb, var(--navy) 88%, var(--pc)); color: var(--pc); }
+.pp .pp-buy .pp-lbl { margin-bottom: -6px; }
+.pp .pp-buy .wh { margin-top: 0; }
+@media (max-width: 520px) { .pp .pp-qty { flex-basis: 44%; } }
