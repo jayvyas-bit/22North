@@ -70,4 +70,4 @@
   .ac-pts:nth-of-type(n+3){display:none}
   .ac-main h2{font-size:26px}
 }
-@media(min-width:1100px){.ac{max-width:1180px;grid-template-columns:300px 1fr}.ac-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){.ac{max-width:none;grid-template-columns:300px minmax(0,1fr);gap:80px;padding-bottom:48px}.ac-grid{grid-template-columns:repeat(3,1fr)}.ac-sky{grid-template-columns:240px 1fr;gap:40px}.ac-sky-art{width:240px}.ac-card{padding:28px}}
