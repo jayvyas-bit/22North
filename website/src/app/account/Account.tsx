@@ -29,8 +29,11 @@ export default function Account() {
   useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
   const load = useCallback(async () => {
     if (!token) return;
-    const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
-    if (r.ok) { const j = await r.json(); setRows(j.orders); if (j.contact) setContact(j.contact); } else setOerr("We could not load your orders.");
+    setOerr("");
+    try {
+      const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
+      if (r.ok) { const j = await r.json(); setRows(Array.isArray(j.orders) ? j.orders : []); if (j.contact) setContact(j.contact); } else setOerr("We could not load your orders.");
+    } catch { setOerr("We could not load your orders."); }
   }, [token]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
@@ -71,7 +74,7 @@ export default function Account() {
         <div className="ac-main">
           {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
           {msg && <p className="ac-toast" role="status">{msg}</p>}
-          {(err || (tab === "orders" && oerr)) && <p className="cx-msg cx-bad" role="alert">{err || oerr}</p>}
+          {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
 
           {tab === "stars" && (
             <>
@@ -80,7 +83,7 @@ export default function Account() {
                 <StarMark size={30} className="ac-hero-ic" />
                 <p className="ac-big">{stars === null ? "…" : bal / 100}</p>
                 <p className="ac-cap">North Rituals{bal > 0 ? ` · ${inrPaise(bal)} to spend` : ""}</p>
-                <p className="ac-fine">{next ? `${stars!.lots.length > 1 ? "First expire" : "Expire"} ${day(next.expiresAt)} · ` : ""}{STAR_PERCENT}% back on every order, valid {STAR_DAYS} days</p>
+                <p className="ac-fine">{next ? `${stars!.lots.length > 1 ? "First expires" : "Expires"} ${day(next.expiresAt)} · ` : ""}{STAR_PERCENT}% back on every order, valid {STAR_DAYS} days</p>
               </div>
               {all && stars && stars.lots.length > 1 && <><h3 className="ac-h">Expiring</h3><div className="ac-lines2">{stars.lots.map((l, i) => <div className="ac-line" key={i}><span>{l.remainingPaise / 100} North Rituals</span><span className="ac-meta">by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
@@ -92,7 +95,7 @@ export default function Account() {
           {tab === "orders" && (
             <>
               <h2 className="ac-vh">Orders</h2>
-              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
+              {rows === null ? (oerr ? <div className="ac-blank"><h3>We could not load your orders</h3><button type="button" className="ac-ghost" onClick={load}>Try again</button></div> : <p className="cx-lede">Loading…</p>) : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
                 <div className="ac-olist">{(all ? rows : rows.slice(0, 3)).map((o) => {
                   const n = o.lines.reduce((c: number, l: any) => c + l.qty, 0);
                   return (

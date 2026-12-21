@@ -347,3 +347,5 @@
 .ac .ac-blank{background:var(--card);border:1px solid var(--cardb);border-radius:8px;box-sizing:border-box;width:100%;max-width:none;margin:0;padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:20px}
 .ac .ac-blank h3{margin:0}
 @media (min-width:821px){.ac .ac-blank{padding:88px 24px}}
+.ac button.ac-ghost{background:transparent;font-family:inherit;color:inherit;cursor:pointer}
+.ac button.ac-ghost:hover{background:var(--ink,#241C17);color:#F9F4E8}
