@@ -210,8 +210,8 @@ export default function Checkout() {
       if (auto.current.city) setF((x) => ({ ...x, city: "" })); // a city left over from the previous pincode must not ride along with a pincode we could not find
       setMiss(true); hop(false);
     };
-    fetch(`https://api.postalpincode.in/pincode/${f.pincode}`, { signal: ctl.signal })
-      .then((r) => r.json())
+    fetch(`/api/pincode?pin=${f.pincode}`, { signal: ctl.signal })
+      .then((r) => { if (!r.ok) throw new Error("lookup unavailable"); return r.json(); })
       .then((d) => {
         const po = d?.[0]?.PostOffice?.[0];
         if (!po) return guess();

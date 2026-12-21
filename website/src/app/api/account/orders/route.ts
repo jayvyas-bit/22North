@@ -1,3 +1,4 @@
+import { allow, tooMany } from "../../../../server/ratelimit";
 import { orders } from "../../../../server/orders";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
 
@@ -6,6 +7,7 @@ const H = { "cache-control": "no-store" };
 
 // Signed-in customers see the orders placed with their (confirmed) email address.
 export async function GET(req: Request) {
+  if (!(await allow(req, "account", 60, 600))) return tooMany();
   if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H });
   const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });

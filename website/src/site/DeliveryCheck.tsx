@@ -17,7 +17,7 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
   useEffect(() => {
     if (preview || !/^[1-9]\d{5}$/.test(pin)) { if (!preview) setRes(null); return; }
     const ctl = new AbortController();
-    fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: ctl.signal }).then((r) => r.json())
+    fetch(`/api/pincode?pin=${pin}`, { signal: ctl.signal }).then((r) => { if (!r.ok) throw new Error("lookup unavailable"); return r.json(); })
       .then((j) => { const o = j?.[0]?.PostOffice?.[0]; setRes(o ? { place: `${o.District}, ${o.State}` } : { place: "", missing: true }); })
       .catch((e) => { if (e?.name !== "AbortError") setRes({ place: "" }); });
     return () => ctl.abort();
