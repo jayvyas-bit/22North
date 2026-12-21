@@ -315,3 +315,6 @@
   .cp .cp-media { aspect-ratio: 1 / 1; }
   .cp .cp-bar-l { gap: 12px; }
 }
+.cp .cp-tile[data-out] .cp-img{filter:grayscale(1);opacity:.5}
+.cp .cp-tile[data-out] .cp-name,.cp .cp-tile[data-out] .cp-price,.cp .cp-tile[data-out] .cp-note{opacity:.6}
+.cp .cp-stage{position:relative}

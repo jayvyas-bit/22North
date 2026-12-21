@@ -1,4 +1,5 @@
 "use client";
+import WishHeart from "./WishHeart";
 import { Button } from "../ui";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
@@ -62,8 +63,9 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
   };
   const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + ", " + p.sizes.join(" / ");
   return (
-    <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+    <article className="cp-tile" data-out={allOut || undefined} data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage" ref={stage}>
+        <WishHeart slug={p.slug} name={p.name} className="wh--tile" />
         <a className="cp-media" href={p.slug ? `/products/${p.slug}` : `#/product/${p.id}`} aria-label={p.name} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
           <img className="cp-img cp-alt" src={p.alt} alt="" loading="lazy" decoding="async" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
@@ -155,6 +157,8 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const typesPicked = picked.filter((x) => PRODUCTS.some((p) => p.type === x));
   const scentsPicked = SCENTS.map((sc, i) => (picked.includes(sc.name) ? i : -1)).filter((i) => i >= 0);
   const shown = PRODUCTS.filter((p) => (ritual === "All" || p.rituals.includes(ritual)) && (typesPicked.length === 0 || typesPicked.includes(p.type)) && (scentsPicked.length === 0 || scentsPicked.some((i) => p.scents.includes(i))));
+  const isOut = (p: Product) => (p.scents.length ? p.scents : [0]).every((sc) => p.sizes.every((_, sz) => stock[`${p.id}-${sc}-${sz}`] === 0));
+  const ordered = [...shown.filter((p) => !isOut(p)), ...shown.filter(isOut)]; // sold out goes last, same order otherwise
   const left = FREE_SHIPPING - total;
   return (
     <div className="cp" ref={root} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
@@ -188,7 +192,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
             <button type="button" className="cp-empty-b" onClick={() => { setPicked([]); setRitual("All"); }}>Clear filters</button>
           </div>
         )}
-        {shown.map((p) => (
+        {ordered.map((p) => (
           <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`) && stock[l.key] !== 0).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>

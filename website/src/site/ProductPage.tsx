@@ -12,6 +12,7 @@ import { Button } from "../ui";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { useAuth, openAuth } from "./auth";
+import WishHeart from "./WishHeart";
 import { flyToCart } from "./fly";
 import { noteFor, priceFor } from "./product-data";
 import { useCatalog, useDetail, useShop } from "./catalog-context";
@@ -213,6 +214,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
+                <WishHeart slug={P.slug} name={P.name} label />
                 {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
                 {!soldOut && <DeliveryCheck />}
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
