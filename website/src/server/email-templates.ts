@@ -52,23 +52,21 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
   };
 };
 
-// Bad news gets no photograph: a plain, quiet page. Warm and human, but the first lines still say plainly what happened and what happens to the money.
+// Bad news gets no photograph: a plain, quiet page. One apology, the money stated exactly, one way forward.
 export const orderCancelled = (s: Site, o: TOrder): Msg => {
-  const paid = paidOnline(o), one = o.lines[0]?.name ?? "", nm = names(o).slice(0, 3).map(esc).join(", ") + (o.lines.length > 3 ? " and more" : "");
-  const money = paid ? `Your ${inr(refund(o))} is coming back to you, the same way you paid.` : "You have not been charged a rupee, and there is nothing to pay at the door. You are all clear.";
+  const paid = paidOnline(o), sorry = `${first(o) ? `${first(o)}, w` : "W"}e are sorry to let you down.`;
+  const money = paid ? `Your ${inr(refund(o))} returns to you the way you paid.` : "You have not been charged.";
   return {
     subject: `Your 22° North order ${o.id} was cancelled`,
     html: layout(s, {
-      preheader: paid ? `We cancelled order ${o.id}. Your ${inr(refund(o))} is coming back to you.` : `We cancelled order ${o.id}. Nothing was charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "We are sorry about this one.",
-      body: lede(`${first(o) ? `Hi ${esc(first(o))}, w` : "W"}e have cancelled your order, so nothing will be shipped. ${money}`)
+      preheader: paid ? `Order ${o.id} is cancelled. Your ${inr(refund(o))} is returning to you.` : `Order ${o.id} is cancelled. You have not been charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "Your order has been cancelled.",
+      body: lede(`${esc(sorry)} Nothing will be shipped, and ${paid ? money.charAt(0).toLowerCase() + money.slice(1) : "you have not been charged."}`)
         + meta(paid ? [["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]] : [["Charged", "Nothing"], ["To pay at delivery", "Nothing"]])
-        + (nm ? small(`What was in it: ${nm}.`) : "")
-        + p("We make every candle and dhoop by hand, in small batches, so we never like letting an order go. If this was not what you wanted, or you would like us to make it work, just reply to this email. It reaches a real person on our small team, and we will sort it out with you.")
-        + (one ? p(`Still thinking about the ${esc(one)}? We would be glad to pack it for you.`) : "")
-        + button("Order again", `${s.url}/collections`)
-        + p("Thank you for trying us. We hope to light your evening soon.") + shopStrip(s, "Fresh from the studio", names(o)),
+        + p("If you would like us to make this right, simply reply to this email. We read every message.")
+        + button("Return to the collection", `${s.url}/collections`)
+        + small("With care,<br>the 22° North studio"),
     }),
-    text: `${first(o) ? `Hi ${first(o)}, w` : "W"}e have cancelled your order ${o.id}, so nothing will be shipped.\n\n${paid ? `Your ${inr(refund(o))} is coming back to you, the same way you paid. Banks take 5 to 7 working days to show it.` : "You have not been charged a rupee, and there is nothing to pay at the door. You are all clear."}\n\nWe make every candle and dhoop by hand, so we never like letting an order go. If this was not what you wanted, reply to this email and a real person will sort it out with you.\n\nOrder again: ${s.url}/collections\nQuestions: hello@22north.in\n\nThank you for trying us. We hope to light your evening soon.`,
+    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
   };
 };
 
