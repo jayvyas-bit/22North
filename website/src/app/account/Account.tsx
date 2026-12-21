@@ -1,10 +1,11 @@
 "use client";
 import { Button, TextField } from "../../ui";
 import { inrPaise } from "../../lib/money";
+import { priceFor } from "../../site/product-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PageChrome from "../../site/PageChrome";
-import { useCatalog } from "../../site/catalog-context";
+import { useCatalog, useShop } from "../../site/catalog-context";
 import Link from "../../site/Link";
 import { useAuth, openAuth, type Addr } from "../../site/auth";
 import "./account.css";
@@ -39,7 +40,7 @@ export default function Account() {
   const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired" | "adjusted"; paise: number; at: string; orderId: string | null; note?: string }[] } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
 
-  const catalog = useCatalog();
+  const catalog = useCatalog(), shop = useShop();
   const [stock, setStock] = useState<Record<string, number>>({});
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
   const [panel, setPanel] = useState<null | "details" | "addresses" | "password">(null), [all, setAll] = useState(false);
@@ -48,21 +49,21 @@ export default function Account() {
   if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
   if (!signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
 
-  const first = (profile.name || user!.email || "").split(/[ @]/)[0];
+  const first = (profile.name || contact.name || "").trim().split(/\s+/)[0];
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
   const thumbs = (lines: any[]) => { const seen = new Set<string>(); const out: { img: string; contain?: boolean }[] = []; for (const l of lines) { const d = catalog.find((c) => c.id === l.productId) ?? catalog.find((c) => c.name === l.name); if (d && !seen.has(d.id)) { seen.add(d.id); out.push({ img: d.cartImg, contain: d.cartContain }); } } return out.slice(0, 3); };
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
   const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const member = (user!.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
   const go = (k: Tab) => { setTab(k); setAll(false); setPanel(null); history.replaceState(null, "", "#" + k); };
   const sName = profile.name || contact.name, sPhone = profile.phone || contact.phone, a0 = addrs[0];
   return (
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
-          {member && <p className="ac-eyebrow">Member {member}</p>}
-          <p className="ac-hi">{first || "Welcome"}</p>
+          <p className="ac-eyebrow">Your account</p>
+          <p className="ac-hi">{first ? cap(first) : "Welcome"}</p>
           <nav className="ac-nav" aria-label="Account sections">
             {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}</button>)}
           </nav>
@@ -122,13 +123,16 @@ export default function Account() {
             <>
               <h2 className="ac-vh">Wishlist</h2>
               {wish.length === 0 ? <div className="ac-blank"><h3>Nothing saved yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), out = !!d && stock[`${d.id}-${d.scents[0] ?? 0}-0`] === 0; return (
+                <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), sc = d ? (d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0) : 0, out = !!d && stock[`${d.id}-${sc}-0`] === 0; return (
                   <div className="ac-wcard" key={slug} data-out={out || undefined}>
                     <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wimg">{d && <img src={d.cartImg} alt="" className={d.cartContain ? "ac-contain" : ""} loading="lazy" decoding="async" />}</Link>
                     <button type="button" className="ac-wx" aria-label={`Remove ${d?.name ?? slug} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                    {d && <p className="ac-wkind">{d.type}</p>}
                     <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wname">{d?.name ?? slug.replace(/-/g, " ")}</Link>
-                    {d && <p className="ac-wprice">{out ? "Sold out" : inrPaise(d.price * 100)}</p>}
+                    {d && <p className="ac-wprice">{out ? "Sold out" : `${inrPaise(priceFor(d, sc) * 100)} · ${d.size}`}</p>}
+                    {d && <button type="button" className="ac-wadd" disabled={out} onClick={() => window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }))}>{out ? "Sold out" : "Add to bag"}</button>}
                   </div>); })}</div>)}
+              {wish.length > 0 && <p className="ac-more ac-keep"><Link to="/collections" label="Collections" className="ac-ulink">Continue browsing</Link></p>}
               {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
         </div>

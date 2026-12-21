@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Navbar from "./Navbar";
 import CartDrawer from "./CartDrawer";
 import { sfx } from "./sound";
@@ -14,6 +14,12 @@ export default function PageChrome({ children, active = "collections" }: { child
   const [lines, setLines] = usePersistedLines(true, []);
   const [cartOpen, setCartOpen] = useState(false);
   const [lit] = useLights();
+  // Other pages (the wishlist) can drop a line into the bag: dispatch "22n-bag-add" with a line, and the drawer opens.
+  useEffect(() => {
+    const on = (e: Event) => { const l = (e as CustomEvent).detail; if (!l || typeof l.key !== "string") return; setLines((ls) => ls.some((x) => x.key === l.key) ? ls.map((x) => x.key === l.key ? { ...x, qty: Math.min(x.qty + 1, 20) } : x) : [...ls, { ...l, qty: 1 }]); sfx.slide(true); setCartOpen(true); };
+    window.addEventListener("22n-bag-add", on);
+    return () => window.removeEventListener("22n-bag-add", on);
+  }, [setLines]);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   return (
     <div className={`cx${lit ? "" : " cx-night"}`} style={{ width, ...(lit ? {} : NIGHT_PAGE) }}>
