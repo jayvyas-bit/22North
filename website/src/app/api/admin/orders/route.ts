@@ -114,6 +114,7 @@ export async function PATCH(req: Request) {
     if (asked && !list.includes(asked)) return fail(503, "courier_not_configured", `${courierName(asked)} is not set up on the server. Choose another courier, or add its keys in Vercel first.`);
     if (hasAwb(o.trackingRef)) return fail(409, "already_shipped", "This order already has a shipment.", { awb: o.trackingRef });
     if (!["paid", "placed", "packed"].includes(o.status)) return fail(409, "not_ready", `A ${o.status.replace("_", " ")} order cannot be shipped. Only paid or placed orders can.`, { status: o.status });
+    if ((await orders.refunded(o.id).catch(() => 0)) > 0) return fail(409, "refund_started", "This order has a refund in progress or already paid out. Check Razorpay and the activity log before shipping it.");
     const addr = await orders.address(o.id);
     if (!addr) return fail(409, "no_address", "This order has no delivery address.");
     let courier = (await chooseCourier(o, addr, asked)) ?? "delhivery";
