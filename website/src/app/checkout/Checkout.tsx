@@ -121,15 +121,18 @@ export default function Checkout() {
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog.length]);
+  // First scent of a suggestion that is still in stock (an unknown count counts as in stock); null when every scent is sold out, so it is never offered.
+  const sugScent = (p: (typeof catalog)[number]) => { const all = p.scents.length ? p.scents : [0]; const i = all.find((sc) => stock[`${p.id}-${sc}-0`] !== 0); return i === undefined ? null : i; };
   // Up to two things from other families that go with what is in the bag, so adding one is a single tap.
   const sug = useMemo(() => {
     const inBag = new Set(lines.map((l) => l.key.split("-")[0]));
     const lead = lines[0] && catalog.find((p) => p.id === lines[0].key.split("-")[0]);
-    return lead ? (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id))).slice(0, 2) : [];
-  }, [lines, catalog]);
+    return lead ? (PAIRS[lead.type] ?? []).flatMap((t) => catalog.filter((p) => p.type === t && !inBag.has(p.id) && sugScent(p) !== null)).slice(0, 2) : [];
+  }, [lines, catalog, stock]);
   const sugThumb = (p: (typeof catalog)[number]) => thumbOf({ key: `${p.id}-0-0`, img: p.cartImg, contain: p.cartContain }); // the same product pictures the bag uses
   const addSug = (p: (typeof catalog)[number]) => {
-    const sc = p.scents.length ? p.scents[0] : 0;
+    const sc = sugScent(p);
+    if (sc === null) return;
     setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: priceFor(p, sc), img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
   // One page: the bag, details and payment together, so nothing is lost and there is no second screen to reach.
@@ -380,7 +383,7 @@ export default function Checkout() {
     <section className="co-sug" aria-labelledby="co-sug-h">
       <h2 id="co-sug-h">Complete the ritual</h2>
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
-      <ul>{sug.map((p0) => { const p = { ...p0, price: priceFor(p0, p0.scents[0] ?? 0) }; return <li key={p.id}>
+      <ul>{sug.map((p0) => { const p = { ...p0, price: priceFor(p0, sugScent(p0) ?? 0) }; return <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" decoding="async" /></span>
         <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
         <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
