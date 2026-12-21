@@ -1,3 +1,4 @@
+import { reasonLine, type Reason } from "./cancel-reasons";
 import { STAR_DAYS, starsEarnedPaise } from "../site/stars-rule";
 import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, type Site, type OrderLike, type Bag } from "./email-layout";
 
@@ -53,32 +54,37 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
 };
 
 // Bad news gets no photograph: a plain, quiet page. One apology, the money stated exactly, one way forward.
-export const orderCancelled = (s: Site, o: TOrder): Msg => {
-  const paid = paidOnline(o), sorry = `${first(o) ? `${first(o)}, w` : "W"}e are sorry to let you down.`;
+export const orderCancelled = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
+  const why = reasonLine(reason), paid = paidOnline(o), sorry = `${first(o) ? `${first(o)}, w` : "W"}e are sorry to let you down.`;
   const money = paid ? `Your ${inr(refund(o))} returns to you the way you paid.` : "You have not been charged.";
   return {
     subject: `Your 22° North order ${o.id} was cancelled`,
     html: layout(s, {
       preheader: paid ? `Order ${o.id} is cancelled. Your ${inr(refund(o))} is returning to you.` : `Order ${o.id} is cancelled. You have not been charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "Your order has been cancelled.",
       body: lede(`${esc(sorry)} Nothing will be shipped, and ${paid ? money.charAt(0).toLowerCase() + money.slice(1) : "you have not been charged."}`)
+        + (why ? p(why) : "")
         + meta(paid ? [["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]] : [["Charged", "Nothing"], ["To pay at delivery", "Nothing"]])
         + p("If you would like us to make this right, simply reply to this email. We read every message.")
         + button("Return to the collection", `${s.url}/collections`)
         + small("With care,<br>the 22° North studio"),
     }),
-    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
+    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}${why ? `\n\n${why}` : ""}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
   };
 };
 
-export const orderRefunded = (s: Site, o: TOrder): Msg => ({
-  subject: `Your refund for order ${o.id}`,
-  html: layout(s, {
-    preheader: `${inr(refund(o))} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
-    body: lede("We have sent your money back the way you paid. Your bank can take 5 to 7 working days to show it.")
-      + meta([["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]]) + p("Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
-  }),
-  text: `Order ${o.id}: ${inr(refund(o))} has been refunded to your original payment method. Banks take 5 to 7 working days.`,
-});
+export const orderRefunded = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
+  const why = reasonLine(reason);
+  return {
+    subject: `Your refund for order ${o.id}`,
+    html: layout(s, {
+      preheader: `${inr(refund(o))} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
+      body: lede("We have sent your money back the way you paid. Your bank can take 5 to 7 working days to show it.")
+        + (why ? p(why) : "")
+        + meta([["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]]) + p(why ? "We are sorry it did not work out. We would be glad to see you again." : "Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
+    }),
+    text: `Order ${o.id}: ${inr(refund(o))} has been refunded to your original payment method. Banks take 5 to 7 working days.${why ? `\n\n${why}` : ""}`,
+  };
+};
 
 export const backInStock = (s: Site, product: { name: string; slug: string; tagline?: string }): Msg => ({
   subject: `${product.name} is back at 22° North`,

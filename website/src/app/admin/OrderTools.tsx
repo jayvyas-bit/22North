@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, useConfirm } from "./ui";
+import { REASONS, REASON_CODES, type Reason } from "../../server/cancel-reasons";
 import { inrPaise } from "../../lib/money";
 import type { Api, Order } from "./AdminViews";
 import { plainError } from "./plain";
@@ -64,5 +65,24 @@ export function PartialRefund({ o, api, say, reload, onClose }: { o: Order; api:
     <h3>Refund part of this order</h3>
     <Field label="Amount to refund, in rupees" hint={`The order total is ${inrPaise(o.totalPaise)}. The customer is emailed.`}><input className="ad-in" inputMode="decimal" placeholder="For example 250" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ""))} style={{ maxWidth: 200 }} /></Field>
     <div className="adx-tool-acts"><Button variant="outline" className="adx-danger" disabled={busy || !ok} onClick={() => ask(`Refund ₹${amt} to the customer for ${o.id}? This cannot be undone.`) && send({ action: "partial_refund", amountPaise: Math.round(n * 100) }, "Part refund sent. The customer has been emailed.", onClose)}>{busy ? "Refunding…" : `Refund ₹${amt || "…"}`}</Button><Button variant="outline" onClick={onClose}>Cancel</Button></div>
+  </section>;
+}
+
+/** Cancel or fully refund, and say why. The reason is one calm sentence in the customer's email; "no reason" adds nothing. */
+export function CancelOrder({ o, mode, busy, onGo, onClose }: { o: Order; mode: "cancel" | "refund"; busy: boolean; onGo: (reason: Reason | "") => void; onClose: () => void }) {
+  const [reason, setReason] = useState<Reason | "">(""), ask = useConfirm(), refund = mode === "refund";
+  const codes = REASON_CODES.filter((c) => !(refund && c === "unconfirmed"));
+  const title = refund ? `Refund ${inrPaise(o.totalPaise)}` : "Cancel this order";
+  return <section className="adx-tool" aria-label={title}>
+    <h3>{title}</h3>
+    <Field label="Why (the customer reads this)" hint={reason ? `They will read: "${REASONS[reason].line}"` : "Leave it empty to say nothing about why."}>
+      <select className="ad-in" value={reason} onChange={(e) => setReason(e.target.value as Reason | "")} style={{ maxWidth: 360 }}>
+        <option value="">No reason</option>{codes.map((c) => <option key={c} value={c}>{REASONS[c].label}</option>)}
+      </select>
+    </Field>
+    <div className="adx-tool-acts">
+      <Button variant="outline" className="adx-danger" disabled={busy} onClick={() => ask(refund ? `Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.` : `Cancel order ${o.id}? The items go back into stock and the customer is emailed.`) && onGo(reason)}>{busy ? "Working…" : refund ? "Refund and email" : "Cancel and email"}</Button>
+      <Button variant="outline" onClick={onClose}>Keep the order</Button>
+    </div>
   </section>;
 }

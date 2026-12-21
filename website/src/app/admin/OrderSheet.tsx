@@ -12,7 +12,7 @@ import { canMove, hasAwb, isClaim } from "../../server/order-flow";
 import type { Api, Order } from "./AdminViews";
 import { optionName } from "./Icons";
 import { plainError } from "./plain";
-import { AddressEditor, PartialRefund, printSlip } from "./OrderTools";
+import { AddressEditor, CancelOrder, PartialRefund, printSlip } from "./OrderTools";
 import { InlineStatus, SidePanel, StatusPill, useConfirm } from "./ui";
 import { COURIER_NAME, courierName, courierOf, trackUrl, type Courier } from "../../server/couriers/model";
 import AddressCheck from "./AddressCheck";
@@ -21,7 +21,7 @@ import { ageText, isClosed, logText, manualStatuses, needsCodConfirm, nextStep, 
 
 type Say = (t: string, bad?: boolean) => void;
 type LogRow = { id: number; admin_email: string; action: string; target: string; detail: string; created_at: string };
-type Tool = null | "address" | "partial" | "note" | "status";
+type Tool = null | "address" | "partial" | "note" | "status" | "cancel" | "refund";
 
 /** What changes on screen the moment an action succeeds, before the fresh copy arrives from the server. */
 export const localPatch = (key: Next["key"], awb?: string, courier?: string): Partial<Order> => key === "confirm" ? { codConfirmed: true } : key === "pack" ? { status: "packed" } : key === "ship" ? { status: "packed", trackingRef: awb ?? "", courier: courier === "shadowfax" ? "shadowfax" : null } : key === "handoff" ? { status: "shipped" } : key === "deliver" ? { status: "delivered" } : {};
@@ -95,8 +95,8 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
         {can(role, "orders.manage") && addr && <DropdownMenuItem disabled={!canEditAddr} onSelect={() => setTool("address")}><Pencil aria-hidden="true" /><MenuText t="Edit delivery address" why={canEditAddr ? "" : o.trackingRef ? "Cancel the shipment first" : "Not possible for a finished order"} /></DropdownMenuItem>}
         {(canCancelShipment || canCancel || canRefund) && <DropdownMenuSeparator />}
         {canCancelShipment && can(role, "orders.ship") && <DropdownMenuItem variant="destructive" onSelect={() => { if (ask(`Cancel the ${courierName(o.courier)} shipment ${o.trackingRef}? The order goes back to packed.`)) run({ action: "cancel_shipment" }, "Shipment cancelled. It is back to packed: book it again when ready.", { trackingRef: "", ...(o.status === "shipped" ? { status: "packed" } : {}) }); }}>Cancel shipment</DropdownMenuItem>}
-        {canCancel && can(role, "orders.manage") && <DropdownMenuItem variant="destructive" onSelect={() => { if (ask(`Cancel order ${o.id}? The items go back into stock and the customer is emailed.${o.method === "online" && ["paid", "packed"].includes(o.status) ? " This order is paid, so refund it instead." : ""}`)) run({ status: "cancelled" }, "Order cancelled. The items are back in stock.", { status: "cancelled" }); }}>Cancel order</DropdownMenuItem>}
-        {canRefund && <DropdownMenuItem variant="destructive" disabled={ownerOnlyRefund} onSelect={() => { if (ask(`Refund ${inrPaise(o.totalPaise)} to the customer for ${o.id}? This cannot be undone.`)) run({ action: "refund" }, "Refund sent. The customer has been emailed.", { status: "refunded" }); }}><MenuText t={`Refund ${inrPaise(o.totalPaise)}`} why={ownerOnlyRefund ? "Only the owner can refund the full amount" : ""} /></DropdownMenuItem>}
+        {canCancel && can(role, "orders.manage") && <DropdownMenuItem variant="destructive" onSelect={() => setTool("cancel")}>Cancel order</DropdownMenuItem>}
+        {canRefund && <DropdownMenuItem variant="destructive" disabled={ownerOnlyRefund} onSelect={() => setTool("refund")}><MenuText t={`Refund ${inrPaise(o.totalPaise)}`} why={ownerOnlyRefund ? "Only the owner can refund the full amount" : ""} /></DropdownMenuItem>}
         {canRefund && can(role, "orders.manage") && <DropdownMenuItem variant="destructive" disabled={!mayRefund(role, 100)} onSelect={() => setTool("partial")}><MenuText t="Refund part of it" why={!mayRefund(role, 100) ? "Only the owner or a manager can refund" : ""} /></DropdownMenuItem>}
         {manual.length > 0 && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => { setPick(""); setTool("status"); }}><Undo2 aria-hidden="true" />Change status by hand</DropdownMenuItem></>}
       </DropdownMenuContent>
@@ -122,6 +122,8 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
         </section>
 
         {tool === "address" && addr && <AddressEditor o={o} addr={addr} api={api} say={say} reload={reload} onClose={() => setTool(null)} />}
+        {tool === "cancel" && <CancelOrder o={o} mode="cancel" busy={!!busy} onClose={() => setTool(null)} onGo={async (reason) => { if (await run({ status: "cancelled", ...(reason ? { reason } : {}) }, "Order cancelled. The items are back in stock.", { status: "cancelled" })) setTool(null); }} />}
+        {tool === "refund" && <CancelOrder o={o} mode="refund" busy={!!busy} onClose={() => setTool(null)} onGo={async (reason) => { if (await run({ action: "refund", ...(reason ? { reason } : {}) }, "Refund sent. The customer has been emailed.", { status: "refunded" })) setTool(null); }} />}
         {tool === "partial" && <PartialRefund o={o} api={api} say={say} reload={reload} onClose={() => setTool(null)} />}
         {tool === "note" && <section className="adx-tool" aria-label="Internal note"><h3>Internal note <small>Never shown to the customer</small></h3>
           <textarea className="ad-in" rows={3} maxLength={2000} aria-label="Internal note" value={note} onChange={(e) => setNote(e.target.value)} />

@@ -11,15 +11,16 @@ import { chooseCourier, configuredCouriers, courierAdapter, courierName, courier
 import { refundOrder } from "../../../../server/refunds";
 import { lowStockAt, canMove, hasAwb, isClaim } from "../../../../server/order-flow";
 import { isUnknown } from "../../../../server/http";
+import { REASON_CODES } from "../../../../server/cancel-reasons";
 import { readJson } from "../../../../server/admin-input";
 import { allow, tooMany } from "../../../../server/ratelimit";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]), courier: z.enum(["delhivery", "shadowfax"]).optional() }).strict();
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]), courier: z.enum(["delhivery", "shadowfax"]).optional(), reason: z.enum(REASON_CODES).optional() }).strict();
 const Q = z.object({ status: z.string().max(30).regex(/^[a-z_]*$/).optional(), q: z.string().max(200).optional() });
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => Response.json({ error, message, ...extra }, { status, headers: H });
-const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional() }).strict();
+const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional(), reason: z.enum(REASON_CODES).optional() }).strict();
 
 export async function GET(req: Request) {
   const st = await adminStatus(req);
@@ -92,7 +93,8 @@ export async function PATCH(req: Request) {
       const left = o.totalPaise - (await orders.refunded(o.id));
       if (left > 0 && !mayRefund(who.role, left, await managerRefundLimit())) return no("over_refund_limit"); // managers can refund up to the limit set in Team
       const r = await refundOrder(o, left, who.email);
-      if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && !(await sendRefunded(f))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
+      if (r.status === 200 && act.data.reason) await logAdmin(who.email, "reason", o.id, act.data.reason);
+      if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && !(await sendRefunded(f, act.data.reason))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
       return Response.json(r.body, { status: r.status, headers: H });
     }
     if (act.data.action === "cancel_shipment") {
@@ -146,7 +148,7 @@ export async function PATCH(req: Request) {
   }
   const p = Patch.safeParse(raw);
   if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
-  const { id, ...patch } = p.data;
+  const { id, reason, ...patch } = p.data;
   if (patch.status === "refunded" && !can(who.role, "orders.refund")) return no("owner_only");
   if (patch.status === "paid" && !can(who.role, "orders.markpaid")) return no("owner_only"); // only the owner and managers can say money arrived
   if (patch.status && patch.status !== "refunded" && patch.status !== "paid" && !can(who.role, ["packed", "shipped", "delivered"].includes(patch.status) ? "orders.ship" : "orders.manage")) return no();
@@ -162,9 +164,9 @@ export async function PATCH(req: Request) {
   catch (e) { await report(e, { where: "admin.orders.patch", extra: { order: id } }); return fail(503, "db_failed", "Could not save. Nothing was changed. Try again in a minute."); }
   if (!ok) return fail(409, "changed", "This order was changed by someone (or the courier) while you were looking. Reload and try again.");
   const changed = !patch.status || before.status !== patch.status;
-  if (changed) await logAdmin(who.email, patch.codConfirmed !== undefined ? (patch.codConfirmed ? "cod confirmed" : "cod unconfirmed") : patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ? `${before.status} to ${patch.status}` : patch.trackingRef ?? (patch.codConfirmed !== undefined ? "" : undefined) ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
+  if (changed) await logAdmin(who.email, patch.codConfirmed !== undefined ? (patch.codConfirmed ? "cod confirmed" : "cod unconfirmed") : patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ? `${before.status} to ${patch.status}${reason ? `, reason: ${reason}` : ""}` : patch.trackingRef ?? (patch.codConfirmed !== undefined ? "" : undefined) ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
   if (before && patch.status && before.status !== patch.status) {
-    const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? sendCancelled : null;
+    const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? ((o: Parameters<typeof sendCancelled>[0]) => sendCancelled(o, reason)) : null;
     if (send) after(async () => { const o = await orders.get(id); if (o && !(await send(o))) await logAdmin(who.email, "email not sent", id, `${patch.status} email to the customer failed or email is not set up`); });
   }
   return Response.json({ ok }, { headers: H });
