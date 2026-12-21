@@ -73,16 +73,19 @@ export const orderCancelled = (s: Site, o: TOrder, reason?: Reason | null): Msg 
 };
 
 export const orderRefunded = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
-  const why = reasonLine(reason);
+  const why = reasonLine(reason), amt = inr(refund(o));
   return {
     subject: `Your refund for order ${o.id}`,
     html: layout(s, {
-      preheader: `${inr(refund(o))} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
-      body: lede("We have sent your money back the way you paid. Your bank can take 5 to 7 working days to show it.")
+      preheader: `${amt} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
+      body: lede(`${who(o)}${first(o) ? "w" : "W"}e have sent your ${amt} back the way you paid. Your bank can take 5 to 7 working days to show it.`)
         + (why ? p(why) : "")
-        + meta([["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]]) + p(why ? "We are sorry it did not work out. We would be glad to see you again." : "Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
+        + meta([["Refund", amt], ["Arrives", "5 to 7 working days"]])
+        + p("If it has not arrived after that, simply reply to this email with your order number. We read every message.")
+        + button("Return to the collection", `${s.url}/collections`)
+        + small("With care,<br>the 22° North studio"),
     }),
-    text: `Order ${o.id}: ${inr(refund(o))} has been refunded to your original payment method. Banks take 5 to 7 working days.${why ? `\n\n${why}` : ""}`,
+    text: `${first(o) ? first(o) + ", w" : "W"}e have sent your ${amt} back the way you paid for order ${o.id}. Banks take 5 to 7 working days to show it.${why ? `\n\n${why}` : ""}\n\nIf it has not arrived after that, reply to this email with your order number.\n\nReturn to the collection: ${s.url}/collections\n\nWith care,\nthe 22° North studio`,
   };
 };
 
@@ -161,14 +164,20 @@ export const orderOutForDelivery = (s: Site, o: TOrder): Msg => ({
   text: `Order ${o.id} is out for delivery and should reach you today. Keep your phone close.${paidOnline(o) ? "" : ` Pay at the door: ${inr(o.totalPaise)}.`}\n\nTrack it: ${track(s, o)}`,
 });
 
-// The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps.
-export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => ({
-  subject: `We could not deliver your 22° North order ${o.id}`,
-  html: layout(s, {
-    preheader: "The courier could not reach you. A quick reply gets it moving.", theme: "clay", eyebrow: `Order ${o.id}`, title: "The courier could not reach you.",
-    body: lede(`${who(o)}${first(o) ? "t" : "T"}he courier tried to deliver your order but could not hand it over${reason ? ` (${esc(reason.slice(0, 120))})` : ""}. They will usually try again the next working day.`)
-      + p("To make the next try work: keep your phone on, and if your address or landmark is unclear, reply to this email with a better one. If you will be away, tell us and we will arrange another day.")
-      + button("Track your order", track(s, o)) + small("After a few failed tries the parcel is sent back to us, and a returned order cannot be re-sent without a new booking."),
-  }),
-  text: `The courier could not deliver order ${o.id}${reason ? ` (${reason.slice(0, 120)})` : ""}. They usually try again the next working day. Keep your phone on, and reply to this email with a clearer address or landmark if needed.\n\nTrack it: ${track(s, o)}`,
-});
+// The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps. The action is a reply, because that is what gets the parcel moving.
+export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => {
+  const help = `mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${o.id}`)}`;
+  return {
+    subject: `We could not deliver your 22° North order ${o.id}`,
+    html: layout(s, {
+      preheader: "The courier could not reach you. A quick reply gets it moving.", theme: "clay", eyebrow: `Order ${o.id}`, title: "The courier could not reach you.",
+      body: lede(`${who(o)}${first(o) ? "t" : "T"}he courier tried to deliver your order but could not hand it over${reason ? ` (${esc(reason.slice(0, 120))})` : ""}. They will usually try again the next working day.`)
+        + p("To make the next try work, keep your phone on. If your address or landmark is unclear, reply with a better one, or tell us a day that suits you and we will arrange it.")
+        + (paidOnline(o) ? "" : p(`Pay at the door: ${inr(o.totalPaise)}. Cash or UPI is fine.`))
+        + button("Reply to us", help)
+        + small(`Or follow it here: <a href="${esc(track(s, o))}" style="color:${C.ink}">track your order</a>. After a few tries the courier returns a parcel to us, and we would much rather get it to you.`)
+        + small("With care,<br>the 22° North studio"),
+    }),
+    text: `The courier could not deliver order ${o.id}${reason ? ` (${reason.slice(0, 120)})` : ""}. They usually try again the next working day.\n\nKeep your phone on, and reply to this email with a clearer address or landmark, or a day that suits you.${paidOnline(o) ? "" : `\n\nPay at the door: ${inr(o.totalPaise)}.`}\n\nTrack it: ${track(s, o)}\n\nWith care,\nthe 22° North studio`,
+  };
+};
