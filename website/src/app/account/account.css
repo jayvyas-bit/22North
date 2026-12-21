@@ -307,3 +307,5 @@
 .ac-hero,.ac-lines2,.ac-olist,.ac-set,.ac-empty{box-sizing:border-box}
 @media(min-width:821px){.ac .ac-main .ac-h{padding-left:2px}}
 .ac-thumbs img.ac-contain{object-fit:cover;padding:0}
+.ac .ac-nav button:focus,.ac .ac-nav button:focus-visible{outline:0;box-shadow:none;border-radius:0}
+.ac .ac-nav button:focus-visible{color:inherit;border-bottom-color:currentColor}
