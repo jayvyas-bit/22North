@@ -342,3 +342,8 @@
   .ac-keep{margin-top:48px}
 }
 @media(max-width:820px){.ac .ac-nav button{font-size:12px;letter-spacing:.08em;padding-left:4px;padding-right:4px}}
+
+/* Empty states: same white container as the rest of the account */
+.ac .ac-blank{background:var(--card);border:1px solid var(--cardb);border-radius:8px;box-sizing:border-box;width:100%;max-width:none;margin:0;padding:64px 24px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.ac .ac-blank h3{margin:0}
+@media (min-width:821px){.ac .ac-blank{padding:88px 24px}}

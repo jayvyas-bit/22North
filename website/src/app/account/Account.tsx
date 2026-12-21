@@ -38,7 +38,7 @@ export default function Account() {
 
   // Hooks first: every hook must run on every render, before the early returns below, or signing in changes the hook count and React throws.
   const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired" | "adjusted"; paise: number; at: string; orderId: string | null; note?: string }[] } | null>(null);
-  useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then(setStars).catch(() => {}); }, [token]);
+  useEffect(() => { if (!token) return; fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => setStars(j && typeof j === "object" ? { balancePaise: Number(j.balancePaise) || 0, lots: Array.isArray(j.lots) ? j.lots : [], history: Array.isArray(j.history) ? j.history : [] } : null)).catch(() => {}); }, [token]);
 
   const catalog = useCatalog(), shop = useShop();
   const [stock, setStock] = useState<Record<string, number>>({});
