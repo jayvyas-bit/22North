@@ -8,6 +8,7 @@ import PageChrome from "../../site/PageChrome";
 import { useCatalog, useShop } from "../../site/catalog-context";
 import Link from "../../site/Link";
 import { useAuth, openAuth, type Addr } from "../../site/auth";
+import { ENV } from "../../site/env";
 import "./account.css";
 
 // Plain-words note for a parcel the courier could not deliver (same wording as the Track page).
@@ -25,7 +26,7 @@ export default function Account() {
   const { sb, user, token, ready, profile, save, signedIn } = useAuth();
   const [tab, setTab] = useState<Tab>("stars");
   const [contact, setContact] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
-  const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [msg, setMsg] = useState("");
+  const [limit, setLimit] = useState(50), [more, setMore] = useState(false), [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [msg, setMsg] = useState("");
   const [recovery, setRecovery] = useState(false);
   useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
   useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
@@ -33,10 +34,10 @@ export default function Account() {
     if (!token) return;
     setOerr("");
     try {
-      const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
-      if (r.ok) { const j = await r.json(); setRows(Array.isArray(j.orders) ? j.orders : []); if (j.contact) setContact(j.contact); setLastAddr(j.lastAddress ?? null); } else setOerr("We could not load your orders.");
+      const r = await fetch(`/api/account/orders?limit=${limit}`, { headers: { authorization: `Bearer ${token}` } });
+      if (r.ok) { const j = await r.json(); setRows(Array.isArray(j.orders) ? j.orders : []); if (j.contact) setContact(j.contact); setLastAddr(j.lastAddress ?? null); setMore(!!j.more); } else setOerr("We could not load your orders.");
     } catch { setOerr("We could not load your orders."); }
-  }, [token]);
+  }, [token, limit]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
   const [busy, setBusy] = useState(false), [askCancel, setAskCancel] = useState(false), [lastAddr, setLastAddr] = useState<any>(null);
@@ -45,8 +46,8 @@ export default function Account() {
     setBusy(true);
     try {
       const r = await fetch(`/api/account/orders/${o.id}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ action }) });
-      if (r.ok) { flash(action === "confirm" ? "Thank you. Your order is confirmed." : "Your order is cancelled."); setAskCancel(false); setDetail(null); await load(); }
-      else flash((await r.json().catch(() => ({}))).error === "too_late" ? "It is already being packed, so it can no longer be changed here. Please write to us." : "We could not do that. Please try again.");
+      if (r.ok) { flash(action === "confirm" ? "Thank you. Your order is confirmed." : o.method === "online" ? "Cancelled. Your refund is on its way." : "Your order is cancelled."); setAskCancel(false); setDetail(null); await load(); }
+      else { const e = (await r.json().catch(() => ({}))).error; flash(e === "too_late" ? "It is already being packed, so it can no longer be changed here. Please write to us." : e === "refund_failed" ? "We could not send the refund just now, so nothing was cancelled. Please try again, or write to us." : "We could not do that. Please try again."); }
     } catch { flash("We could not do that. Please try again."); }
     setBusy(false);
   };
@@ -61,7 +62,7 @@ export default function Account() {
   const [lp, setLp] = useState<{ available: boolean; last4: string | null } | null>(null);
   useEffect(() => { if (!token) return; fetch("/api/account/phone", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => setLp(j && typeof j === "object" ? { available: !!j.available, last4: typeof j.last4 === "string" ? j.last4 : null } : null)).catch(() => {}); }, [token]);
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
-  const [panel, setPanel] = useState<null | "details" | "addresses" | "password" | "mobile">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
+  const [panel, setPanel] = useState<null | "details" | "addresses" | "password" | "mobile" | "email">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
 
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
   if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
@@ -139,6 +140,7 @@ export default function Account() {
                       {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)}</p>}<p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}{o.review && <a href={o.review}>Review</a>}</>}</p></div>
                   </div>); })}</div>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
+              {all && more && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setLimit((n) => Math.min(200, n + 50))}>Show older orders</button></p>}
             </>)}
 
           {tab === "settings" && (
@@ -150,13 +152,15 @@ export default function Account() {
                 {!a0 && lastAddr?.line1 && <div className="ac-suggest"><div><p className="ac-od-h">Save your last delivery address?</p><p>{[lastAddr.line1, lastAddr.city].filter(Boolean).join(", ")}</p></div><button type="button" className="ac-outline cx-btn" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.")}>Save address</button></div>}
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
-                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
+                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" onClick={() => setPanel("email")}>Change</button></div>
+                <div className="ac-srow"><p className="ac-k">Devices</p><p className="ac-v"><span className="ac-dim">Signed in on other phones or browsers?</span></p><button type="button" className="ac-edit" onClick={async () => { const { error } = await sb.auth.signOut({ scope: "others" }); flash(error ? "We could not do that. Please try again." : "Signed out everywhere else."); }}>Sign out others</button></div>
               </div>
               <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
               <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => { const b = new Blob([JSON.stringify({ email: user!.email, profile, orders: rows ?? [] }, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "22-north-my-data.json"; a.click(); URL.revokeObjectURL(a.href); }}>Download my data</button>{" · "}<a className="ac-ulink" href="mailto:hello@22north.in?subject=Delete%20my%20account">Request account deletion</a></p>
               {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
               {panel === "mobile" && <Drawer title="Mobile sign-in" onClose={() => setPanel(null)}><MobileLink token={token!} last4={lp?.last4 ?? null} onDone={(l4) => { setLp({ available: true, last4: l4 }); flash(l4 ? "Mobile sign-in is on." : "Mobile sign-in removed."); setPanel(null); }} /></Drawer>}
+              {panel === "email" && <Drawer title="Email address" onClose={() => setPanel(null)}><EmailForm onDone={() => { flash("Check your inbox to confirm."); setPanel(null); }} /></Drawer>}
               {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
             </>)}
 
@@ -203,13 +207,22 @@ export default function Account() {
                   {detail.codFeePaise > 0 && <div><dt>Pay on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
                   <div className="ac-od-total"><dt>Total</dt><dd>{inrPaise(detail.totalPaise)}</dd></div>
                 </dl>
-                {detail.method === "online" && ["paid", "placed"].includes(detail.status) && <p className="ac-od-box ac-od-note">To cancel a paid order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships and we will refund you.</p>}
+                {detail.method === "online" && detail.status === "paid" && !detail.shipping && (
+                  <div className="ac-od-box">
+                    <p className="ac-od-h">Changed your mind?</p>
+                    <p>You can cancel until we pack it. The full {inrPaise(detail.totalPaise)} goes back to the way you paid, usually within 5 to 7 working days.</p>
+                    <div className="ac-stack">
+                      {askCancel ? <div className="ac-ask"><span>Cancel and refund?</span><button type="button" className="ac-ulink ac-danger" disabled={busy} onClick={() => act(detail, "cancel")}>{busy ? "Refunding…" : "Yes, refund me"}</button><button type="button" className="ac-ulink" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</button></div> : <button type="button" className="ac-ulink ac-quiet" disabled={busy} onClick={() => setAskCancel(true)}>Cancel order and refund</button>}
+                    </div>
+                  </div>
+                )}
+                {detail.method === "online" && detail.status === "placed" && <p className="ac-od-box ac-od-note">To cancel this order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships.</p>}
                 {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} onSaved={() => flash("Delivery address updated.")} />}
                 {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-box ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
                 <div className="ac-act">
                   <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>
-                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Need help?</a></p>
+                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Need help?</a>{ENV.PHONE && <a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>Call {ENV.PHONE}</a>}</p>
               </div>
             </Drawer>)}
         </div>
@@ -324,6 +337,33 @@ function MobileLink({ token, last4, onDone }: { token: string; last4: string | n
       {sent && <TextField label="Code we sent you" id="m-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(x) => setCode(x.target.value.replace(/\D/g, "").slice(0, 6))} />}
       <div className="ac-act"><Button type="submit" className="ac-outline" disabled={busy || (sent && code.length !== 6)}>{sent ? "Link this number" : "Send code"}</Button></div>
       {last4 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={async () => { const r = await fetch("/api/account/phone", { method: "DELETE", headers: auth }); if (r.ok) onDone(null); else setE("We could not remove it. Try again."); }}>Remove mobile sign-in</button></p>}
+      {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
+    </form>);
+}
+
+function EmailForm({ onDone }: { onDone: () => void }) {
+  const { sb, user } = useAuth();
+  const [pw, setPw] = useState(""), [em, setEm] = useState(""), [e, setE] = useState(""), [busy, setBusy] = useState(false);
+  return (
+    <form className="cx-form" noValidate onSubmit={async (ev) => {
+      ev.preventDefault(); if (busy) return;
+      const next = em.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(next)) { setE("Enter a valid email address."); return; }
+      if (next === (user?.email ?? "").toLowerCase()) { setE("That is already your email."); return; }
+      if (!pw) { setE("Enter your current password."); return; }
+      setBusy(true); setE("");
+      // A stolen session alone must not be able to take over the account: prove the password first, like a password change.
+      const ok = await sb!.auth.signInWithPassword({ email: user?.email ?? "", password: pw });
+      if (ok.error) { setBusy(false); setE("That is not your current password."); return; }
+      const { error } = await sb!.auth.updateUser({ email: next }, { emailRedirectTo: `${location.origin}/account` });
+      setBusy(false);
+      if (error) { setE(/already|registered/i.test(error.message) ? "That email already has an account." : "We could not change it. Please try again."); return; }
+      setPw(""); setEm(""); onDone();
+    }}>
+      <p className="ac-od-box ac-od-note">We email a link to the new address. Your email only changes once you open it. Orders and North Rituals already earned stay with your old address, so <a href="mailto:hello@22north.in?subject=Move%20my%20orders%20to%20a%20new%20email">write to us</a> after changing it and we will move them across.</p>
+      <TextField label="New email" id="d-em" type="email" autoComplete="email" value={em} onChange={(x) => setEm(x.target.value)} />
+      <TextField label="Current password" id="d-epw" type="password" autoComplete="current-password" value={pw} onChange={(x) => setPw(x.target.value)} />
+      <div className="ac-stack"><Button type="submit" disabled={busy}>Send confirmation link</Button></div>
       {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
     </form>);
 }

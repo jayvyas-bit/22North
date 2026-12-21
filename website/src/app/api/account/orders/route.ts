@@ -15,8 +15,9 @@ export async function GET(req: Request) {
   const { data, error } = await supabase().auth.getUser(token);
   const email = data?.user?.email;
   if (error || !email || !data.user?.email_confirmed_at) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
-  const list = await orders.byEmail(email, 50);
+  const asked = Number(new URL(req.url).searchParams.get("limit")), limit = Number.isFinite(asked) ? Math.min(200, Math.max(50, Math.floor(asked))) : 50;
+  const all = await orders.byEmail(email, limit + 1), list = all.slice(0, limit), more = all.length > limit;
   const last = list[0], contact = { name: last?.name ?? "", phone: (last?.phone ?? "").replace(/\D/g, "").slice(-10) };
   const lastAddress = last ? await orders.address(last.id).catch(() => null) : null;
-  return Response.json({ email, contact, lastAddress, orders: list.map((o) => ({ id: o.id, status: o.status, method: o.method, totalPaise: o.totalPaise, subtotalPaise: o.subtotalPaise, shippingPaise: o.shippingPaise, codFeePaise: o.codFeePaise, discountPaise: o.discountPaise ?? 0, couponCode: o.couponCode ?? "", createdAt: o.createdAt, issue: o.deliveryIssue ?? null, codConfirmed: !!o.codConfirmed, shipping: !!o.trackingRef, attempts: o.ndrAttempts ?? 0, review: o.status === "delivered" ? reviewUrl("", o.id) : null, lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unitPaise })) })) }, { headers: H });
+  return Response.json({ email, contact, lastAddress, more, orders: list.map((o) => ({ id: o.id, status: o.status, method: o.method, totalPaise: o.totalPaise, subtotalPaise: o.subtotalPaise, shippingPaise: o.shippingPaise, codFeePaise: o.codFeePaise, discountPaise: o.discountPaise ?? 0, couponCode: o.couponCode ?? "", createdAt: o.createdAt, issue: o.deliveryIssue ?? null, codConfirmed: !!o.codConfirmed, shipping: !!o.trackingRef, attempts: o.ndrAttempts ?? 0, review: o.status === "delivered" ? reviewUrl("", o.id) : null, lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unitPaise })) })) }, { headers: H });
 }
