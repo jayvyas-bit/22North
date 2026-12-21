@@ -23,3 +23,10 @@ test("webhook secret in the URL is ignored unless WEBHOOK_URL_KEY=1", () => {
   assert.equal(shadowfax.webhookAuthOk(null, "s3cret"), true);
   delete process.env.WEBHOOK_URL_KEY;
 });
+
+import { codFlood, COD_PER_HOUR_LIMIT } from "../src/server/cod-risk-rules";
+test("cash-on-delivery flood brake: trips only at an hour's volume no small shop reaches", () => {
+  assert.equal(codFlood(0), false);
+  assert.equal(codFlood(COD_PER_HOUR_LIMIT - 1), false);
+  assert.equal(codFlood(COD_PER_HOUR_LIMIT), true);
+});

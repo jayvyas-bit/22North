@@ -2,7 +2,7 @@ import "server-only";
 import { supabase, supabaseConfigured } from "./supabase";
 import { restoreStars } from "./stars";
 import { getSettings } from "./settings";
-import { cleanRules, codDecision, firstOrderCapHit, normEmail, normPhone, DEFAULT_RULES, type CodRules, type CodReason, type CourierKind } from "./cod-risk-rules";
+import { cleanRules, codDecision, codFlood, firstOrderCapHit, normEmail, normPhone, DEFAULT_RULES, type CodRules, type CodReason, type CourierKind } from "./cod-risk-rules";
 
 // COD risk rules live in the settings table (key "cod_risk"); courier problems live in orders.delivery_issue (migration 0020).
 // Everything here fails open: if the database or the migration is missing, a customer is never blocked by mistake.
@@ -47,9 +47,19 @@ export async function hasDeliveredOrder(phone: string, email: string): Promise<b
   } catch { return true; }
 }
 
+/** Cash-on-delivery orders placed in the last hour that are still standing. 0 if unknown. */
+export async function codLastHour(): Promise<number> {
+  if (!supabaseConfigured()) return 0;
+  try {
+    const { count, error } = await supabase().from("orders").select("id", { count: "exact", head: true }).eq("method", "cod").neq("status", "cancelled").gte("created_at", new Date(Date.now() - 3600_000).toISOString());
+    return error ? 0 : count ?? 0;
+  } catch { return 0; }
+}
+
 /** Server-side COD gate used by checkout. `goodsPaise` = goods after discounts, for the first-order limit (defaults to the total). */
 export async function checkCod(o: { phone: string; email: string; pincode: string; totalPaise: number; goodsPaise?: number }): Promise<{ ok: true } | { ok: false; reason: CodReason }> {
   try {
+    if (codFlood(await codLastHour())) return { ok: false, reason: "busy" };
     const cap = (await getSettings()).codFirstMaxRupees;
     if (cap > 0 && firstOrderCapHit(cap, await hasDeliveredOrder(o.phone, o.email), o.goodsPaise ?? o.totalPaise)) return { ok: false, reason: "first_order_cap" };
     const rules = await getRules();
