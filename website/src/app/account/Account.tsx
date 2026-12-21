@@ -46,7 +46,7 @@ export default function Account() {
   const catalog = useCatalog(), shop = useShop();
   const [stock, setStock] = useState<Record<string, number>>({});
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
-  const [panel, setPanel] = useState<null | "details" | "addresses" | "password">(null), [all, setAll] = useState(false);
+  const [panel, setPanel] = useState<null | "details" | "addresses" | "password">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
 
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
   if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
@@ -56,6 +56,19 @@ export default function Account() {
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const addrs = profile.addresses ?? [], wish = profile.wishlist ?? [];
   const thumbs = (lines: any[]) => { const seen = new Set<string>(); const out: { img: string; contain?: boolean }[] = []; for (const l of lines) { const d = catalog.find((c) => c.id === l.productId) ?? catalog.find((c) => c.name === l.name); if (d && !seen.has(d.id)) { seen.add(d.id); out.push({ img: d.cartImg, contain: d.cartContain }); } } return out.slice(0, 3); };
+  // Buy again: put each line of an old order back in the bag if the product, scent and stock still exist.
+  const reorder = (o: any) => {
+    let added = 0, skipped = 0;
+    for (const l of o.lines) {
+      const d = catalog.find((c) => c.id === l.productId), opt = String(l.option ?? "").split(",")[0].trim();
+      const sc = d ? (d.scents.length ? d.scents.find((x) => shop.fragrances[x]?.name === opt) : 0) : undefined;
+      if (!d || sc === undefined || stock[`${d.id}-${sc}-0`] === 0) { skipped += l.qty; continue; }
+      for (let i = 0; i < Math.min(l.qty, 20); i++) window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }));
+      added += l.qty;
+    }
+    setDetail(null);
+    flash(added ? `Added ${added} item${added > 1 ? "s" : ""} to your bag.${skipped ? ` ${skipped} no longer available.` : ""}` : "Those items are no longer available.");
+  };
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
   const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -106,7 +119,7 @@ export default function Account() {
                   return (
                   <div className="ac-order" key={o.id}>
                     <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
-                    <div className="ac-oinfo"><h3>{o.id}</h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
+                    <div className="ac-oinfo"><h3><button type="button" className="ac-oid" onClick={() => setDetail(o)} aria-label={`Order ${o.id}, view details`}>{o.id}</button></h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
                       <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}</>}</p></div>
                   </div>); })}</div>)}
@@ -148,6 +161,25 @@ export default function Account() {
               {wish.length > 0 && <p className="ac-more ac-keep"><Link to="/collections" label="Collections" className="ac-ulink">Continue browsing</Link></p>}
               {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
+          {detail && (
+            <Drawer title="Order details" onClose={() => setDetail(null)}>
+              <div className="ac-od">
+                <p className="ac-od-top"><b>{detail.id}</b><span className="ac-status" data-s={detail.status}>{LABEL[detail.status] ?? detail.status}</span></p>
+                <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Pay on delivery" : "Paid online"}</p>
+                <div className="ac-od-lines">{detail.lines.map((l: any, i: number) => <div className="ac-od-line" key={i}><span>{l.name} × {l.qty}{l.option ? <small>{l.option}</small> : null}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}</div>
+                <dl className="ac-od-sum">
+                  <div><dt>Subtotal</dt><dd>{inrPaise(detail.subtotalPaise)}</dd></div>
+                  {detail.discountPaise > 0 && <div><dt>Discount{detail.couponCode ? ` (${detail.couponCode})` : ""}</dt><dd>−{inrPaise(detail.discountPaise)}</dd></div>}
+                  <div><dt>Delivery</dt><dd>{detail.shippingPaise ? inrPaise(detail.shippingPaise) : "Free"}</dd></div>
+                  {detail.codFeePaise > 0 && <div><dt>Pay on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
+                  <div className="ac-od-total"><dt>Total</dt><dd>{inrPaise(detail.totalPaise)}</dd></div>
+                </dl>
+                <div className="ac-act">
+                  <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
+                </div>
+                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}<a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Need help?</a></p>
+              </div>
+            </Drawer>)}
         </div>
       </div>
     </PageChrome>

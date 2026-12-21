@@ -376,3 +376,22 @@
 /* Sign out and data links read as one group */
 .ac-signout+.ac-more{margin-top:0;font-size:13px;color:var(--dim)}
 .ac-signout+.ac-more .ac-ulink{min-height:36px}
+
+/* Order detail drawer and the tappable order number */
+.ac-oid{all:unset;cursor:pointer;display:inline-block;font:inherit;color:inherit}
+.ac-oid:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.ac-oid:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.ac-od{display:grid;gap:14px}
+.ac-od-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;font-family:"Redmarsh",serif;font-size:22px}
+.ac-od .ac-meta{margin:0}
+.ac-od-lines{background:var(--card);border:1px solid var(--cardb);padding:6px 18px}
+.ac-od-line{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--hl);font-size:15px}
+.ac-od-line:last-child{border-bottom:0}
+.ac-od-line small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.ac-od-sum{margin:0;display:grid;gap:8px;font-size:14px}
+.ac-od-sum>div{display:flex;justify-content:space-between;gap:16px}
+.ac-od-sum dt{color:var(--dim)}.ac-od-sum dd{margin:0}
+.ac-od-total{padding-top:10px;border-top:1px solid var(--hl);font-size:17px}.ac-od-total dt{color:inherit}
+.ac-od-links{justify-content:center}
+.ac-od-lines{background:#fff;border:1px solid rgba(36,28,23,.14)}
+.ac-od .ac-act{display:flex;justify-content:center;margin-top:4px}

@@ -16,5 +16,5 @@ export async function GET(req: Request) {
   if (error || !email || !data.user?.email_confirmed_at) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
   const list = await orders.byEmail(email, 50);
   const last = list[0], contact = { name: last?.name ?? "", phone: (last?.phone ?? "").replace(/\D/g, "").slice(-10) };
-  return Response.json({ email, contact, orders: list.map((o) => ({ id: o.id, status: o.status, totalPaise: o.totalPaise, createdAt: o.createdAt, lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unitPaise })) })) }, { headers: H });
+  return Response.json({ email, contact, orders: list.map((o) => ({ id: o.id, status: o.status, method: o.method, totalPaise: o.totalPaise, subtotalPaise: o.subtotalPaise, shippingPaise: o.shippingPaise, codFeePaise: o.codFeePaise, discountPaise: o.discountPaise ?? 0, couponCode: o.couponCode ?? "", createdAt: o.createdAt, lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unitPaise })) })) }, { headers: H });
 }
