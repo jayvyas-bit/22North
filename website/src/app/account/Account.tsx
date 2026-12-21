@@ -39,6 +39,17 @@ export default function Account() {
   }, [token]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
+  const [busy, setBusy] = useState(false), [askCancel, setAskCancel] = useState(false);
+  const act = async (o: any, action: "confirm" | "cancel") => {
+    if (busy || !token) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/account/orders/${o.id}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      if (r.ok) { flash(action === "confirm" ? "Thank you. Your order is confirmed." : "Your order is cancelled."); setAskCancel(false); setDetail(null); await load(); }
+      else flash((await r.json().catch(() => ({}))).error === "too_late" ? "It is already being packed, so it can no longer be changed here. Please write to us." : "We could not do that. Please try again.");
+    } catch { flash("We could not do that. Please try again."); }
+    setBusy(false);
+  };
   const persist = async (patch: any, ok = "Saved.") => { (await save(patch)) ? flash(ok) : setErr("We could not save that. Please try again."); };
 
   // Hooks first: every hook must run on every render, before the early returns below, or signing in changes the hook count and React throws.
@@ -168,7 +179,7 @@ export default function Account() {
               {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
           {detail && (
-            <Drawer title="Order details" onClose={() => setDetail(null)}>
+            <Drawer title="Order details" onClose={() => { setDetail(null); setAskCancel(false); }}>
               <div className="ac-od">
                 <p className="ac-od-top"><b>{detail.id}</b><span className="ac-status" data-s={detail.status}>{LABEL[detail.status] ?? detail.status}</span></p>
                 <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Pay on delivery" : "Paid online"}</p>
@@ -180,6 +191,16 @@ export default function Account() {
                   {detail.codFeePaise > 0 && <div><dt>Pay on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
                   <div className="ac-od-total"><dt>Total</dt><dd>{inrPaise(detail.totalPaise)}</dd></div>
                 </dl>
+                {detail.method === "cod" && ["placed", "paid"].includes(detail.status) && !detail.shipping && (
+                  <div className="ac-od-box" role="status">
+                    <p>{detail.codConfirmed ? "You have confirmed this order. We will pack it shortly." : "Please confirm this order so we can pack it. You pay on delivery."}</p>
+                    <div className="ac-act">
+                      {!detail.codConfirmed && <Button disabled={busy} onClick={() => act(detail, "confirm")}>Confirm my order</Button>}
+                      {askCancel ? <><Button className="ac-outline" disabled={busy} onClick={() => act(detail, "cancel")}>Yes, cancel it</Button><Button className="ac-outline" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</Button></> : <Button className="ac-outline" disabled={busy} onClick={() => setAskCancel(true)}>Cancel order</Button>}
+                    </div>
+                  </div>
+                )}
+                {detail.method === "online" && ["paid", "placed"].includes(detail.status) && <p className="ac-od-note">To cancel a paid order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships and we will refund you.</p>}
                 <div className="ac-act">
                   <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>

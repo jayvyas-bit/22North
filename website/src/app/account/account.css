@@ -397,3 +397,8 @@
 .ac-od .ac-act{display:flex;justify-content:center;margin-top:4px}
 .ac-issue{margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid var(--clay,#C74025);border-left-width:3px;font-size:14px;line-height:1.5}
 .ac-issue a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+.ac-od-box{background:#fff;border:1px solid rgba(36,28,23,.14);border-radius:14px;padding:16px;margin-top:16px;display:grid;gap:12px}
+.ac-od-box p,.ac-od-note{margin:0;font-size:14px;line-height:1.5}
+.ac-od-box .ac-act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:0}
+.ac-od-note{margin-top:14px;color:rgba(36,28,23,.72)}
