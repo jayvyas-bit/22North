@@ -21,7 +21,7 @@
 .au-eye{all:unset;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;cursor:pointer;opacity:.65}.au-eye:hover{opacity:1}.au-eye:focus-visible{outline:2px solid var(--ink-900);outline-offset:-2px;border-radius:4px}
 .au-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .au-or{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-size:14px;opacity:.75}.au-or:before,.au-or:after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}
-.au-google{gap:10px;margin-top:14px}.au-google svg{width:18px;height:18px;fill:currentColor}
+.au-google{gap:12px;margin-top:14px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:500;font-size:15px;letter-spacing:.01em}.au-google:hover:not(:disabled){background:#f8f9fa}.au-google:focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}.au-google:disabled{opacity:.6;cursor:default}.au-google svg{width:20px;height:20px;flex:none}
 
 .au-f{position:relative}.au-f input{padding-left:46px}
 .au-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.55;pointer-events:none}
