@@ -369,3 +369,10 @@
 /* Contained product photos: padding must sit inside the frame, never push the image past it */
 .ac-wimg img,.ac-thumbs img{box-sizing:border-box}
 .ac-signout{margin-top:28px}
+
+/* Unavailable wishlist item: a quiet white card, not a blank tile */
+.ac-gone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1/1;box-sizing:border-box;background:var(--card);border:1px solid var(--cardb);text-align:center;padding:16px}
+.ac-gone p{margin:0;font-size:14px;color:var(--dim)}
+/* Sign out and data links read as one group */
+.ac-signout+.ac-more{margin-top:0;font-size:13px;color:var(--dim)}
+.ac-signout+.ac-more .ac-ulink{min-height:36px}

@@ -133,12 +133,15 @@ export default function Account() {
             <>
               <h2 className="ac-vh">Wishlist</h2>
               {wish.length === 0 ? <div className="ac-blank"><h3>Nothing saved yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), sc = d ? (d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0) : 0, out = !!d && stock[`${d.id}-${sc}-0`] === 0; return (
+                <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), sc = d ? (d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0) : 0, out = !!d && stock[`${d.id}-${sc}-0`] === 0;
+                  if (!d) return catalog.length === 0 ? null : (
+                    <div className="ac-wcard ac-gone" key={slug}><p>No longer available</p><button type="button" className="ac-ulink" aria-label="Remove unavailable item from wishlist" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>);
+                  return (
                   <div className="ac-wcard" key={slug} data-out={out || undefined}>
                     <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wimg">{d && <img src={d.cartImg} alt="" className={d.cartContain ? "ac-contain" : ""} loading="lazy" decoding="async" />}</Link>
                     <button type="button" className="ac-wx" aria-label={`Remove ${d?.name ?? "unavailable item"} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                     {d && <p className="ac-wkind">{d.type}</p>}
-                    {d ? <Link to={`/products/${slug}`} label={d.name} className="ac-wname">{d.name}</Link> : <p className="ac-wname">No longer available</p>}
+                    <Link to={`/products/${slug}`} label={d.name} className="ac-wname">{d.name}</Link>
                     {d && <p className="ac-wprice">{out ? "Sold out" : `${inrPaise(priceFor(d, sc) * 100)} · ${d.size}`}</p>}
                     {d && <button type="button" className="ac-wadd" disabled={out} onClick={() => window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }))}>{out ? "Sold out" : "Add to bag"}</button>}
                   </div>); })}</div>)}
