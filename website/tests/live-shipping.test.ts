@@ -22,3 +22,13 @@ test("a zero or absurd price falls back to the zone price", () => {
   assert.equal(cheapestPaise([q("delhivery", { costPaise: 0 })]), null);
   assert.equal(cheapestPaise([q("delhivery", { costPaise: 250_000 })]), null); // over Rs 2,000
 });
+
+import { cheapest } from "../src/server/live-shipping";
+test("cheapest names the courier and keeps the days", () => {
+  const c = cheapest([
+    { courier: "delhivery", ok: true, serviceable: true, costPaise: 11318, etaDays: 4 },
+    { courier: "shadowfax", ok: true, serviceable: true, costPaise: 9950 },
+  ]);
+  assert.deepEqual(c, { paise: 10000, courier: "shadowfax" });
+  assert.equal(cheapest([{ courier: "delhivery", ok: true, serviceable: true, costPaise: 11318, etaDays: 4 }])?.etaDays, 4);
+});

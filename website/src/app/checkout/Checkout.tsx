@@ -228,11 +228,19 @@ export default function Checkout() {
 
   // Delivery depends on the pincode's zone. Until it is known we show the lowest rate; the server recalculates at checkout.
   const [rate, setRate] = useState(SHIP_DEFAULT);
+  const [how, setHow] = useState<string>(""); // one plain sentence on where the delivery price came from
   const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join(","); // the parcel's weight sets the courier price, so the charge follows the bag
   useEffect(() => {
-    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); return; }
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); setHow(""); return; }
     const ctl = new AbortController();
-    fetch(`/api/shipping?pincode=${f.pincode}&items=${encodeURIComponent(bagKey)}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => { if (d?.shippingPaise) setRate(d.shippingPaise / 100); }).catch(() => {});
+    fetch(`/api/shipping?pincode=${f.pincode}&items=${encodeURIComponent(bagKey)}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => {
+      if (!d?.shippingPaise) return;
+      setRate(d.shippingPaise / 100);
+      const kg = d.grams ? `${d.grams >= 1000 ? (d.grams / 1000).toFixed(1).replace(/\.0$/, "") + " kg" : d.grams + " g"}` : "";
+      setHow(d.source === "courier"
+        ? `Priced by ${d.courier === "shadowfax" ? "Shadowfax" : "Delhivery"} for your ${kg ? kg + " " : ""}parcel to ${f.pincode}, including GST, rounded up to the next rupee${d.etaDays ? `. Arrives in about ${d.etaDays} days` : ""}.`
+        : "Standard delivery rate for your area.");
+    }).catch(() => {});
     return () => ctl.abort();
   }, [f.pincode, bagKey]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
@@ -457,6 +465,7 @@ export default function Checkout() {
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
+            {ship > 0 && how && <p className="co-note">{how}</p>}
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
             <div className="cx-f co-code">
               {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}

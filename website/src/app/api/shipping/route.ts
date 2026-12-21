@@ -1,6 +1,7 @@
 import { shippingRatePaise } from "../../../server/zones";
 import { allow, tooMany } from "../../../server/ratelimit";
 import { getSettings } from "../../../server/settings";
+import { liveShipping } from "../../../server/live-shipping";
 import { priceCart } from "../../../server/pricing";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +15,8 @@ export async function GET(req: Request) {
   const items = (new URL(req.url).searchParams.get("items") ?? "").split(",").filter(Boolean).slice(0, 30).map((x) => { const [key, q] = x.split(":"); return { key, qty: Number(q) }; }).filter((i) => /^p\d+-\d+-0$/.test(i.key) && Number.isInteger(i.qty) && i.qty > 0 && i.qty < 100);
   const priced = items.length ? await priceCart(items, "online", pincode) : null;
   const shippingPaise = priced && !("error" in priced) ? priced.shippingPaise : shippingRatePaise(pincode, (await getSettings()).zoneRupees);
-  return Response.json({ shippingPaise }, { headers: { "cache-control": "no-store" } });
+  // Where the number came from: the courier's live price (named, with days and parcel weight) or the standard rate for the area.
+  const live = priced && !("error" in priced) && shippingPaise > 0 ? await liveShipping(priced.lines, pincode) : null;
+  const how = live && live.paise === shippingPaise ? { source: "courier", courier: live.courier, etaDays: live.etaDays ?? null, grams: live.grams } : { source: "zone" };
+  return Response.json({ shippingPaise, ...how }, { headers: { "cache-control": "no-store" } });
 }

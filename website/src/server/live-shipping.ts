@@ -13,13 +13,23 @@ export const liveShippingOn = () => process.env.LIVE_SHIPPING !== "0";
 
 /** The cheapest usable quote, rounded up to a whole rupee in paise; null when there is none. */
 export function cheapestPaise(quotes: Quote[]): number | null {
+  return cheapest(quotes)?.paise ?? null;
+}
+
+/** Same pick, with who it is and how long it takes, so the checkout can say where the number came from. */
+export function cheapest(quotes: Quote[]): { paise: number; courier: Quote["courier"]; etaDays?: number } | null {
   const best = quotes.filter((q) => q.ok && q.serviceable && typeof q.costPaise === "number" && q.costPaise > 0).sort((a, b) => a.costPaise! - b.costPaise!)[0];
   if (!best) return null;
   const up = Math.ceil(best.costPaise! / 100) * 100;
-  return up > MAX_PAISE ? null : up;
+  return up > MAX_PAISE ? null : { paise: up, courier: best.courier, ...(best.etaDays ? { etaDays: best.etaDays } : {}) };
 }
 
+export type LiveShipping = { paise: number; courier: Quote["courier"]; etaDays?: number; grams: number };
 export async function liveShippingPaise(lines: { productId: string; qty: number }[], pincode: string | undefined): Promise<number | null> {
+  return (await liveShipping(lines, pincode))?.paise ?? null;
+}
+
+export async function liveShipping(lines: { productId: string; qty: number }[], pincode: string | undefined): Promise<LiveShipping | null> {
   if (!liveShippingOn() || !pincode || !/^[1-9]\d{5}$/.test(pincode)) return null;
   try {
     // The weight decides the price, so it goes in the id: quoteAll keeps a minute of answers per (id, pincode).
@@ -29,6 +39,7 @@ export async function liveShippingPaise(lines: { productId: string; qty: number 
     const a = { name: "Customer", phone: "9999999999", line1: "-", line2: "", city: "-", state: "-", pincode };
     const timeout = new Promise<null>((r) => setTimeout(() => r(null), WAIT_MS));
     const quotes = await Promise.race([quoteAll(o, a), timeout]);
-    return quotes ? cheapestPaise(quotes) : null;
+    const c = quotes ? cheapest(quotes) : null;
+    return c ? { ...c, grams } : null;
   } catch { return null; }
 }
