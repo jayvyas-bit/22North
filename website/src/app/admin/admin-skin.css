@@ -722,6 +722,13 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 .adm .adx-cc-main{display:grid;gap:2px;min-width:0}
 .adm .adx-cc-name{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:15px}
 .adm .adx-cc-meta,.adm .adx-cc-note{font-size:13px;color:var(--muted-foreground);line-height:1.4}
+.adm .adx-cc-bd{margin-top:var(--sp-2);font-size:13px;color:var(--muted-foreground)}
+.adm .adx-cc-bd summary{cursor:pointer;padding:var(--sp-2) 0}
+.adm .adx-cc-bd dl{margin:0;display:grid;gap:4px}
+.adm .adx-cc-bd dl div{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.adm .adx-cc-bd dt,.adm .adx-cc-bd dd{margin:0}
+.adm .adx-cc-bd dd{font-variant-numeric:tabular-nums}
+.adm .adx-cc-bd .tot{color:var(--foreground);font-weight:600;border-top:1px solid var(--border);padding-top:4px}
 .adm .adx-cc-price{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Profit by product */

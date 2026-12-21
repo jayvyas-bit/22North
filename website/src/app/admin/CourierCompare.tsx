@@ -27,10 +27,12 @@ export const choosable = (q: Quote) => q.ok ? q.serviceable : true;
 const price = (p: number) => "₹" + (p / 100).toLocaleString("en-IN", { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const note = (q: Quote) => !q.ok ? `Couldn't get a price from ${COURIER_NAME[q.courier]}${q.note ? `: ${q.note}` : ""}. You can still ship with it.` : q.note ?? "";
 
-export default function CourierCompare({ quotes, value, onChange, disabled, name = "courier" }: { quotes: Quote[] | null; value: Courier; onChange: (c: Courier) => void; disabled?: boolean; name?: string }) {
+/** `charged` is what the customer paid for shipping and the COD fee, in paise: shown against the courier's cost so the difference is clear. */
+export default function CourierCompare({ quotes, value, onChange, disabled, name = "courier", charged }: { quotes: Quote[] | null; value: Courier; onChange: (c: Courier) => void; disabled?: boolean; name?: string; charged?: number }) {
   if (quotes === null) return <div className="adx-cc" aria-busy="true" aria-label="Getting courier prices"><SkeletonBar h={56} /><SkeletonBar h={56} /></div>;
   if (!quotes.length) return null;
-  return <fieldset className="adx-cc" disabled={disabled}>
+  const pick = quotes.find((q) => q.courier === value), lines = pick?.lines, cost = pick?.costPaise;
+  return <><fieldset className="adx-cc" disabled={disabled}>
     <legend className="adx-cc-leg">Choose a courier</legend>
     {quotes.map((q) => {
       const can = choosable(q), on = value === q.courier, id = `${name}-${q.courier}`;
@@ -47,5 +49,17 @@ export default function CourierCompare({ quotes, value, onChange, disabled, name
         <span className="adx-cc-price">{typeof q.costPaise === "number" ? price(q.costPaise) : "–"}</span>
       </label>;
     })}
-  </fieldset>;
+  </fieldset>
+    {lines && typeof cost === "number" && <details className="adx-cc-bd">
+      <summary>Cost breakdown, {COURIER_NAME[value]}</summary>
+      <dl>
+        {lines.map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{price(l.paise)}</dd></div>)}
+        <div className="tot"><dt>{COURIER_NAME[value]} charges you</dt><dd>{price(cost)}</dd></div>
+        {typeof charged === "number" && <>
+          <div><dt>Customer paid for shipping and COD fee</dt><dd>{price(charged)}</dd></div>
+          <div className="tot"><dt>{charged >= cost ? "Left over" : "Short by"}</dt><dd>{price(Math.abs(charged - cost))}</dd></div>
+        </>}
+      </dl>
+    </details>}
+  </>;
 }

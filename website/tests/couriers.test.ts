@@ -160,3 +160,13 @@ test("Delhivery cancel: a 200 reply that says Failure is an error, a clean reply
   mock({ "/api/p/edit": () => json({ status: true, order_id: "22N-00000000" }) });
   await cancelShipment("123");
 });
+
+test("Delhivery quote carries a cost breakdown that adds up to the price", async () => {
+  setDelhivery();
+  const { quote } = await import("../src/server/couriers/delhivery");
+  mock({ "pin-codes": () => json({ delivery_codes: [{ postal_code: { pre_paid: "Y", cash: "Y" } }] }), "invoice/charges": () => json([{ charge_DL: 52, charge_COD: 40, gross_amount: 95.92, total_amount: 113.18 }]), "expected_tat": () => json({ data: { tat: 5 } }) });
+  const q = await quote({ ...order(), method: "cod" } as any, addr);
+  assert.equal(q.costPaise, 11318);
+  assert.deepEqual(q.lines?.map((l) => l.label), ["Freight", "Cash on delivery fee", "Fuel and other surcharges", "GST"]);
+  assert.equal(q.lines?.reduce((n, l) => n + l.paise, 0), 11318);
+});
