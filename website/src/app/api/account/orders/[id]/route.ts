@@ -7,13 +7,15 @@ import { sendCancelled } from "../../../../../server/email";
 import { hasAwb } from "../../../../../server/order-flow";
 import { logAdmin } from "../../../../../server/audit";
 import { report } from "../../../../../server/errors";
+import { CheckoutBody } from "../../../../../server/checkout-schema";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Body = z.object({ action: z.enum(["confirm", "cancel"]) }).strict();
+const Addr = CheckoutBody.pick({ name: true, phone: true, line1: true, line2: true, city: true, state: true, pincode: true }).strict();
+const Body = z.discriminatedUnion("action", [z.object({ action: z.enum(["confirm", "cancel"]) }).strict(), z.object({ action: z.literal("address"), address: Addr }).strict()]);
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: H });
 
-// A customer's own pay-on-delivery order, before it ships: confirm it, or cancel it. Nothing else.
+// A customer's own order, before it ships: change its address, and for pay on delivery also confirm or cancel it. Nothing else.
 // Money has not moved on these orders, so a cancel needs no refund. Paid online orders are refused here and go through the shop.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!(await allow(req, "account-order", 20, 600))) return tooMany();
@@ -25,9 +27,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!p.success) return fail(422, "invalid");
   const o = await orders.get(id).catch(() => null);
   if (!o || o.email.toLowerCase() !== email) return fail(404, "not_found"); // someone else's order looks the same as none
-  if (o.method !== "cod") return fail(409, "not_cod");
+  if (o.method !== "cod" && p.data.action !== "address") return fail(409, "not_cod");
   if (!["placed", "paid"].includes(o.status) || hasAwb(o.trackingRef) || o.trackingRef) return fail(409, "too_late"); // packed, booked with a courier or moved on
   try {
+    if (p.data.action === "address") {
+      // Still unpacked: the courier has not been told where to go yet, so the address can change safely.
+      if (!(await orders.setAddress(id, p.data.address))) return fail(409, "changed");
+      await logAdmin(email, "address changed by customer", id, "");
+      return Response.json({ ok: true }, { headers: H });
+    }
     if (p.data.action === "confirm") {
       if (o.codConfirmed) return Response.json({ ok: true }, { headers: H });
       if (!(await orders.update(id, { codConfirmed: true, from: o.status }))) return fail(409, "changed");
@@ -39,4 +47,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   await logAdmin(email, "cancelled by customer", id, `${o.status} to cancelled`);
   after(async () => { const x = await orders.get(id); if (x) await sendCancelled(x, "asked"); });
   return Response.json({ ok: true }, { headers: H });
+}
+
+// The delivery address of the customer's own order, for the edit form. Never listed with the orders.
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (!(await allow(req, "account-order", 60, 600))) return tooMany();
+  const { id } = await ctx.params;
+  if (!/^22N-[0-9A-F]{8}$/.test(id)) return fail(404, "not_found");
+  const email = await signedInEmail(req);
+  if (!email) return fail(401, "unauthorized");
+  const o = await orders.get(id).catch(() => null);
+  if (!o || o.email.toLowerCase() !== email) return fail(404, "not_found");
+  return Response.json({ address: await orders.address(id).catch(() => null) }, { headers: H });
 }

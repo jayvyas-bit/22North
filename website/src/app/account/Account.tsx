@@ -34,12 +34,12 @@ export default function Account() {
     setOerr("");
     try {
       const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
-      if (r.ok) { const j = await r.json(); setRows(Array.isArray(j.orders) ? j.orders : []); if (j.contact) setContact(j.contact); } else setOerr("We could not load your orders.");
+      if (r.ok) { const j = await r.json(); setRows(Array.isArray(j.orders) ? j.orders : []); if (j.contact) setContact(j.contact); setLastAddr(j.lastAddress ?? null); } else setOerr("We could not load your orders.");
     } catch { setOerr("We could not load your orders."); }
   }, [token]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
-  const [busy, setBusy] = useState(false), [askCancel, setAskCancel] = useState(false);
+  const [busy, setBusy] = useState(false), [askCancel, setAskCancel] = useState(false), [lastAddr, setLastAddr] = useState<any>(null);
   const act = async (o: any, action: "confirm" | "cancel") => {
     if (busy || !token) return;
     setBusy(true);
@@ -145,8 +145,9 @@ export default function Account() {
             <>
               <h2 className="ac-vh">Settings</h2>
               <div className="ac-set">
-                <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {sPhone}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
+                <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {"•••••• " + sPhone.slice(-4)}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
                 <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : <span className="ac-dim">None saved</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</button></div>
+                {!a0 && lastAddr?.line1 && <div className="ac-srow"><p className="ac-k" /><p className="ac-v ac-dim">{[lastAddr.line1, lastAddr.city].filter(Boolean).join(", ")} <span>(from your last order)</span></p><button type="button" className="ac-edit" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.")}>Save it</button></div>}
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
                 <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
@@ -201,6 +202,8 @@ export default function Account() {
                   </div>
                 )}
                 {detail.method === "online" && ["paid", "placed"].includes(detail.status) && <p className="ac-od-note">To cancel a paid order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships and we will refund you.</p>}
+                {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} onSaved={() => flash("Delivery address updated.")} />}
+                {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
                 <div className="ac-act">
                   <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>
@@ -253,6 +256,40 @@ function Details({ name, phone, email, onSave }: { name: string; phone: string; 
 }
 
 // Link a mobile number so it can be used to sign in: current password, then a code sent to the number.
+function ShipTo({ id, token, onSaved }: { id: string; token: string; onSaved: () => void }) {
+  const [a, setA] = useState<any>(null), [edit, setEdit] = useState(false), [e, setE] = useState(""), [b, setB] = useState(false), [gone, setGone] = useState(false);
+  const auth = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  useEffect(() => { fetch(`/api/account/orders/${id}`, { headers: auth, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => setA(j?.address ?? null)).catch(() => {}); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!a || gone) return null;
+  const set = (k: string) => (ev: React.ChangeEvent<HTMLInputElement>) => setA({ ...a, [k]: k === "pincode" ? ev.target.value.replace(/\D/g, "").slice(0, 6) : k === "phone" ? ev.target.value.replace(/\D/g, "").slice(-10) : ev.target.value });
+  const save = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (b) return;
+    if (!/^[6-9]\d{9}$/.test(a.phone) || !/^[1-9]\d{5}$/.test(a.pincode) || ![a.name, a.line1, a.city, a.state].every((x: string) => x?.trim())) { setE("Please fill in every field, with a 10-digit mobile number and a 6-digit pincode."); return; }
+    setB(true); setE("");
+    try {
+      const r = await fetch(`/api/account/orders/${id}`, { method: "POST", headers: auth, body: JSON.stringify({ action: "address", address: { name: a.name, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", city: a.city, state: a.state, pincode: a.pincode } }) });
+      if (r.ok) { setEdit(false); onSaved(); }
+      else if ((await r.json().catch(() => ({}))).error === "too_late") { setGone(true); } else setE("We could not save that. Please try again.");
+    } catch { setE("We could not save that. Please try again."); }
+    setB(false);
+  };
+  if (!edit) return <div className="ac-od-box"><p><strong>Delivering to</strong><br />{a.name}, {a.phone}<br />{[a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p><div className="ac-act"><Button className="ac-outline" onClick={() => setEdit(true)}>Change address</Button></div></div>;
+  return (
+    <form className="ac-od-box cx-form" noValidate onSubmit={save}>
+      <TextField label="Full name" id="so-n" autoComplete="name" value={a.name} onChange={set("name")} />
+      <TextField label="Phone" id="so-p" type="tel" inputMode="numeric" maxLength={10} value={a.phone} onChange={set("phone")} />
+      <TextField label="Address line 1" id="so-1" autoComplete="address-line1" value={a.line1} onChange={set("line1")} />
+      <TextField label="Address line 2" id="so-2" autoComplete="address-line2" value={a.line2 ?? ""} onChange={set("line2")} />
+      <TextField label="City" id="so-c" value={a.city} onChange={set("city")} />
+      <TextField label="State" id="so-s" value={a.state} onChange={set("state")} />
+      <TextField label="Pincode" id="so-z" inputMode="numeric" maxLength={6} value={a.pincode} onChange={set("pincode")} />
+      {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
+      <div className="ac-act"><Button type="submit" disabled={b}>Save address</Button><Button type="button" className="ac-outline" disabled={b} onClick={() => setEdit(false)}>Cancel</Button></div>
+    </form>
+  );
+}
+
 function MobileLink({ token, last4, onDone }: { token: string; last4: string | null; onDone: (l4: string | null) => void }) {
   const { sb, user } = useAuth();
   const [cur, setCur] = useState(""), [ph, setPh] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [e, setE] = useState("");
