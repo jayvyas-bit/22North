@@ -61,13 +61,10 @@ export default function Account() {
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
-          <p className="ac-hi">{first ? `Welcome, ${first}` : "Welcome"}</p>
-          <p className={`ac-sub${stars === null || tab === "stars" ? " ac-sub--blank" : ""}`}>{stars === null || tab === "stars" ? " " : bal > 0 ? `${inrPaise(bal)} in North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
-          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : (bal > 0 ? `${bal / 100} · ${inrPaise(bal)}` : "0")}</b></p>
-          {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
-          {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
+          {member && <p className="ac-eyebrow">Member {member}</p>}
+          <p className="ac-hi">{first || "Welcome"}</p>
           <nav className="ac-nav" aria-label="Account sections">
-            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}{k === "orders" && rows?.length ? ` (${rows.length})` : ""}</button>)}
+            {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}</button>)}
           </nav>
         </aside>
         <div className="ac-main">
@@ -78,37 +75,43 @@ export default function Account() {
           {tab === "stars" && (
             <>
               <h2 className="ac-vh">North Rituals</h2>
-              <div className="ac-card ac-sky"><StarMark size={84} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} North Rituals · ${inrPaise(bal)} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one North Ritual for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
-              {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-card ac-stack">{(all ? stars.lots : stars.lots.slice(0, 2)).map((l, i) => <p key={i}><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p>)}</div></>}
+              <div className="ac-hero">
+                <StarMark size={30} className="ac-hero-ic" />
+                <p className="ac-big">{stars === null ? "…" : bal / 100}</p>
+                <p className="ac-cap">North Rituals{bal > 0 ? ` · ${inrPaise(bal)} to spend` : ""}</p>
+                <p className="ac-fine">{next ? `${stars!.lots.length > 1 ? "First expire" : "Expire"} ${day(next.expiresAt)} · ` : ""}{STAR_PERCENT}% back on every order, valid {STAR_DAYS} days</p>
+              </div>
+              {all && stars && stars.lots.length > 1 && <><h3 className="ac-h">Expiring</h3><div className="ac-lines2">{stars.lots.map((l, i) => <div className="ac-line" key={i}><span>{l.remainingPaise / 100} North Rituals</span><span className="ac-meta">by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
-              {stars === null ? null : stars.history.length === 0 ? <p className="ac-empty">Nothing yet. Your first North Rituals arrive when an order is delivered. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link></p> : (
-                <div className="ac-card ac-stack">{(all ? stars.history : stars.history.slice(0, 3)).map((e, i) => <div className="ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0) ? "+" : "−"}{Math.abs(e.paise) / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : e.kind === "adjusted" ? (e.paise > 0 ? "added by 22° North" : "taken back") : "expired"}{e.orderId ? ` · order ${e.orderId}` : e.note ? ` · ${e.note}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
-              {stars && (stars.history.length > 3 || stars.lots.length > 2) && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show less" : "Show all activity"}</button></p>}
+              {stars === null ? null : stars.history.length === 0 ? <p className="ac-empty">Your first North Rituals arrive with your first delivered order.</p> : (
+                <div className="ac-lines2">{(all ? stars.history : stars.history.slice(0, 3)).map((e, i) => { const plus = e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0); return <div className="ac-line" key={i}><span className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span><span className="ac-grow">{e.kind === "earned" ? "Earned" : e.kind === "spent" ? "Spent" : e.kind === "adjusted" ? (plus ? "Added" : "Taken back") : "Expired"}{e.orderId ? ` · ${e.orderId}` : ""}</span><b className={plus ? "ac-plus" : ""}>{plus ? "+" : "−"}{Math.abs(e.paise) / 100}</b></div>; })}</div>)}
+              {stars && (stars.history.length > 3 || stars.lots.length > 1) && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show less" : "Show all activity"}</button></p>}
             </>)}
 
           {tab === "orders" && (
             <>
               <h2 className="ac-vh">Orders</h2>
-              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <div className="ac-card ac-blank"><h3>No orders yet</h3><p>Orders placed with this email appear here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-list">{(all ? rows : rows.slice(0, 3)).map((o) => (
-                  <div className="ac-card ac-order" key={o.id}>
-                    <div className="ac-ohead"><div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div><div><h3>Order {o.id}</h3>
-                      <p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {o.lines.reduce((n: number, l: any) => n + l.qty, 0)} item{o.lines.reduce((n: number, l: any) => n + l.qty, 0) > 1 ? "s" : ""} · <b>{inrPaise(o.totalPaise)}</b></p>
-                      <p className="ac-meta ac-lines">{o.lines.map((l: any) => `${l.name} × ${l.qty}`).join(", ")}</p></div></div>
-                    <div className="ac-oside"><span className="ac-pill">{LABEL[o.status] ?? o.status}</span>
-                      <p className="ac-links"><a href={`/track?id=${o.id}`}>{o.trackingRef ? `Track ${o.trackingRef}` : "Track order"}</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}</p></div>
-                  </div>))}</div>)}
+              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
+                <div className="ac-olist">{(all ? rows : rows.slice(0, 3)).map((o) => {
+                  const n = o.lines.reduce((c: number, l: any) => c + l.qty, 0);
+                  return (
+                  <div className="ac-order" key={o.id}>
+                    <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
+                    <div className="ac-oinfo"><h3>{o.id}</h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
+                    <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
+                      <p className="ac-links"><a href={`/track?id=${o.id}`}>Track</a>{!["awaiting_payment", "cancelled"].includes(o.status) && <a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a>}</p></div>
+                  </div>); })}</div>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
             </>)}
 
           {tab === "settings" && (
             <>
               <h2 className="ac-vh">Settings</h2>
-              <div className="ac-set ac-narrow">
-                <div className="ac-srow"><div><p className="ac-k">Contact details</p><p className="ac-v"><b>{sName || "Add your name"}</b>{sPhone ? ` · ${sPhone}` : ""}</p><p className="ac-v2">{user!.email}{member ? <span className="ac-mid"> · Member ID {member}</span> : null}</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("details")}>Edit</Button></div>
-                <div className="ac-srow"><div><p className="ac-k">Addresses</p>{a0 ? <><p className="ac-v"><b>{a0.label || "Address"}</b> · {[a0.line1, a0.city].filter(Boolean).join(", ")}</p><p className="ac-v2">{addrs.length} saved · checkout fills in the first one</p></> : <><p className="ac-v">None saved yet</p><p className="ac-v2">Save one and checkout fills it in for you</p></>}</div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</Button></div>
-                <div className="ac-srow"><div><p className="ac-k">Password</p><p className="ac-v">••••••••</p><p className="ac-v2">At least 8 characters</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("password")}>Change</Button></div>
-                <div className="ac-srow"><div><p className="ac-k">Signed in</p><p className="ac-v2 ac-v2--first">{user!.email}</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</Button></div>
+              <div className="ac-set">
+                <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {sPhone}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
+                <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : <span className="ac-dim">None saved</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</button></div>
+                <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
+                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button></div>
               </div>
               {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
@@ -118,11 +121,14 @@ export default function Account() {
           {tab === "wishlist" && (
             <>
               <h2 className="ac-vh">Wishlist</h2>
-              {wish.length === 0 ? <div className="ac-card ac-blank"><h3>Nothing saved yet</h3><p>Tap the heart on any product and it will wait for you here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
-                <div className="ac-list ac-two">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug); return (
-                  <div className="ac-card ac-wrow" key={slug}>{d && <img src={d.cartImg} alt="" className={d.cartContain ? "ac-contain" : ""} loading="lazy" decoding="async" />}
-                    <div><Link to={`/products/${slug}`} label={d?.name ?? slug} className="cx-link">{d?.name ?? slug.replace(/-/g, " ")}</Link>{d && <p className="ac-v2">{inrPaise(d.price * 100)}{stock[`${d.id}-${d.scents[0] ?? 0}-0`] === 0 ? " · Sold out" : ""}</p>}</div>
-                    <button type="button" className="ac-x" aria-label={`Remove ${d?.name ?? slug} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>); })}</div>)}
+              {wish.length === 0 ? <div className="ac-blank"><h3>Nothing saved yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
+                <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), out = !!d && stock[`${d.id}-${d.scents[0] ?? 0}-0`] === 0; return (
+                  <div className="ac-wcard" key={slug} data-out={out || undefined}>
+                    <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wimg">{d && <img src={d.cartImg} alt="" className={d.cartContain ? "ac-contain" : ""} loading="lazy" decoding="async" />}</Link>
+                    <button type="button" className="ac-wx" aria-label={`Remove ${d?.name ?? slug} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                    <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wname">{d?.name ?? slug.replace(/-/g, " ")}</Link>
+                    {d && <p className="ac-wprice">{out ? "Sold out" : inrPaise(d.price * 100)}</p>}
+                  </div>); })}</div>)}
               {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
         </div>
