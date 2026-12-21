@@ -65,8 +65,7 @@ export default function Account() {
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
-          <p className="ac-eyebrow">Your account</p>
-          <p className="ac-hi">{first ? cap(first) : "Welcome"}</p>
+          <h1 className="ac-hi">{first ? `Hi, ${cap(first)}` : "Welcome"}</h1>
           <nav className="ac-nav" aria-label="Account sections">
             {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}</button>)}
           </nav>
