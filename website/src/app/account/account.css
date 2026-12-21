@@ -4,7 +4,7 @@
 .ac-pts{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 0}.ac-pts b{font-weight:600;letter-spacing:.06em}
 .ac-nav{display:grid;margin-top:28px;border-top:1px solid rgba(36,28,23,.2)}
 .ac-nav button{all:unset;cursor:pointer;padding:15px 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(36,28,23,.2)}
-.ac-nav button[aria-current=page]{font-weight:700}.ac-nav button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}.ac-nav .ac-out{opacity:.7}
+.ac-nav button[aria-current=page]{font-weight:700}.ac-nav button:focus-visible{outline:1px solid rgba(36,28,23,.45);outline-offset:4px;border-radius:2px}.ac-nav .ac-out{opacity:.7}
 .ac-main h2{font-size:28px;margin:0 0 20px}.ac-h{font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:28px 0 10px;opacity:.8}.ac-meta{opacity:.85}
 @media(max-width:820px){.ac{grid-template-columns:1fr;gap:28px}}
 .ac-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid rgba(36,28,23,.2);margin:8px 0 28px}

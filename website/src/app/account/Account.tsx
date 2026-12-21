@@ -22,14 +22,14 @@ export default function Account() {
   const { sb, user, token, ready, profile, save, signedIn } = useAuth();
   const [tab, setTab] = useState<Tab>("stars");
   const [contact, setContact] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
-  const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [msg, setMsg] = useState("");
+  const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [msg, setMsg] = useState("");
   const [recovery, setRecovery] = useState(false);
   useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
   useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
   const load = useCallback(async () => {
     if (!token) return;
     const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
-    if (r.ok) { const j = await r.json(); setRows(j.orders); if (j.contact) setContact(j.contact); } else setErr("We could not load your orders.");
+    if (r.ok) { const j = await r.json(); setRows(j.orders); if (j.contact) setContact(j.contact); } else setOerr("We could not load your orders.");
   }, [token]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
@@ -70,7 +70,7 @@ export default function Account() {
         <div className="ac-main">
           {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
           {msg && <p className="ac-toast" role="status">{msg}</p>}
-          {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
+          {(err || (tab === "orders" && oerr)) && <p className="cx-msg cx-bad" role="alert">{err || oerr}</p>}
 
           {tab === "stars" && (
             <>
