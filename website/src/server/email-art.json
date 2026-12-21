@@ -45,9 +45,9 @@
    "w": 329,
    "h": 44
   },
-  "Your order is cancelled.": {
-   "file": "title-your-order-is-cancelled.png",
-   "w": 373,
+  "We are sorry about this one.": {
+   "file": "title-we-are-sorry-about-this-one.png",
+   "w": 450,
    "h": 44
   },
   "Your order is out the door.": {
