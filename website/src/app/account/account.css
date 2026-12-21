@@ -398,7 +398,30 @@
 .ac-issue{margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid var(--clay,#C74025);border-left-width:3px;font-size:14px;line-height:1.5}
 .ac-issue a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 
-.ac-od-box{background:#fff;border:1px solid rgba(36,28,23,.14);border-radius:14px;padding:16px;margin-top:16px;display:grid;gap:12px}
-.ac-od-box p,.ac-od-note{margin:0;font-size:14px;line-height:1.5}
-.ac-od-box .ac-act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:0}
-.ac-od-note{margin-top:14px;color:rgba(36,28,23,.72)}
+.ac-od{gap:16px}
+.ac-od-box{background:#fff;border:1px solid rgba(36,28,23,.14);border-radius:14px;padding:18px;margin:0;display:grid;gap:14px}
+.ac-od-box p,.ac-od-note{margin:0;font-size:14px;line-height:1.55}
+.ac-od-note{color:rgba(36,28,23,.72)}
+.ac-od-h{font-family:"Redmarsh",serif;font-size:17px!important;line-height:1.3!important;color:#241C17}
+.ac-od-lead{border-color:#241C17}
+.ac-od-lead.is-done{border-color:rgba(36,28,23,.14)}
+.ac-stack{display:grid;gap:4px;justify-items:center;margin:0}
+.ac-stack>.cx-btn{width:100%}
+.ac-stack .ac-quiet{color:rgba(36,28,23,.62);font-size:13px}
+.ac-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 18px;font-size:14px}
+.ac-danger{color:var(--clay,#C74025)}
+.ac-ship{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.ac-ship .ac-od-h{margin-bottom:4px}
+.ac-ship .ac-ulink{flex:none;min-height:36px}
+.ac-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ac-pair>*{min-width:0}
+.ac-suggest{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:1px solid rgba(36,28,23,.14);border-radius:14px;padding:16px 18px;margin:8px 0}
+.ac-suggest p{margin:0;font-size:14px;line-height:1.5}
+.ac-suggest .ac-od-h{margin-bottom:2px}
+.ac-suggest .cx-btn{flex:none}
+@media(max-width:520px){.ac-suggest{flex-direction:column;align-items:stretch}.ac-suggest .cx-btn{width:100%}}
+.ac-od-lines{border-radius:14px;padding:4px 18px}
+.ac-stack .ac-ulink{min-height:36px}
+.ac-od-lead .ac-stack{gap:2px}
+.ac-od-box.ac-od-note{display:block}
+.ac-od-note a{color:#241C17;text-decoration:underline;text-underline-offset:3px}

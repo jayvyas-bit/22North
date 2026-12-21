@@ -147,7 +147,7 @@ export default function Account() {
               <div className="ac-set">
                 <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {"•••••• " + sPhone.slice(-4)}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
                 <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : <span className="ac-dim">None saved</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</button></div>
-                {!a0 && lastAddr?.line1 && <div className="ac-srow"><p className="ac-k" /><p className="ac-v ac-dim">{[lastAddr.line1, lastAddr.city].filter(Boolean).join(", ")} <span>(from your last order)</span></p><button type="button" className="ac-edit" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.")}>Save it</button></div>}
+                {!a0 && lastAddr?.line1 && <div className="ac-suggest"><div><p className="ac-od-h">Save your last delivery address?</p><p>{[lastAddr.line1, lastAddr.city].filter(Boolean).join(", ")}</p></div><button type="button" className="ac-outline cx-btn" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.")}>Save address</button></div>}
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
                 <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
@@ -184,7 +184,18 @@ export default function Account() {
               <div className="ac-od">
                 <p className="ac-od-top"><b>{detail.id}</b><span className="ac-status" data-s={detail.status}>{LABEL[detail.status] ?? detail.status}</span></p>
                 <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Pay on delivery" : "Paid online"}</p>
-                {issueNote(detail) && <p className="ac-issue" role="status">{issueNote(detail)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${detail.id}`)}`}>Write to us</a></p>}<div className="ac-od-lines">{detail.lines.map((l: any, i: number) => <div className="ac-od-line" key={i}><span>{l.name} × {l.qty}{l.option ? <small>{l.option}</small> : null}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}</div>
+                {issueNote(detail) && <p className="ac-issue" role="status">{issueNote(detail)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${detail.id}`)}`}>Write to us</a></p>}
+                {detail.method === "cod" && ["placed", "paid"].includes(detail.status) && !detail.shipping && (
+                  <div className={`ac-od-box ac-od-lead${detail.codConfirmed ? " is-done" : ""}`} role="status">
+                    <p className="ac-od-h">{detail.codConfirmed ? "Order confirmed" : "Please confirm your order"}</p>
+                    <p>{detail.codConfirmed ? "Thank you. We will pack it shortly and you pay on delivery." : "Confirm so we can pack it. You pay on delivery."}</p>
+                    <div className="ac-stack">
+                      {!detail.codConfirmed && <Button disabled={busy} onClick={() => act(detail, "confirm")}>Confirm my order</Button>}
+                      {askCancel ? <div className="ac-ask"><span>Cancel this order?</span><button type="button" className="ac-ulink ac-danger" disabled={busy} onClick={() => act(detail, "cancel")}>Yes, cancel it</button><button type="button" className="ac-ulink" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</button></div> : <button type="button" className="ac-ulink ac-quiet" disabled={busy} onClick={() => setAskCancel(true)}>Cancel order</button>}
+                    </div>
+                  </div>
+                )}
+                <div className="ac-od-lines">{detail.lines.map((l: any, i: number) => <div className="ac-od-line" key={i}><span>{l.name} × {l.qty}{l.option ? <small>{l.option}</small> : null}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}</div>
                 <dl className="ac-od-sum">
                   <div><dt>Subtotal</dt><dd>{inrPaise(detail.subtotalPaise)}</dd></div>
                   {detail.discountPaise > 0 && <div><dt>Discount{detail.couponCode ? ` (${detail.couponCode})` : ""}</dt><dd>−{inrPaise(detail.discountPaise)}</dd></div>}
@@ -192,18 +203,9 @@ export default function Account() {
                   {detail.codFeePaise > 0 && <div><dt>Pay on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
                   <div className="ac-od-total"><dt>Total</dt><dd>{inrPaise(detail.totalPaise)}</dd></div>
                 </dl>
-                {detail.method === "cod" && ["placed", "paid"].includes(detail.status) && !detail.shipping && (
-                  <div className="ac-od-box" role="status">
-                    <p>{detail.codConfirmed ? "You have confirmed this order. We will pack it shortly." : "Please confirm this order so we can pack it. You pay on delivery."}</p>
-                    <div className="ac-act">
-                      {!detail.codConfirmed && <Button disabled={busy} onClick={() => act(detail, "confirm")}>Confirm my order</Button>}
-                      {askCancel ? <><Button className="ac-outline" disabled={busy} onClick={() => act(detail, "cancel")}>Yes, cancel it</Button><Button className="ac-outline" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</Button></> : <Button className="ac-outline" disabled={busy} onClick={() => setAskCancel(true)}>Cancel order</Button>}
-                    </div>
-                  </div>
-                )}
-                {detail.method === "online" && ["paid", "placed"].includes(detail.status) && <p className="ac-od-note">To cancel a paid order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships and we will refund you.</p>}
+                {detail.method === "online" && ["paid", "placed"].includes(detail.status) && <p className="ac-od-box ac-od-note">To cancel a paid order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships and we will refund you.</p>}
                 {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} onSaved={() => flash("Delivery address updated.")} />}
-                {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
+                {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-box ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
                 <div className="ac-act">
                   <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>
@@ -274,18 +276,23 @@ function ShipTo({ id, token, onSaved }: { id: string; token: string; onSaved: ()
     } catch { setE("We could not save that. Please try again."); }
     setB(false);
   };
-  if (!edit) return <div className="ac-od-box"><p><strong>Delivering to</strong><br />{a.name}, {a.phone}<br />{[a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p><div className="ac-act"><Button className="ac-outline" onClick={() => setEdit(true)}>Change address</Button></div></div>;
+  if (!edit) return <div className="ac-od-box"><div className="ac-ship"><div><p className="ac-od-h">Delivering to</p><p>{a.name} · {a.phone}<br />{[a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p></div><button type="button" className="ac-ulink" onClick={() => setEdit(true)}>Change</button></div></div>;
   return (
     <form className="ac-od-box cx-form" noValidate onSubmit={save}>
+      <p className="ac-od-h">Delivery address</p>
       <TextField label="Full name" id="so-n" autoComplete="name" value={a.name} onChange={set("name")} />
-      <TextField label="Phone" id="so-p" type="tel" inputMode="numeric" maxLength={10} value={a.phone} onChange={set("phone")} />
+      <div className="ac-pair">
+        <TextField label="Phone" id="so-p" type="tel" inputMode="numeric" maxLength={10} value={a.phone} onChange={set("phone")} />
+        <TextField label="Pincode" id="so-z" inputMode="numeric" maxLength={6} value={a.pincode} onChange={set("pincode")} />
+      </div>
       <TextField label="Address line 1" id="so-1" autoComplete="address-line1" value={a.line1} onChange={set("line1")} />
       <TextField label="Address line 2" id="so-2" autoComplete="address-line2" value={a.line2 ?? ""} onChange={set("line2")} />
-      <TextField label="City" id="so-c" value={a.city} onChange={set("city")} />
-      <TextField label="State" id="so-s" value={a.state} onChange={set("state")} />
-      <TextField label="Pincode" id="so-z" inputMode="numeric" maxLength={6} value={a.pincode} onChange={set("pincode")} />
+      <div className="ac-pair">
+        <TextField label="City" id="so-c" value={a.city} onChange={set("city")} />
+        <TextField label="State" id="so-s" value={a.state} onChange={set("state")} />
+      </div>
       {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
-      <div className="ac-act"><Button type="submit" disabled={b}>Save address</Button><Button type="button" className="ac-outline" disabled={b} onClick={() => setEdit(false)}>Cancel</Button></div>
+      <div className="ac-stack"><Button type="submit" disabled={b}>Save address</Button><button type="button" className="ac-ulink ac-quiet" disabled={b} onClick={() => setEdit(false)}>Discard changes</button></div>
     </form>
   );
 }
