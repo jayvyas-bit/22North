@@ -348,6 +348,11 @@ export default function Checkout() {
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else if (d.error === "cod_unavailable" && d.reason === "first_order_cap") { setFail(`Cash on delivery is available up to ${inr(shop.codFirstMaxRupees)} for first orders. Pay online to continue.`); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
+        else if (d.error === "cod_unavailable") {
+          const why: Record<string, string> = { over_cap: "Cash on delivery is not available for an order this size.", busy: "Cash on delivery is very busy right now.", blocked_pincode: "Cash on delivery is not available for this pincode.", blocked_customer: "Cash on delivery is not available for this order.", too_many_returns: "Cash on delivery is not available for this order." };
+          setFail(`${why[String(d.reason)] ?? "Cash on delivery is not available for this order."} Pay online to continue, your details are saved.`);
+          setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } });
+        }
         else if (d.error === "online_payments_unavailable") { setFail("Online payment is not switched on yet. You can pay on delivery instead."); setFix({ label: "Pay on delivery instead", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
         else if (d.error === "cod_limit") { setFail("You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else setFail(d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
