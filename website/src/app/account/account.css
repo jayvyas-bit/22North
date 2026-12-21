@@ -163,3 +163,39 @@
 .ac-wrow .ac-v2{margin:2px 0 0}
 @media(min-width:821px){.ac-main{min-height:var(--ac-h,600px)}}
 @media(min-width:821px){.ac-set.ac-narrow{max-width:none}}
+
+/* Links inside running text must not stretch the line (they carry a 44px tap height elsewhere) */
+.ac-empty .cx-link,.ac-blank .cx-link{display:inline;min-height:0;padding:0}
+.ac-empty{margin:0}
+@media(max-width:820px){
+  .ac-side{margin-bottom:0}
+  .ac-hi{font-size:26px;margin:0}
+  .ac-sub{margin:4px 0 0;min-height:0}.ac-sub--blank{display:none}
+  .ac-nav{margin-top:12px}
+  .ac-main{padding-top:16px}
+  .ac-main .ac-h{margin:24px 0 10px;text-align:left}
+  .ac-card{padding:18px 16px}
+  .ac-sky{grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center}
+  .ac-sky>div{display:contents}
+  .ac-sky>div h3{grid-column:2;grid-row:1;margin:0;font-size:17px}
+  .ac-sky>div p{grid-column:1/-1;grid-row:2;margin:6px 0 0;font-size:15px}
+  .ac-sky-art{width:56px;height:56px;grid-column:1;grid-row:1}
+  .ac-srow{gap:12px}.ac-srow .ac-sbtn.cx-btn{min-width:84px}
+}
+.ac .ac-empty a.cx-link,.ac .ac-blank a.cx-link{display:inline;min-height:0;padding:0;margin:0}
+@media(max-width:820px){
+  .ac-sub{display:none}
+  .ac-order{gap:12px;padding:16px}
+  .ac-ohead{align-items:flex-start;gap:14px}
+  .ac-ohead h3{font-size:17px}
+  .ac-oside{width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid rgba(36,28,23,.14);padding-top:12px}
+  .ac-oside .ac-links{display:flex;gap:18px;margin:0}
+  .ac-oside .ac-links a{padding:0;margin:0;min-height:0;display:inline}
+}
+@media(max-width:820px){.ac-oside{padding-top:8px}.ac-oside .ac-links a{display:inline-flex;align-items:center;min-height:40px}}
+.ac-sbtn.cx-btn{width:96px;min-width:0;padding:0}
+@media(max-width:820px){.ac-mid{display:none}.ac-srow .ac-sbtn.cx-btn{min-width:0}}
+@media(max-width:820px){.ac-wrow{padding:10px 14px;gap:12px}.ac-wrow .ac-x{min-height:40px}}
+.ac-thumbs img,.ac-wrow img{box-sizing:border-box}
+.ac .ac-wrow a.cx-link{display:inline;padding:0;min-height:0;margin:0}
+.ac-wrow .ac-x{font-size:14px;opacity:.75}

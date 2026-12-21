@@ -62,7 +62,7 @@ export default function Account() {
       <div className="ac">
         <aside className="ac-side">
           <p className="ac-hi">{first ? `Welcome, ${first}` : "Welcome"}</p>
-          <p className="ac-sub">{stars === null || tab === "stars" ? " " : bal > 0 ? `${inrPaise(bal)} in North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
+          <p className={`ac-sub${stars === null || tab === "stars" ? " ac-sub--blank" : ""}`}>{stars === null || tab === "stars" ? " " : bal > 0 ? `${inrPaise(bal)} in North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
           <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : (bal > 0 ? `${bal / 100} · ${inrPaise(bal)}` : "0")}</b></p>
           {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
@@ -105,7 +105,7 @@ export default function Account() {
             <>
               <h2 className="ac-vh">Settings</h2>
               <div className="ac-set ac-narrow">
-                <div className="ac-srow"><div><p className="ac-k">Contact details</p><p className="ac-v"><b>{sName || "Add your name"}</b>{sPhone ? ` · ${sPhone}` : ""}</p><p className="ac-v2">{user!.email}{member ? ` · Member ID ${member}` : ""}</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("details")}>Edit</Button></div>
+                <div className="ac-srow"><div><p className="ac-k">Contact details</p><p className="ac-v"><b>{sName || "Add your name"}</b>{sPhone ? ` · ${sPhone}` : ""}</p><p className="ac-v2">{user!.email}{member ? <span className="ac-mid"> · Member ID {member}</span> : null}</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("details")}>Edit</Button></div>
                 <div className="ac-srow"><div><p className="ac-k">Addresses</p>{a0 ? <><p className="ac-v"><b>{a0.label || "Address"}</b> · {[a0.line1, a0.city].filter(Boolean).join(", ")}</p><p className="ac-v2">{addrs.length} saved · checkout fills in the first one</p></> : <><p className="ac-v">None saved yet</p><p className="ac-v2">Save one and checkout fills it in for you</p></>}</div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : "Add"}</Button></div>
                 <div className="ac-srow"><div><p className="ac-k">Password</p><p className="ac-v">••••••••</p><p className="ac-v2">At least 8 characters</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => setPanel("password")}>Change</Button></div>
                 <div className="ac-srow"><div><p className="ac-k">Signed in</p><p className="ac-v2 ac-v2--first">{user!.email}</p></div><Button size="sm" className="ac-outline ac-sbtn" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</Button></div>
