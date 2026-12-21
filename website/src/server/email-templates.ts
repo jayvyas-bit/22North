@@ -59,14 +59,13 @@ export const orderCancelled = (s: Site, o: TOrder): Msg => {
     subject: `Your 22° North order ${o.id} was cancelled`,
     html: layout(s, {
       preheader: paid ? `Order ${o.id} is cancelled. ${inr(refund(o))} is on its way back to you.` : `Order ${o.id} is cancelled. You have not been charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "Your order is cancelled.",
-      body: lede(`${who(o)}${first(o) ? "w" : "W"}e have cancelled this order, and nothing will be shipped. ${paid ? `Your ${inr(refund(o))} goes back to the way you paid.` : "You have not been charged, so there is nothing to pay at the door."}`)
+      body: lede(`${who(o)}${first(o) ? "w" : "W"}e have cancelled this order, and nothing will be shipped. ${paid ? `Your ${inr(refund(o))} goes back the way you paid.` : "You have not been charged, so there is nothing to pay at the door."}`)
         + meta(paid ? [["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]] : [["Charged", "Nothing"], ["To pay at delivery", "Nothing"]])
         + (what ? small(`In this order: ${what}.`) : "")
         + p("If this was a surprise, or you did not ask for it, just reply to this email. A real person reads every reply and will put it right.")
-        + button("Order again", `${s.url}/collections`)
-        + small(`Questions? Reply here or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>.`),
+        + button("Order again", `${s.url}/collections`),
     }),
-    text: `${first(o) ? first(o) + ", w" : "W"}e have cancelled order ${o.id}, and nothing will be shipped.\n\n${paid ? `Your ${inr(refund(o))} goes back to the way you paid. Banks take 5 to 7 working days to show it.` : "You have not been charged, so there is nothing to pay at the door."}\n\nIf this was a surprise, reply to this email and a real person will put it right.\n\nOrder again: ${s.url}/collections\nQuestions: hello@22north.in`,
+    text: `${first(o) ? first(o) + ", w" : "W"}e have cancelled order ${o.id}, and nothing will be shipped.\n\n${paid ? `Your ${inr(refund(o))} goes back the way you paid. Banks take 5 to 7 working days to show it.` : "You have not been charged, so there is nothing to pay at the door."}\n\nIf this was a surprise, reply to this email and a real person will put it right.\n\nOrder again: ${s.url}/collections\nQuestions: hello@22north.in`,
   };
 };
 
