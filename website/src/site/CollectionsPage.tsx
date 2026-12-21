@@ -70,7 +70,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
           <img className="cp-img cp-alt" src={p.alt} alt="" loading="lazy" decoding="async" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           {allOut ? <span className="cp-tag cp-soldout">Sold out</span> : p.tag && <span className="cp-tag">{p.tag}</span>}
-          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
+          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart}<span className="cp-incart-t"> in cart</span></span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
         {!allOut && <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>

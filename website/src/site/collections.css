@@ -318,3 +318,7 @@
 .cp .cp-tile[data-out] .cp-img{filter:grayscale(1);opacity:.5}
 .cp .cp-tile[data-out] .cp-name,.cp .cp-tile[data-out] .cp-price,.cp .cp-tile[data-out] .cp-note{opacity:.6}
 .cp .cp-stage{position:relative}
+
+/* the wishlist heart owns the top right corner of the photo: the in-cart badge sits just left of it, centred on the same line */
+.cp .cp-incart { right: 58px; top: 13px; }
+@media (max-width: 640px) { .cp .cp-incart-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
