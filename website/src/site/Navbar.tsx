@@ -51,6 +51,11 @@ export default function Navbar({ className, style, defaultSearching = false, def
   };
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
+  useEffect(() => { // the full-screen menu on phones holds the page still behind it
+    if (!open || !window.matchMedia("(max-width: 560px)").matches) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
     const v = typeof next === "function" ? next(open) : next;
     if (v) { sfx.slide(true); setLeaving(false); setOpenState(true); return; }
