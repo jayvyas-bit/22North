@@ -48,7 +48,9 @@ export async function createShipment(o: OrderView, a: Address): Promise<{ awb: s
 export async function cancelShipment(awb: string): Promise<void> {
   const res = await fetchT(`${delhiveryBase()}/api/p/edit`, { method: "POST", headers: { ...delhiveryAuth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) }, 15_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
-  if (!res.ok || j?.status === false) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
+  // Delhivery answers HTTP 200 with {"status":"Failure","error":...} for a bad waybill, so read the body, not just the status code.
+  const failed = j?.status === false || /^fail/i.test(String(j?.status ?? "")) || !!j?.error;
+  if (!res.ok || failed) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
 }
 
 // Delhivery pushes scan updates to a URL set up with their integration team. It has no signature scheme, so we compare a shared

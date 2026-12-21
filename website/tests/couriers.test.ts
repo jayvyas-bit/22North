@@ -151,3 +151,12 @@ test("Shadowfax webhook route: wrong or missing secret is refused, right secret 
   assert.equal((await post({}, { client_order_id: "x", status: "delivered" }, "http://x/w?key=s3cret")).status, 200);
   assert.equal((await sfxHook(new Request("http://x/w", { method: "POST", headers: { authorization: "s3cret" }, body: "{oops" }))).status, 400);
 });
+
+test("Delhivery cancel: a 200 reply that says Failure is an error, a clean reply is not", async () => {
+  setDelhivery();
+  const { cancelShipment } = await import("../src/server/delhivery");
+  mock({ "/api/p/edit": () => json({ status: "Failure", error: "Incorrect Waybill/OrderID, please try again" }) });
+  await assert.rejects(() => cancelShipment("123"), /Incorrect Waybill/);
+  mock({ "/api/p/edit": () => json({ status: true, order_id: "22N-00000000" }) });
+  await cancelShipment("123");
+});
