@@ -24,6 +24,7 @@ export async function POST(req: Request) {
   const p = Body.safeParse(raw);
   if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
   const b = p.data;
+  if (!(await allow(req, "returns-order", 5, 3600, b.orderId))) return tooMany();
   if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H });
   const o = await orders.get(b.orderId);
   if (!o || o.email.toLowerCase() !== b.email) return Response.json({ error: "not_found" }, { status: 404, headers: H });

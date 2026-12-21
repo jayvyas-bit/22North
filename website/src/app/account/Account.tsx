@@ -71,7 +71,7 @@ export default function Account() {
           </nav>
         </aside>
         <div className="ac-main">
-          {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
+          {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm recovery onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
           {msg && <p className="ac-toast" role="status">{msg}</p>}
           {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
 
@@ -108,7 +108,7 @@ export default function Account() {
                     <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
                     <div className="ac-oinfo"><h3>{o.id}</h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
-                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}?email=${encodeURIComponent(user!.email ?? "")}`}>Invoice</a></>}</p></div>
+                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a></>}</p></div>
                   </div>); })}</div>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
             </>)}
@@ -189,13 +189,25 @@ function Details({ name, phone, email, onSave }: { name: string; phone: string; 
     </form>);
 }
 
-function PasswordForm({ onDone }: { onDone: () => void }) {
-  const { sb } = useAuth();
-  const [pw, setPw] = useState(""), [e, setE] = useState("");
+function PasswordForm({ onDone, recovery }: { onDone: () => void; recovery?: boolean }) {
+  const { sb, user } = useAuth();
+  const [cur, setCur] = useState(""), [pw, setPw] = useState(""), [e, setE] = useState(""), [busy, setBusy] = useState(false);
   return (
-    <form className="cx-form" onSubmit={async (ev) => { ev.preventDefault(); if (pw.length < 8) { setE("Use at least 8 characters."); return; } const { error } = await sb!.auth.updateUser({ password: pw }); if (error) setE("We could not change it. Try signing in again first."); else { setPw(""); setE(""); onDone(); } }}>
+    <form className="cx-form" onSubmit={async (ev) => {
+      ev.preventDefault(); if (busy) return;
+      if (!recovery && !cur) { setE("Enter your current password."); return; }
+      if (pw.length < 8) { setE("Use at least 8 characters."); return; }
+      setBusy(true);
+      // A stolen session alone must not be able to change the password: prove the current one first (the emailed recovery link is its own proof).
+      if (!recovery) { const { error } = await sb!.auth.signInWithPassword({ email: user?.email ?? "", password: cur }); if (error) { setBusy(false); setE("That is not your current password."); return; } }
+      const { error } = await sb!.auth.updateUser({ password: pw });
+      if (error) { setBusy(false); setE("We could not change it. Try again, or use Forgot password."); return; }
+      await sb!.auth.signOut({ scope: "others" }).catch(() => {}); // every other device has to sign in again
+      setBusy(false); setCur(""); setPw(""); setE(""); onDone();
+    }}>
+      {!recovery && <TextField label="Current password" id="d-cpw" type="password" autoComplete="current-password" value={cur} onChange={(x) => setCur(x.target.value)} />}
       <TextField label="New password" id="d-pw" type="password" autoComplete="new-password" hint="At least 8 characters." value={pw} onChange={(x) => setPw(x.target.value)} />
-      <div className="ac-act"><Button type="submit" className="ac-outline">Update password</Button></div>
+      <div className="ac-act"><Button type="submit" className="ac-outline" disabled={busy}>Update password</Button></div>
       {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
     </form>);
 }

@@ -20,7 +20,14 @@ export function useAuth() {
   const profile: Profile = (user?.user_metadata as Profile) ?? {};
   // Saved details (name, phone, addresses, wishlist) live in the user's own Supabase profile; no extra table needed.
   const save = useCallback(async (patch: Partial<Profile>) => {
-    const { error } = await sb!.auth.updateUser({ data: patch });
+    // The profile is stored by the browser itself, so keep it small: a few addresses, a bounded wishlist, short strings.
+    const t = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+    const clean: Partial<Profile> = { ...patch };
+    if (clean.wishlist) clean.wishlist = clean.wishlist.map((x) => t(x, 80)).slice(0, 100);
+    if (clean.addresses) clean.addresses = clean.addresses.slice(0, 10).map((a) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, t(v, 200)])) as unknown as Addr);
+    if (clean.name !== undefined) clean.name = t(clean.name, 80);
+    if (clean.phone !== undefined) clean.phone = t(clean.phone, 20);
+    const { error } = await sb!.auth.updateUser({ data: clean });
     return !error;
   }, [sb]);
   return { sb, user, token, ready, profile, save, signedIn: !!user };

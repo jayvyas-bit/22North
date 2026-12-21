@@ -6,8 +6,13 @@ import { inrPaise } from "../../../lib/money";
 export default function Invoice({ id }: { id: string }) {
   const [d, setD] = useState<any>(null), [err, setErr] = useState("");
   useEffect(() => {
+    // An old link carries ?email=. Move it out of the address bar at once so it stays out of history and later Referer headers, and send it in a header.
     const email = new URLSearchParams(location.search).get("email") ?? "";
-    fetch(`/api/orders/${id}/invoice?email=${encodeURIComponent(email)}`).then(async (r) => r.ok ? setD(await r.json()) : setErr(r.status === 409 ? "This order has no invoice yet because it is not paid." : "We could not find that invoice. Check the link in your email.")).catch(() => setErr("Something went wrong."));
+    if (email) history.replaceState(null, "", location.pathname);
+    const headers: Record<string, string> = {};
+    if (email) headers["x-order-email"] = email;
+    else { try { const k = Object.keys(localStorage).find((x) => x.startsWith("sb-") && x.endsWith("-auth-token")); const t = k && JSON.parse(localStorage.getItem(k) ?? "null")?.access_token; if (t) headers.authorization = `Bearer ${t}`; } catch { /* guests have no session */ } }
+    fetch(`/api/orders/${id}/invoice`, { headers }).then(async (r) => r.ok ? setD(await r.json()) : setErr(r.status === 409 ? "This order has no invoice yet because it is not paid." : "We could not find that invoice. Check the link in your email.")).catch(() => setErr("Something went wrong."));
   }, [id]);
   const S: React.CSSProperties = { fontFamily: "system-ui, sans-serif", color: "#1c1a17", maxWidth: 760, margin: "0 auto", padding: "32px 24px", background: "#fff", minHeight: "100vh", width: "100%" };
   if (err) return <main style={S}><p>{err}</p></main>;
