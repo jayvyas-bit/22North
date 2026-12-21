@@ -35,19 +35,12 @@
 .nf-main { display: grid; grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
 
 /* left: letter + giant mark */
-.nf-left { display: flex; align-items: flex-end; padding: 0; }
-.nf-left img { display: block; width: 100%; height: auto; margin-bottom: -156px; }
-.nf-letter h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-3xl, 32px); line-height: 1.05; margin-bottom: 12px; }
-.nf-letter p { font-size: var(--text-md, 16px); line-height: 1.55; max-width: 340px; margin-bottom: 18px; }
 .nf-form { display: flex; max-width: 380px; border-bottom: 1.5px solid var(--navy); }
 .nf-form input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 12px 0; font: inherit; font-size: var(--text-md, 16px); color: var(--navy); }
 .nf-form input::placeholder { color: var(--navy); opacity: .55; }
 .nf-form button { background: var(--navy); color: var(--cream); border: 0; border-radius: var(--radius-sm); padding: 0 22px; margin: 6px 0; font: inherit; font-size: var(--text-lg, 18px); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s; }
 .nf-form button:hover { background: color-mix(in srgb, var(--navy) 86%, var(--bg)); }
 
-.nf-mark { position: relative; width: 480px; height: 440px; margin-left: -6px; }
-.nf-mark .num { position: absolute; left: 0; bottom: 24px; font-family: "Redmarsh", serif; font-size: 500px; line-height: .8; letter-spacing: -.04em; white-space: nowrap; }
-.nf-mark .deg { position: absolute; left: 452px; top: -6px; width: 52px; height: 52px; border: 10px solid var(--ember); border-radius: 50%; }
 
 /* right: bands divided by rules, art standing on them */
 .nf-right { position: relative; }
@@ -141,14 +134,10 @@
 .nf-art * { vector-effect: non-scaling-stroke; }
 
 
-.nf-left { align-items: flex-start; padding-top: 56px; }
-.nf-letter h2 { font-size: 36px; margin-bottom: 14px; }
-.nf-letter p { margin-bottom: 14px; }
 
 /* ---------- compact: container is 721-1399px wide (the desktop layout needs ~1400px) ---------- */
 @container nf (max-width: 1399px) {
   .nf-main { grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
-  .nf-left { display: none; }
   .nf-info { left: 0; gap: 32px; }
   .nf-small { left: 0; }
   .nf-band.d { padding-left: 0; }
