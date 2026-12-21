@@ -465,25 +465,6 @@
 .pp .pp-chip { padding-right: 32px; }
 .pp .pp-chip[aria-pressed="true"]::after { top: 7px; right: 7px; width: 13px; height: 13px; }
 
-/* Delivery rider: rides the dotted route while the pincode is checked, arrives at the pin when the estimate lands. */
-.pp .pp-route { position: relative; width: 100%; height: 36px; color: var(--navy); }
-.pp .pp-route i { position: absolute; left: 0; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; }
-.pp .pp-route span { position: absolute; left: 14px; right: 22px; bottom: 6px; border-top: 2px dotted currentColor; opacity: .5; }
-.pp .pp-pin { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; transform-origin: 50% 100%; }
-.pp .pp-rider { position: absolute; bottom: 4px; left: 0; width: 56px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: ppRide 1.8s ease-in-out infinite; }
-.pp .pp-route[data-done] .pp-rider { animation: ppRideOnce 1.3s cubic-bezier(.3,.7,.2,1) forwards; }
-.pp .pp-route[data-done] .pp-pin { animation: ppPop .35s 1.1s ease-out backwards; }
-.pp .pp-wh { animation: ppSpin .5s linear infinite; }
-.pp .pp-route[data-done] .pp-wh { animation-iteration-count: 3; }
-@keyframes ppRide { 0% { left: 0; } 100% { left: calc(100% - 78px); } }
-@keyframes ppRideOnce { 0% { left: 0; } 100% { left: calc(100% - 78px); } }
-@keyframes ppSpin { to { transform: rotate(360deg); } }
-@keyframes ppPop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.2); } }
-@media (prefers-reduced-motion: reduce) {
-  .pp .pp-rider, .pp .pp-route[data-done] .pp-rider, .pp .pp-wh, .pp .pp-route[data-done] .pp-pin { animation: none; }
-  .pp .pp-route[data-done] .pp-rider { left: calc(100% - 78px); }
-}
-
 /* In-bag state: View bag is the one solid block (same as Add to cart), the stepper is a quiet outlined control beside it, labels sit with what they label, the wishlist row keeps the same rhythm as the rest. */
 .pp .pp-bag { gap: 12px; }
 .pp .pp-qty { flex: 0 0 38%; grid-template-columns: 48px 1fr 48px; background: transparent; color: var(--navy); border-color: color-mix(in srgb, var(--navy) 55%, transparent); }
