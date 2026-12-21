@@ -10,6 +10,8 @@ import Link from "../../site/Link";
 import { useAuth, openAuth, type Addr } from "../../site/auth";
 import "./account.css";
 
+// Plain-words note for a parcel the courier could not deliver (same wording as the Track page).
+const issueNote = (o: any) => o.issue === "ndr" && o.status === "shipped" ? `The courier could not deliver${o.attempts > 1 ? ` on ${o.attempts} attempts` : " on the first attempt"}. They usually try again the next working day, so please keep your phone on.` : o.issue === "rto_initiated" ? "The courier could not deliver this parcel and is sending it back to us. Write to us and we will resend it or refund you." : o.issue === "rto_delivered" ? "This parcel has come back to us undelivered. Write to us and we will resend it or refund you." : "";
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 type Tab = "stars" | "orders" | "settings" | "wishlist";
 const TABS: [Tab, string][] = [["stars", "North Rituals"], ["orders", "Orders"], ["settings", "Settings"], ["wishlist", "Wishlist"]];
@@ -121,7 +123,7 @@ export default function Account() {
                     <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
                     <div className="ac-oinfo"><h3><button type="button" className="ac-oid" onClick={() => setDetail(o)} aria-label={`Order ${o.id}, view details`}>{o.id}</button></h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
-                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}{o.review && <a href={o.review}>Review</a>}</>}</p></div>
+                      {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)}</p>}<p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}{o.review && <a href={o.review}>Review</a>}</>}</p></div>
                   </div>); })}</div>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
             </>)}
@@ -166,7 +168,7 @@ export default function Account() {
               <div className="ac-od">
                 <p className="ac-od-top"><b>{detail.id}</b><span className="ac-status" data-s={detail.status}>{LABEL[detail.status] ?? detail.status}</span></p>
                 <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Pay on delivery" : "Paid online"}</p>
-                <div className="ac-od-lines">{detail.lines.map((l: any, i: number) => <div className="ac-od-line" key={i}><span>{l.name} × {l.qty}{l.option ? <small>{l.option}</small> : null}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}</div>
+                {issueNote(detail) && <p className="ac-issue" role="status">{issueNote(detail)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${detail.id}`)}`}>Write to us</a></p>}<div className="ac-od-lines">{detail.lines.map((l: any, i: number) => <div className="ac-od-line" key={i}><span>{l.name} × {l.qty}{l.option ? <small>{l.option}</small> : null}</span><span>{inrPaise(l.unitPaise * l.qty)}</span></div>)}</div>
                 <dl className="ac-od-sum">
                   <div><dt>Subtotal</dt><dd>{inrPaise(detail.subtotalPaise)}</dd></div>
                   {detail.discountPaise > 0 && <div><dt>Discount{detail.couponCode ? ` (${detail.couponCode})` : ""}</dt><dd>−{inrPaise(detail.discountPaise)}</dd></div>}

@@ -395,3 +395,5 @@
 .ac-od-links{justify-content:center}
 .ac-od-lines{background:#fff;border:1px solid rgba(36,28,23,.14)}
 .ac-od .ac-act{display:flex;justify-content:center;margin-top:4px}
+.ac-issue{margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid var(--clay,#C74025);border-left-width:3px;font-size:14px;line-height:1.5}
+.ac-issue a{color:inherit;text-decoration:underline;text-underline-offset:3px}
