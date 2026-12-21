@@ -228,12 +228,13 @@ export default function Checkout() {
 
   // Delivery depends on the pincode's zone. Until it is known we show the lowest rate; the server recalculates at checkout.
   const [rate, setRate] = useState(SHIP_DEFAULT);
+  const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join(","); // the parcel's weight sets the courier price, so the charge follows the bag
   useEffect(() => {
     if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); return; }
     const ctl = new AbortController();
-    fetch(`/api/shipping?pincode=${f.pincode}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => { if (d?.shippingPaise) setRate(d.shippingPaise / 100); }).catch(() => {});
+    fetch(`/api/shipping?pincode=${f.pincode}&items=${encodeURIComponent(bagKey)}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => { if (d?.shippingPaise) setRate(d.shippingPaise / 100); }).catch(() => {});
     return () => ctl.abort();
-  }, [f.pincode]);
+  }, [f.pincode, bagKey]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
   const ship = sub >= FREE_AT ? 0 : rate;
