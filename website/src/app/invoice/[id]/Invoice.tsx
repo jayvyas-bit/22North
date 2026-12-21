@@ -7,7 +7,9 @@ export default function Invoice({ id }: { id: string }) {
   const [d, setD] = useState<any>(null), [err, setErr] = useState("");
   useEffect(() => {
     // An old link carries ?email=. Move it out of the address bar at once so it stays out of history and later Referer headers, and send it in a header.
-    const email = new URLSearchParams(location.search).get("email") ?? "";
+    let email = new URLSearchParams(location.search).get("email") ?? "";
+    // Links inside the site hand the email over through a one-minute note instead of the address bar.
+    try { const h = JSON.parse(localStorage.getItem("22n-inv") ?? "null"); localStorage.removeItem("22n-inv"); if (!email && h?.id === id && Date.now() - h.t < 60_000) email = String(h.email ?? ""); } catch { /* none */ }
     if (email) history.replaceState(null, "", location.pathname);
     const headers: Record<string, string> = {};
     if (email) headers["x-order-email"] = email;

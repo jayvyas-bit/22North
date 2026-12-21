@@ -5,7 +5,7 @@ import { supabase, supabaseConfigured } from "../../../../server/supabase";
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
 
-// Signed-in customers see the orders placed with their (confirmed) email address.
+// Signed-in customers see the orders placed with their (confirmed) email address. Only what the account page shows is sent: no address, phone, courier or internal flags.
 export async function GET(req: Request) {
   if (!(await allow(req, "account", 60, 600))) return tooMany();
   if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H });
@@ -16,5 +16,5 @@ export async function GET(req: Request) {
   if (error || !email || !data.user?.email_confirmed_at) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
   const list = await orders.byEmail(email, 50);
   const last = list[0], contact = { name: last?.name ?? "", phone: (last?.phone ?? "").replace(/\D/g, "").slice(-10) };
-  return Response.json({ email, contact, orders: list.map(({ email: _e, note: _n, phone: _p, ...o }) => o) }, { headers: H });
+  return Response.json({ email, contact, orders: list.map((o) => ({ id: o.id, status: o.status, totalPaise: o.totalPaise, createdAt: o.createdAt, lines: o.lines.map((l) => ({ productId: l.productId, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unitPaise })) })) }, { headers: H });
 }

@@ -102,7 +102,7 @@ export default function Confirmed({ id }: { id: string }) {
         <div className="oc-actions">
           <span>
             <Link to={`/track?id=${id}`} label="Track" className="oc-link">Track this order</Link>
-            {o?.email && !waiting && !cancelled && <a className="oc-link" href={`/invoice/${id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer">Invoice</a>}
+            {o?.email && !waiting && !cancelled && <a className="oc-link" href={`/invoice/${id}`} onClick={() => { try { localStorage.setItem("22n-inv", JSON.stringify({ id, email: o.email, t: Date.now() })); } catch { /* falls back to the link in the email */ } }} target="_blank" rel="noreferrer">Invoice</a>}
           </span>
         </div>
         {!cancelled && !waiting && (

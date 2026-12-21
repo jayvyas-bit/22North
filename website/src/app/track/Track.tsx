@@ -47,7 +47,7 @@ export default function Track() {
             {(["placed", "paid", "packed"].includes(res.status) || ["paid", "packed", "shipped", "delivered", "placed"].includes(res.status)) && <p className="cx-note cx-aside">
               {["placed", "paid", "packed"].includes(res.status) && <span>Need to change or cancel? <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change or cancel order ${id}`)}`}>Write to us</a> before it ships.</span>}
               {["placed", "paid", "packed"].includes(res.status) && <span aria-hidden="true"> · </span>}
-              <a href={`/invoice/${res.id}?email=${encodeURIComponent(email.trim())}`} target="_blank" rel="noopener noreferrer">View or print your invoice</a>
+              <a href={`/invoice/${res.id}`} onClick={() => { try { localStorage.setItem("22n-inv", JSON.stringify({ id: res.id, email: email.trim(), t: Date.now() })); } catch { /* none */ } }} target="_blank" rel="noopener noreferrer">View or print your invoice</a>
             </p>}
             
             <ul className="cx-trk-items">{(res.lines ?? []).map((l: any, i: number) => <li key={i}><span>{l.name}</span><span>× {l.qty}</span></li>)}</ul>
