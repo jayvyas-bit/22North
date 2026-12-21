@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerLd, shippingLd, breadcrumbLd, organizationLd, ldString } from "../src/lib/jsonld";
+import { faqLd, offerLd, shippingLd, breadcrumbLd, organizationLd, ldString } from "../src/lib/jsonld";
 const ship = { freeShippingRupees: 599, zoneRupees: { A: 49, B: 59, C: 69, D: 79, E: 129 } };
 test("one price gives a plain Offer", () => {
   const o = offerLd("https://x/p", { from: 300, to: 300, varies: false }, ship) as Record<string, unknown>;
@@ -25,4 +25,8 @@ test("placeholder phone is left out and < is escaped", () => {
   const o = organizationLd({ email: "a@b.c", phone: "[Support phone number]" });
   assert.equal(JSON.stringify(o).includes("telephone"), false);
   assert.equal(ldString({ a: "</script>" }).includes("</script>"), false);
+});
+test("FAQ markup lists each question with its answer", () => {
+  const f = faqLd([{ q: "Is it handmade?", a: "Yes." }]);
+  assert.equal(f.mainEntity[0].name, "Is it handmade?"); assert.equal(f.mainEntity[0].acceptedAnswer.text, "Yes.");
 });
