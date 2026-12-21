@@ -46,7 +46,9 @@ export default function Account() {
     setBusy(true);
     try {
       const r = await fetch(`/api/account/orders/${o.id}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ action }) });
-      if (r.ok) { flash(action === "confirm" ? "Thank you. Your order is confirmed." : o.method === "online" ? "Cancelled. Your refund is on its way." : "Your order is cancelled."); setAskCancel(false); setDetail(null); await load(); }
+      const j = r.ok ? await r.clone().json().catch(() => ({})) : {};
+      if (r.status === 202 || j.error === "refund_pending") { flash("We are confirming your refund with the bank. If you do not hear from us soon, please write to us."); setAskCancel(false); setDetail(null); await load(); }
+      else if (r.ok) { flash(action === "confirm" ? "Thank you. Your order is confirmed." : o.method === "online" ? "Cancelled. Your refund is on its way." : "Your order is cancelled."); setAskCancel(false); setDetail(null); await load(); }
       else { const e = (await r.json().catch(() => ({}))).error; flash(e === "too_late" ? "It is already being packed, so it can no longer be changed here. Please write to us." : e === "refund_failed" ? "We could not send the refund just now, so nothing was cancelled. Please try again, or write to us." : "We could not do that. Please try again."); }
     } catch { flash("We could not do that. Please try again."); }
     setBusy(false);

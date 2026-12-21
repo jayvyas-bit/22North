@@ -46,7 +46,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
     if (o.method === "online") {
       const r = await refundOrder(o, o.totalPaise, email); // reserves, asks Razorpay, then cancels (stock back) and marks refunded
-      if (r.status !== 200) { await logAdmin(email, "customer cancel refused", id, String(r.body.error ?? r.status)); return Response.json({ error: r.status === 409 ? "too_late" : "refund_failed" }, { status: r.status === 409 ? 409 : 502, headers: H }); }
+      if (r.status !== 200) { await logAdmin(email, "customer cancel refused", id, String(r.body.error ?? r.status)); const code = r.body.error === "refund_unconfirmed" ? "refund_pending" : r.status === 409 ? "too_late" : "refund_failed"; // pending: Razorpay did not answer, the amount is held and the shop checks it
+      return Response.json({ error: code }, { status: code === "too_late" ? 409 : code === "refund_pending" ? 202 : 502, headers: H }); }
       await logAdmin(email, "cancelled by customer (refunded)", id, `₹${o.totalPaise / 100}`);
       after(async () => { const x = await orders.get(id); if (x) await sendRefunded(x, "asked").catch(() => {}); });
       return Response.json({ ok: true, refunded: true }, { headers: H });

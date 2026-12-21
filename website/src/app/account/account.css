@@ -425,3 +425,4 @@
 .ac-od-lead .ac-stack{gap:2px}
 .ac-od-box.ac-od-note{display:block}
 .ac-od-note a{color:#241C17;text-decoration:underline;text-underline-offset:3px}
+@media(pointer:coarse){.ac-stack .ac-ulink{min-height:44px}}
