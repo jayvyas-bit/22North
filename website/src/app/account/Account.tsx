@@ -54,7 +54,7 @@ export default function Account() {
         <aside className="ac-side">
           <p className="ac-hi">{first ? `Welcome, ${first}` : "Welcome"}</p>
           <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${inrPaise(bal)} in North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
-          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : `${bal / 100} · ${inrPaise(bal)}`}</b></p>
+          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : (bal > 0 ? `${bal / 100} · ${inrPaise(bal)}` : "0")}</b></p>
           {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
           <nav className="ac-nav" aria-label="Account sections">
