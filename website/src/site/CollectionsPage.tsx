@@ -71,10 +71,10 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
           {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
-        <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
+        {!allOut && <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-        <div className="cp-panel" id={`panel-${p.id}`}>
+        </button>}
+        {!allOut && <div className="cp-panel" id={`panel-${p.id}`}>
           {p.scents.length > 0 ? (
             <div className="cp-field">
               <span className="cp-label">Fragrance</span>
@@ -111,7 +111,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
             <span className="cp-add-a">{soldOutHere ? "Sold out" : here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
           </Button>
-        </div>
+        </div>}
       </div>
       <div className="cp-meta">
         <div className="cp-top">

@@ -15,16 +15,16 @@
 .cp :where(button):where(:not(.cx-btn)) { font-family: inherit; color: inherit; }
 
 /* split header */
-.cp .cp-head { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; padding: 56px 24px 40px; align-items: stretch; }
-.cp .cp-head-l { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: 480px; }
-.cp .cp-title { margin: 0; font-family: "Redmarsh", serif; font-weight: 400; font-size: 120px; line-height: 0.95; letter-spacing: -0.03em; }
+.cp .cp-head { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; padding: 40px 24px 32px; align-items: stretch; }
+.cp .cp-head-l { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 320px; }
+.cp .cp-title { margin: 0; font-family: "Redmarsh", serif; font-weight: 400; font-size: 96px; line-height: 0.95; letter-spacing: -0.03em; }
 .cp .cp-title sup { font-family: "transat", sans-serif; font-size: var(--text-xl, 20px); letter-spacing: 0; vertical-align: top; position: relative; top: 14px; margin-left: 10px; }
 .cp .cp-intro { margin: 0; max-width: 420px; font-size: var(--text-md, 16px); line-height: 1.5; color: color-mix(in srgb, var(--navy) 75%, transparent); }
 .cp .cp-rituals { display: flex; gap: 8px; flex-wrap: wrap; }
 .cp .cp-ritual { all: unset; box-sizing: border-box; height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--text-sm, 14px); cursor: pointer; transition: background-color .2s, color .2s; }
 .cp .cp-ritual:hover { background: var(--tint); }
 .cp .cp-ritual[aria-pressed="true"] { background: var(--navy); color: var(--bg); border-color: var(--navy); }
-.cp .cp-head-r { position: relative; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); overflow: hidden; min-height: 480px; }
+.cp .cp-head-r { position: relative; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); overflow: hidden; min-height: 320px; }
 .cp .cp-head-r img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cp .cp-cap { position: absolute; left: 14px; bottom: 12px; font-size: var(--text-sm, 14px); letter-spacing: 0; color: var(--paper-50); }
 

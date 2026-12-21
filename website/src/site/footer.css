@@ -32,7 +32,7 @@
 .nf ul { list-style: none; margin: 0; padding: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 var(--gutter); }
+.nf-main { display: grid; grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
 
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
@@ -200,7 +200,7 @@
 }
 
 /* footer links: easier to tap */
-.nf-info a, .nf-shop a { display: inline-block; padding: 8px 0; }
+.nf-info a, .nf-shop a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
 
 /* mobile: the jar sat on top of the last link column ("Grievance") */
 @container nf (max-width: 720px) {

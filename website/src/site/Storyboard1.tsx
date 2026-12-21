@@ -80,8 +80,6 @@ export default function Footer({ className, style }: { className?: string; style
         </defs>
       </svg>
       <div className="nf-main">
-        <div className="nf-left" aria-hidden="true"><div className="nf-mark"><span className="num">22</span><span className="deg" /></div></div>
-
         <div className="nf-right">
           {/* band A: art standing on the first rule */}
           <div className="nf-band a">
