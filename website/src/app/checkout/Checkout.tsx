@@ -14,10 +14,11 @@ import { StarMark } from "../../site/NorthStar";
 import { useAuth, openAuth } from "../../site/auth";
 import { thumbOf } from "../../site/CartDrawer";
 import { slugFor } from "../../site/catalog";
+import { priceFor } from "../../site/product-data";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
 import { prepaidDiscountPaise } from "../../site/prepaid";
-import "./checkout.css";
 import { fakePhone } from "../../site/phone";
+import "./checkout.css";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
 const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
@@ -114,7 +115,7 @@ export default function Checkout() {
         const m = /^(p\d+)-(\d+)-0$/.exec(it.key), p = m && catalog.find((x) => x.id === m[1]);
         if (!m || !p) return [];
         const sc = Number(m[2]);
-        return [{ key: it.key, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: it.qty }];
+        return [{ key: it.key, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: priceFor(p, sc), img: p.cartImg, contain: p.cartContain, qty: it.qty }];
       });
       if (built.length) setLines((ls) => ls.length ? ls : built);
     }).catch(() => {});
@@ -129,7 +130,7 @@ export default function Checkout() {
   const sugThumb = (p: (typeof catalog)[number]) => thumbOf({ key: `${p.id}-0-0`, img: p.cartImg, contain: p.cartContain }); // the same product pictures the bag uses
   const addSug = (p: (typeof catalog)[number]) => {
     const sc = p.scents.length ? p.scents[0] : 0;
-    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: p.price, img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
+    setLines((ls) => ls.some((x) => x.key.startsWith(`${p.id}-`)) ? ls : [...ls, { key: `${p.id}-${sc}-0`, name: p.name, type: p.type, option: [p.scents.length ? shop.fragrances[sc]?.name : p.colour, p.size].filter(Boolean).join(", "), price: priceFor(p, sc), img: p.cartImg, contain: p.cartContain, qty: 1, bundle: true }]);
   };
   // One page: the bag, details and payment together, so nothing is lost and there is no second screen to reach.
   const hasLines = lines.length > 0;
@@ -362,11 +363,11 @@ export default function Checkout() {
     <section className="co-sug" aria-labelledby="co-sug-h">
       <h2 id="co-sug-h">Complete the ritual</h2>
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
-      <ul>{sug.map((p) => <li key={p.id}>
+      <ul>{sug.map((p0) => { const p = { ...p0, price: priceFor(p0, p0.scents[0] ?? 0) }; return <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" decoding="async" /></span>
         <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
         <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
-      </li>)}</ul>
+      </li>; })}</ul>
     </section>
   ) : null;
 

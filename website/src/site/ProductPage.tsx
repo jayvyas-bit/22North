@@ -13,7 +13,7 @@ import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { useAuth, openAuth } from "./auth";
 import { flyToCart } from "./fly";
-import { noteFor } from "./product-data";
+import { noteFor, priceFor } from "./product-data";
 import { useCatalog, useDetail, useShop } from "./catalog-context";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
@@ -75,13 +75,13 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const auth = useAuth();
   const SCENT_IDS = P.scents.length ? P.scents : [0];
   const GALLERY = P.gallery;
-  const PRICE = P.price;
   const opt = (i: number) => P.scents.length ? `${SCENTS[i].name}, ${P.size}` : P.size;
   const [lights] = useLights();
-  const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: P.name, type: P.type, option: opt(SCENT_IDS[0]), price: PRICE, qty: defaultAdded, img: P.cartImg, contain: P.cartContain }] : []);
+  const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: P.name, type: P.type, option: opt(SCENT_IDS[0]), price: priceFor(P, SCENT_IDS[0]), qty: defaultAdded, img: P.cartImg, contain: P.cartContain }] : []);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
   const [scent, setScent] = useState(SCENT_IDS[0]);
+  const PRICE = priceFor(P, scent); // each fragrance can have its own price
   const [shot, setShot] = useState(0);
   const [stock, setStock] = useState<Record<string, number>>({});
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);

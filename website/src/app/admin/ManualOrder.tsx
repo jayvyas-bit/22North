@@ -19,7 +19,7 @@ export default function ManualOrder({ api, say, openOrders }: { api: Api; say: S
   const [rows, setRows] = useState<{ key: string; qty: string }[]>([{ key: "", qty: "1" }]);
   const [f, setF] = useState(empty), [source, setSource] = useState(SOURCES[0]), [payment, setPayment] = useState<"paid" | "cod">("paid"), [via, setVia] = useState("UPI");
   const [busy, setBusy] = useState(false), [done, setDone] = useState<{ id: string; total: number } | null>(null), [idem, setIdem] = useState(() => crypto.randomUUID());
-  useEffect(() => { api("/api/admin/products").then((r) => r.ok && setOpts(r.data.items.flatMap((d: any) => (d.scents.length ? d.scents : [0]).map((s: number) => ({ key: `${d.id}-${s}-0`, label: `${d.name}${d.scents.length ? `, ${FRAGRANCES[s]}` : ""}${d.active ? "" : " (hidden)"}`, price: d.price }))))); }, [api]);
+  useEffect(() => { api("/api/admin/products").then((r) => r.ok && setOpts(r.data.items.flatMap((d: any) => (d.scents.length ? d.scents : [0]).map((s: number) => ({ key: `${d.id}-${s}-0`, label: `${d.name}${d.scents.length ? `, ${FRAGRANCES[s]}` : ""}${d.active ? "" : " (hidden)"}`, price: d.scentPrices?.[s] ?? d.price }))))); }, [api]);
   const sub = useMemo(() => rows.reduce((n, r) => n + (opts.find((o) => o.key === r.key)?.price ?? 0) * (Number(r.qty) || 0), 0), [rows, opts]);
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 

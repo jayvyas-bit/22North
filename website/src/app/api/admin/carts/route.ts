@@ -1,3 +1,4 @@
+import { priceFor } from "@/site/product-data";
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
@@ -35,11 +36,11 @@ export async function GET(req: Request) {
     supabase().from("orders").select("id,email,total_paise,status,created_at").in("email", emails).gte("created_at", since).not("status", "in", "(cancelled,refunded,awaiting_payment)").order("created_at", { ascending: true }),
   ]);
   const liveSet = new Set((live.data ?? []).map((x) => x.email)), optSet = new Set((opt.data ?? []).map((x) => x.email));
-  const price = new Map<string, { name: string; paise: number }>();
-  for (const d of cat) price.set(d.id, { name: d.name, paise: d.price * 100 });
+  const price = new Map<string, { name: string; d: (typeof cat)[number] }>();
+  for (const d of cat) price.set(d.id, { name: d.name, d });
   const carts = rows.map((c) => {
     const items = (Array.isArray(c.items) ? c.items : []) as Item[];
-    const lines = items.map((i) => { const p = price.get(i.key.split("-")[0]); return { name: p?.name ?? "Item no longer sold", qty: i.qty, paise: (p?.paise ?? 0) * i.qty }; });
+    const lines = items.map((i) => { const p = price.get(i.key.split("-")[0]); return { name: p?.name ?? "Item no longer sold", qty: i.qty, paise: (p ? priceFor(p.d, Number(i.key.split("-")[1]) || 0) * 100 : 0) * i.qty }; });
     const won = (ord.data ?? []).find((o) => o.email === c.email && o.created_at >= c.saved_at);
     const recovered = !!won, optedOut = optSet.has(c.email);
     return {

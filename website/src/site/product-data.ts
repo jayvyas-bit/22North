@@ -2,12 +2,20 @@
 export type Detail = {
   id: string; slug: string; name: string; title: string; type: string; tagline: string; price: number; size: string; sku?: string; weightG?: number; // packed weight in grams, used for the courier
  
+  scentPrices?: Record<number, number>; // rupees for a fragrance that costs more or less than `price`; a fragrance not listed here uses `price`
   scents: number[]; // fragrance ids offered (index into the page's SCENTS); empty = no fragrance choice
   gallery: { src: string; alt: string; label: string; contain?: boolean }[];
   cartImg: string; cartContain?: boolean; editorial: string; editorialAlt: string;
   specs: [string, string][]; story: [string, string]; notesLabel: string; notes: string | Record<number, string>; // a single line, or one line per fragrance id
   note: string; burnLabel: string; rituals: string[]; tag?: string; colour?: string; // shown on the collection tile
   burn: [string, string]; care: [string, string];
+};
+/** Rupees for one fragrance of a product: its own price when set, else the product price. */
+export const priceFor = (d: Pick<Detail, "price" | "scentPrices">, scent: number): number => d.scentPrices?.[scent] ?? d.price;
+/** The lowest price across the offered fragrances, and whether they differ (for "From ₹X" on tiles and search). */
+export const priceRange = (d: Pick<Detail, "price" | "scentPrices" | "scents">): { from: number; to: number; varies: boolean } => {
+  const all = (d.scents.length ? d.scents : [0]).map((sc) => priceFor(d, sc)), from = Math.min(...all), to = Math.max(...all);
+  return { from, to, varies: from !== to };
 };
 export const noteFor = (d: Pick<Detail, "notes">, scent: number) => typeof d.notes === "string" ? d.notes : d.notes[scent] ?? Object.values(d.notes)[0] ?? "";
 export const notesText = (d: Pick<Detail, "notes" | "scents">) => typeof d.notes === "string" ? d.notes : (d.scents.length ? d.scents : Object.keys(d.notes).map(Number)).map((sc) => noteFor(d, sc)).join(" ");

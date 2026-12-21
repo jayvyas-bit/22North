@@ -5,6 +5,7 @@ import { getSettings } from "./settings";
 import { DEFAULT_SETTINGS } from "../site/shop-settings";
 import { discountPaise, eligibleBase, type Coupon } from "./coupons";
 import { prepaidDiscountPaise } from "../site/prepaid";
+import { priceFor } from "../site/product-data";
 import { bundleSaving, bundleEligible } from "../site/bundle";
 
 // Every amount is an integer number of paise. Prices come from the catalogue here, never from the browser.
@@ -31,7 +32,7 @@ export async function priceCart(items: { key: string; qty: number; bundle?: bool
     const scent = Number(m[2]);
     if (d.scents.length ? !d.scents.includes(scent) : scent !== 0) return { error: "unknown_option" };
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return { error: "bad_quantity" };
-    const unitPaise = d.price * 100;
+    const unitPaise = priceFor(d, scent) * 100; // this fragrance's own price when it has one
     types.set(key, d.type);
     lines.push({ key, productId: d.id, slug: d.slug, name: d.name, option: d.scents.length ? (cfg.fragrances[scent]?.name ?? "") : "", qty, unitPaise, linePaise: unitPaise * qty });
   }

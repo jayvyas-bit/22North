@@ -51,7 +51,7 @@ export async function buildBackup(): Promise<BackupFile[]> {
     coupons = (await supabase().from("coupons").select("*").order("created_at", { ascending: false })).data ?? [];
   }
   const productsCsv = toCsv(exportRows({
-    products: cat.map((d) => ({ id: d.id, slug: d.slug, name: d.name, type: d.type, sku: skuOf(d, cfg.collections), price: d.price, active: d.active, scents: d.scents })),
+    products: cat.map((d) => ({ id: d.id, slug: d.slug, name: d.name, type: d.type, sku: skuOf(d, cfg.collections), price: d.price, scentPrices: d.scentPrices, active: d.active, scents: d.scents })),
     fragrances: cfg.fragrances.map((f) => f.name), collections: cfg.collections.map((c) => c.name), stock, costs, hasCost: costs !== null,
   } as Parameters<typeof exportRows>[0], hsnFor));
   const couponsCsv = toCsv([["code", "kind", "value", "min_order_rupees", "max_uses", "used", "expires_at", "active"],

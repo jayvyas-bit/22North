@@ -10,7 +10,7 @@ import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { flyToCart } from "./fly";
 import { useCatalog, useShop } from "./catalog-context";
-import type { Detail } from "./product-data";
+import { priceFor, priceRange, type Detail } from "./product-data";
 import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
@@ -23,9 +23,9 @@ const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: (to?: "bag" | "pay") => void; onOpenProduct?: (id: string) => void };
 
-type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
+type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
-const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
+const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
@@ -37,7 +37,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
   const [added, setAdded] = useState(false);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  const price = Math.round(p.price * 1);
+  const price = priceFor(p, scent); // follows the fragrance picked on the tile
   const stage = useRef<HTMLDivElement>(null);
   const stopHover = useRef<(() => void) | null>(null);
   const hoverOn = () => {

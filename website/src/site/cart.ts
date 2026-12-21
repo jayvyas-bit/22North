@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { CartLine } from "./CartDrawer";
 import { useCatalog } from "./catalog-context";
+import { priceFor } from "./product-data";
 
 const KEY = "22n-cart";
 const MAX_LINE_QTY = 20; // the shop refuses more than this per item, so a saved bag is trimmed to it
@@ -22,7 +23,7 @@ export function usePersistedLines(persist: boolean, fallback: CartLine[]): [Cart
   // A bag saved before a price change shows today's price, so the total on screen is the total charged. (The server always prices the order itself.)
   useEffect(() => {
     if (!persist || !loaded) return;
-    setLines((ls) => { let changed = false; const next = ls.map((l) => { const d = catalog.find((x) => x.id === l.key.split("-")[0]); if (d && typeof d.price === "number" && d.price !== l.price) { changed = true; return { ...l, price: d.price }; } return l; }); return changed ? next : ls; });
+    setLines((ls) => { let changed = false; const next = ls.map((l) => { const d = catalog.find((x) => x.id === l.key.split("-")[0]); const now = d && typeof d.price === "number" ? priceFor(d, Number(l.key.split("-")[1]) || 0) : undefined; if (now !== undefined && now !== l.price) { changed = true; return { ...l, price: now }; } return l; }); return changed ? next : ls; });
   }, [catalog, lines, loaded, persist]);
   // Another tab changed the bag: follow it, so this tab never checks out a stale bag.
   useEffect(() => {
