@@ -108,7 +108,7 @@ export default function Account() {
                     <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
                     <div className="ac-oinfo"><h3>{o.id}</h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
-                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a></>}</p></div>
+                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}</>}</p></div>
                   </div>); })}</div>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
             </>)}
@@ -122,7 +122,8 @@ export default function Account() {
                 <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
                 <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p></div>
               </div>
-              <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => location.assign("/"))}>Sign out</button></p>
+              <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
+              <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => { const b = new Blob([JSON.stringify({ email: user!.email, profile, orders: rows ?? [] }, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "22-north-my-data.json"; a.click(); URL.revokeObjectURL(a.href); }}>Download my data</button>{" · "}<a className="ac-ulink" href="mailto:hello@22north.in?subject=Delete%20my%20account">Request account deletion</a></p>
               {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
               {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
@@ -135,9 +136,9 @@ export default function Account() {
                 <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), sc = d ? (d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0) : 0, out = !!d && stock[`${d.id}-${sc}-0`] === 0; return (
                   <div className="ac-wcard" key={slug} data-out={out || undefined}>
                     <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wimg">{d && <img src={d.cartImg} alt="" className={d.cartContain ? "ac-contain" : ""} loading="lazy" decoding="async" />}</Link>
-                    <button type="button" className="ac-wx" aria-label={`Remove ${d?.name ?? slug} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+                    <button type="button" className="ac-wx" aria-label={`Remove ${d?.name ?? "unavailable item"} from wishlist`} onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
                     {d && <p className="ac-wkind">{d.type}</p>}
-                    <Link to={`/products/${slug}`} label={d?.name ?? slug} className="ac-wname">{d?.name ?? slug.replace(/-/g, " ")}</Link>
+                    {d ? <Link to={`/products/${slug}`} label={d.name} className="ac-wname">{d.name}</Link> : <p className="ac-wname">No longer available</p>}
                     {d && <p className="ac-wprice">{out ? "Sold out" : `${inrPaise(priceFor(d, sc) * 100)} · ${d.size}`}</p>}
                     {d && <button type="button" className="ac-wadd" disabled={out} onClick={() => window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }))}>{out ? "Sold out" : "Add to bag"}</button>}
                   </div>); })}</div>)}
@@ -213,7 +214,7 @@ function PasswordForm({ onDone, recovery }: { onDone: () => void; recovery?: boo
 }
 
 function Addresses({ addrs, defName, defPhone, onSave }: { addrs: Addr[]; defName: string; defPhone: string; onSave: (a: Addr[]) => void }) {
-  const [edit, setEdit] = useState<Addr | null>(null), [er, setEr] = useState<Record<string, string>>({});
+  const [edit, setEdit] = useState<Addr | null>(null), [del, setDel] = useState<string | null>(null), [er, setEr] = useState<Record<string, string>>({});
   const set = (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement>) => setEdit({ ...edit!, [k]: k === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : k === "phone" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value });
   if (edit) return (
     <form className="ac-card ac-narrow cx-form" noValidate onSubmit={(e) => { e.preventDefault(); const v: Record<string, string> = {}; if (!edit.name.trim()) v.name = "Please enter the full name."; if (edit.phone.length !== 10) v.phone = "Enter a 10-digit mobile number."; if (!edit.line1.trim()) v.line1 = "Please enter the address."; if (!edit.city.trim()) v.city = "Please enter the city."; if (!edit.state.trim()) v.state = "Please enter the state."; if (!/^[1-9]\d{5}$/.test(edit.pincode)) v.pincode = "Enter a 6-digit pincode."; setEr(v); if (Object.keys(v).length) { document.getElementById("ad-" + ({ name: "n", phone: "p", line1: "1", city: "c", state: "s", pincode: "z" } as Record<string, string>)[Object.keys(v)[0]])?.focus(); return; } const a = edit.id ? edit : { ...edit, id: crypto.randomUUID() }; onSave(addrs.some((x) => x.id === a.id) ? addrs.map((x) => (x.id === a.id ? a : x)) : [...addrs, a]); setEdit(null); setEr({}); }}>
@@ -238,7 +239,9 @@ function Addresses({ addrs, defName, defPhone, onSave }: { addrs: Addr[]; defNam
           <p className="ac-links">
             <button type="button" onClick={() => setEdit(a)}>Edit</button>
             {i > 0 && <button type="button" onClick={() => onSave([a, ...addrs.filter((x) => x.id !== a.id)])}>Make default</button>}
-            <button type="button" onClick={() => onSave(addrs.filter((x) => x.id !== a.id))}>Delete</button>
+            {del === a.id
+              ? <><button type="button" onClick={() => { onSave(addrs.filter((x) => x.id !== a.id)); setDel(null); }}>Yes, delete</button><button type="button" onClick={() => setDel(null)}>Keep</button></>
+              : <button type="button" onClick={() => setDel(a.id)}>Delete</button>}
           </p>
         </div>))}</div>
       <div className="ac-act ac-narrow"><Button className="ac-outline" onClick={() => setEdit({ ...blank, name: defName, phone: defPhone })}>Add an address</Button></div>

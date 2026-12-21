@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "../../../site/auth";
 import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
 import { Button, TextField } from "../../../ui";
@@ -17,6 +18,10 @@ const ERR: Record<string, string> = {
 export default function ReturnRequest() {
   const [orderId, setOrderId] = useState(""), [email, setEmail] = useState(""), [kind, setKind] = useState("replacement"), [reason, setReason] = useState("damaged"), [details, setDetails] = useState(""), [hp, setHp] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "failed">(""), [ref, setRef] = useState(""), [msg, setMsg] = useState("");
+  const { user } = useAuth();
+  // Coming from the account page: the order number and the signed-in email are already known.
+  useEffect(() => { const id = new URLSearchParams(location.search).get("id"); if (id) setOrderId(id.toUpperCase().slice(0, 13)); }, []);
+  useEffect(() => { if (user?.email) setEmail((v) => v || user.email!); }, [user]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (state === "sending") return;
     // A mistyped order number is the commonest slip: say so here instead of sending it and getting a vague failure back.
