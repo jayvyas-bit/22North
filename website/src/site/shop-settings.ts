@@ -34,7 +34,7 @@ export type ShopSettings = {
   gatewayFeePct: number; // payment fee used for cost estimates only (Razorpay: 2% plus 18% GST = 2.36)
   courierCostRupees: number; // what the courier charges you per parcel, for cost estimates only
 };
-export const DEFAULT_SETTINGS: ShopSettings = { fragrances: DEFAULT_FRAGRANCES, collections: DEFAULT_COLLECTIONS, freeShippingRupees: 599, codEnabled: true, codFeeRupees: 40, codMaxRupees: 0, zoneRupees: { A: 49, B: 69, C: 79, D: 79, E: 99 }, codFirstMaxRupees: 0, prepaidKind: "off", prepaidValue: 0, prepaidCapRupees: 0, gatewayFeePct: 2.36, courierCostRupees: 70 };
+export const DEFAULT_SETTINGS: ShopSettings = { fragrances: DEFAULT_FRAGRANCES, collections: DEFAULT_COLLECTIONS, freeShippingRupees: 599, codEnabled: true, codFeeRupees: 40, codMaxRupees: 2500, zoneRupees: { A: 49, B: 69, C: 79, D: 79, E: 99 }, codFirstMaxRupees: 1000, prepaidKind: "off", prepaidValue: 0, prepaidCapRupees: 0, gatewayFeePct: 2.36, courierCostRupees: 70 };
 /** The cost-saving fields are optional when saved or sent, so rows and forms from before they existed still work; callers fill them from the defaults. */
 export const withCostDefaults = <T extends Partial<ShopSettings>>(v: T) => ({ ...v, codFirstMaxRupees: v.codFirstMaxRupees ?? DEFAULT_SETTINGS.codFirstMaxRupees, prepaidKind: v.prepaidKind ?? DEFAULT_SETTINGS.prepaidKind, prepaidValue: v.prepaidValue ?? DEFAULT_SETTINGS.prepaidValue, prepaidCapRupees: v.prepaidCapRupees ?? DEFAULT_SETTINGS.prepaidCapRupees, gatewayFeePct: v.gatewayFeePct ?? DEFAULT_SETTINGS.gatewayFeePct, courierCostRupees: v.courierCostRupees ?? DEFAULT_SETTINGS.courierCostRupees });
 const rupees = z.number().int().min(0).max(100000);

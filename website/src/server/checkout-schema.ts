@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { fakePhone } from "../site/phone";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const CheckoutBody = z.object({
@@ -7,7 +8,7 @@ export const CheckoutBody = z.object({
   method: z.enum(["online", "cod"]),
   idempotencyKey: z.string().uuid(),
   email: z.string().trim().toLowerCase().email().max(120),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "10-digit Indian mobile number"),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "10-digit Indian mobile number").refine((p) => !fakePhone(p), "a real mobile number"),
   name: text(80),
   line1: text(120),
   line2: z.string().trim().max(120).optional().default(""),

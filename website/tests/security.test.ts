@@ -22,7 +22,7 @@ test("courier webhook: needs the shared secret, with or without a prefix", () =>
   assert.equal(webhookAuthOk("wrong"), false); assert.equal(webhookAuthOk(null), false); assert.equal(webhookAuthOk(null, "s3cret"), true);
   assert.equal(mapStatus("DL", "Delivered"), "delivered"); assert.equal(mapStatus("UD", "In Transit"), "shipped"); assert.equal(mapStatus("UD", "Manifested"), null); assert.equal(mapStatus("RT", "Returned"), null); assert.equal(mapStatus("DL", "RTO"), null);
 });
-const good = { items: [{ key: "p1-0-0", qty: 1 }], method: "cod", idempotencyKey: crypto.randomUUID(), email: "A@B.in", phone: "9876543210", name: "A", line1: "1 St", city: "Delhi", state: "Delhi", pincode: "110001" };
+const good = { items: [{ key: "p1-0-0", qty: 1 }], method: "cod", idempotencyKey: crypto.randomUUID(), email: "A@B.in", phone: "9820012345", name: "A", line1: "1 St", city: "Delhi", state: "Delhi", pincode: "110001" };
 test("checkout input: valid passes, junk and extra fields are rejected", () => {
   const p = CheckoutBody.safeParse(good); assert.ok(p.success); assert.equal(p.data.email, "a@b.in");
   for (const bad of [{ ...good, phone: "1234567890" }, { ...good, pincode: "012345" }, { ...good, method: "cheque" }, { ...good, total: 1 }, { ...good, items: [] }, { ...good, idempotencyKey: "x" }])

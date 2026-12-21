@@ -17,6 +17,7 @@ import { slugFor } from "../../site/catalog";
 import { PAIRS, BUNDLE_PCT, bundleSaving, bundleEligible } from "../../site/bundle";
 import { prepaidDiscountPaise } from "../../site/prepaid";
 import "./checkout.css";
+import { fakePhone } from "../../site/phone";
 
 // Display-only mirror of the server's rules. The server recalculates everything and is the only authority.
 const STATES = ["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
@@ -29,7 +30,7 @@ const empty: F = { email: "", phone: "", name: "", line1: "", line2: "", city: "
 const FIELD_ORDER: (keyof F)[] = ["name", "phone", "email", "pincode", "city", "state", "line1", "line2"];
 const rules: Record<keyof F, (v: string) => string> = {
   email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
-  phone: (v) => /^[6-9]\d{9}$/.test(v) ? "" : "Enter a 10-digit mobile number",
+  phone: (v) => !/^[6-9]\d{9}$/.test(v) ? "Enter a 10-digit mobile number" : fakePhone(v) ? "Please check your mobile number" : "",
   name: (v) => v.trim().length >= 2 ? "" : "Enter your full name",
   line1: (v) => v.trim() ? "" : "Enter your address",
   line2: (v) => v.trim() ? "" : "Enter your area or street",
@@ -75,7 +76,7 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 function Trust() {
   return <ul className="co-trust">
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
-    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Easy returns within 7 days.</span></li>
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Damaged or wrong item? We replace it or refund you. Tell us within 7 days.</span></li>
     <li className="co-trust-priv"><span><a href="/privacy-policy">How we use your details</a></span></li>
   </ul>;
 }
@@ -184,7 +185,7 @@ export default function Checkout() {
   const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
   const [landmark, setLandmark] = useState(""); // joined onto the second address line when the order is sent
   const [editArea, setEditArea] = useState(false); // city and state are filled from the pincode; "Change" opens them
-  const [wa, setWa] = useState(false); // WhatsApp order updates: opt-in, never ticked for the customer
+  const wa = false; // WhatsApp order updates are off for now (the service is paid). To bring them back: make this useState(false) and restore the opt-in checkbox ("co-check") in the contact fieldset.
   const [looking, setLooking] = useState(false);
   const [miss, setMiss] = useState(false);
   const auto = useRef({ city: true, state: true }); // only fill what the customer has not typed themselves
@@ -395,7 +396,6 @@ export default function Checkout() {
                 {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", placeholder: "10-digit number" }, "+91")}
                 {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
               </div>
-              <label className="co-check"><input type="checkbox" checked={wa} onChange={(e) => setWa(e.target.checked)} /><span>Send order updates to this number on WhatsApp</span></label>
             </fieldset>
             <fieldset><legend>Delivery</legend>
               <div className={areaOpen ? "co-row3" : "co-row1"}>
@@ -417,7 +417,7 @@ export default function Checkout() {
             </fieldset>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
-                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : codOk && COD_FEE > 0 ? "No extra fee. Pay on a secure page." : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
                 {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? ` First orders: up to ${inr(shop.codFirstMaxRupees)}.` : ""}</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
               {shop.codEnabled && !codOk && shop.codMaxRupees > 0 && <p className="co-note">Pay on delivery is for orders up to {inr(shop.codMaxRupees)}. This one is paid online.</p>}
