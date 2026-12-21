@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "../../site/supabase-browser";
+import Automations from "./Automations";
 import { Dashboard, Orders, Inventory, Messages, Coupons, Reviews, Activity, Settings, type Api } from "./AdminViews";
 import Products from "./Products";
 import Shipping from "./Shipping";
@@ -136,6 +137,7 @@ export default function Admin() {
     : shown === "coupons" ? <Coupons api={api} say={say} />
     : shown === "waitlist" ? <Waitlist api={api} say={say} />
     : shown === "carts" ? <Carts api={api} say={say} />
+    : shown === "automations" ? <Automations api={api} say={say} />
     : shown === "reviews" ? <Reviews api={api} say={say} />
     : shown === "activity" ? <Activity api={api} />
     : <Settings sb={sb} email={me} say={say} api={api} />;

@@ -1,4 +1,6 @@
-// Plain checks on a delivery address before a parcel is booked. Pure functions, no imports, so they run anywhere and are easy to test.
+import { fakePhone } from "../site/phone";
+
+// Plain checks on a delivery address before a parcel is booked. Pure functions (the only import is another pure one), so they run anywhere and are easy to test.
 // A wrong address or phone is the commonest reason a parcel comes back, and a returned parcel costs the delivery both ways.
 export type AddrIn = { name?: string; phone?: string; line1?: string; line2?: string; city?: string; state?: string; pincode?: string };
 export type Warning = { code: string; text: string; level: "stop" | "check" };
@@ -28,7 +30,7 @@ export function checkAddress(a: AddrIn): Warning[] {
   else if (pin[0] === "9") w.push({ code: "pin_army", level: "check", text: "Pincodes starting with 9 are army post offices. Couriers usually cannot deliver there." });
   else if (a.state && (() => { const z = zoneDigits(a.state!); return z !== null && !z.includes(pin[0]); })()) w.push({ code: "pin_state", level: "check", text: `Pincode ${pin} does not look like it belongs to ${a.state}. Check it, or the parcel may go to the wrong place.` });
   if (!/^[6-9]\d{9}$/.test(ph)) w.push({ code: "phone", level: "stop", text: "The phone number is not a 10-digit Indian mobile number. The courier needs it to call the customer." });
-  else if (/^(\d)\1{9}$/.test(ph) || ph === "9876543210" || ph === "1234567890") w.push({ code: "phone_fake", level: "check", text: "The phone number looks made up. Try the email or WhatsApp to confirm." });
+  else if (fakePhone(ph)) w.push({ code: "phone_fake", level: "check", text: "The phone number looks made up. Try the email or WhatsApp to confirm." });
   if (!line1) w.push({ code: "line_empty", level: "stop", text: "The address line is empty." });
   else if (!digits(full).length && line1.length < 25 && !/\b(near|opp|behind|beside)\b/i.test(full)) w.push({ code: "no_number", level: "check", text: "There is no house, flat or building number. Parcels to a bare street name often fail." });
   if (line1 && (full.length < 10 || line1.length < 6)) w.push({ code: "line_short", level: "check", text: "The address is very short. Ask the customer for the full address and a landmark." });

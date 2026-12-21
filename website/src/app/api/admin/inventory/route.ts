@@ -1,3 +1,4 @@
+import { priceFor } from "@/site/product-data";
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
   const [DETAILS, cfg] = [await getCatalog({ includeHidden: true }), await getSettings()];
   const items = DETAILS.flatMap((d) => (d.scents.length ? d.scents : [0]).map((sc) => {
     const key = `${d.id}-${sc}-0`;
-    return { key, sku: variantSku(skuOf(d, cfg.collections), d.scents.length ? sc : null), productId: d.id, name: d.name, type: d.type, scent: sc, scentName: d.scents.length ? cfg.fragrances[sc]?.name ?? `Scent ${sc}` : "Standard", pricePaise: d.price * 100, onHand: stock.has(key) ? stock.get(key)! : null, waiting: waiting.get(key) ?? 0 };
+    return { key, sku: variantSku(skuOf(d, cfg.collections), d.scents.length ? sc : null), productId: d.id, name: d.name, type: d.type, scent: sc, scentName: d.scents.length ? cfg.fragrances[sc]?.name ?? `Scent ${sc}` : "Standard", pricePaise: priceFor(d, sc) * 100, onHand: stock.has(key) ? stock.get(key)! : null, waiting: waiting.get(key) ?? 0 };
   }));
   return Response.json({ items, lowAt: lowStockAt() }, { headers: H });
 }

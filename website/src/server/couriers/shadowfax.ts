@@ -94,6 +94,8 @@ export async function cancel(awb: string): Promise<void> {
 // Shared-secret check, same idea as Delhivery's: Authorization header (Token/Bearer prefix allowed) or ?key= on the URL. Constant time.
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 export function webhookAuthOk(header: string | null, key: string | null = null): boolean {
+  // The key in the URL ends up in logs, so it only works if WEBHOOK_URL_KEY=1 is set (for a courier that cannot send a header).
+  if (process.env.WEBHOOK_URL_KEY !== "1") key = null;
   const want = env("SHADOWFAX_WEBHOOK_AUTH"), got = (header ?? key ?? "").replace(/^(Token|Bearer)\s+/i, "");
   return !!want && !!got && same(got, want);
 }

@@ -75,7 +75,6 @@
 .nb-menu:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 /* same structure as the Filters button: two outlined boxes, 1px overlap */
 .nb .nb-center button { border: 1px solid color-mix(in srgb, var(--navy) 50%, var(--bg)); border-radius: var(--radius-sm); }
-.nb .nb-center button:hover { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
 .nb .nb-center .nb-grid { width: 44px; }
 .nb .nb-grid svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .nb .nb-center .nb-exp { width: 89px; margin-left: -1px; font-size: var(--text-md, 16px); font-weight: 400; }
@@ -258,10 +257,9 @@
 
 /* the roll's second glyph is generated, so the label is read and copied once ("Cart", not "CCaarrtt") */
 .nb .nb-rc-in::after { content: attr(data-c); display: block; }
-/* the bag icon and the label are one control: a single outline, one hover */
+/* the bag icon and the label are one control: a single outline */
 .nb .nb-center .nb-grid { border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .nb .nb-center .nb-exp { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.nb .nb-center:hover button { background: color-mix(in srgb, var(--navy) 6%, var(--bg)); }
 
 /* on phones the search icon sits beside the menu button so it never crowds the cart */
 .nb-search-m { display: none; }

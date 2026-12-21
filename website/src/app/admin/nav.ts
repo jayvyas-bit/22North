@@ -3,7 +3,7 @@
 // Pure data, no React, so the shell, the palette and the dashboard all read the same names.
 import { ChartColumn, ClipboardCheck, History, House, Landmark, Megaphone, MessageSquare, PanelsTopLeft, Package, Settings, ShoppingBag, Truck, Users, ArrowLeftRight, UserCog, type LucideIcon } from "lucide-react";
 
-export type Tab = "dashboard" | "codrisk" | "orders" | "manual" | "pack" | "reports" | "gst" | "settlements" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "waitlist" | "carts" | "reviews" | "activity" | "settings" | "setup" | "team" | "content" | "importexport";
+export type Tab = "dashboard" | "codrisk" | "orders" | "manual" | "pack" | "reports" | "gst" | "settlements" | "returns" | "customers" | "inventory" | "products" | "shipping" | "messages" | "coupons" | "waitlist" | "carts" | "automations" | "reviews" | "activity" | "settings" | "setup" | "team" | "content" | "importexport";
 
 /** A sidebar entry. `tabs` are the screens inside it; when there is more than one they show as a segmented control above the screen. */
 export type Section = { id: string; label: string; icon: LucideIcon; tabs: Tab[] };
@@ -21,7 +21,7 @@ export const PRIMARY: Section[] = [
 export const MORE: Section[] = [
   { id: "finance", label: "Finance", icon: Landmark, tabs: ["gst", "settlements"] },
   { id: "shipping", label: "Shipping", icon: Truck, tabs: ["shipping"] },
-  { id: "marketing", label: "Marketing", icon: Megaphone, tabs: ["coupons", "carts", "waitlist"] },
+  { id: "marketing", label: "Marketing", icon: Megaphone, tabs: ["coupons", "carts", "waitlist", "automations"] },
   { id: "content", label: "Site content", icon: PanelsTopLeft, tabs: ["content"] },
   { id: "importexport", label: "Import / export", icon: ArrowLeftRight, tabs: ["importexport"] },
   { id: "team", label: "Team", icon: UserCog, tabs: ["team"] },
@@ -54,6 +54,7 @@ export const META: Record<Tab, Meta> = {
   coupons: { label: "Coupons", desc: "Discount codes and gift cards.", aka: ["discount", "promo", "gift cards", "voucher", "offers"] },
   carts: { label: "Carts", desc: "People who filled a bag but did not order, and a reminder to send them.", aka: ["abandoned", "abandoned carts", "bags"] },
   waitlist: { label: "Waiting list", desc: "People waiting for a sold-out piece to come back.", aka: ["back in stock", "notify", "waitlist"] },
+  automations: { label: "Automations", desc: "Helpers that work by themselves each morning: cart reminders, a daily summary, weekly backup, review requests.", aka: ["auto", "cron", "reminders", "backup", "daily summary", "schedule"] },
   activity: { label: "Activity", desc: "A record of who changed what, and when.", aka: ["audit", "log", "history"] },
   team: { label: "Team", desc: "Who can open the admin, and what each person may do.", aka: ["staff", "users", "roles", "permissions", "admins"] },
   content: { label: "Site content", desc: "The words and pictures on the shop pages.", aka: ["cms", "pages", "banner", "homepage", "copy"] },

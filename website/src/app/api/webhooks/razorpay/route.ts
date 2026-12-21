@@ -33,6 +33,13 @@ export async function POST(req: Request) {
       if (payId.startsWith("pay_") && razorpayConfigured() && (await orders.addRefunded(orderId, order.totalPaise)) !== null) {
         try { await refundPayment(payId, order.totalPaise, orderId); } catch (e) { await orders.addRefunded(orderId, -order.totalPaise).catch(() => {}); await report(e, { where: "webhook.late_refund_failed", extra: { orderId } }); return new Response("refund failed", { status: 500 }); }
       }
+    } else if (result === "already_paid") {
+      // A second, different payment for an order that is already paid: the customer was charged twice. Give the extra one back.
+      const kept = await orders.paymentRef(orderId).catch(() => null);
+      if (payId.startsWith("pay_") && kept && kept !== payId) {
+        await report(new Error("second payment on a paid order, refunding it"), { where: "webhook.double_payment", extra: { orderId, payId, kept } });
+        if (razorpayConfigured()) { try { await refundPayment(payId, link.amount_paid, orderId, `dup-${payId}`); } catch (e) { await report(e, { where: "webhook.double_payment_refund_failed", extra: { orderId, payId } }); return new Response("refund failed", { status: 500 }); } }
+      }
     } else if (result === "unknown_order") await report(new Error("webhook for unknown order"), { where: "webhook.razorpay", extra: { orderId } });
   }
   return new Response("ok");

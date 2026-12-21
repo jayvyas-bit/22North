@@ -32,7 +32,7 @@
 .nf ul { list-style: none; margin: 0; padding: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.nf-main { display: grid; grid-template-columns: 480px 1fr; column-gap: 48px; padding: 0 var(--gutter); }
+.nf-main { display: grid; grid-template-columns: 1fr; column-gap: 0; padding: 0 var(--gutter); }
 
 /* left: letter + giant mark */
 .nf-left { display: flex; align-items: flex-end; padding: 0; }
@@ -56,22 +56,22 @@
 .nf-band.b { height: 230px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.c { height: 300px; border-bottom: 1.5px solid var(--navy); }
 .nf-band.d p { margin: 0; }
-.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 60px; font-size: var(--text-md, 16px); }
+.nf-band.d { height: 96px; display: flex; align-items: center; justify-content: space-between; padding-left: 0; font-size: var(--text-md, 16px); }
 
 .nf-art { position: absolute; bottom: -1px; fill: none; stroke: var(--navy); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .nf-art .ember { stroke: var(--ember); }
 .nf-art.tall { right: 28px; top: 80px; bottom: auto; fill: var(--cream); z-index: 1; }
 .nf-art.tall .ember { fill: none; }
 
-.nf-info { position: absolute; left: 60px; top: 50%; transform: translateY(-50%); display: flex; gap: 44px; }
+.nf-info { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 44px; }
 .nf .nf-info h2 { font-family: "Redmarsh", serif; font-weight: 400; font-size: var(--text-2xl, 24px); line-height: normal; margin: 0 0 10px; } /* .nf prefix: page-level `.cx h2` rules must not resize the footer */
 .nf-info p { font-size: var(--text-md, 16px); line-height: 1.6; }
 
-.nf-shop { position: absolute; left: 60px; top: 36px; }
+.nf-shop { position: absolute; left: 0; top: 36px; }
 .nf-shop li { font-family: "Redmarsh", serif; font-size: var(--text-3xl, 32px); line-height: 1.16; }
 .nf-shop a { display: inline-block; transition: color .2s, transform .2s; }
 .nf-shop a:hover { transform: translateX(6px); }
-.nf-small { position: absolute; left: 60px; bottom: 36px; display: flex; gap: 40px; font-size: var(--text-md, 16px); line-height: 1.75; }
+.nf-small { position: absolute; left: 0; bottom: 36px; display: flex; gap: 40px; font-size: var(--text-md, 16px); line-height: 1.75; }
 .nf-small ul + ul { }
 
 .nf-social { display: flex; gap: 12px; }
@@ -200,7 +200,7 @@
 }
 
 /* footer links: easier to tap */
-.nf-info a, .nf-shop a { display: inline-block; padding: 8px 0; }
+.nf-info a, .nf-shop a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
 
 /* mobile: the jar sat on top of the last link column ("Grievance") */
 @container nf (max-width: 720px) {

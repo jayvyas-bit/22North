@@ -10,7 +10,7 @@ import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { flyToCart } from "./fly";
 import { useCatalog, useShop } from "./catalog-context";
-import type { Detail } from "./product-data";
+import { priceFor, priceRange, type Detail } from "./product-data";
 import CartDrawer, { AddedToast, type AddedNote, type CartLine } from "./CartDrawer";
 const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
@@ -23,9 +23,9 @@ const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: (to?: "bag" | "pay") => void; onOpenProduct?: (id: string) => void };
 
-type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
+type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
-const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
+const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
@@ -37,7 +37,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
   const [added, setAdded] = useState(false);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  const price = Math.round(p.price * 1);
+  const price = priceFor(p, scent); // follows the fragrance picked on the tile
   const stage = useRef<HTMLDivElement>(null);
   const stopHover = useRef<(() => void) | null>(null);
   const hoverOn = () => {
@@ -71,10 +71,10 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
           {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
-        <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
+        {!allOut && <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-        <div className="cp-panel" id={`panel-${p.id}`}>
+        </button>}
+        {!allOut && <div className="cp-panel" id={`panel-${p.id}`}>
           {p.scents.length > 0 ? (
             <div className="cp-field">
               <span className="cp-label">Fragrance</span>
@@ -111,7 +111,7 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
             <span className="cp-add-a">{soldOutHere ? "Sold out" : here > 0 ? `Add another (${here} in cart)` : "Add to cart"}<span className="cp-sr"> {p.name}, {inr(price)}</span></span>
             <span className="cp-add-done" aria-live="polite">{added ? "Added" : ""}</span>
           </Button>
-        </div>
+        </div>}
       </div>
       <div className="cp-meta">
         <div className="cp-top">

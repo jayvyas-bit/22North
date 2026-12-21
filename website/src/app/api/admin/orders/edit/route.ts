@@ -43,7 +43,9 @@ export async function POST(req: Request) {
   }
 
   // Part refunds follow the same rule as the Team setting: the owner any amount, a manager up to the limit, nobody else.
-  if (!mayRefund(who.role, p.data.amountPaise, await managerRefundLimit())) return Response.json({ error: "over_refund_limit", message: "That is more than you are allowed to refund. Ask the owner." }, { status: 403, headers: H });
+  // The limit applies to the order's running total, so four small refunds cannot add up to a full one.
+  const refundedSoFar = await orders.refunded(o.id).catch(() => 0);
+  if (!mayRefund(who.role, p.data.amountPaise + refundedSoFar, await managerRefundLimit())) return Response.json({ error: "over_refund_limit", message: "That is more than you are allowed to refund. Ask the owner." }, { status: 403, headers: H });
   const r = await refundOrder(o, p.data.amountPaise, who.email);
   if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && r.body.full && !(await sendRefunded(f))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
   return Response.json(r.body, { status: r.status, headers: H });

@@ -20,7 +20,7 @@ const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, st
 
 export type Site = { url: string; address?: string; phone?: string; business?: string };
 
-export const p = (s: string) => `<p style="margin:0 0 18px;text-align:left;font-family:${SANS};font-size:15px;line-height:1.8;color:#3B3029">${s}</p>`;
+export const p = (s: string) => `<p style="margin:0 0 18px;text-align:center;font-family:${SANS};font-size:15px;line-height:1.8;color:#3B3029">${s}</p>`;
 /** The opening line under the headline: short, centered, a touch larger. */
 export const lede = (s: string) => `<p style="margin:0 0 28px;text-align:center;font-family:${SANS};font-size:17px;line-height:1.75;color:${C.ink}">${s}</p>`;
 export const small = (s: string) => `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.mute}">${s}</p>`;
@@ -29,13 +29,47 @@ export const rule = `<table role="presentation" width="100%" cellpadding="0" cel
 export const gap = (n = 24) => `<div style="height:${n}px;line-height:${n}px;font-size:1px">&nbsp;</div>`;
 
 export const button = (text: string, url: string) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:30px auto 14px"><tr><td style="background:${C.ink};border-radius:2px"><a href="${esc(url)}" style="display:inline-block;padding:16px 36px;font-family:${SANS};font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:${C.card};text-decoration:none">${esc(text)}</a></td></tr></table>`;
+  `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:30px auto 14px"><tr><td style="background:${C.ink};border-radius:2px"><a href="${esc(url)}" style="display:inline-block;padding:18px 44px;font-family:${SANS};font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:${C.card};text-decoration:none">${esc(text)}</a></td></tr></table>`;
 
 export const facts = (rows: [string, string][], tight = false) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 ${tight ? 0 : 22}px">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-bottom:1px solid ${C.line};font-family:${SANS};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${C.mute}">${esc(k)}</td><td style="padding:9px 0;border-bottom:1px solid ${C.line};text-align:right;font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${v}</td></tr>`).join("")}</table>`;
 
-/** A list of things with a photo each (used by the cart reminder). */
-export const items = (s: Site, rows: { name: string; qty: number }[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.map((l, i) => { const t = thumb(s, l.name); return `<tr><td style="padding:12px 0;${i < rows.length - 1 ? `border-bottom:1px solid ${C.line}` : ""}">${t ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:16px"><img src="${esc(t)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border:0;border-radius:2px"></td><td valign="middle">` : ""}<span style="font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${esc(l.name)}</span>${l.qty > 1 ? `<br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">Qty ${l.qty}</span>` : ""}${t ? "</td></tr></table>" : ""}</td></tr>`; }).join("")}</table>`;
+export type BagLine = { name: string; qty: number; option?: string; slug?: string; unitPaise?: number };
+/** What a cart email knows about the bag. Everything but `lines` is optional, so plain lists still work. */
+export type Bag = { lines: BagLine[]; freeAtPaise?: number; earnPaise?: number; restoreUrl?: string; lowStock?: string[] };
+/** The same piece twice (same name and option) is one row with the quantities added. */
+export const mergeLines = (rows: BagLine[]): BagLine[] => {
+  const out: BagLine[] = [];
+  for (const r of rows) { const m = out.find((x) => x.name === r.name && (x.option ?? "") === (r.option ?? "")); if (m) m.qty += r.qty; else out.push({ ...r }); }
+  return out;
+};
+export const bagTotalPaise = (rows: BagLine[]) => rows.reduce((n, r) => n + (r.unitPaise ?? 0) * r.qty, 0);
+/** One line of plain text per row, for the text version of a cart email. */
+export const bagText = (rows: BagLine[]) => mergeLines(rows).map((l) => `${l.name}${l.option ? ` (${l.option})` : ""} x ${l.qty}${l.unitPaise ? ` - ${inr(l.unitPaise * l.qty)}` : ""}`).join("\n");
+
+/** A list of things with a photo each (used by the cart reminders): photo and name link to the product, with the option, quantity and price. */
+export const items = (s: Site, input: BagLine[]) => {
+  const rows = mergeLines(input);
+  const total = bagTotalPaise(rows), priced = rows.length > 0 && rows.every((r) => r.unitPaise);
+  const F = `font-family:${SANS}`;
+  const body = rows.map((l, i) => {
+    const t = thumb(s, l.name), slug = l.slug ?? SHOP[l.name], href = slug ? `${s.url}/products/${slug}` : s.url;
+    const alt = `${l.name}${l.option ? `, ${l.option}` : ""}`;
+    const name = `<a href="${esc(href)}" style="${F};font-weight:700;font-size:15px;color:${C.ink};text-decoration:none">${esc(l.name)}</a>`;
+    const sub = [l.option, l.qty > 1 ? `Qty ${l.qty}` : ""].filter(Boolean).map((x) => esc(x!)).join(" &middot; ");
+    return `<tr><td style="padding:12px 0;${i < rows.length - 1 || priced ? `border-bottom:1px solid ${C.line}` : ""}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${t ? `<td width="80" style="width:80px;padding-right:16px"><a href="${esc(href)}"><img src="${esc(t)}" width="64" height="64" alt="${esc(alt)}" style="display:block;width:64px;height:64px;border:0;border-radius:2px"></a></td>` : ""}<td valign="middle">${name}${sub ? `<br><span style="${F};font-size:12px;line-height:1.6;color:${C.mute}">${sub}</span>` : ""}</td>${l.unitPaise ? `<td valign="middle" align="right" style="padding-left:12px;${F};font-size:14px;color:${C.ink};white-space:nowrap">${inr(l.unitPaise * l.qty)}</td>` : ""}</tr></table></td></tr>`;
+  }).join("");
+  const sum = priced ? `<tr><td style="padding:12px 0 2px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="${F};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${C.mute}">Subtotal</td><td align="right" style="${F};font-weight:700;font-size:15px;color:${C.ink}">${inr(total)}</td></tr></table></td></tr>` : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${body}${sum}</table>`;
+};
+/** The truthful extras under a bag: how far from free shipping, and what the bag would earn. Empty when there is nothing true to say. */
+export const bagNotes = (b: Bag) => {
+  const total = bagTotalPaise(b.lines), out: string[] = [];
+  if (b.freeAtPaise && total > 0) out.push(total >= b.freeAtPaise ? "Your bag ships free." : `${inr(b.freeAtPaise - total)} more and your bag ships free.`);
+  if (b.earnPaise && b.earnPaise > 0) out.push(`This bag earns ${b.earnPaise / 100} North Rituals once it is delivered.`);
+  for (const n of b.lowStock ?? []) out.push(n);
+  return out.length ? `<p style="margin:14px 0 0;text-align:center;font-family:${SANS};font-size:13px;line-height:1.7;color:${C.emberText}">${out.map(esc).join("<br>")}</p>` : "";
+};
 
 // ---- Designed blocks -------------------------------------------------------------------------------------------
 const SHOP: Record<string, string> = { "Stone Candle": "stone-candle", "Morning Sandal": "morning-sandal", "Temple Dhoop": "temple-dhoop", "Cone Dhoop": "cone-dhoop", "Clay Vessel": "clay-vessel", "Terracotta Jar": "terracotta-jar" };
@@ -49,7 +83,7 @@ export const steps = (at: number) => {
 /** The order itself, set in a soft panel like a slip of paper. */
 export const slip = (inner: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#F9F4E8;border:1px solid ${C.line}"><tr><td style="padding:8px 22px 18px">${inner}</td></tr></table>`;
 /** Short facts side by side, each under a fine rule. */
-export const meta = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>${rows.map(([k, v], i) => `<td width="${Math.floor(100 / rows.length)}%" valign="top" style="padding:14px ${i < rows.length - 1 ? 14 : 0}px 0 0;border-top:1px solid ${C.ink}"><p style="margin:0 0 4px;font-family:${SANS};font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:${C.mute}">${esc(k)}</p><p style="margin:0;font-family:${SANS};font-weight:700;font-size:15px;line-height:1.35;color:${C.ink};word-break:break-word">${v}</p></td>`).join("")}</tr></table>`;
+export const meta = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px"><tr>${rows.map(([k, v], i) => `<td width="${Math.floor(100 / rows.length)}%" valign="top" style="padding:14px ${i < rows.length - 1 ? 14 : 0}px 0 0;border-top:1px solid ${C.ink}"><p style="margin:0 0 4px;font-family:${SANS};font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.mute}">${esc(k)}</p><p style="margin:0;font-family:${SANS};font-weight:700;font-size:15px;line-height:1.35;color:${C.ink};word-break:break-word">${v}</p></td>`).join("")}</tr></table>`;
 /** A warm call-out, used for North Rituals. */
 export const panel = (title: string, text: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;background:${C.gold}"><tr><td style="padding:16px 20px"><p style="margin:0 0 4px;font-family:${SANS};font-weight:700;font-size:16px;color:${C.ink}">${title}</p><p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.ink}">${text}</p></td></tr></table>`;
 /** Three pieces to look at next, skipping anything already in the order. */
@@ -69,7 +103,7 @@ export const photo = (s: Site, file: string, alt: string) => `<img src="${esc(s.
 export type OrderLike = { id: string; method: "online" | "cod"; totalPaise: number; subtotalPaise: number; shippingPaise: number; codFeePaise: number; discountPaise?: number; couponCode?: string; lines: { name: string; option?: string; qty: number; unitPaise: number }[] };
 export function receipt(o: OrderLike, s?: Site) {
   const row = (l: string, r: string, strong = false) => `<tr><td style="padding:${strong ? "14px 0 0" : "7px 0"};${strong ? `border-top:1px solid ${C.ink};` : ""}font-family:${SANS};font-size:${strong ? 16 : 14}px;font-weight:${strong ? 700 : 400};color:${strong ? C.ink : C.mute}">${l}</td><td style="padding:${strong ? "14px 0 0" : "7px 0"};${strong ? `border-top:1px solid ${C.ink};` : ""}text-align:right;font-family:${SANS};font-size:${strong ? 16 : 14}px;font-weight:${strong ? 700 : 400};color:${C.ink}">${r}</td></tr>`;
-  const items = o.lines.map((l) => { const t = s && thumb(s, l.name); return `<tr><td style="padding:14px 0;border-bottom:1px solid ${C.line}">${t ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:16px;vertical-align:middle"><img src="${esc(t)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;border:0;border-radius:2px"></td><td style="vertical-align:middle">` : ""}<span style="font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${esc(l.name)}</span><br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${l.option ? esc(l.option) + " · " : ""}Qty ${l.qty}</span>${t ? "</td></tr></table>" : ""}</td><td style="padding:14px 0;border-bottom:1px solid ${C.line};text-align:right;vertical-align:middle;font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${inr(l.unitPaise * l.qty)}</td></tr>`; }).join("");
+  const items = o.lines.map((l) => { const t = s && thumb(s, l.name); return `<tr><td style="padding:14px 0;border-bottom:1px solid ${C.line}">${t ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:16px;vertical-align:middle"><img src="${esc(t)}" width="72" height="72" alt="${esc(l.name + (l.option ? ", " + l.option : ""))}" style="display:block;width:72px;height:72px;border:0;border-radius:2px"></td><td style="vertical-align:middle">` : ""}<span style="font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${esc(l.name)}</span><br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${l.option ? esc(l.option) + " · " : ""}<span style="white-space:nowrap">Qty ${l.qty}</span></span>${t ? "</td></tr></table>" : ""}</td><td style="padding:14px 0;border-bottom:1px solid ${C.line};text-align:right;vertical-align:middle;font-family:${SANS};font-weight:700;font-size:15px;color:${C.ink}">${inr(l.unitPaise * l.qty)}</td></tr>`; }).join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 8px">${items}${row("Subtotal", inr(o.subtotalPaise))}${o.discountPaise ? row(`Discount${o.couponCode ? ` (${esc(o.couponCode)})` : ""}`, "-" + inr(o.discountPaise)) : ""}${row("Delivery", o.shippingPaise ? inr(o.shippingPaise) : "Complimentary")}${o.codFeePaise ? row("Pay on delivery fee", inr(o.codFeePaise)) : ""}${row(o.method === "cod" ? "Total, due on delivery" : "Total paid", inr(o.totalPaise), true)}</table>`;
 }
 export const receiptText = (o: OrderLike) => o.lines.map((l) => `${l.name}${l.option ? ` (${l.option})` : ""} x ${l.qty}   ${inr(l.unitPaise * l.qty)}`).join("\n") + `${o.discountPaise ? `\nDiscount: -${inr(o.discountPaise)}` : ""}\nDelivery: ${o.shippingPaise ? inr(o.shippingPaise) : "Complimentary"}${o.codFeePaise ? `\nPay on delivery fee: ${inr(o.codFeePaise)}` : ""}\nTotal: ${inr(o.totalPaise)}`;
@@ -95,7 +129,7 @@ ${small(`Questions? Reply to this email or write to <a href="mailto:hello@22nort
 <tr><td style="background:${T};padding:30px 28px 26px" align="center">
 <p style="margin:0 0 14px;font-family:${SANS};font-weight:400;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:${C.gold}">Made by hand in India.</p>
 <p style="margin:0 0 16px;font-family:${SANS};font-size:12px;letter-spacing:.06em;line-height:1.9;color:#F3E9D6">${flink("Shop", "/collections")} ${flink("Track an order", "/track")} ${flink("Shipping &amp; returns", "/shipping-and-returns")} ${flink("Privacy", "/privacy-policy")} ${flink("Terms", "/terms")}</p>
-<p style="margin:0;font-family:${SANS};font-size:11px;line-height:1.7;color:#D9CDB8">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</p></td></tr>
+<p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.7;color:#E6DCC8">${esc(s.business ?? "22° North")}${s.address ? `<br>${esc(s.address)}` : ""}<br>You are receiving this because of an account, order or request at 22north.in.</p></td></tr>
 </table></td></tr></table>
 
 </body></html>`;

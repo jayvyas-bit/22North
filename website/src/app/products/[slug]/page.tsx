@@ -3,8 +3,9 @@ import Product from "../../Product";
 import { getCatalog } from "../../../server/catalog";
 import { approved } from "../../../server/reviews";
 import { getSettings } from "../../../server/settings";
+import { priceRange } from "../../../site/product-data";
 import { skuOf } from "../../../site/sku";
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://22north-website.vercel.app";
+import { SITE, abs, ldString, offerLd, breadcrumbLd } from "../../../lib/jsonld";
 
 // Products added in the admin after a build are rendered the first time someone asks for them, then kept.
 export const dynamicParams = true;
@@ -24,8 +25,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { slug } = await params;
   const d = await find(slug);
   if (!d) notFound();
-  const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
+  const st = await getSettings();
+  const crumbs = breadcrumbLd([{ name: "Home", path: "/" }, { name: "Collections", path: "/collections" }, { name: d.name, path: `/products/${d.slug}` }]);
   const rv = await approved(slug).catch(() => ({ count: 0, average: 0 }));
-  const ld = { "@context": "https://schema.org", "@type": "Product", name: d.name, description: d.tagline, image: abs(d.cartImg), sku: skuOf(d, (await getSettings()).collections), url: `${SITE}/products/${d.slug}`, brand: { "@type": "Brand", name: "22° North" }, ...(rv.count ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rv.average, reviewCount: rv.count } } : {}), offers: { "@type": "Offer", url: `${SITE}/products/${d.slug}`, priceCurrency: "INR", price: d.price, availability: "https://schema.org/InStock" } };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} /><Product slug={slug} /></>;
+  const ld = { "@context": "https://schema.org", "@type": "Product", name: d.name, description: d.tagline, image: abs(d.cartImg), sku: skuOf(d, st.collections), url: `${SITE}/products/${d.slug}`, brand: { "@type": "Brand", name: "22° North" }, ...(rv.count ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rv.average, reviewCount: rv.count } } : {}), offers: offerLd(`${SITE}/products/${d.slug}`, priceRange(d), st) };
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldString(ld) }} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldString(crumbs) }} /><Product slug={slug} /></>;
 }

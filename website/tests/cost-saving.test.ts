@@ -20,11 +20,11 @@ test("prepaid saving: off, flat, percent, cap, never above the goods", () => {
   assert.ok(Number.isInteger(prepaidDiscountPaise(P("percent", 7), 12345)));
 });
 
-test("settings: older rows still load, new fields validate, defaults are switched off", () => {
+test("settings: older rows still load, new fields validate, first-order COD cap defaults to 1000, prepaid discount is off", () => {
   const { fragrances: _f, collections: _c, codFirstMaxRupees: _a, prepaidKind: _b, prepaidValue: _d, prepaidCapRupees: _e, gatewayFeePct: _g, courierCostRupees: _h, ...legacy } = DEFAULT_SETTINGS;
   assert.equal(ShopSettingsSchema.safeParse(legacy).success, true);
   const f = withCostDefaults({} as Partial<typeof DEFAULT_SETTINGS>);
-  assert.equal(f.codFirstMaxRupees, 0); assert.equal(f.prepaidKind, "off");
+  assert.equal(f.codFirstMaxRupees, 1000); assert.equal(f.prepaidKind, "off");
   assert.equal(ShopSettingsSchema.safeParse({ ...legacy, prepaidKind: "percent", prepaidValue: 31 }).success, false);
   assert.equal(ShopSettingsSchema.safeParse({ ...legacy, prepaidKind: "percent", prepaidValue: 5, prepaidCapRupees: 100, codFirstMaxRupees: 1500 }).success, true);
   assert.equal(ShopSettingsSchema.safeParse({ ...legacy, gatewayFeePct: 20 }).success, false);

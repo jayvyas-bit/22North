@@ -9,6 +9,7 @@ import { signedInEmail, starBalance, spendStars, attachStars, restoreStars } fro
 import { orders } from "../../../server/orders";
 import { after } from "next/server";
 import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
+import { addressKey } from "../../../server/address-key";
 import { alertLowStock } from "../../../server/lowstock";
 import { report } from "../../../server/errors";
 import { createPaymentLink, existingPaymentLinkUrl, razorpayConfigured } from "../../../server/razorpay";
@@ -18,6 +19,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 
 export async function POST(req: Request) {
   if (!(await allow(req, "checkout", 12, 600))) return tooMany();
+  if (Number(req.headers.get("content-length") ?? 0) > 20_000) return json({ error: "too_large" }, 413); // refuse before reading a huge body
   const text = await req.text();
   if (text.length > 20_000) return json({ error: "too_large" }, 413);
   let raw: unknown;
@@ -55,13 +57,23 @@ export async function POST(req: Request) {
   if (rest.method === "cod" && otpConfigured() && !checkToken(rest.phone, otp)) return json({ error: "phone_unverified" }, 403);
   // Fraud brakes: cash-on-delivery is where fake orders and returns-to-origin cost money, so cap it per phone and per address.
   // A double click or retry repeats the same idempotency key: it returns the same order, so it must not use up the day's allowance.
-  if (rest.method === "cod" && !(await orders.hasKey(idempotencyKey)) && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, rest.line1 + rest.pincode))) return json({ error: "cod_limit" }, 429);
+  if (rest.method === "cod" && !(await orders.hasKey(idempotencyKey)) && !(await allow(req, "cod-phone", 3, 86400, rest.phone) && await allow(req, "cod-addr", 4, 86400, addressKey(rest.line1, rest.pincode)))) return json({ error: "cod_limit" }, 429);
   if (rest.method === "online" && !razorpayConfigured()) return json({ error: "online_payments_unavailable" }, 503);
+  // One address cannot be used to send a stranger endless order and payment emails: a handful of orders per email a day. A retry with the same key is free.
+  if (!(await orders.hasKey(idempotencyKey)) && !(await allow(req, "order-email", 6, 86400, rest.email))) return tooMany();
+  // Unpaid online orders hold stock for 30 minutes, so one phone may only start a handful a day (a retry with the same key is free).
+  if (rest.method === "online" && !(await orders.hasKey(idempotencyKey)) && !(await allow(req, "online-phone", 6, 86400, rest.phone))) return tooMany();
 
   // Give back stock held by unpaid online orders. A scheduler is only a backstop; this keeps stock honest without one.
   try { await Promise.all((await orders.stale(35)).slice(0, 10).map((id) => orders.cancel(id))); } catch { /* never block a checkout on cleanup */ }
   // Stock, coupon use and gift-card balance are all taken inside one database step: if any part fails, none of it sticks.
-  if (starsUsed > 0 && (await spendStars(rest.email, starsUsed, idempotencyKey)) < starsUsed) { await restoreStars({ key: idempotencyKey }); return json({ error: "stars_changed" }, 409); }
+  // A retry of an order that already exists (same key) never spends or gives back Rituals: they belong to the first request.
+  if (starsUsed > 0 && (await orders.hasKey(idempotencyKey))) starsUsed = 0;
+  if (starsUsed > 0) {
+    const took = await spendStars(rest.email, starsUsed, idempotencyKey);
+    if (took < 0) return json({ error: "stars_changed" }, 409); // this key already carries a different spend: leave it alone
+    if (took < starsUsed) { await restoreStars({ key: idempotencyKey }); return json({ error: "stars_changed" }, 409); }
+  }
   let created;
   try { created = await orders.create(idempotencyKey, { status: rest.method === "online" ? "awaiting_payment" : "placed", input: rest, priced, couponKind }); }
   catch (err) { if (starsUsed > 0) await restoreStars({ key: idempotencyKey }).catch(() => {}); await report(err, { where: "checkout.create" }); return json({ error: "order_failed" }, 500); }

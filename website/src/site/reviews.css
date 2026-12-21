@@ -2,5 +2,5 @@
 .rvw-sum { margin: 8px 0 24px; }
 .rvw-stars { letter-spacing: .1em; margin: 0; }
 .rvw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-.rvw-body { margin: 8px 0; line-height: 1.6; }
-.rvw-by { margin: 0; font-size: .875rem; opacity: .75; }
+.rvw-body { margin: 8px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.rvw-by { margin: 0; font-size: .875rem; opacity: .75; overflow-wrap: anywhere; }

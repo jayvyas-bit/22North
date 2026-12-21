@@ -3,7 +3,7 @@ import { inr } from "../../lib/money";
 import { useSearchParams } from "next/navigation";
 import PageChrome from "../../site/PageChrome";
 import Link from "../../site/Link";
-import { notesText } from "../../site/product-data";
+import { notesText, priceRange } from "../../site/product-data";
 import { useCatalog } from "../../site/catalog-context";
 import { INFO } from "../../site/info-pages";
 import { matcher, strength } from "../../lib/search-match";
@@ -31,7 +31,7 @@ export default function Search() {
         </div>
         <div className="cx-sr">
           {!q && <p className="cx-count">Popular right now</p>}
-          {(q ? products : DETAILS.slice(0, 4)).map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type}, {inr(d.price)}{q && rank(d) === 1 ? `, scent notes match “${q}”` : ""}</small></span></Link>)}
+          {(q ? products : DETAILS.slice(0, 4)).map((d) => <Link key={d.id} to={`/products/${d.slug}`} label={d.name} className="cx-res"><img src={d.cartImg} alt="" /><span><b>{d.name}</b><small>{d.type}, {priceRange(d).varies ? "from " : ""}{inr(priceRange(d).from)}{q && rank(d) === 1 ? `, scent notes match “${q}”` : ""}</small></span></Link>)}
           {pages.map((i) => <Link key={i.slug} to={`/${i.slug}`} label={i.title} className="cx-res"><span><b>{i.title}</b><small>{i.intro}</small></span></Link>)}
         </div>
       </div>

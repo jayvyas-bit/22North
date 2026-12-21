@@ -1,11 +1,12 @@
 import "server-only";
 import { report } from "./errors";
 import { sendWhatsApp } from "./whatsapp";
-import type { OrderView } from "./orders";
-import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, backInStock, ownerAlert, type Msg } from "./email-templates";
+import { orders, type OrderView } from "./orders";
+import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, orderOutForDelivery, deliveryProblem, backInStock, ownerAlert, type Msg } from "./email-templates";
 import { reviewUrl } from "./reviews";
 import { registerPhotos, type Site } from "./email-layout";
 import { getCatalog } from "./catalog";
+import { supabase, supabaseConfigured } from "./supabase";
 
 // Transactional email through Resend's HTTP API (no SDK). A failed email must never fail an order,
 // so every send swallows its error and logs it.
@@ -45,7 +46,18 @@ export const sendOrderConfirmation = async (o: OrderView) => (await warm(), toCu
 export const sendShipped = async (o: OrderView) => (await warm(), toCustomer(o, orderShipped(site(), o), "shipped"));
 export const sendDelivered = async (o: OrderView) => (await warm(), toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered"));
 export const sendCancelled = async (o: OrderView) => (await warm(), toCustomer(o, orderCancelled(site(), o)));
-export const sendRefunded = async (o: OrderView) => (await warm(), toCustomer(o, orderRefunded(site(), o)));
+export const sendRefunded = async (o: OrderView) => { await warm(); const x = await orders.extras([o.id]).catch(() => null); return toCustomer(o, orderRefunded(site(), { ...o, refundedPaise: x?.get(o.id)?.refundedPaise })); };
+/** Once per order and kind: the "already sent" table (migration 0029) is what stops a repeated courier scan emailing twice. Without it, nothing is sent. */
+async function once(kind: string, id: string, send: () => Promise<boolean>): Promise<boolean> {
+  if (!supabaseConfigured()) return false;
+  const { error } = await supabase().from("automation_sent").insert({ kind, ref: id });
+  if (error) return false; // already sent (23505), or the table is missing: stay quiet
+  const ok = await send();
+  if (!ok) await supabase().from("automation_sent").delete().eq("kind", kind).eq("ref", id);
+  return ok;
+}
+export const sendOutForDelivery = async (o: OrderView) => once("ofd", o.id, async () => (await warm(), toCustomer(o, orderOutForDelivery(site(), o))));
+export const sendDeliveryProblem = async (o: OrderView, reason?: string, attempt = 1) => once("ndr" + attempt, o.id, async () => (await warm(), toCustomer(o, deliveryProblem(site(), o, reason))));
 export const sendBackInStock = (to: string, product: { name: string; slug: string; tagline?: string }) => sendEmail({ to, ...backInStock(site(), product) });
 
 // To the owner: a new order to pack. Goes to OWNER_EMAIL, else the first ADMIN_EMAILS address.
@@ -53,5 +65,6 @@ export async function sendOwnerAlert(o: OrderView) {
   const to = process.env.OWNER_EMAIL || (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
   if (!to) return false;
   await warm();
-  return sendEmail({ to, replyTo: o.email, ...ownerAlert(site(), o) });
+  const ship = await orders.address(o.id).catch(() => null);
+  return sendEmail({ to, replyTo: o.email, ...ownerAlert(site(), { ...o, ship }) });
 }

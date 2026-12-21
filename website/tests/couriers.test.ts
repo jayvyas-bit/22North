@@ -5,6 +5,7 @@ import { rankQuotes, pickCourier, courierOf, type Quote } from "../src/server/co
 import { configuredCouriers, adapterForOrder, quoteAll, chooseCourier, clearQuoteCache } from "../src/server/couriers";
 import * as sfx from "../src/server/couriers/shadowfax";
 import { isUnknown } from "../src/server/http";
+process.env.WEBHOOK_URL_KEY = "1"; // the secret-in-URL form is opt-in; this file tests it
 import { POST as sfxHook } from "../src/app/api/webhooks/shadowfax/route";
 
 const KEYS = ["DELHIVERY_TOKEN", "DELHIVERY_PICKUP_NAME", "DELHIVERY_PICKUP_PINCODE", "DELHIVERY_WEBHOOK_AUTH", "SHADOWFAX_TOKEN", "SHADOWFAX_BASE_URL", "SHADOWFAX_PICKUP_NAME", "SHADOWFAX_PICKUP_PINCODE", "SHADOWFAX_WEBHOOK_AUTH", "SHADOWFAX_COD"];
@@ -149,4 +150,13 @@ test("Shadowfax webhook route: wrong or missing secret is refused, right secret 
   assert.equal((await post({ authorization: "s3cret" }, { client_order_id: "22N-00000000", status: "delivered" })).status, 200);
   assert.equal((await post({}, { client_order_id: "x", status: "delivered" }, "http://x/w?key=s3cret")).status, 200);
   assert.equal((await sfxHook(new Request("http://x/w", { method: "POST", headers: { authorization: "s3cret" }, body: "{oops" }))).status, 400);
+});
+
+test("Delhivery cancel: a 200 reply that says Failure is an error, a clean reply is not", async () => {
+  setDelhivery();
+  const { cancelShipment } = await import("../src/server/delhivery");
+  mock({ "/api/p/edit": () => json({ status: "Failure", error: "Incorrect Waybill/OrderID, please try again" }) });
+  await assert.rejects(() => cancelShipment("123"), /Incorrect Waybill/);
+  mock({ "/api/p/edit": () => json({ status: true, order_id: "22N-00000000" }) });
+  await cancelShipment("123");
 });

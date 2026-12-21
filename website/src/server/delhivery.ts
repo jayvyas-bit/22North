@@ -48,7 +48,9 @@ export async function createShipment(o: OrderView, a: Address): Promise<{ awb: s
 export async function cancelShipment(awb: string): Promise<void> {
   const res = await fetchT(`${delhiveryBase()}/api/p/edit`, { method: "POST", headers: { ...delhiveryAuth(), "content-type": "application/json" }, body: JSON.stringify({ waybill: awb, cancellation: "true" }) }, 15_000, "Delhivery");
   const j: any = await res.json().catch(() => ({}));
-  if (!res.ok || j?.status === false) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
+  // Delhivery answers HTTP 200 with {"status":"Failure","error":...} for a bad waybill, so read the body, not just the status code.
+  const failed = j?.status === false || /^fail/i.test(String(j?.status ?? "")) || !!j?.error;
+  if (!res.ok || failed) throw new ExternalError(`delhivery cancel ${res.status}${j?.error ? `: ${j.error}` : ""}`.slice(0, 200), "definite");
 }
 
 // Delhivery pushes scan updates to a URL set up with their integration team. It has no signature scheme, so we compare a shared
@@ -60,6 +62,8 @@ const same = (a: string, b: string) => {
   return d === 0;
 };
 export function webhookAuthOk(header: string | null, key: string | null = null): boolean {
+  // The key in the URL ends up in logs, so it only works if WEBHOOK_URL_KEY=1 is set (for a courier that cannot send a header).
+  if (process.env.WEBHOOK_URL_KEY !== "1") key = null;
   const want = process.env.DELHIVERY_WEBHOOK_AUTH ?? "";
   const got = (header ?? key ?? "").replace(/^(Token|Bearer)\s+/i, "");
   return !!want && !!got && same(got, want);

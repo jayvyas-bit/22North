@@ -25,7 +25,7 @@ export const choosable = (q: Quote) => q.ok ? q.serviceable : true;
 
 /** Courier prices come with paise (₹80.50), so show them; whole rupees stay plain. */
 const price = (p: number) => "₹" + (p / 100).toLocaleString("en-IN", { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const note = (q: Quote) => !q.ok ? `Couldn't get a price from ${COURIER_NAME[q.courier]}, you can still ship with it.` : q.note ?? "";
+const note = (q: Quote) => !q.ok ? `Couldn't get a price from ${COURIER_NAME[q.courier]}${q.note ? `: ${q.note}` : ""}. You can still ship with it.` : q.note ?? "";
 
 export default function CourierCompare({ quotes, value, onChange, disabled, name = "courier" }: { quotes: Quote[] | null; value: Courier; onChange: (c: Courier) => void; disabled?: boolean; name?: string }) {
   if (quotes === null) return <div className="adx-cc" aria-busy="true" aria-label="Getting courier prices"><SkeletonBar h={56} /><SkeletonBar h={56} /></div>;

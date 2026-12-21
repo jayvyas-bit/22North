@@ -31,6 +31,20 @@ function PriceCell({ d, canEdit, onSave }: { d: Item; canEdit: boolean; onSave: 
   return <label className="adp-price"><span aria-hidden="true">₹</span><input className="ad-in" type="number" inputMode="numeric" min={1} max={500000} value={v} disabled={!canEdit || busy} aria-label={`Price in rupees for ${d.name}`} aria-invalid={!valid} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { setV(String(d.price)); (e.target as HTMLInputElement).blur(); } }} /></label>;
 }
 
+/** Price of one fragrance. Blank means it uses the product price. */
+function OptPrice({ o, base, canEdit, onSave }: { o: Opt; base: number; canEdit: boolean; onSave: (r: number | null) => Promise<boolean> }) {
+  const cur = o.pricePaise / 100, shown = cur === base ? "" : String(cur);
+  const [v, setV] = useState(shown), [busy, setBusy] = useState(false);
+  useEffect(() => setV(shown), [shown]);
+  const commit = async () => {
+    if (busy || v === shown) return;
+    const n = Number(v), blank = v.trim() === "";
+    if (!blank && !(Number.isInteger(n) && n >= 1 && n <= 500000)) { setV(shown); return; }
+    setBusy(true); const ok = await onSave(blank ? null : n); setBusy(false); if (!ok) setV(shown);
+  };
+  return <label className="adp-price"><span aria-hidden="true">₹</span><input className="ad-in" type="number" inputMode="numeric" min={1} max={500000} placeholder={String(base)} value={v} disabled={!canEdit || busy} aria-label={`Price in rupees for ${o.scentName ?? "Standard"}`} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} /></label>;
+}
+
 export default function Products({ api, say }: { api: Api; say: Say }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [canEdit, setCanEdit] = useState(true);
@@ -86,6 +100,13 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
     const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, data: toData({ ...toForm(d), price: String(rupees) }), active: d.active }) });
     say(r.ok ? `${d.name} is now ${inrPaise(rupees * 100)}. Live within a few minutes.` : "Could not change the price. Open the product to see what needs fixing.", !r.ok); loadProducts(); return r.ok;
   }
+  async function setScentPrice(d: Item, scent: number, rupees: number | null) {
+    const next: Record<number, number> = { ...(d.scentPrices ?? {}) };
+    if (rupees === null || rupees === d.price) delete next[scent]; else next[scent] = rupees;
+    const f = { ...toForm(d), scentPrices: Object.keys(next).length ? next : undefined };
+    const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, data: toData(f), active: d.active }) });
+    say(r.ok ? "Price saved. Live within a few minutes." : "Could not change the price. Open the product to see what needs fixing.", !r.ok); loadProducts(); return r.ok;
+  }
   const cols = cfg.collections, skuFor = (d: Item) => skuOf(d, cols);
   const known = new Set(cols.map((c) => c.name)), counts: Record<string, number> = {};
   for (const d of items) counts[d.type] = (counts[d.type] ?? 0) + 1;
@@ -105,7 +126,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
     const optCols: Col<Opt>[] = [
       { key: "o", header: "Option", primary: true, render: (o) => <span className="adp-opt-name"><i className="adp-sw" style={{ background: fr(o.scentName)?.color ?? "var(--border)" }} />{o.scentName ?? "Standard"}</span> },
       { key: "sku", header: "SKU", render: (o) => <code>{o.sku}</code> },
-      { key: "p", header: "Price", num: true, render: (o) => inrPaise(o.pricePaise) },
+      { key: "p", header: "Price", num: true, actions: true, render: (o) => <OptPrice o={o} base={pd.price} canEdit={canEdit && pd.scents.length > 0} onSave={(r) => setScentPrice(pd, o.scent, r)} /> },
       { key: "c", header: "Cost to you", actions: true, render: (o) => <label className="adp-price"><span aria-hidden="true">₹</span><input className="ad-in" type="number" min={0} step="0.01" inputMode="decimal" placeholder="Not set" aria-label={`Cost price in rupees for ${o.scentName ?? "Standard"}`} disabled={!canEdit || !cost.ready} value={cost.draft[o.key] ?? ""} onChange={(e) => setCost({ ...cost, draft: { ...cost.draft, [o.key]: e.target.value } })} /></label> },
       { key: "s", header: "In stock", actions: true, render: (o) => <StockCell o={o} canEdit={canEdit} onSave={setStockFor} /> },
     ];

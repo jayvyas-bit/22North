@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { sendShipped, sendDelivered } from "../../../../server/email";
+import { sendShipped, sendDelivered, sendOutForDelivery, sendDeliveryProblem } from "../../../../server/email";
 import { orders } from "../../../../server/orders";
 import { mapStatus, classifyStatus, webhookAuthOk } from "../../../../server/couriers/shadowfax";
 import { recordCourier, clearIssue } from "../../../../server/cod-risk";
@@ -23,7 +23,12 @@ export async function POST(req: Request) {
   if (!/^22N-[0-9A-F]{8}$/.test(id) || (!next && !problem)) return new Response("ok"); // other events: acknowledge and ignore
   const o = await orders.get(id);
   if (!o || o.courier !== "shadowfax" || !o.trackingRef || (awb && o.trackingRef !== awb)) return new Response("ok"); // not ours, not a Shadowfax booking, or a different shipment
-  if (problem) { await recordCourier(id, problem.kind, problem.reason, pick(ev, ["updated_at", "timestamp", "event_time", "status_datetime"]) || String(status)); return new Response("ok"); }
+  if (problem) {
+    const r = await recordCourier(id, problem.kind, problem.reason, pick(ev, ["updated_at", "timestamp", "event_time", "status_datetime"]) || String(status));
+    // Tell the customer on the first two missed deliveries only; later ones would just be noise.
+    if (r && r.ndrAttempt <= 2) after(async () => { const fresh = await orders.get(id); if (fresh) await sendDeliveryProblem(fresh, problem.reason, r.ndrAttempt); });
+    return new Response("ok");
+  }
   if (next === "shipped" && ["paid", "placed", "packed"].includes(o.status)) {
     await orders.update(id, { status: "shipped" });
     after(async () => { const fresh = await orders.get(id); if (fresh) await sendShipped(fresh); });
@@ -32,5 +37,6 @@ export async function POST(req: Request) {
     await clearIssue(id);
     after(async () => { const fresh = await orders.get(id); if (fresh) await sendDelivered(fresh); });
   }
+  if (/out\s*for\s*delivery/i.test(status) && ["paid", "placed", "packed", "shipped"].includes(o.status)) after(async () => { const fresh = await orders.get(id); if (fresh && fresh.status !== "delivered") await sendOutForDelivery(fresh); });
   return new Response("ok");
 }

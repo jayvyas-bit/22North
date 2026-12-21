@@ -1,3 +1,4 @@
+import { priceFor } from "@/site/product-data";
 import { z } from "zod";
 import { requireAdmin } from "../../../../server/admin";
 import { logAdmin } from "../../../../server/audit";
@@ -5,6 +6,7 @@ import { allow, tooMany } from "../../../../server/ratelimit";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
 import { priceCart } from "../../../../server/pricing";
 import { sendEmail, site, emailConfigured } from "../../../../server/email";
+import { bagOf } from "../../../../server/cart-mail";
 import { cartReminder } from "../../../../server/email-templates";
 import { unsubToken, markReminded } from "../../../../server/carts";
 import { getCatalog } from "../../../../server/catalog";
@@ -34,11 +36,11 @@ export async function GET(req: Request) {
     supabase().from("orders").select("id,email,total_paise,status,created_at").in("email", emails).gte("created_at", since).not("status", "in", "(cancelled,refunded,awaiting_payment)").order("created_at", { ascending: true }),
   ]);
   const liveSet = new Set((live.data ?? []).map((x) => x.email)), optSet = new Set((opt.data ?? []).map((x) => x.email));
-  const price = new Map<string, { name: string; paise: number }>();
-  for (const d of cat) price.set(d.id, { name: d.name, paise: d.price * 100 });
+  const price = new Map<string, { name: string; d: (typeof cat)[number] }>();
+  for (const d of cat) price.set(d.id, { name: d.name, d });
   const carts = rows.map((c) => {
     const items = (Array.isArray(c.items) ? c.items : []) as Item[];
-    const lines = items.map((i) => { const p = price.get(i.key.split("-")[0]); return { name: p?.name ?? "Item no longer sold", qty: i.qty, paise: (p?.paise ?? 0) * i.qty }; });
+    const lines = items.map((i) => { const p = price.get(i.key.split("-")[0]); return { name: p?.name ?? "Item no longer sold", qty: i.qty, paise: (p ? priceFor(p.d, Number(i.key.split("-")[1]) || 0) * 100 : 0) * i.qty }; });
     const won = (ord.data ?? []).find((o) => o.email === c.email && o.created_at >= c.saved_at);
     const recovered = !!won, optedOut = optSet.has(c.email);
     return {
@@ -76,7 +78,7 @@ export async function POST(req: Request) {
   const claim = await db.from("abandoned_carts").update({ reminded_at: new Date().toISOString() }).eq("email", e).is("reminded_at", null).select("email");
   if (claim.error || !claim.data?.length) return Response.json({ error: "already_reminded" }, { status: 409, headers: H });
   const s = site(), unsub = `${s.url}/api/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubToken(e)}`;
-  const ok = await sendEmail({ to: e, ...cartReminder(s, priced.lines.map((l) => ({ name: l.name, qty: l.qty })), unsub), unsubscribeUrl: unsub });
+  const ok = await sendEmail({ to: e, ...cartReminder(s, await bagOf(priced, e, s.url), unsub), unsubscribeUrl: unsub });
   if (!ok) { await db.from("abandoned_carts").update({ reminded_at: null }).eq("email", e); return Response.json({ error: "send_failed" }, { status: 502, headers: H }); }
   await markReminded(e).catch(() => {});
   await logAdmin(who.email, "cart reminder", e, "sent by hand");
