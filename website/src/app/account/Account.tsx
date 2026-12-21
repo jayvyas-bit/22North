@@ -19,6 +19,7 @@ const blank: Addr = { id: "", label: "Home", name: "", phone: "", line1: "", lin
 export default function Account() {
   const { sb, user, token, ready, profile, save, signedIn } = useAuth();
   const [tab, setTab] = useState<Tab>("rewards");
+  const [contact, setContact] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
   const [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [msg, setMsg] = useState("");
   const [recovery, setRecovery] = useState(false);
   useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
@@ -26,7 +27,7 @@ export default function Account() {
   const load = useCallback(async () => {
     if (!token) return;
     const r = await fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` } });
-    if (r.ok) setRows((await r.json()).orders); else setErr("We could not load your orders.");
+    if (r.ok) { const j = await r.json(); setRows(j.orders); if (j.contact) setContact(j.contact); } else setErr("We could not load your orders.");
   }, [token]);
   useEffect(() => { load(); }, [load]);
   const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
@@ -51,9 +52,9 @@ export default function Account() {
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
-          <h1>{first ? `Welcome, ${first}` : "Your account"}</h1>
-          <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${bal / 100} North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
-          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : bal / 100}</b></p>
+          <p className="ac-hi">{first ? `Welcome, ${first}` : "Welcome"}</p>
+          <p className="ac-sub">{stars === null ? " " : bal > 0 ? `${inrPaise(bal)} in North Rituals to spend` : `Earn ${STAR_PERCENT}% back in North Rituals`}</p>
+          <p className="ac-pts"><span>North Rituals</span><b>{stars === null ? "…" : `${bal / 100} · ${inrPaise(bal)}`}</b></p>
           {next && <p className="ac-pts"><span>{stars!.lots.length > 1 ? "First expire" : "Expire"}</span><b>{day(next.expiresAt)}</b></p>}
           {member && <p className="ac-pts"><span>Member ID</span><b>{member}</b></p>}
           <nav className="ac-nav" aria-label="Account sections">
@@ -69,9 +70,8 @@ export default function Account() {
           {tab === "rewards" && (
             <>
               <h2>Account &amp; rewards</h2>
-              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{bal > 0 ? `${bal / 100} North Rituals` : "North Rituals"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Rituals. Each ray is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p></div></div>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{bal > 0 ? `${bal / 100} North Rituals · ${inrPaise(bal)} off` : "North Rituals"}</h3><p>{bal > 0 ? `Use them on your next order at checkout. ${stars!.lots.map((l) => `${l.remainingPaise / 100} expire${l.remainingPaise === 100 ? "s" : ""} ${day(l.expiresAt)}`).join(", ")}.` : `Every order you receive earns ${STAR_PERCENT}% back in North Rituals. Each one is worth ₹1 off your next order and lasts ${STAR_DAYS} days.`}</p><p><button type="button" className="ac-ulink" onClick={() => go("stars")}>View activity</button></p></div></div>
               <div className="ac-grid">
-                <Tile title="North Rituals" onClick={() => go("stars")}>{stars === null ? "Loading…" : bal > 0 ? `${bal / 100} to spend. View activity.` : "View your activity and how they work."}</Tile>
                 <Tile title="Latest order" onClick={() => go("orders")}>{rows === null ? "Loading…" : rows.length ? `${rows[0].id} · ${LABEL[rows[0].status] ?? rows[0].status}` : "No orders yet."}</Tile>
                 <Tile title="Saved addresses" onClick={() => go("settings")}>{addrs.length ? `${addrs.length} saved. Checkout fills in the first one for you.` : "Save an address for faster checkout."}</Tile>
                 <Tile title="Wishlist" onClick={() => go("wishlist")}>{wish.length ? `${wish.length} saved item${wish.length > 1 ? "s" : ""}.` : "Nothing saved yet."}</Tile>
@@ -81,17 +81,17 @@ export default function Account() {
           {tab === "stars" && (
             <>
               <h2>North Rituals</h2>
-              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one ray for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
+              <div className="ac-card ac-sky"><StarSky level={lvl} className="ac-sky-art" /><div><h3>{stars === null ? "Loading…" : `${bal / 100} North Rituals · ${inrPaise(bal)} to spend`}</h3><p>Every order you receive earns {STAR_PERCENT}% back, one North Ritual for each ₹1 off your next order. North Rituals last {STAR_DAYS} days. Choose “Use my North Rituals” at checkout.</p></div></div>
               {stars && stars.lots.length > 0 && <><h3 className="ac-h">Expiring</h3><div className="ac-list">{stars.lots.map((l, i) => <div className="ac-card" key={i}><p><b>{l.remainingPaise / 100} North Rituals</b> · use by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</p></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
-              {stars === null ? null : stars.history.length === 0 ? <p className="cx-lede">Nothing yet. Your first North Rituals arrive when an order is delivered.</p> : (
+              {stars === null ? null : stars.history.length === 0 ? <p className="ac-empty">Nothing yet. Your first North Rituals arrive when an order is delivered. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link></p> : (
                 <div className="ac-list">{stars.history.map((e, i) => <div className="ac-card ac-star-row" key={i}><p><StarMark size={14} className="ac-row-ic" /><b>{e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0) ? "+" : "−"}{Math.abs(e.paise) / 100}</b> {e.kind === "earned" ? "earned" : e.kind === "spent" ? "spent" : e.kind === "adjusted" ? (e.paise > 0 ? "added by 22° North" : "taken back") : "expired"}{e.orderId ? ` · order ${e.orderId}` : e.note ? ` · ${e.note}` : ""}</p><p className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p></div>)}</div>)}
             </>)}
 
           {tab === "orders" && (
             <>
               <h2>My purchases</h2>
-              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <p className="cx-lede">No orders under this email yet. <Link to="/collections" label="Collections" className="cx-link">Browse the collection</Link>.</p> : (
+              {rows === null ? <p className="cx-lede">Loading…</p> : rows.length === 0 ? <div className="ac-card ac-blank"><h3>No orders yet</h3><p>Orders placed with this email appear here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
                 <div className="ac-list">{rows.map((o) => (
                   <div className="ac-card" key={o.id}>
                     <div className="ac-row"><h3>Order {o.id}</h3><span className="ac-pill">{LABEL[o.status] ?? o.status}</span></div>
@@ -105,17 +105,17 @@ export default function Account() {
             <>
               <h2>Settings</h2>
               <h3 className="ac-h">Contact details</h3>
-              <Details name={profile.name ?? ""} phone={profile.phone ?? ""} email={user!.email ?? ""} onSave={(name, phone) => persist({ name, phone }, "Details saved.")} />
+              <Details key={`${profile.name ?? contact.name}|${profile.phone ?? contact.phone}`} name={profile.name || contact.name} phone={profile.phone || contact.phone} email={user!.email ?? ""} onSave={(name, phone) => persist({ name, phone }, "Details saved.")} />
               <h3 className="ac-h">Addresses</h3>
-              <Addresses addrs={addrs} defName={profile.name ?? ""} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />
+              <Addresses addrs={addrs} defName={profile.name || contact.name} defPhone={profile.phone || contact.phone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} />
               <h3 className="ac-h">Password</h3>
-              <div className="ac-card"><PasswordForm onDone={() => flash("Password updated.")} /></div>
+              <div className="ac-card ac-narrow"><PasswordForm onDone={() => flash("Password updated.")} /></div>
             </>)}
 
           {tab === "wishlist" && (
             <>
               <h2>Wishlist</h2>
-              {wish.length === 0 ? <p className="cx-lede">Nothing saved yet. Tap “Save for later” on any product.</p> : (
+              {wish.length === 0 ? <div className="ac-card ac-blank"><h3>Nothing saved yet</h3><p>Tap “Save for later” on any product and it will wait for you here.</p><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
                 <div className="ac-list">{wish.map((slug) => (
                   <div className="ac-card ac-row" key={slug}><Link to={`/products/${slug}`} label={slug} className="cx-link">{slug.replace(/-/g, " ")}</Link>
                     <button type="button" className="ac-x" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>))}</div>)}
@@ -132,12 +132,12 @@ const Tile = ({ title, onClick, children }: { title: string; onClick: () => void
 function Details({ name, phone, email, onSave }: { name: string; phone: string; email: string; onSave: (n: string, p: string) => void }) {
   const [n, setN] = useState(name), [p, setP] = useState(phone);
   return (
-    <form className="ac-card cx-form" onSubmit={(e) => { e.preventDefault(); onSave(n.trim(), p.trim()); }}>
+    <form className="ac-card ac-narrow cx-form" onSubmit={(e) => { e.preventDefault(); onSave(n.trim(), p.trim()); }}>
       <h3>Your details</h3>
       <TextField label="Name" id="d-n" autoComplete="name" value={n} onChange={(e) => setN(e.target.value)} />
       <TextField label="Phone" id="d-p" type="tel" inputMode="numeric" autoComplete="tel-national" value={p} onChange={(e) => setP(e.target.value.replace(/\D/g, "").slice(0, 10))} />
-      <TextField label="Email" id="d-e" value={email} disabled readOnly />
-      <Button type="submit">Save details</Button>
+      <TextField label="Email" id="d-e" type="email" autoComplete="email" value={email} disabled readOnly />
+      <div className="ac-act"><Button type="submit" className="ac-outline">Save details</Button></div>
     </form>);
 }
 
@@ -146,31 +146,31 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState(""), [e, setE] = useState("");
   return (
     <form className="cx-form" onSubmit={async (ev) => { ev.preventDefault(); if (pw.length < 8) { setE("Use at least 8 characters."); return; } const { error } = await sb!.auth.updateUser({ password: pw }); if (error) setE("We could not change it. Try signing in again first."); else { setPw(""); setE(""); onDone(); } }}>
-      <TextField label="New password" id="d-pw" type="password" autoComplete="new-password" value={pw} onChange={(x) => setPw(x.target.value)} />
-      <Button type="submit">Update password</Button>
+      <TextField label="New password" id="d-pw" type="password" autoComplete="new-password" hint="At least 8 characters." value={pw} onChange={(x) => setPw(x.target.value)} />
+      <div className="ac-act"><Button type="submit" className="ac-outline">Update password</Button></div>
       {e && <p className="cx-msg cx-bad" role="alert">{e}</p>}
     </form>);
 }
 
-function Addresses({ addrs, defName, onSave }: { addrs: Addr[]; defName: string; onSave: (a: Addr[]) => void }) {
-  const [edit, setEdit] = useState<Addr | null>(null);
+function Addresses({ addrs, defName, defPhone, onSave }: { addrs: Addr[]; defName: string; defPhone: string; onSave: (a: Addr[]) => void }) {
+  const [edit, setEdit] = useState<Addr | null>(null), [er, setEr] = useState<Record<string, string>>({});
   const set = (k: keyof Addr) => (e: React.ChangeEvent<HTMLInputElement>) => setEdit({ ...edit!, [k]: k === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : k === "phone" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value });
   if (edit) return (
-    <form className="ac-card cx-form" onSubmit={(e) => { e.preventDefault(); const a = edit.id ? edit : { ...edit, id: crypto.randomUUID() }; onSave(addrs.some((x) => x.id === a.id) ? addrs.map((x) => (x.id === a.id ? a : x)) : [...addrs, a]); setEdit(null); }}>
+    <form className="ac-card ac-narrow cx-form" noValidate onSubmit={(e) => { e.preventDefault(); const v: Record<string, string> = {}; if (!edit.name.trim()) v.name = "Please enter the full name."; if (edit.phone.length !== 10) v.phone = "Enter a 10-digit mobile number."; if (!edit.line1.trim()) v.line1 = "Please enter the address."; if (!edit.city.trim()) v.city = "Please enter the city."; if (!edit.state.trim()) v.state = "Please enter the state."; if (!/^[1-9]\d{5}$/.test(edit.pincode)) v.pincode = "Enter a 6-digit pincode."; setEr(v); if (Object.keys(v).length) { document.getElementById("ad-" + ({ name: "n", phone: "p", line1: "1", city: "c", state: "s", pincode: "z" } as Record<string, string>)[Object.keys(v)[0]])?.focus(); return; } const a = edit.id ? edit : { ...edit, id: crypto.randomUUID() }; onSave(addrs.some((x) => x.id === a.id) ? addrs.map((x) => (x.id === a.id ? a : x)) : [...addrs, a]); setEdit(null); setEr({}); }}>
       <h3>{edit.id ? "Edit address" : "New address"}</h3>
       <TextField label="Label (Home, Work…)" id="ad-l" value={edit.label} onChange={set("label")} />
-      <TextField label="Full name" id="ad-n" required autoComplete="name" value={edit.name} onChange={set("name")} />
-      <TextField label="Phone" id="ad-p" required type="tel" inputMode="numeric" value={edit.phone} onChange={set("phone")} />
-      <TextField label="Address line 1" id="ad-1" required autoComplete="address-line1" value={edit.line1} onChange={set("line1")} />
+      <TextField label="Full name" id="ad-n" error={er.name} autoComplete="name" value={edit.name} onChange={set("name")} />
+      <TextField label="Phone" id="ad-p" error={er.phone} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={edit.phone} onChange={set("phone")} />
+      <TextField label="Address line 1" id="ad-1" error={er.line1} autoComplete="address-line1" value={edit.line1} onChange={set("line1")} />
       <TextField label="Address line 2" id="ad-2" autoComplete="address-line2" value={edit.line2} onChange={set("line2")} />
-      <TextField label="City" id="ad-c" required autoComplete="address-level2" value={edit.city} onChange={set("city")} />
-      <TextField label="State" id="ad-s" required autoComplete="address-level1" value={edit.state} onChange={set("state")} />
-      <TextField label="Pincode" id="ad-z" required inputMode="numeric" value={edit.pincode} onChange={set("pincode")} />
-      <div className="ac-row"><Button type="submit">Save address</Button><Button type="button" variant="ghost" onClick={() => setEdit(null)}>Cancel</Button></div>
+      <TextField label="City" id="ad-c" error={er.city} autoComplete="address-level2" value={edit.city} onChange={set("city")} />
+      <TextField label="State" id="ad-s" error={er.state} autoComplete="address-level1" value={edit.state} onChange={set("state")} />
+      <TextField label="Pincode" id="ad-z" error={er.pincode} inputMode="numeric" autoComplete="postal-code" maxLength={6} pattern="[1-9][0-9]{5}" value={edit.pincode} onChange={set("pincode")} />
+      <div className="ac-row"><Button type="submit">Save address</Button><Button type="button" variant="ghost" onClick={() => { setEdit(null); setEr({}); }}>Cancel</Button></div>
     </form>);
   return (
     <>
-      {addrs.length === 0 && <p className="cx-lede">No saved addresses yet.</p>}
+      {addrs.length === 0 && <div className="ac-card ac-blank ac-narrow"><h3>No saved addresses yet</h3><p>Save one and checkout fills it in for you.</p></div>}
       <div className="ac-list">{addrs.map((a, i) => (
         <div className="ac-card" key={a.id}>
           <div className="ac-row"><h3>{a.label || "Address"}</h3>{i === 0 && <span className="ac-pill">Default</span>}</div>
@@ -181,6 +181,6 @@ function Addresses({ addrs, defName, onSave }: { addrs: Addr[]; defName: string;
             <button type="button" onClick={() => onSave(addrs.filter((x) => x.id !== a.id))}>Delete</button>
           </p>
         </div>))}</div>
-      <div style={{ marginTop: 20 }}><Button onClick={() => setEdit({ ...blank, name: defName })}>Add an address</Button></div>
+      <div className="ac-act"><Button className="ac-outline" onClick={() => setEdit({ ...blank, name: defName, phone: defPhone })}>Add an address</Button></div>
     </>);
 }

@@ -1,6 +1,7 @@
 "use client";
 import { ENV } from "./env";
 import { useEffect, useRef } from "react";
+import { useAuth } from "./auth";
 import "./footer.css";
 
 const smallA = ["Our Story", "Care & Safety", "Track an order", "Questions", "Contact", "Sign in"];
@@ -33,6 +34,7 @@ const social = [
 
 export default function Footer({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const ref = useRef<HTMLElement>(null);
+  const { signedIn } = useAuth();
   // pause the endless animation while the footer is offscreen
   useEffect(() => {
     const el = ref.current;
@@ -130,7 +132,7 @@ export default function Footer({ className, style }: { className?: string; style
           <div className="nf-band c">
             <div className="nf-small">
               <nav aria-label="Company">
-                <ul>{smallA.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>
+                <ul>{smallA.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s === "Sign in" && signedIn ? "Your account" : s}</a></li>)}</ul>
               </nav>
               <nav aria-label="Customer care and legal">
                 <ul>{smallB.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>

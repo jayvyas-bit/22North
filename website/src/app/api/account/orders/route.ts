@@ -15,5 +15,6 @@ export async function GET(req: Request) {
   const email = data?.user?.email;
   if (error || !email || !data.user?.email_confirmed_at) return Response.json({ error: "unauthorized" }, { status: 401, headers: H });
   const list = await orders.byEmail(email, 50);
-  return Response.json({ email, orders: list.map(({ email: _e, note: _n, ...o }) => o) }, { headers: H });
+  const last = list[0], contact = { name: last?.name ?? "", phone: (last?.phone ?? "").replace(/\D/g, "").slice(-10) };
+  return Response.json({ email, contact, orders: list.map(({ email: _e, note: _n, phone: _p, ...o }) => o) }, { headers: H });
 }

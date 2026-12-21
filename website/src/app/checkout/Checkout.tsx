@@ -156,6 +156,14 @@ export default function Checkout() {
     const a = profile.addresses?.[0];
     setF((p) => ({ ...p, email: p.email || user.email || "", name: p.name || a?.name || profile.name || "", phone: p.phone || a?.phone || profile.phone || "", line1: p.line1 || a?.line1 || "", line2: p.line2 || a?.line2 || "", city: p.city || a?.city || "", state: p.state || a?.state || "", pincode: a?.pincode || p.pincode }));
   }, [user, profile]);
+  // Name and phone from the last order fill in when the profile has none.
+  useEffect(() => {
+    if (!token) return;
+    fetch("/api/account/orders", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
+      const c = j?.contact; if (!c) return;
+      setF((p) => ({ ...p, name: p.name || c.name || "", phone: p.phone || c.phone || "" }));
+    }).catch(() => {});
+  }, [token]);
   // The pincode typed on a product page ("Delivery to") carries over, so the shopper does not enter it twice.
   useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
   // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
@@ -397,7 +405,7 @@ export default function Checkout() {
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
-            <p className="co-guest">No account needed. We use your details only to deliver this order.</p>
+            <p className="co-guest">{user ? `Signed in as ${user.email}. We use your details only to deliver this order.` : "No account needed. We use your details only to deliver this order."}</p>
             {inApp && <p className="co-guest co-inapp" role="note">You are in {inApp}&apos;s built-in browser, where payment apps can fail to open. If paying does not work, open this page in Chrome or Safari. <button type="button" className="co-add" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button></p>}
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
@@ -446,7 +454,7 @@ export default function Checkout() {
             <ul>{lines.map((l) => <li key={l.key}><a href={pdp(l)} onClick={toPdp(pdp(l))} tabIndex={-1} aria-hidden="true" className={`co-th${thumbOf(l).contain ? " co-contain" : ""}`}><img src={thumbOf(l).src} alt="" /><i aria-hidden="true">{l.qty}</i></a><span className="co-it"><b><a href={pdp(l)} onClick={toPdp(pdp(l))}>{l.name}</a></b><small>{l.option}{l.qty > 1 && <span className="co-each">{inr(l.price)} each</span>}</small>
               {short(l) && <small className="co-short" role="alert">{stock[l.key] === 0 ? "Sold out right now." : `Only ${stock[l.key]} left.`}{stock[l.key] > 0 && <button type="button" className="co-rm" onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: stock[l.key] } : x))}>Take {stock[l.key]}</button>}</small>}
               <span className="co-qty">
-                <span className="co-stepper" role="group" aria-label={`Quantity of ${l.name}`}>
+                <span className="co-stepper" hidden={stock[l.key] === 0} role="group" aria-label={`Quantity of ${l.name}`}>
                   <button type="button" aria-label={`Decrease quantity of ${l.name}`} disabled={l.qty <= 1} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
                   <span aria-live="polite">{l.qty}</span>
                   <button type="button" aria-label={`Increase quantity of ${l.name}`} disabled={l.qty >= 20} onClick={() => setLines((ls) => ls.map((x) => x.key === l.key ? { ...x, qty: Math.min(20, x.qty + 1) } : x))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg></button>
@@ -456,7 +464,7 @@ export default function Checkout() {
             </div>
             <div className="co-rail">
             <div className="co-bagr">
-            <EarnCard stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} />
+            <EarnCard hide={blocked.length > 0} stars={starsEarnedPaise(Math.round(sub * 100), Math.round(disc * 100)) / 100} />
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}

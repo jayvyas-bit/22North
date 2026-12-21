@@ -5,7 +5,7 @@ import { STAR_DAYS } from "../../site/stars-rule";
 
 // "You will earn N North Rituals": the number counts up to the new value, a star twinkles, a fine ring fills.
 // All motion is CSS or one short rAF; with reduced motion the final number simply shows.
-export default function EarnCard({ stars }: { stars: number }) {
+export default function EarnCard({ stars, hide = false }: { stars: number; hide?: boolean }) {
   const [shown, setShown] = useState(stars), prev = useRef(stars), [bump, setBump] = useState(0);
   useEffect(() => {
     const from = prev.current; prev.current = stars;
@@ -17,14 +17,14 @@ export default function EarnCard({ stars }: { stars: number }) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [stars]);
-  if (stars <= 0) return null;
+  if (stars <= 0 || hide) return null;
   const word = shown === 1 ? "North Ritual" : "North Rituals";
   return (
     <div className="co-earn" role="status" aria-live="polite">
       <span className="co-earn-orb" key={bump} aria-hidden="true"><svg className="co-earn-rg" viewBox="0 0 44 44"><circle className="co-earn-ring" cx="22" cy="22" r="19" /></svg><StarMark size={22} className="co-earn-star" /></span>
       <span className="co-earn-txt">
         <b><span className="co-earn-n">{shown}</span> {word}</b>
-        <small>{`Worth ₹${shown}. Arrives with this order, ready to spend on the next. Kept for ${STAR_DAYS} days.`}</small>
+        <small>{`Worth ₹${shown} off your next order. Added once this order is delivered, then kept for ${STAR_DAYS} days.`}</small>
       </span>
     </div>
   );

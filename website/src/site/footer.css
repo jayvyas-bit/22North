@@ -216,3 +216,5 @@
   .nf-small a { display: block; padding: 9px 0; }
   .nf-band.c { height: 480px; }
 }
+.nf-info li a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (pointer: coarse) { .nf-info li a { min-height: 44px; } }

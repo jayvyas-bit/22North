@@ -483,3 +483,5 @@ label.co-stars{cursor:pointer;flex-wrap:nowrap;padding:6px 0}label.co-stars inpu
 fieldset .co-note{margin:16px 0 0}
 .co-inapp{border-left:2px solid var(--clay-600,#8a5a2b);padding:2px 0 2px 14px;opacity:.85}
 .co-inapp .co-add{margin-left:4px}
+.co-stepper[hidden] { display: none; }
+.co-rm { display: inline-flex; align-items: center; min-height: 44px; }

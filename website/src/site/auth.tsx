@@ -4,12 +4,6 @@ import type { User } from "@supabase/supabase-js";
 import { browserSupabase } from "./supabase-browser";
 import "./auth.css";
 
-const ICO = {
-  user: <><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.200 1.900 7 5.500"/></>,
-  mail: <><rect x="3.500" y="5.500" width="17" height="13" rx="2"/><path d="m4 7.500 8 5.500 8-5.500"/></>,
-  lock: <><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/></>,
-};
-function Ico({ n }: { n: keyof typeof ICO }) { return <svg className="au-ico" viewBox="0 0 24 24" aria-hidden="true">{ICO[n]}</svg>; }
 export type Addr = { id: string; label: string; name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
 export type Profile = { name?: string; phone?: string; addresses?: Addr[]; wishlist?: string[] };
 
@@ -79,9 +73,9 @@ export default function AuthModal() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setNote("");
     const v: { n?: string; e?: string; p?: string } = {};
-    if (mode === "up" && !name.trim()) v.n = "Tell us your name.";
-    if (!email.trim()) v.e = "Enter your email address."; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) v.e = "That email does not look right. Check it and try again.";
-    if (mode !== "forgot") { if (!pw) v.p = "Enter your password."; else if (mode === "up" && pw.length < 8) v.p = "Use at least 8 characters."; }
+    if (mode === "up" && !name.trim()) v.n = "Please tell us your name.";
+    if (!email.trim()) v.e = "Please enter your email address."; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) v.e = "That email does not look right. Check it and try again.";
+    if (mode !== "forgot") { if (!pw) v.p = "Please enter your password."; else if (mode === "up" && pw.length < 8) v.p = "Use at least 8 characters."; }
     setFe(v);
     if (v.n || v.e || v.p) { document.getElementById(v.n ? "au-n" : v.e ? "au-e" : "au-p")?.focus(); return; }
     setBusy(true);
@@ -111,16 +105,16 @@ export default function AuthModal() {
         <button type="button" className="au-x" aria-label="Close" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <h2 id="au-t">{title}</h2>
         <p className="au-sub">{mode === "in" ? "Welcome back. Your orders and details are waiting." : mode === "up" ? "Save your details and follow your orders. You never need an account to buy." : "Enter your email and we will send a link to set a new password."}</p>
+        {!note && mode !== "forgot" && <><button type="button" className="au-alt au-google" disabled={busy} onClick={google}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button><p className="au-or"><span>or use email</span></p></>}
         {note ? <p className="au-note" role="status">{note}</p> : (
           <form onSubmit={submit} noValidate>
-            {mode === "up" && <><label htmlFor="au-n">Name</label><div className="au-f"><Ico n="user" /><input id="au-n" ref={first} autoComplete="name" aria-invalid={!!fe.n} aria-describedby={fe.n ? "au-n-e" : undefined} value={name} onChange={(e) => setName(e.target.value)} /></div>{fe.n && <p className="au-fe" id="au-n-e" role="alert">{fe.n}</p>}</>}
-            <label htmlFor="au-e">Email</label><div className="au-f"><Ico n="mail" /><input id="au-e" ref={mode === "up" ? undefined : first} type="email" autoComplete="email" aria-invalid={!!fe.e} aria-describedby={fe.e ? "au-e-e" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></div>{fe.e && <p className="au-fe" id="au-e-e" role="alert">{fe.e}</p>}
-            {mode !== "forgot" && <><label htmlFor="au-p">Password</label><div className="au-f au-pw"><Ico n="lock" /><input id="au-p" type={showPw ? "text" : "password"} aria-invalid={!!fe.p} aria-describedby={fe.p ? "au-p-e" : mode === "up" ? "au-p-h" : undefined} autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="au-eye" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPw && <path d="M4 4l16 16"/>}</svg></button></div>{fe.p && <p className="au-fe" id="au-p-e" role="alert">{fe.p}</p>}{mode === "up" && !fe.p && <p className="au-hint" id="au-p-h">At least 8 characters.</p>}</>}
+            {mode === "up" && <><label htmlFor="au-n">Name</label><div className="au-f"><input id="au-n" ref={first} autoComplete="name" enterKeyHint="next" aria-invalid={!!fe.n} aria-describedby={fe.n ? "au-n-e" : undefined} value={name} onChange={(e) => setName(e.target.value)} /></div>{fe.n && <p className="au-fe" id="au-n-e" role="alert">{fe.n}</p>}</>}
+            <label htmlFor="au-e">Email</label><div className="au-f"><input id="au-e" ref={mode === "up" ? undefined : first} type="email" autoComplete="email" enterKeyHint="next" aria-invalid={!!fe.e} aria-describedby={fe.e ? "au-e-e" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></div>{fe.e && <p className="au-fe" id="au-e-e" role="alert">{fe.e}</p>}
+            {mode !== "forgot" && <><label htmlFor="au-p">Password</label><div className="au-f au-pw"><input id="au-p" enterKeyHint="go" type={showPw ? "text" : "password"} aria-invalid={!!fe.p} aria-describedby={fe.p ? "au-p-e" : mode === "up" ? "au-p-h" : undefined} autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="au-eye" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPw && <path d="M4 4l16 16"/>}</svg></button></div>{fe.p && <p className="au-fe" id="au-p-e" role="alert">{fe.p}</p>}{mode === "up" && !fe.p && <p className="au-hint" id="au-p-h">At least 8 characters.</p>}</>}
             {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("forgot"); setErr(""); setFe({}); }}>Forgot your password?</button>}
             <button className="au-go" disabled={busy}>{busy ? "Please wait…" : title}</button>
             {err && <p className="au-err" role="alert">{err}</p>}
-            {mode !== "forgot" && <><p className="au-or"><span>or</span></p><button type="button" className="au-alt au-google" disabled={busy} onClick={google}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button></>}
-          </form>)}
+                      </form>)}
         <p className="au-foot">
           {mode === "in" ? <>New here? <button type="button" className="au-link" onClick={() => { setMode("up"); setErr(""); setNote(""); setFe({}); }}>Create an account</button></>
             : <>Already have an account? <button type="button" className="au-link" onClick={() => { setMode("in"); setErr(""); setNote(""); setFe({}); }}>Sign in</button></>}
