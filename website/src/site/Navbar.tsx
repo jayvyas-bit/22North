@@ -118,7 +118,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               className="nb-field"
               type="search"
               autoFocus
-              placeholder="What are you looking for?"
+              placeholder={typeof window !== "undefined" && window.matchMedia("(max-width: 560px)").matches ? "Search the shop" : "What are you looking for?"}
               aria-label="Search the shop"
               value={sq}
               onChange={(e) => setSq(e.target.value)}

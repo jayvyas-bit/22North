@@ -166,11 +166,14 @@
   .nb .nb-link { height: 44px; padding: 0 12px; font-size: var(--text-sm, 14px); }
   .nb.nb-searching .nb-left { gap: 12px; padding-right: 0; }
   .nb.nb-searching .nb-center { display: none; }
+  /* with the cart hidden the search takes every pixel between the logo and the menu button */
+  .nb.nb-searching .nb-left { grid-column: 1 / -1; padding-right: 56px; }
+  .nb.nb-searching .nb-right { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
   .nb-sw, .nb-goo-x, .nb-goo-field, .nb .nb-field, .nb .nb-sx { height: 44px; }
   .nb-goo-x, .nb .nb-sx { width: 48px; }
   .nb-goo-x, .nb-goo-field { border-radius: var(--radius-sm); }
   .nb-goo-bridge { left: 40px; top: 8px; width: 20px; height: 28px; }
-  .nb .nb-field { font-size: var(--text-md, 16px); padding: 0 14px; }
+  .nb .nb-field { font-size: var(--text-md, 16px); padding: 0 14px; min-width: 0; width: 0; text-overflow: ellipsis; padding: 0 12px; }
 }
 
 /* closing mirrors opening: the field wipes back into the X, the bridge lets go, the X turns away */
