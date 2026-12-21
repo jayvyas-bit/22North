@@ -189,7 +189,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           </div>
         )}
         {shown.map((p) => (
-          <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
+          <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`) && stock[l.key] !== 0).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 

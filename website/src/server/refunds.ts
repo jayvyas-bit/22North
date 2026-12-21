@@ -5,7 +5,7 @@ import { report } from "./errors";
 import { refundPayment, razorpayConfigured } from "./razorpay";
 import { isUnknown } from "./http";
 import { refundRoom } from "./order-flow";
-import { clawbackStars } from "./stars";
+import { clawbackStars, restoreStars } from "./stars";
 
 export type RefundResult = { status: number; body: Record<string, unknown> };
 const say = (status: number, error: string, message: string, extra: Record<string, unknown> = {}): RefundResult => ({ status, body: { error, message, ...extra } });
@@ -51,6 +51,7 @@ export async function refundOrder(o: OrderView, amountPaise: number, by: string)
     await logAdmin(by, "REFUND SENT, ORDER NOT UPDATED", o.id, `₹${amountPaise / 100} refunded at Razorpay but the order status/stock was not updated. Set it to Refunded by hand.`);
     return { status: 200, body: { ok: true, warning: "The money was refunded, but the order could not be updated. Set its status to Refunded by hand.", leftPaise: refundRoom(o.totalPaise, reserved) } };
   }
+  if (full) await restoreStars({ orderId: o.id }).catch((e) => report(e, { where: "refund.restore_stars", extra: { order: o.id } })); // Rituals spent on a fully refunded order go back (a shipped or delivered one never passed through cancel)
   if (full) await clawbackStars(o.id).catch((e) => report(e, { where: "refund.clawback", extra: { order: o.id } })); // Rituals earned on this order are taken back
   await logAdmin(by, full ? "refund" : "partial refund", o.id, full ? `₹${amountPaise / 100}` : `₹${amountPaise / 100} of ₹${o.totalPaise / 100}`);
   return { status: 200, body: { ok: true, full, leftPaise: refundRoom(o.totalPaise, reserved) } };
