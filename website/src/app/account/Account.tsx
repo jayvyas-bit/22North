@@ -79,10 +79,16 @@ export default function Account() {
             <>
               <h2 className="ac-vh">North Rituals</h2>
               <div className="ac-hero">
-                <StarMark size={30} className="ac-hero-ic" />
-                <p className="ac-big">{stars === null ? "…" : bal / 100}</p>
-                <p className="ac-cap">North Rituals{bal > 0 ? ` · ${inrPaise(bal)} to spend` : ""}</p>
-                <p className="ac-fine">{next ? `${stars!.lots.length > 1 ? "First expires" : "Expires"} ${day(next.expiresAt)} · ` : ""}{STAR_PERCENT}% back on every order, valid {STAR_DAYS} days</p>
+                <div className="ac-hero-l">
+                  <p className="ac-cap"><StarMark size={16} className="ac-hero-ic" />North Rituals</p>
+                  <p className="ac-big">{stars === null ? "…" : bal / 100}</p>
+                  <p className="ac-sub">{bal > 0 ? `${inrPaise(bal)} to spend` : "Earned on your first delivered order"}</p>
+                </div>
+                <dl className="ac-hero-r">
+                  <div><dt>Earn</dt><dd>{STAR_PERCENT}% back</dd></div>
+                  <div><dt>Valid</dt><dd>{STAR_DAYS} days</dd></div>
+                  {next && <div><dt>{stars!.lots.length > 1 ? "First expires" : "Expires"}</dt><dd>{day(next.expiresAt)}</dd></div>}
+                </dl>
               </div>
               {all && stars && stars.lots.length > 1 && <><h3 className="ac-h">Expiring</h3><div className="ac-lines2">{stars.lots.map((l, i) => <div className="ac-line" key={i}><span>{l.remainingPaise / 100} North Rituals</span><span className="ac-meta">by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
