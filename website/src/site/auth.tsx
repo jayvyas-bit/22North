@@ -13,17 +13,6 @@ const ICO = {
   heart: <path d="M12 20s-7-4.300-7-9.500A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500C19 15.700 12 20 12 20Z"/>,
 };
 function Ico({ n }: { n: keyof typeof ICO }) { return <svg className="au-ico" viewBox="0 0 24 24" aria-hidden="true">{ICO[n]}</svg>; }
-// Line illustrations in the site's arch-window style: a candle, incense with smoke, a sealed letter.
-function Art({ kind }: { kind: "candle" | "incense" | "letter" }) {
-  return (
-    <svg className="au-art" viewBox="0 0 120 132" aria-hidden="true">
-      <path d="M12 130V60a48 48 0 0 1 96 0v70" className="au-art-arch" />
-      {kind === "candle" && <><path d="M60 50c-6 7-6 13 0 17 6-4 6-10 0-17Z" className="au-art-fl" /><path d="M60 69v8"/><path d="M36 100c0-5 2-8 6-8h36c4 0 6 3 6 8v16c0 5-4 8-8 8H44c-4 0-8-3-8-8v-16Z"/><path d="M36 100h48"/></>}
-      {kind === "incense" && <><path d="M48 118 66 54M72 118 56 66"/><path d="M66 48c-5-6 5-9 0-15M56 60c-5-6 5-9 0-15" className="au-art-fl"/><path d="M38 118h44"/><path d="M44 118c1 5 5 7 16 7s15-2 16-7"/></>}
-      {kind === "letter" && <><rect x="30" y="76" width="60" height="42" rx="4"/><path d="m30 82 30 22 30-22"/><path d="M60 40c-6 7-6 13 0 17 6-4 6-10 0-17Z" className="au-art-fl"/><path d="M60 59v10"/></>}
-    </svg>
-  );
-}
 export type Addr = { id: string; label: string; name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string };
 export type Profile = { name?: string; phone?: string; addresses?: Addr[]; wishlist?: string[] };
 
@@ -123,7 +112,6 @@ export default function AuthModal() {
     <div className="au-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="au" role="dialog" aria-modal="true" aria-labelledby="au-t">
         <button type="button" className="au-x" aria-label="Close" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-        <Art kind={note ? "letter" : mode === "up" ? "incense" : "candle"} />
         <h2 id="au-t">{title}</h2>
         <p className="au-sub">{mode === "in" ? "Welcome back. Your orders and details are waiting." : mode === "up" ? "Save your details and follow your orders. You never need an account to buy." : "Enter your email and we will send a link to set a new password."}</p>
         {note ? <p className="au-note" role="status">{note}</p> : (
