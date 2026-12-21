@@ -306,3 +306,4 @@
 @media(max-width:820px){.ac-lines2,.ac-olist,.ac-set{padding:0 18px}.ac-empty{padding:20px 18px}.ac .ac-hero{padding:36px 16px 32px}}
 .ac-hero,.ac-lines2,.ac-olist,.ac-set,.ac-empty{box-sizing:border-box}
 @media(min-width:821px){.ac .ac-main .ac-h{padding-left:2px}}
+.ac-thumbs img.ac-contain{object-fit:cover;padding:0}
