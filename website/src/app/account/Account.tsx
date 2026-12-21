@@ -171,7 +171,7 @@ function Addresses({ addrs, defName, defPhone, onSave }: { addrs: Addr[]; defNam
   return (
     <>
       {addrs.length === 0 && <div className="ac-card ac-blank ac-narrow"><h3>No saved addresses yet</h3><p>Save one and checkout fills it in for you.</p></div>}
-      <div className="ac-list">{addrs.map((a, i) => (
+      <div className="ac-list ac-narrow">{addrs.map((a, i) => (
         <div className="ac-card" key={a.id}>
           <div className="ac-row"><h3>{a.label || "Address"}</h3>{i === 0 && <span className="ac-pill">Default</span>}</div>
           <p>{a.name}, {a.phone}<br />{[a.line1, a.line2, a.city, a.state, a.pincode].filter(Boolean).join(", ")}</p>
@@ -181,6 +181,6 @@ function Addresses({ addrs, defName, defPhone, onSave }: { addrs: Addr[]; defNam
             <button type="button" onClick={() => onSave(addrs.filter((x) => x.id !== a.id))}>Delete</button>
           </p>
         </div>))}</div>
-      <div className="ac-act"><Button className="ac-outline" onClick={() => setEdit({ ...blank, name: defName, phone: defPhone })}>Add an address</Button></div>
+      <div className="ac-act ac-narrow"><Button className="ac-outline" onClick={() => setEdit({ ...blank, name: defName, phone: defPhone })}>Add an address</Button></div>
     </>);
 }

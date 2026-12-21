@@ -40,7 +40,7 @@
 
 /* Consistent widths: one reading column for forms, cards and fields line up */
 .ac-narrow{max-width:520px;box-sizing:border-box}
-.ac-narrow .cx-f{max-width:none}
+.ac-narrow .cx-f,.ac-narrow .cx-form{max-width:none}
 .ac-h{font-size:13px;margin:32px 0 12px}
 .ac-main h2 + .ac-h{margin-top:0}
 .ac-act{margin-top:16px}
