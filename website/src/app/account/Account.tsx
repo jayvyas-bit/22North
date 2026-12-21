@@ -26,7 +26,7 @@ export default function Account() {
   const { sb, user, token, ready, profile, save, signedIn } = useAuth();
   const [tab, setTab] = useState<Tab>("stars");
   const [contact, setContact] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
-  const [limit, setLimit] = useState(50), [more, setMore] = useState(false), [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [msg, setMsg] = useState("");
+  const [limit, setLimit] = useState(50), [more, setMore] = useState(false), [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [toast, setToast] = useState<{ t: string; undo?: () => void; ms: number; id: number } | null>(null), toastTimer = useRef(0), [outBusy, setOutBusy] = useState(false);
   const [recovery, setRecovery] = useState(false);
   useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
   useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
@@ -39,7 +39,7 @@ export default function Account() {
     } catch { setOerr("We could not load your orders."); }
   }, [token, limit]);
   useEffect(() => { load(); }, [load]);
-  const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(""), 2500); };
+  const flash = (t: string, undo?: () => void) => { window.clearTimeout(toastTimer.current); const ms = undo ? 6000 : 2800; setToast({ t, undo, ms, id: Date.now() }); toastTimer.current = window.setTimeout(() => setToast(null), ms); };
   const [busy, setBusy] = useState(false), [askCancel, setAskCancel] = useState(false), [lastAddr, setLastAddr] = useState<any>(null);
   const act = async (o: any, action: "confirm" | "cancel") => {
     if (busy || !token) return;
@@ -53,7 +53,7 @@ export default function Account() {
     } catch { flash("We could not do that. Please try again."); }
     setBusy(false);
   };
-  const persist = async (patch: any, ok = "Saved.") => { (await save(patch)) ? flash(ok) : setErr("We could not save that. Please try again."); };
+  const persist = async (patch: any, ok = "Saved.", undo?: () => void) => { (await save(patch)) ? flash(ok, undo) : setErr("We could not save that. Please try again."); };
 
   // Hooks first: every hook must run on every render, before the early returns below, or signing in changes the hook count and React throws.
   const [stars, setStars] = useState<{ balancePaise: number; lots: { remainingPaise: number; expiresAt: string }[]; history: { kind: "earned" | "spent" | "expired" | "adjusted"; paise: number; at: string; orderId: string | null; note?: string }[] } | null>(null);
@@ -103,7 +103,7 @@ export default function Account() {
         </aside>
         <div className="ac-main">
           {recovery && <div className="ac-card"><h3>Set a new password</h3><PasswordForm recovery onDone={() => { setRecovery(false); flash("Password updated."); history.replaceState(null, "", "/account"); }} /></div>}
-          {msg && <p className="ac-toast" role="status">{msg}</p>}
+          {toast && <div key={toast.id} className="ac-toast" role="status" style={{ "--ms": `${toast.ms}ms` } as React.CSSProperties}><span>{toast.t}</span>{toast.undo && <button type="button" className="ac-toast-undo" onClick={() => { window.clearTimeout(toastTimer.current); setToast(null); toast.undo!(); }}>Undo</button>}{toast.undo && <i className="ac-toast-bar" aria-hidden="true" />}</div>}
           {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
 
           {tab === "stars" && (
@@ -149,20 +149,17 @@ export default function Account() {
             <>
               <h2 className="ac-vh">Settings</h2>
               <div className="ac-set">
-                <div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {"•••••• " + sPhone.slice(-4)}</span> : null}</p><button type="button" className="ac-edit" onClick={() => setPanel("details")}>Edit</button></div>
-                <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : lastAddr?.line1 ? <>{[lastAddr.line1, [lastAddr.city, lastAddr.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ")}<span className="ac-dim"> · from your last order</span></> : <span className="ac-dim">None saved</span>}</p><span className="ac-acts">{!a0 && lastAddr?.line1 && <button type="button" className="ac-edit" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.")}>Save</button>}<button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : lastAddr?.line1 ? "Other" : "Add"}</button></span></div>
-                <div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" onClick={() => setPanel("password")}>Change</button></div>
+                <div className="ac-sg" data-open={panel === "details" || undefined}><div className="ac-srow"><p className="ac-k">Contact</p><p className="ac-v">{sName || "Add your name"}{sPhone ? <span className="ac-dim"> · {"•••••• " + sPhone.slice(-4)}</span> : null}</p><button type="button" className="ac-edit" aria-expanded={panel === "details"} onClick={() => setPanel(panel === "details" ? null : "details")}>{panel === "details" ? "Close" : "Edit"}</button></div><Fold open={panel === "details"} onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Fold></div>
+                <div className="ac-srow"><p className="ac-k">Address</p><p className="ac-v">{a0 ? <>{[a0.line1, a0.city].filter(Boolean).join(", ")}{addrs.length > 1 ? <span className="ac-dim"> · +{addrs.length - 1} more</span> : null}</> : lastAddr?.line1 ? <>{[lastAddr.line1, [lastAddr.city, lastAddr.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ")}<span className="ac-dim"> · from your last order</span></> : <span className="ac-dim">None saved</span>}</p><span className="ac-acts">{!a0 && lastAddr?.line1 && <button type="button" className="ac-edit" onClick={() => persist({ addresses: [{ id: crypto.randomUUID(), label: "Home", name: lastAddr.name, phone: String(lastAddr.phone ?? "").replace(/\D/g, "").slice(-10), line1: lastAddr.line1, line2: lastAddr.line2 ?? "", city: lastAddr.city, state: lastAddr.state, pincode: lastAddr.pincode }] }, "Address saved.", () => { save({ addresses: [] }).then((k) => flash(k ? "Undone." : "We could not undo that. Please try again.")); })}>Save</button>}<button type="button" className="ac-edit" onClick={() => setPanel("addresses")}>{a0 ? "Manage" : lastAddr?.line1 ? "Other" : "Add"}</button></span></div>
+                <div className="ac-sg" data-open={panel === "password" || undefined}><div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" aria-expanded={panel === "password"} onClick={() => setPanel(panel === "password" ? null : "password")}>{panel === "password" ? "Close" : "Change"}</button></div><Fold open={panel === "password"} onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Fold></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
-                <div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" onClick={() => setPanel("email")}>Change</button></div>
-                <div className="ac-srow"><p className="ac-k">Devices</p><p className="ac-v"><span className="ac-dim">Signed in on other phones or browsers?</span></p><button type="button" className="ac-edit" onClick={async () => { const { error } = await sb.auth.signOut({ scope: "others" }); flash(error ? "We could not do that. Please try again." : "Signed out everywhere else."); }}>Sign out others</button></div>
+                <div className="ac-sg" data-open={panel === "email" || undefined}><div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" aria-expanded={panel === "email"} onClick={() => setPanel(panel === "email" ? null : "email")}>{panel === "email" ? "Close" : "Change"}</button></div><Fold open={panel === "email"} onClose={() => setPanel(null)}><EmailForm onDone={() => { flash("Check your inbox to confirm."); setPanel(null); }} /></Fold></div>
+                <div className="ac-srow"><p className="ac-k">Devices</p><p className="ac-v"><span className="ac-dim">Signed in on other phones or browsers?</span></p><button type="button" className="ac-edit" disabled={outBusy} onClick={async () => { setOutBusy(true); const { error } = await sb.auth.signOut({ scope: "others" }); setOutBusy(false); flash(error ? "We could not do that. Please try again." : "Signed out everywhere else."); }}>{outBusy ? "Signing out…" : "Sign out others"}</button></div>
               </div>
               <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
               <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => { const b = new Blob([JSON.stringify({ email: user!.email, profile, orders: rows ?? [] }, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "22-north-my-data.json"; a.click(); URL.revokeObjectURL(a.href); }}>Download my data</button>{" · "}<a className="ac-ulink" href="mailto:hello@22north.in?subject=Delete%20my%20account">Request account deletion</a></p>
-              {panel === "details" && <Drawer title="Contact details" onClose={() => setPanel(null)}><Details key={`${sName}|${sPhone}`} name={sName} phone={sPhone} email={user!.email ?? ""} onSave={(name, phone) => { persist({ name, phone }, "Details saved."); setPanel(null); }} /></Drawer>}
               {panel === "addresses" && <Drawer title="Addresses" onClose={() => setPanel(null)}><Addresses addrs={addrs} defName={sName} defPhone={sPhone} onSave={(a) => persist({ addresses: a }, "Addresses saved.")} /></Drawer>}
               {panel === "mobile" && <Drawer title="Mobile sign-in" onClose={() => setPanel(null)}><MobileLink token={token!} last4={lp?.last4 ?? null} onDone={(l4) => { setLp({ available: true, last4: l4 }); flash(l4 ? "Mobile sign-in is on." : "Mobile sign-in removed."); setPanel(null); }} /></Drawer>}
-              {panel === "email" && <Drawer title="Email address" onClose={() => setPanel(null)}><EmailForm onDone={() => { flash("Check your inbox to confirm."); setPanel(null); }} /></Drawer>}
-              {panel === "password" && <Drawer title="Password" onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Drawer>}
             </>)}
 
           {tab === "wishlist" && (
@@ -192,7 +189,7 @@ export default function Account() {
                 {issueNote(detail) && <p className="ac-issue" role="status">{issueNote(detail)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${detail.id}`)}`}>Write to us</a></p>}
                 {detail.method === "cod" && ["placed", "paid"].includes(detail.status) && !detail.shipping && (
                   <div className={`ac-od-box ac-od-lead${detail.codConfirmed ? " is-done" : ""}`} role="status">
-                    <p className="ac-od-h">{detail.codConfirmed ? "Order confirmed" : "Please confirm your order"}</p>
+                    <p className="ac-od-h">{detail.codConfirmed && <svg className="ac-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}{detail.codConfirmed ? "Order confirmed" : "Please confirm your order"}</p>
                     <p>{detail.codConfirmed ? "Thank you. We will pack it shortly and you pay on delivery." : "Confirm so we can pack it. You pay on delivery."}</p>
                     <div className="ac-stack">
                       {!detail.codConfirmed && <Button disabled={busy} onClick={() => act(detail, "confirm")}>Confirm my order</Button>}
@@ -230,6 +227,16 @@ export default function Account() {
       </div>
     </PageChrome>
   );
+}
+
+// A settings row opens its form in place: the row stays, the form grows under it (grid rows 0fr to 1fr), focus moves in, Escape closes.
+function Fold({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+  const [shown, setShown] = useState(open), el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) { setShown(true); const t = window.setTimeout(() => el.current?.querySelector<HTMLElement>("input:not([disabled])")?.focus({ preventScroll: true }), 240); return () => window.clearTimeout(t); }
+    const t = window.setTimeout(() => setShown(false), 280); return () => window.clearTimeout(t);
+  }, [open]);
+  return <div className="ac-fold" data-open={open} ref={el} inert={!open} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}><div className="ac-fold-in">{(open || shown) && children}</div></div>;
 }
 
 function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
