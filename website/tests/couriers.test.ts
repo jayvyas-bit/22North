@@ -5,6 +5,7 @@ import { rankQuotes, pickCourier, courierOf, type Quote } from "../src/server/co
 import { configuredCouriers, adapterForOrder, quoteAll, chooseCourier, clearQuoteCache } from "../src/server/couriers";
 import * as sfx from "../src/server/couriers/shadowfax";
 import { isUnknown } from "../src/server/http";
+process.env.WEBHOOK_URL_KEY = "1"; // the secret-in-URL form is opt-in; this file tests it
 import { POST as sfxHook } from "../src/app/api/webhooks/shadowfax/route";
 
 const KEYS = ["DELHIVERY_TOKEN", "DELHIVERY_PICKUP_NAME", "DELHIVERY_PICKUP_PINCODE", "DELHIVERY_WEBHOOK_AUTH", "SHADOWFAX_TOKEN", "SHADOWFAX_BASE_URL", "SHADOWFAX_PICKUP_NAME", "SHADOWFAX_PICKUP_PINCODE", "SHADOWFAX_WEBHOOK_AUTH", "SHADOWFAX_COD"];

@@ -60,6 +60,8 @@ const same = (a: string, b: string) => {
   return d === 0;
 };
 export function webhookAuthOk(header: string | null, key: string | null = null): boolean {
+  // The key in the URL ends up in logs, so it only works if WEBHOOK_URL_KEY=1 is set (for a courier that cannot send a header).
+  if (process.env.WEBHOOK_URL_KEY !== "1") key = null;
   const want = process.env.DELHIVERY_WEBHOOK_AUTH ?? "";
   const got = (header ?? key ?? "").replace(/^(Token|Bearer)\s+/i, "");
   return !!want && !!got && same(got, want);

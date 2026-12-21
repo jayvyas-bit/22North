@@ -13,7 +13,7 @@ export default function Track() {
   async function look(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(""); setRes(null);
     try {
-      const r = await fetch(`/api/orders/${encodeURIComponent(id.trim().toUpperCase())}?email=${encodeURIComponent(email.trim())}`);
+      const r = await fetch(`/api/orders/${encodeURIComponent(id.trim().toUpperCase())}`, { headers: { "x-order-email": email.trim() } });
       if (r.ok) setRes(await r.json()); else setMsg(r.status === 429 ? "Too many tries. Please wait a few minutes and try again." : "We could not find an order with that number and email.");
     } catch { setMsg("We could not reach the server. Please try again."); } finally { setBusy(false); }
   }
