@@ -2,9 +2,9 @@ import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 
 // "Lights off" is a site-wide night mode: the page, header and footer switch to the dark palette.
-// It is remembered, and shared by every component that calls useLights().
+// Night is the default; the page is lit only once a visitor has switched the lights on. It is remembered, and shared by every component that calls useLights().
 const KEY = "22n-lights", EVT = "22n-lights-change";
-const read = () => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
+const read = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
 const subscribe = (cb: () => void) => {
   window.addEventListener(EVT, cb);
   window.addEventListener("storage", cb);
@@ -12,8 +12,8 @@ const subscribe = (cb: () => void) => {
 };
 
 export function useLights(): [boolean, (v: boolean) => void] {
-  // The server always renders the lit page; the browser then switches to the saved choice without a hydration mismatch.
-  const on = useSyncExternalStore(subscribe, read, () => true);
+  // The server always renders the night page; the browser then switches to the saved choice without a hydration mismatch.
+  const on = useSyncExternalStore(subscribe, read, () => false);
   const set = (v: boolean) => {
     try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event(EVT));
