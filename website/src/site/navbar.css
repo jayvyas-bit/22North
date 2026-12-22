@@ -220,6 +220,10 @@
 .nb .nb-link.nb-icon { padding: 0; width: 44px; justify-content: center; gap: 0; }
 .nb .nb-link.nb-icon .nb-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* The sound switch keeps its words visible, so the way to turn sound on or off is never a guess */
+.nb .nb-link.nb-icon.nb-snd { width: auto; padding: 0 12px; gap: 6px; }
+.nb .nb-link.nb-icon.nb-snd .nb-lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+
 /* The three icon pills sit together as one group, with a hairline gap, after the text links */
 .nb .nb-group { display: inline-flex; gap: 2px; margin-left: 4px; animation: nbLinks 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .nb .nb-group .nb-link { animation: none; }

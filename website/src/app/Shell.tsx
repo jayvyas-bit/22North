@@ -25,13 +25,6 @@ function useWidth() {
   return w;
 }
 
-function startSoundOnFirstTouch() {
-  try { if (localStorage.getItem("22n-sound") === "0") return; } catch { /* storage blocked */ }
-  const go = () => { setSound(true); off(); };
-  const off = () => ["pointerdown", "keydown", "touchstart"].forEach((e) => window.removeEventListener(e, go));
-  ["pointerdown", "keydown", "touchstart"].forEach((e) => window.addEventListener(e, go, { once: true }));
-}
-
 type Ctx = { width: number; footer: ReactNode; go: (label: string, to: string) => void };
 const C = createContext<Ctx | null>(null);
 export const useShell = () => useContext(C)!;
@@ -46,7 +39,6 @@ export default function Shell({ children }: { children: ReactNode }) {
   // The admin is a workspace, not the shop: no sound there. Never start it on /admin, and switch it off if it was already on when the owner clicked through.
   const inAdmin = pathname.startsWith("/admin");
   const [soundOn] = useSound();
-  useEffect(() => { if (!inAdmin) startSoundOnFirstTouch(); }, [inAdmin]);
   useEffect(() => { if (inAdmin && soundOn) setSound(false, false); }, [inAdmin, soundOn]);
   // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
   useEffect(() => {

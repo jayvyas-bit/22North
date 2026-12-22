@@ -1,4 +1,5 @@
 "use client";
+import { sfx } from "../../site/sound";
 import { inr } from "../../lib/money";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -442,7 +443,7 @@ export default function Checkout() {
           : "Something went wrong. Your bag is safe. Please try again.");
         return;
       }
-      placed.current = true; evt("order_ok", method);
+      placed.current = true; evt("order_ok", method); sfx.bell();
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
       try { if (saveHere) localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); else localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }

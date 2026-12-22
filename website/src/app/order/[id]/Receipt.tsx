@@ -25,7 +25,7 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
   const [drag, setDrag] = useState(false);
   const [jolt, setJolt] = useState(false);
   const [away, setAway] = useState(false); // the slip is being put away
-  const soundOn = () => get(localStorage, "22n-sound") !== "0"; // on by default
+  const soundOn = () => get(localStorage, "22n-sound") === "1"; // only if the visitor turned sound on with the speaker button
   const ctx = useRef<AudioContext | null>(null);
   const stopSound = useRef<(() => void) | null>(null);
   const ph = useRef<Phase>("idle"); ph.current = phase;

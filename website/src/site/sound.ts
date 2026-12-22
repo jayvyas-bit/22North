@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 
 // 22° North sound engine. Plays real recordings from ./assets/sounds/ when present, and otherwise synthesises each sound
 // with the Web Audio API.
-// Rules: off until the visitor turns it on (choice remembered), one master output, quiet, short, max 6 voices,
-// pauses when the tab is hidden. Nothing here can be heard on the canvas preview, so levels need tuning by ear.
+// Rules: off until the visitor turns it on with the speaker button (choice remembered and honoured on the order page too),
+// one master output, quiet, short, max 6 voices, pauses when the tab is hidden. Levels need tuning by ear.
 
 const KEY = "22n-sound";
 const MAX_VOICES = 6;
@@ -30,10 +30,9 @@ if (typeof window !== "undefined") {
 }
 
 // ---- real recordings ----
-// Drop files into ./assets/sounds/ named: strike, snuff, tap, tick, slide-open, slide-close, breath, bell,
-// hover-ember, hover-flame, hover-paper, ambience (.mp3, .wav, .ogg or .m4a). Any name that has a file plays the
-// recording; any name without one falls back to the synthesised sound below.
-// Recordings: put files in /public/assets/sounds and list them here by name when they exist.
+// To use a recording: put the file in /public/assets/sounds and add it to `found` below by name, for example
+// found.tap = "/assets/sounds/tap.mp3". Names: strike, snuff, tap, tick, slide-open, slide-close, breath, bell, ambience.
+// A name with an entry plays the recording; a name without one falls back to the synthesised sound.
 const found: Record<string, string> = {};
 const buffers: Record<string, AudioBuffer> = {};
 function preload(c: AudioContext) {

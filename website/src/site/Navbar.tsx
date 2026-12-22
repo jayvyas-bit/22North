@@ -158,7 +158,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               </a>
             ))}
             <div className="nb-group" role="group" aria-label="Settings and account">
-              <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={sound} title={`Sound ${sound ? "on" : "off"}`} onClick={() => setSound(!sound)}>
+              <button type="button" className="nb-link nb-tog nb-icon nb-snd" aria-pressed={sound} title={`Sound ${sound ? "on" : "off"}`} onClick={() => setSound(!sound)}>
                 <Icon n={sound ? "soundOn" : "soundOff"} /><span className="nb-lbl">sound {sound ? "on" : "off"}</span>
               </button>
               <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={lights} title={`Lights ${lights ? "on" : "off"}`} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
