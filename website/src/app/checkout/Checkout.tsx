@@ -74,12 +74,15 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 }
 
 /* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
-function Trust() {
+function Trust({ cod }: { cod?: boolean }) {
   return <ul className="co-trust">
-    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Secure payment by UPI, card or netbanking.</span></li>
+    {cod && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Nothing to pay now. You pay the courier when it arrives." : ""}</span></li>}
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Damaged or wrong item? We replace it or refund you. Tell us within 7 days.</span></li>
   </ul>;
 }
+
+// Why Cash on delivery is not offered, in plain words (the server sends a short reason).
+const COD_WHY: Record<string, string> = { over_cap: "Cash on delivery is for smaller orders.", first_order_cap: "Cash on delivery is for smaller first orders.", busy: "Cash on delivery is very busy right now.", blocked_pincode: "Cash on delivery is not available for this pincode.", blocked_customer: "Cash on delivery is not available for this order.", too_many_returns: "Cash on delivery is not available for this order." };
 
 // Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
 const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
@@ -299,7 +302,16 @@ export default function Checkout() {
   const starOff = useStars && !off ? Math.min(starBal / 100, sub) : 0;
   const disc = off ? off.paise / 100 : starOff || bundleOff;
   const codOk = shop.codEnabled && (shop.codMaxRupees === 0 || sub - disc <= shop.codMaxRupees);
-  useEffect(() => { if (!codOk && method === "cod") setMethod("online"); }, [codOk, method]);
+  // Ask the server now (not when the button is pressed) whether Cash on delivery is allowed for this customer and total. Unknown or an error means allowed; the real checkout still decides.
+  const [codNo, setCodNo] = useState("");
+  const goods = Math.max(0, sub - disc), codTotal = goods + ship + COD_FEE, askCod = codOk && !rules.phone(f.phone) && !rules.email(f.email) && /^[1-9]\d{5}$/.test(f.pincode);
+  useEffect(() => {
+    if (!askCod) { setCodNo(""); return; }
+    const ctl = new AbortController();
+    const t = window.setTimeout(() => { fetch("/api/cod-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, email: f.email.trim(), pincode: f.pincode, goodsRupees: goods, totalRupees: codTotal }), signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => setCodNo(d && d.ok === false ? String(d.reason) : "")).catch(() => {}); }, 450);
+    return () => { window.clearTimeout(t); ctl.abort(); };
+  }, [askCod, f.phone, f.email, f.pincode, Math.round(goods), Math.round(codTotal)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if ((!codOk || codNo) && method === "cod") setMethod("online"); }, [codOk, codNo, method]);
   // Pay-online saving: the same function the server prices with. Not combined with a code or North Rituals.
   const payOff = !off && !useStars ? prepaidDiscountPaise(shop, Math.round((sub - disc) * 100)) / 100 : 0, onlineOff = method === "online" ? payOff : 0;
   const total = sub - disc - onlineOff + ship + cod;
@@ -350,9 +362,9 @@ export default function Checkout() {
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
         else if (d.error === "cod_unavailable" && d.reason === "first_order_cap") { setFail(`Cash on delivery is available up to ${inr(shop.codFirstMaxRupees)} for first orders. Pay online to continue.`); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else if (d.error === "cod_unavailable") {
-          const why: Record<string, string> = { over_cap: "Cash on delivery is not available for an order this size.", busy: "Cash on delivery is very busy right now.", blocked_pincode: "Cash on delivery is not available for this pincode.", blocked_customer: "Cash on delivery is not available for this order.", too_many_returns: "Cash on delivery is not available for this order." };
-          setFail(`${why[String(d.reason)] ?? "Cash on delivery is not available for this order."} Pay online to continue, your details are saved.`);
-          setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } });
+          setCodNo(String(d.reason ?? "unavailable"));
+          setFail(`${COD_WHY[String(d.reason)] ?? "Cash on delivery is not available for this order."} We switched you to online payment, your details are saved.`);
+          setMethod("online");
         }
         else if (d.error === "online_payments_unavailable") { setFail("Online payment is not switched on yet. You can pay on delivery instead."); setFix({ label: "Pay on delivery instead", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
         else if (d.error === "cod_limit") { setFail("You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
@@ -449,7 +461,7 @@ export default function Checkout() {
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
                 <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : codOk && COD_FEE > 0 ? "No extra fee. Pay on a secure page." : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
-                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}`}><input type="radio" name="m" checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? ` First orders: up to ${inr(shop.codFirstMaxRupees)}.` : ""}</small></span><i className="co-dot" aria-hidden="true" /></label>}
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}${codNo ? " off" : ""}`} aria-disabled={codNo ? true : undefined}><input type="radio" name="m" disabled={!!codNo} checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{codNo ? <>{COD_WHY[codNo] ?? "Not available for this order."} Pay online to continue.</> : <>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? <span className={!askCod && goods > shop.codFirstMaxRupees ? " co-capwarn" : undefined}> {!askCod && goods > shop.codFirstMaxRupees ? `First orders: up to ${inr(shop.codFirstMaxRupees)}, this one is ${inr(goods)}.` : `First orders: up to ${inr(shop.codFirstMaxRupees)}.`}</span> : null}</>}</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
               {shop.codEnabled && !codOk && shop.codMaxRupees > 0 && <p className="co-note">Pay on delivery is for orders up to {inr(shop.codMaxRupees)}. This one is paid online.</p>}
               {lines.some((l) => l.qty >= 20) && <p className="co-note">Need more than 20 of one item, or ordering for a wedding or festival? Write to <a href="mailto:gifts@22north.in">gifts@22north.in</a> and we will quote you.</p>}
@@ -457,7 +469,7 @@ export default function Checkout() {
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
             <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
-            <div className="co-trust-m"><Trust /></div>
+            <div className="co-trust-m"><Trust cod={method === "cod"} /></div>
           </div>
           <div className="co-side">
           <aside className={`co-sum${bagOpen || blocked.length > 0 ? " open" : ""}`} aria-label="Order summary">
@@ -500,7 +512,7 @@ export default function Checkout() {
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
-            <Trust />
+            <Trust cod={method === "cod"} />
             </div>
             </div>
           </aside>

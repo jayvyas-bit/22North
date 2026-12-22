@@ -488,3 +488,9 @@ fieldset .co-note{margin:16px 0 0}
 
 .co-opts{display:grid;gap:10px;margin:8px 0 24px;font-size:14px;line-height:1.45}.co-opts label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.co-opts input{accent-color:#2b2118;margin-top:3px;flex:none}
 .co-code-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}.co-code-links .co-stars{margin:0;flex-wrap:nowrap;align-items:center}.co-code-links .co-stars svg{margin-top:0}.co-code-links .co-stars .co-add{white-space:nowrap}
+
+/* Cash on delivery that cannot be used for this order: shown, greyed, with the reason, so nobody finds out after pressing the button. */
+.co-pay.off { cursor: not-allowed; background: color-mix(in srgb, var(--line) 18%, var(--white)); }
+.co-pay.off > b, .co-pay.off b, .co-pay.off .co-pi, .co-pay.off .co-dot { opacity: .5; }
+.co-pay.off small { opacity: .85; }
+.co-capwarn { color: #8a4b12; }
