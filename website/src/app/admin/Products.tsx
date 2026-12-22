@@ -52,7 +52,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [cfg, setCfg] = useState<ShopSettings | null>(null);
   const [q, setQ] = useState(""), [failed, setFailed] = useState(false);
   const [inv, setInv] = useState<Opt[]>([]);
-  const [nav, setNav] = useState<{ c?: string; p?: string; page?: "frag" | "cols" }>({});
+  const [nav, setNav] = useState<{ g?: string; p?: string; page?: "frag" | "cols" }>({});
   const [stock, setStock] = useState<Record<string, StockSum>>({});
   const loadStock = () => api("/api/admin/inventory", { cache: "no-store" }).then((r) => {
     if (!r.ok) return;
@@ -94,7 +94,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   async function remove(d: Item) {
     const r = await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ id: d.id }) });
     say(r.ok ? (d.source === "added" ? `${d.name} deleted.` : `${d.name} is back to the original.`) : "Could not do that. Try again.", !r.ok);
-    if (r.ok) setNav({ c: d.type }); loadProducts();
+    if (r.ok) setNav({ g: d.type }); loadProducts();
   }
   async function setPrice(d: Item, rupees: number) {
     const r = await api("/api/admin/products", { method: "PUT", body: JSON.stringify({ id: d.id, data: toData({ ...toForm(d), price: String(rupees) }), active: d.active }) });
@@ -111,8 +111,10 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const known = new Set(cols.map((c) => c.name)), counts: Record<string, number> = {};
   for (const d of items) counts[d.type] = (counts[d.type] ?? 0) + 1;
   const order = [...cols.map((c) => c.name), ...Object.keys(counts).filter((t) => !known.has(t))];
+  const sum = (ds: Item[]): StockSum => ds.reduce((a, d) => { const x = stock[d.id]; if (x) { a.tracked += x.tracked; a.low += x.low; a.out += x.out; a.options += x.options; } return a; }, { tracked: 0, low: 0, out: 0, options: 0 });
+  const range = (ds: Item[]) => { const ps = ds.flatMap((d) => { const o = inv.filter((i) => i.productId === d.id); return o.length ? o.map((i) => i.pricePaise) : [d.price * 100]; }); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? inrPaise(a) : `${inrPaise(a)} to ${inrPaise(b)}`; };
   const newProduct = (type = ""): EditState => ({ id: null, slug: "", active: false, f: { ...blank(), type } });
-  const addBtn = <Button disabled={!canEdit} onClick={() => setEdit(newProduct(nav.c ?? ""))}><Plus size={16} />Add product</Button>;
+  const addBtn = <Button disabled={!canEdit} onClick={() => setEdit(newProduct(nav.g ?? ""))}><Plus size={16} />Add product</Button>;
   const back = (label: string, to: typeof nav = {}) => <button type="button" className="adp-back" onClick={() => setNav(to)}><ArrowLeft size={16} aria-hidden="true" /> {label}</button>;
   const banner = !canEdit && <InlineStatus tone="warn" detail="You can look, but changes will not save until it is connected.">The database is not connected</InlineStatus>;
   const pd = nav.p ? items.find((d) => d.id === nav.p) : undefined;
@@ -130,7 +132,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
       { key: "c", header: "Cost to you", actions: true, render: (o) => <label className="adp-price"><span aria-hidden="true">₹</span><input className="ad-in" type="number" min={0} step="0.01" inputMode="decimal" placeholder="Not set" aria-label={`Cost price in rupees for ${o.scentName ?? "Standard"}`} disabled={!canEdit || !cost.ready} value={cost.draft[o.key] ?? ""} onChange={(e) => setCost({ ...cost, draft: { ...cost.draft, [o.key]: e.target.value } })} /></label> },
       { key: "s", header: "In stock", actions: true, render: (o) => <StockCell o={o} canEdit={canEdit} onSave={setStockFor} /> },
     ];
-    return <div className="adp-sub">{back("All products", { c: pd.type })}{banner}
+    return <div className="adp-sub">{back(`${pd.type}, all SKUs`, { g: pd.type })}{banner}
       <div className="adx-block adp-head">
         <img className="adp-thumb big" src={pd.cartImg || FALLBACK_IMG} alt="" />
         <div className="adp-pinfo"><h2>{pd.name}</h2><p>{pd.type} · {skuFor(pd)} · {inrPaise(pd.price * 100)}{pd.weightG ? ` · ${pd.weightG} g` : ""}</p>
@@ -148,23 +150,46 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
         <p className="adx-note">Cost to you is what one piece costs to make or buy, before GST. It only feeds the profit figures in Reports and customers never see it. Type a stock number and tap away to save it; the change is recorded as a correction. A piece with no count is never shown as sold out.</p></div></div>;
   }
 
-  const list = items.filter((d) => (!nav.c || d.type === nav.c) && (!q.trim() || `${d.name} ${d.type} ${d.slug} ${skuFor(d)}`.toLowerCase().includes(q.trim().toLowerCase())));
-  const columns: Col<Item>[] = [
-    { key: "n", header: "Product", primary: true, render: (d) => <span className="adp-prod"><img className="adp-thumb" src={d.cartImg || FALLBACK_IMG} alt="" /><span><b>{d.name}</b><small>{skuFor(d)}</small></span></span> },
-    { key: "t", header: "Collection", render: (d) => d.type },
-    { key: "p", header: "Price", num: true, actions: true, render: (d) => <PriceCell d={d} canEdit={canEdit} onSave={setPrice} /> },
-    { key: "s", header: "Stock", render: (d) => <StockPill x={stock[d.id]} /> },
-    { key: "v", header: "In the shop", actions: true, render: (d) => <label className="adp-vis-cell"><Switch checked={d.active} disabled={!canEdit} onCheckedChange={() => toggle(d)} aria-label={`${d.name}: ${d.active ? "showing in the shop" : "hidden from the shop"}`} /><span>{d.active ? "Showing" : "Hidden"}</span></label> },
+  if (nav.g) {
+    const gi = items.filter((d) => d.type === nav.g), byId = new Map(gi.map((d) => [d.id, d]));
+    const gopts = gi.flatMap((d) => inv.filter((i) => i.productId === d.id));
+    const changed = gopts.some((o) => (cost.draft[o.key] ?? "") !== (cost.saved[o.key] ?? "")), fr = (n: string | null) => cfg.fragrances.find((x) => x.name === n);
+    const gcols: Col<Opt>[] = [
+      { key: "o", header: "SKU option", primary: true, render: (o) => <span className="adp-opt-name"><i className="adp-sw" style={{ background: fr(o.scentName)?.color ?? "var(--border)" }} />{o.scentName ?? "Standard"}</span> },
+      { key: "sku", header: "SKU", render: (o) => <code>{o.sku}</code> },
+      { key: "l", header: "Listing", actions: true, render: (o) => <button type="button" className="adp-back" onClick={() => setNav({ g: nav.g, p: o.productId })}>{byId.get(o.productId)?.name}</button> },
+      { key: "p", header: "Price", num: true, actions: true, render: (o) => { const d = byId.get(o.productId)!; return d.scents.length ? <OptPrice o={o} base={d.price} canEdit={canEdit} onSave={(r) => setScentPrice(d, o.scent, r)} /> : <PriceCell d={d} canEdit={canEdit} onSave={setPrice} />; } },
+      { key: "c", header: "Cost to you", actions: true, render: (o) => <label className="adp-price"><span aria-hidden="true">₹</span><input className="ad-in" type="number" min={0} step="0.01" inputMode="decimal" placeholder="Not set" aria-label={`Cost price in rupees for ${o.sku}`} disabled={!canEdit || !cost.ready} value={cost.draft[o.key] ?? ""} onChange={(e) => setCost({ ...cost, draft: { ...cost.draft, [o.key]: e.target.value } })} /></label> },
+      { key: "s", header: "In stock", actions: true, render: (o) => <StockCell o={o} canEdit={canEdit} onSave={setStockFor} /> },
+    ];
+    return <div className="adp-sub">{back("All products")}{banner}
+      <div className="adx-block adp-head">
+        <img className="adp-thumb big" src={gi[0]?.cartImg || FALLBACK_IMG} alt="" />
+        <div className="adp-pinfo"><h2>{nav.g}</h2><p>{gopts.length} {gopts.length === 1 ? "SKU" : "SKUs"} · {range(gi)}</p>
+          <div className="adp-pills"><StockPill x={sum(gi)} />{gi.every((d) => d.active) ? <StatusPill tone="ok">Showing in the shop</StatusPill> : gi.some((d) => d.active) ? <StatusPill tone="neutral">Some listings hidden</StatusPill> : <StatusPill tone="neutral">Hidden from the shop</StatusPill>}</div></div>
+        <div className="adp-acts">{addBtn}<Button variant="outline" onClick={() => setNav({ g: nav.g, page: "frag" })}>Fragrances</Button></div></div>
+      <div className="adx-block"><div className="adx-block-head"><h2>SKUs, price, cost and stock</h2></div>
+        <DataTable<Opt> mobileCards rows={gopts} rowKey={(o) => o.key} columns={gcols} empty={<EmptyState compact title="No SKUs yet" hint="Add a listing to this product and its fragrances appear here." />} />
+        <div className="adp-optfoot"><Button disabled={!canEdit || !cost.ready || !changed} onClick={() => saveCosts(gopts.map((o) => o.key))}>Save cost prices</Button>{!cost.ready && <span className="adx-note">Cost prices need a one-time database update (migration 0019) before they can be saved.</span>}</div>
+        <p className="adx-note">Every SKU has its own price, cost and stock. Cost to you is what one piece costs to make or buy, before GST; it only feeds the profit figures in Reports and customers never see it. Type a stock number and tap away to save it. Open a listing (its name in the Listing column) to change its photos, description or visibility.</p></div></div>;
+  }
+
+  type Grp = { name: string; items: Item[] };
+  const groups: Grp[] = order.map((n) => ({ name: n, items: items.filter((d) => d.type === n) })).filter((g) => g.items.length > 0 && (!q.trim() || `${g.name} ${g.items.map((d) => `${d.name} ${skuFor(d)}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase())));
+  const columns: Col<Grp>[] = [
+    { key: "n", header: "Product", primary: true, render: (g) => <span className="adp-prod"><img className="adp-thumb" src={g.items[0].cartImg || FALLBACK_IMG} alt="" /><span><b>{g.name}</b><small>{inv.filter((i) => g.items.some((d) => d.id === i.productId)).length || g.items.length} SKUs</small></span></span> },
+    { key: "p", header: "Price", num: true, render: (g) => range(g.items) },
+    { key: "s", header: "Stock", render: (g) => <StockPill x={sum(g.items)} /> },
+    { key: "v", header: "In the shop", render: (g) => g.items.every((d) => d.active) ? "Showing" : g.items.some((d) => d.active) ? "Partly showing" : "Hidden" },
   ];
-  const clear = <Button variant="outline" onClick={() => { setQ(""); setNav({}); }}>Show all products</Button>;
+  const clear = <Button variant="outline" onClick={() => setQ("")}>Show all products</Button>;
   return <div className="adp-list">{banner}
-    <FilterBar search={{ value: q, onChange: setQ, placeholder: "Search by name or SKU", label: "Search products" }}
-      chips={[{ key: "", label: "All", count: items.length }, ...order.map((n) => ({ key: n, label: n, count: counts[n] ?? 0 }))]} active={nav.c ?? ""} onChip={(k) => setNav(k ? { c: k } : {})}
+    <FilterBar search={{ value: q, onChange: setQ, placeholder: "Search by product, fragrance or SKU", label: "Search products" }}
       right={<><Button variant="outline" onClick={() => setNav({ page: "cols" })}>Collections</Button><Button variant="outline" onClick={() => setNav({ page: "frag" })}>Fragrances</Button>{addBtn}</>} />
-    <DataTable<Item> mobileCards rows={list} rowKey={(d) => d.id} columns={columns} onRowClick={(d) => setNav({ c: d.type, p: d.id })} rowLabel={(d) => `Open ${d.name}`}
+    <DataTable<Grp> mobileCards rows={groups} rowKey={(g) => g.name} columns={columns} onRowClick={(g) => setNav({ g: g.name })} rowLabel={(g) => `Open ${g.name}`}
       empty={items.length === 0 ? <EmptyState icon={Package} title="No products yet" hint="Add your first piece with a photo and a price, and it can be on the site within minutes." action={addBtn} />
-        : <EmptyState icon={Search} title="Nothing matches" hint={q.trim() ? `No product matches "${q.trim()}"${nav.c ? ` in ${nav.c}` : ""}.` : `There are no products in ${nav.c} yet.`} action={clear} />} />
-    {list.length > 0 && <p className="adx-note">Tap a row to open it. Change a price right here and tap away to save. {items.length} {items.length === 1 ? "product" : "products"} in all.</p>}
+        : <EmptyState icon={Search} title="Nothing matches" hint={`No product matches "${q.trim()}".`} action={clear} />} />
+    {groups.length > 0 && <p className="adx-note">Tap a product to see its SKUs. Each fragrance is a SKU with its own price, cost and stock. {groups.length} {groups.length === 1 ? "product" : "products"} in all.</p>}
   </div>;
 }
 
