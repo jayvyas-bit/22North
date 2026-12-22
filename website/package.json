@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src --max-warnings=299",
     "emails:export": "node --conditions=react-server --import tsx scripts/export-auth-emails.ts",
     "lint:tokens": "node scripts/check-tokens.mjs",
     "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\""
@@ -35,6 +36,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",

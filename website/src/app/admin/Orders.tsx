@@ -54,7 +54,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
   useEffect(() => { setQi(initialQ); setQ(initialQ); setPage(1); }, [initialQ]);
   useEffect(() => { if (initialFilter) { const m = LEGACY[initialFilter] ?? initialFilter; if (SERVER[m]) { setF(m); setPage(1); } } }, [initialFilter]);
   useEffect(() => { const t = setTimeout(() => { setQ(qi); setPage(1); }, 300); return () => clearTimeout(t); }, [qi]);
-  useEffect(() => { if (!restored.current) { restored.current = true; const k = initialFilter ? null : store.get(); if (k && norm(k) !== f) { setF(norm(k)); return; } } if (!initialFilter) store.set(f); }, [f, initialFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!restored.current) { restored.current = true; const k = initialFilter ? null : store.get(); if (k && norm(k) !== f) { setF(norm(k)); return; } } if (!initialFilter) store.set(f); }, [f, initialFilter]);  
   const seq = useRef(0);
   useEffect(() => {
     const n = ++seq.current;

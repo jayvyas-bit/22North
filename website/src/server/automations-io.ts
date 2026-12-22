@@ -16,7 +16,7 @@ import { JOBS, parseAuto, yesterdayIST, runCartJob, runSummaryJob, runBackupJob,
 // Real wiring for the automations. Settings live in the existing `settings` table (rows "automations" and "automation_runs"),
 // and "already sent" is recorded in automation_sent (migration 0029). Without that table nothing customer-facing is sent.
 const CFG_KEY = "automations", RUN_KEY = "automation_runs";
-let mem: { cfg: AutoConfig | null; runs: Record<string, JobResult> } = { cfg: null, runs: {} };
+const mem: { cfg: AutoConfig | null; runs: Record<string, JobResult> } = { cfg: null, runs: {} };
 
 export async function loadConfig(): Promise<AutoConfig> {
   if (!supabaseConfigured()) return mem.cfg ?? parseAuto(null);

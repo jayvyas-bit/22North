@@ -72,8 +72,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   ), [width, lit]);
   const goRef = useRef<(label: string, to: string) => void>(() => {});
   goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
-  const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);   
+  const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);   
   return (
     <C.Provider value={ctx}>
       <NavCtx.Provider value={nav}>
