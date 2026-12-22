@@ -487,3 +487,4 @@ fieldset .co-note{margin:16px 0 0}
 .co-rm { display: inline-flex; align-items: center; min-height: 44px; }
 
 .co-opts{display:grid;gap:10px;margin:8px 0 24px;font-size:14px;line-height:1.45}.co-opts label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.co-opts input{accent-color:#2b2118;margin-top:3px;flex:none}
+.co-code-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}.co-code-links .co-stars{margin:0;flex-wrap:nowrap;align-items:center}.co-code-links .co-stars svg{margin-top:0}.co-code-links .co-stars .co-add{white-space:nowrap}

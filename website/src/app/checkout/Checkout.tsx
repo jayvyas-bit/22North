@@ -488,7 +488,7 @@ export default function Checkout() {
             </dl>
             {ship > 0 && how && <p className="co-note">{how}</p>}
             {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
-            <div className="cx-f co-code">
+            <div className={`cx-f co-code${!off && !codeOpen && !code && !codeMsg ? " co-code-links" : ""}`}>
               {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
                 : !codeOpen && !code && !codeMsg ? <button type="button" className="co-add co-havecode" onClick={() => setCodeOpen(true)}>Have a code?</button>
@@ -496,7 +496,7 @@ export default function Checkout() {
                   <Button type="button" variant="ghost" disabled={codeBusy || !code.trim()} onClick={() => applyCode(code)}>Apply</Button></div>}
               {starBal > 0 && !off && <label className="co-stars"><input type="checkbox" checked={useStars} onChange={(e) => setUseStars(e.target.checked)} /> <StarMark size={16} /> <span>Use my North Rituals <b>({inr(Math.min(starBal / 100, sub))})</b><small>Goods only, not shipping or fees{method === "online" && prepaidDiscountPaise(shop, Math.round((sub - bundleOff) * 100)) > 0 ? `. Using them replaces the ${inr(prepaidDiscountPaise(shop, Math.round((sub - bundleOff) * 100)) / 100)} online payment saving` : ""}{starBal / 100 > sub ? `. ${inr(starBal / 100 - sub)} stays for next time` : ""}.{starNext && Date.parse(starNext.expiresAt) - Date.now() < 7 * 864e5 ? ` ${starNext.remainingPaise / 100} expire ${new Date(starNext.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.` : ""}</small></span></label>}
               {starBal > 0 && off && <p className="co-stars"><StarMark size={16} /> <span>A code is applied, and it can’t be combined with North Rituals ({inr(Math.min(starBal / 100, sub))}).</span> <button type="button" className="co-add" onClick={() => { setOff(null); setCode(""); setUseStars(true); }}>Use Rituals instead</button></p>}
-              {!token && authSb && <p className="co-stars"><StarMark size={16} /> <span>Have North Rituals?</span> <button type="button" className="co-add" onClick={() => openAuth("in", undefined, { email: f.email })}>Sign in to use them</button></p>}
+              {!token && authSb && <p className="co-stars"><StarMark size={16} /> <button type="button" className="co-add" onClick={() => openAuth("in", undefined, { email: f.email })}>Use North Rituals</button></p>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
