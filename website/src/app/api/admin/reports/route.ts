@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   const ok = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
   const from = ok(q.get("from")), to = ok(q.get("to"));
   const rate = Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
-  const sellerState = (process.env.SELLER_STATE ?? "Gujarat").trim().toLowerCase();
+  const sellerState = (process.env.SELLER_STATE ?? "Maharashtra").trim().toLowerCase();
   const all = await orders.list(2000);
   const sel = all.filter((o) => COUNTED.includes(o.status) && (!from || o.createdAt.slice(0, 10) >= from) && (!to || o.createdAt.slice(0, 10) <= to));
   const extra = await orders.extras(sel.map((o) => o.id)).catch(() => new Map<string, { refundedPaise: number; state: string }>());

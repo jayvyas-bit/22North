@@ -16,7 +16,7 @@ const IST = 5.5 * 3600_000;
 export const istDate = (ts: string) => new Date(Date.parse(ts) + IST).toISOString().slice(0, 10);
 export const validDate = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null);
 export const gstRate = () => Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
-export const sellerState = () => (process.env.SELLER_STATE ?? "Gujarat").trim();
+export const sellerState = () => (process.env.SELLER_STATE ?? "Maharashtra").trim();
 
 /** The one rule for "is this a sale for tax purposes". Online: once paid. Cash on delivery: once confirmed with the customer or dispatched. Cancelled, refunded and unpaid are never counted. */
 export function counts(o: Pick<FinOrder, "status" | "method" | "codConfirmed">): boolean {

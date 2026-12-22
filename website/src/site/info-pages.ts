@@ -71,7 +71,7 @@ export const INFO: Info[] = [
       { h: "Your account", p: ["You do not need an account to buy. If you create one, you are responsible for keeping access to your email safe. Please give accurate details, and do not misuse the site."] },
       { h: "Our content", p: ["The photos, text, designs and logo on this site belong to us. Please do not copy or reuse them without our written permission."] },
       { h: "Our responsibility", p: ["We take care to deliver what you ordered. To the extent the law allows, our liability for any order is limited to the amount you paid for it. Nothing in these terms limits your rights under the Consumer Protection Act, 2019."] },
-      { h: "Governing law", p: ["These terms follow the laws of India. Any dispute that we cannot settle by talking is subject to the courts at Ahmedabad, Gujarat."] },
+      { h: "Governing law", p: ["These terms follow the laws of India. Any dispute that we cannot settle by talking is subject to the courts at Mumbai, Maharashtra."] },
       { h: "Changes and contact", p: ["We may update these terms, and the version in force when you order applies to that order. Write to us at " + BIZ.email + " with any question."] },
     ] },
   { slug: "cookies", title: "Cookies and storage", intro: "We keep this to the minimum. " + UPDATED,
