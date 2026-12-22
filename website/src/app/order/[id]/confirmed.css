@@ -43,3 +43,15 @@
 @media (max-height: 680px) { .oc:has(.rp) > .rp { position: relative; bottom: auto; margin-top: 28px; } }
 
 .oc-acct a{color:inherit;text-underline-offset:4px}
+
+/* Waiting for the bank: a quiet hairline that moves, never a spinner. */
+.oc-wait { margin: 28px auto 0; max-width: 280px; }
+.oc-wait p { margin: 12px 0 0; font-size: var(--text-sm, 14px); line-height: 1.5; opacity: .75; }
+.oc-wait .oc-link { display: inline-flex; align-items: center; min-height: 44px; }
+.oc-wait { margin-top: 40px; }
+.oc-candle { display: block; width: 72px; height: 108px; margin: 0 auto; overflow: visible; }
+.oc-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: oc-flicker 2.4s ease-in-out infinite; }
+.oc-smoke { stroke-dasharray: 24; stroke-dashoffset: 24; opacity: 0; animation: oc-rise 3.2s cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes oc-flicker { 0%, 100% { transform: scale(1, 1) rotate(0); } 25% { transform: scale(.94, 1.06) rotate(-2deg); } 50% { transform: scale(1.04, .95) rotate(1.5deg); } 75% { transform: scale(.97, 1.04) rotate(-1deg); } }
+@keyframes oc-rise { 0% { stroke-dashoffset: 24; opacity: 0; } 25% { opacity: .6; } 70% { stroke-dashoffset: 0; opacity: .35; } 100% { stroke-dashoffset: -24; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .oc-flame, .oc-smoke { animation: none; } .oc-smoke { opacity: 0; } }

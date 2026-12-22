@@ -84,8 +84,9 @@ const loadRazorpay = () => (rzpScript ??= new Promise<void>((ok, no) => {
   el.onload = () => ok(); el.onerror = () => { rzpScript = null; el.remove(); no(new Error("script")); };
   document.head.appendChild(el);
 }));
-// Resolves "paid" when the buyer finishes (the signed webhook, not this, confirms payment) or "closed" when they back out.
-async function openRazorpay(p: RzpPay, who: { name: string; email: string; phone: string }, orderId: string): Promise<"paid" | "closed"> {
+// Resolves with Razorpay's signed receipt when the buyer finishes (the server checks it), or "closed" when they back out.
+type RzpProof = { razorpay_order_id?: string; razorpay_payment_id?: string; razorpay_signature?: string };
+async function openRazorpay(p: RzpPay, who: { name: string; email: string; phone: string }, orderId: string): Promise<RzpProof | "closed"> {
   await loadRazorpay();
   return new Promise((done) => {
     const rz = new (window as any).Razorpay({
@@ -93,7 +94,7 @@ async function openRazorpay(p: RzpPay, who: { name: string; email: string; phone
       name: "22° North", description: `Order ${orderId}`, image: `${window.location.origin}/icon-512.png`,
       prefill: { name: who.name, email: who.email, contact: "+91" + who.phone }, notes: { order: orderId },
       theme: { color: "#241c17" }, timeout: p.timeoutSec,
-      handler: () => done("paid"),
+      handler: (r: RzpProof) => done(r ?? {}),
       modal: { confirm_close: true, ondismiss: () => done("closed") },
     });
     rz.open();
@@ -473,11 +474,13 @@ export default function Checkout() {
       try { if (saveHere) localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); else localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl && !d.razorpay) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.razorpay) {
-        let outcome: "paid" | "closed";
+        let outcome: RzpProof | "closed";
         try { outcome = await openRazorpay(d.razorpay, { name: f.name, email: f.email, phone: f.phone }, d.orderId); }
         catch { placed.current = false; setFail("The payment window could not be opened. Nothing was charged. Check your connection and try again."); return; }
         if (outcome === "closed") { placed.current = false; setFail("Payment was not completed. Nothing was charged and your bag is saved. Press the button to try again."); return; }
-        redirecting = true; router.push(`/order/${d.orderId}`); return; // the order page waits for the bank's confirmation by itself
+        // Hand Razorpay's signed receipt to the server so the order is confirmed before the next page opens. If this fails the webhook still confirms it and the order page waits.
+        try { await fetch("/api/checkout/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: d.orderId, ...outcome }), signal: AbortSignal.timeout(8000) }); } catch { /* the webhook is the backup */ }
+        redirecting = true; router.push(`/order/${d.orderId}`); return;
       }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);

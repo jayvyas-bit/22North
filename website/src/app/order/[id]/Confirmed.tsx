@@ -81,9 +81,21 @@ export default function Confirmed({ id }: { id: string }) {
         {!waiting && !cancelled && <span className="oc-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>}
         <p className="oc-eyebrow">{cancelled ? "Order cancelled" : waiting ? "Awaiting payment" : "Order confirmed"}</p>
         <h1>{cancelled ? "Nothing was charged." : waiting ? "Confirming your payment" : "Thank you."}</h1>
-        <p className="oc-lede">{cancelled ? "Your bag is still saved if you want to try again." : waiting ? "We are waiting for your bank to confirm. This page updates by itself." : <>{cod ? `Your order is placed. Please keep ${inrPaise(o!.totalPaise)} ready for delivery.` : "Your order is placed and paid."}{o?.email && <> We will write to {o.email} when it ships.</>}</>}{gaveUp && waiting && <> Still waiting on your bank. <Link to={`/track?id=${id}`} label="Track">Check again</Link>.</>}</p>
+        <p className="oc-lede">{cancelled ? "Your bag is still saved if you want to try again." : waiting ? "Your bank is confirming the payment. This page updates by itself, so you can keep it open. Please do not pay again." : <>{cod ? `Your order is placed. Please keep ${inrPaise(o!.totalPaise)} ready for delivery.` : "Your order is placed and paid."}{o?.email && <> We will write to {o.email} when it ships.</>}</>}</p>
         {!cancelled && <p className="oc-ref">Order <b>{id}</b>{o && !waiting && <> · {inrPaise(o.totalPaise)}</>}</p>}
-        {o && !(status && !waiting && !cancelled) && (
+        {waiting && <div className="oc-wait" role="status" aria-live="polite">
+          <svg className="oc-candle" viewBox="0 0 80 120" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path className="oc-smoke" d="M40 30c-5-6 5-10 0-17" />
+            <path className="oc-flame" d="M40 56c-7-8-7-14 0-24 7 10 7 16 0 24z" />
+            <path d="M40 58v6" />
+            <rect x="26" y="64" width="28" height="44" rx="2" />
+            <path d="M14 108h52" />
+          </svg>
+          {gaveUp
+            ? <p>This is taking longer than usual. If money left your account, the order will confirm on its own and we will email you. <Link to={`/track?id=${id}`} label="Track" className="oc-link">Check order status</Link></p>
+            : <p>Waiting for confirmation</p>}
+        </div>}
+        {o && !waiting && !(status && !cancelled) && (
           <section className="oc-slip" aria-label="Receipt">
             <header><span>22° North</span><span>{placed}</span></header>
             <p className="oc-no">Order <b>{id}</b></p>
@@ -95,7 +107,7 @@ export default function Confirmed({ id }: { id: string }) {
               <dt>Shipping</dt><dd>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</dd>
               {cod && <><dt>Cash on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></>}
             </dl>
-            <p className="oc-tot"><span>{cod ? "To pay in cash" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
+            <p className="oc-tot"><span>{cod ? "To pay in cash" : waiting ? "Order total" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
             {o.to && !cancelled && (
               <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Dispatched in 2 to 3 working days</p>)}
           </section>)}

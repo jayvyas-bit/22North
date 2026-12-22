@@ -63,6 +63,11 @@ export async function refundPayment(paymentId: string, amountPaise: number, orde
   return { id: j.id };
 }
 
+// The popup hands the browser a signed receipt: HMAC-SHA256 of "<razorpay order id>|<payment id>" under our key SECRET (not the webhook secret).
+// Only Razorpay can produce it, so a valid one proves that payment succeeded without waiting for the webhook.
+export const verifyCheckoutSignature = (rzpOrderId: string, paymentId: string, signature: string) =>
+  verifySignature(`${rzpOrderId}|${paymentId}`, signature, process.env.RAZORPAY_KEY_SECRET ?? "");
+
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 // Constant-time check of Razorpay's HMAC-SHA256 over the RAW body.
 export async function verifySignature(raw: string, signature: string | null, secret: string): Promise<boolean> {

@@ -1,7 +1,8 @@
 // Razorpay Standard Checkout: order creation, reuse of an open order, and error mapping. fetch is mocked; nothing leaves the machine.
 import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { createRazorpayOrder, existingRazorpayOrder, razorpayKeyId, PAY_WINDOW_SEC } from "../src/server/razorpay";
+import { createHmac } from "node:crypto";
+import { createRazorpayOrder, existingRazorpayOrder, razorpayKeyId, verifyCheckoutSignature, PAY_WINDOW_SEC } from "../src/server/razorpay";
 
 const KEYS = ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"];
 const saved: Record<string, string | undefined> = {}, realFetch = globalThis.fetch;
@@ -44,4 +45,15 @@ test("an open order with the same amount is reused; a paid or different one is n
 test("only the public key id is exposed, and the pay window matches the stock hold", () => {
   assert.equal(razorpayKeyId(), "rzp_test_abc");
   assert.equal(PAY_WINDOW_SEC, 1800);
+});
+
+test("the popup's receipt verifies only with our key secret and the exact order and payment ids", async () => {
+  const sig = createHmac("sha256", "sec").update("order_X1|pay_Y2").digest("hex");
+  assert.equal(await verifyCheckoutSignature("order_X1", "pay_Y2", sig), true);
+  assert.equal(await verifyCheckoutSignature("order_X1", "pay_OTHER", sig), false); // receipt for a different payment
+  assert.equal(await verifyCheckoutSignature("order_OTHER", "pay_Y2", sig), false); // receipt for a different order
+  assert.equal(await verifyCheckoutSignature("order_X1", "pay_Y2", createHmac("sha256", "wrong").update("order_X1|pay_Y2").digest("hex")), false);
+  assert.equal(await verifyCheckoutSignature("order_X1", "pay_Y2", ""), false);
+  delete process.env.RAZORPAY_KEY_SECRET;
+  assert.equal(await verifyCheckoutSignature("order_X1", "pay_Y2", sig), false); // no secret configured: never passes
 });
