@@ -37,6 +37,8 @@
 .cp .cp-ship { color: color-mix(in srgb, var(--navy) 70%, transparent); }
 
 /* grid and tile */
+.cp .cp-grid[data-pending] { opacity: 0; }
+.cp .cp-grid { transition: opacity .25s; }
 .cp .cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 16px; padding: 12px 24px 40px; }
 .cp .cp-tile { display: flex; flex-direction: column; gap: 16px; }
 .cp .cp-media { position: relative; display: block; aspect-ratio: 4 / 5; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); overflow: hidden; background: var(--tint); }

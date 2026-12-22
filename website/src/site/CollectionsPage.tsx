@@ -138,7 +138,14 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
   const [stock, setStock] = useState<Record<string, number>>({});
-  useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
+  // The grid waits for stock (or 2.5s) before it shows, so sold-out pieces are never seen at the top and then jump to the end. The last answer is kept for the tab, so later visits are instant.
+  const [stockReady, setStockReady] = useState(false);
+  useEffect(() => {
+    try { const c = sessionStorage.getItem("22n-stock"); if (c) { setStock(JSON.parse(c)); setStockReady(true); } } catch { /* storage blocked */ }
+    const t = window.setTimeout(() => setStockReady(true), 2500);
+    fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then((d) => { setStock(d); try { sessionStorage.setItem("22n-stock", JSON.stringify(d)); } catch { /* storage blocked */ } }).catch(() => {}).finally(() => { window.clearTimeout(t); setStockReady(true); });
+    return () => window.clearTimeout(t);
+  }, []);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -186,7 +193,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
         </span>
       </div>
 
-      <section className="cp-grid" aria-label="Products">
+      <section className="cp-grid" aria-label="Products" data-pending={stockReady ? undefined : true}>
         {shown.length === 0 && (
           <div className="cp-empty" role="status">
             <p className="cp-empty-t">Nothing matches that yet.</p>
