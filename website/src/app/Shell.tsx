@@ -6,6 +6,8 @@ import { usePageShutter } from "../site/PageShutter";
 import { useLights, useLightsReveal, NIGHT_FOOTER } from "../site/lights";
 import { setSound, useSound } from "../site/sound";
 import { NavCtx } from "../site/navctx";
+import "../site/grain.css";
+import SmoothScroll from "../site/SmoothScroll";
 
 const footerCss = `
 .fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
@@ -79,6 +81,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       <NavCtx.Provider value={nav}>
       <main id="main" tabIndex={-1} style={{ display: "flex", justifyContent: "center", outline: "none" }}>{children}</main>
       {shutter.node}
+      {!inAdmin && <div className="grain" aria-hidden="true" />}
+      {!inAdmin && <SmoothScroll />}
       </NavCtx.Provider>
     </C.Provider>
   );
