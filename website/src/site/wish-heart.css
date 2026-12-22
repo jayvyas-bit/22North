@@ -1,6 +1,9 @@
 .wh{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:44px;height:44px;color:#241C17}
-.wh svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
-.wh[aria-pressed=true] svg{fill:#C74025;stroke:#C74025}
+.wh svg{width:22px;height:22px;fill:#C74025;fill-opacity:0;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;transition:fill-opacity .25s cubic-bezier(.22,1,.36,1) .12s,stroke .2s}
+.wh[aria-pressed=true] svg{fill-opacity:1;stroke:#C74025}
+.wh--pop svg path{stroke-dasharray:1;animation:whDraw .45s cubic-bezier(.22,1,.36,1)}
+@keyframes whDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.wh svg{transition:none}.wh--pop svg path{animation:none}}
 .wh:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 .wh--label{width:auto;padding:0 4px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .wh--tile{position:absolute;top:6px;right:6px;z-index:3;background:rgba(249,244,232,.85);border-radius:50%}

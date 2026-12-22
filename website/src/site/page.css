@@ -184,3 +184,23 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-note a, .cx-jn-awb { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cx-note a:hover, .cx-jn-awb:hover { text-decoration-thickness: 2px; }
 .cx-aside { border-left: 0; padding-left: 0; opacity: .7; }
+
+/* Order tracking: the lit wick-line burns down to the current stage on load. */
+@media (prefers-reduced-motion: no-preference) {
+  .cx-jny li[data-state="done"]::before, .cx-jny li[data-state="now"]:not(:last-child)::before, .cx-jny li[data-state="now"]::before { transform-origin: top; animation: cxJnLine .7s cubic-bezier(.22,1,.36,1) backwards; }
+  .cx-jny li:nth-child(2)::before { animation-delay: .15s; }
+  .cx-jny li:nth-child(3)::before { animation-delay: .3s; }
+  .cx-jny li:nth-child(4)::before { animation-delay: .45s; }
+}
+@keyframes cxJnLine { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* FAQ and info pages: each question's hairline draws across, then its text rises, as it scrolls into view. Without scroll timelines or with reduced motion, the plain border stays. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cx-prose section { position: relative; border-top: 0; }
+    .cx-prose section::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); transform-origin: left; animation: cxRule linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .cx-prose section > * { animation: cxRise linear both; animation-timeline: view(); animation-range: entry 5% entry 65%; }
+  }
+}
+@keyframes cxRule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes cxRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

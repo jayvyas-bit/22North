@@ -35,7 +35,7 @@
 .pp .pp-gal svg { width: 22px; height: 22px; }
 
 /* 1 · hero split */
-.pp .pp-hero { width: 100cqw; display: grid; grid-template-columns: 41% 1fr; align-items: start; }
+.pp .pp-hero { width: 100cqw; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 .pp .pp-hero-l { position: relative; overflow: hidden; height: min(100vh, 960px); background: var(--g2, #F5A64E); }
 .pp .pp-shot { width: 100%; height: 100%; object-fit: cover; display: block; animation: ppIn .5s ease both; }
 @keyframes ppIn { from { opacity: 0; } to { opacity: 1; } }
@@ -63,11 +63,9 @@
 .pp .pp-specs dl div:last-child { border-bottom: 0; padding-bottom: 0; }
 .pp .pp-specs dt { color: var(--soft); }
 .pp .pp-specs dd { margin: 0; }
-.pp .pp-detail { position: absolute; z-index: 1; right: -19.8%; top: 30%; width: 22%; height: 44%; overflow: hidden; border-radius: var(--radius-sm, 4px); }
-.pp .pp-detail img { width: 100%; height: 100%; object-fit: cover; object-position: 20% 40%; display: block; transform: scale(1.5); }
 
 /* 2 · editorial photo */
-.pp .pp-story { width: 78cqw; display: grid; grid-template-columns: 1.2fr 1fr; gap: 64px; align-items: center; padding: 0 72px; }
+.pp .pp-story { width: 100cqw; display: grid; grid-template-columns: 21cqw 1.2fr 1fr; gap: 56px; align-items: center; padding: 0 72px; }
 .pp .pp-story-h { margin: 0 0 24px; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(36px, 3.6cqw, 56px); line-height: 1.05; letter-spacing: -.02em; }
 .pp .pp-story-p { margin: 0 0 14px; max-width: 46ch; font-size: var(--text-lg, 18px); line-height: 1.55; }
 .pp .pp-story-d { margin: 0; }
@@ -103,8 +101,7 @@
   .pp .pp-name { font-size: clamp(56px, 16cqw, 96px); }
   .pp .pp-hero-r { min-height: 0; }
   .pp .pp-specs { margin-top: 36px; padding-top: 0; padding-bottom: 0; }
-  .pp .pp-detail { display: none; }
-  .pp .pp-story { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
+    .pp .pp-story { width: 100%; grid-template-columns: 1fr; gap: 32px; padding: 56px 20px; }
   .pp .pp-edit { width: 100%; aspect-ratio: 4 / 5; }
   .pp .pp-prods { padding: 56px 20px 72px; }
   .pp .pp-prods-h { margin-bottom: 24px; }
@@ -201,10 +198,6 @@
   .pp .pp-hero-l[data-cur] { cursor: none; }
   .pp .pp-hero-l[data-cur] .pp-cur { opacity: 1; transform: scale(1); }
 }
-/* the side image peeks out of the hero and then sits at the start of the story panel: keep the story text clear of it */
-@container pp (min-width: 901px) {
-  .pp .pp-story { padding-left: calc(11.7cqw + 56px); box-sizing: border-box; }
-}
 
 /* ---- motion ---- */
 @keyframes ppRise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
@@ -226,11 +219,10 @@
 .pp .pp-specs dl div:nth-child(1) { animation-delay: .25s; } .pp .pp-specs dl div:nth-child(2) { animation-delay: .3s; }
 .pp .pp-specs dl div:nth-child(3) { animation-delay: .35s; } .pp .pp-specs dl div:nth-child(4) { animation-delay: .4s; }
 .pp .pp-gal { animation: ppRise .6s cubic-bezier(.2,.7,.2,1) .4s backwards; }
-.pp .pp-detail { animation: ppPeek .6s cubic-bezier(.2,.7,.2,1) .4s backwards; }
 .pp .pp-dashes i { transform-origin: left; }
 .pp .pp-card:hover .pp-box img { transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) {
-  .pp .pp-name, .pp .pp-tag, .pp .pp-price, .pp .pp-lbl, .pp .pp-chips, .pp .pp-add, .pp .pp-specs, .pp .pp-specs dl div, .pp .pp-gal, .pp .pp-detail, .pp .pp-shot { animation: none; }
+  .pp .pp-name, .pp .pp-tag, .pp .pp-price, .pp .pp-lbl, .pp .pp-chips, .pp .pp-add, .pp .pp-specs, .pp .pp-specs dl div, .pp .pp-gal, .pp .pp-shot { animation: none; }
 }
 
 /* ---- story detail icons ---- */
@@ -313,13 +305,15 @@
 .pp .pp-story-d dd { align-self: start; }
 .pp .pp-story-d > div > .pp-ico { grid-row: 1 / span 2; }
 
-/* ---- editorial photo: full-viewport panel; image is 120% wide and drifts sideways across the crossing (as on palmer-dinnerware.com) ---- */
+/* ---- editorial photo: a normal full-width slide followed by the info panel (not sticky) ---- */
 @container pp (min-width: 901px) {
-  .pp .pp-edit { width: 100cqw; overflow: hidden; clip-path: none; }
+  .pp .pp-fin { width: 150cqw; }
+  .pp .pp-edit { position: relative; width: 100cqw; flex: none; overflow: hidden; clip-path: none; z-index: 0; }
   .pp .pp-edit img,
   .pp .pp-edit[data-rv] img,
   .pp .pp-edit[data-rv]:not([data-in]) img,
-  .pp .pp-edit[data-rv][data-in] img { width: 120%; max-width: none; height: 100%; object-fit: cover; transform: translate3d(calc(-20% * (1 - var(--ep, 1))), 0, 0); will-change: transform; transition: none; }
+  .pp .pp-edit[data-rv][data-in] img { width: 100%; max-width: none; height: 100%; object-fit: cover; transform: translateX(calc((1 - var(--ep, 1)) * -9%)) scale(calc(1.32 - .3 * var(--ep, 1))); will-change: transform; transition: none; }
+  .pp .pp-fin .pp-ref { position: relative; z-index: 1; background: var(--pc); }
 }
 
 /* in the bag: quantity stepper + view bag, replacing the add button */
@@ -421,7 +415,7 @@
 
 /* gallery labels: 44px tap height, readable over any photo */
 .pp .pp-gal button { min-height: 44px; align-content: end; padding-bottom: 4px !important; }
-.pp .pp-gal button span { font-size: 13px; opacity: 1; justify-self: start; padding: 3px 9px; border-radius: 999px; background: rgba(36,28,23,.68); text-shadow: none; } /* a dark chip keeps the cream words above 4.5:1 on any photo, light ones included */
+.pp .pp-gal button span { font-size: 13px; opacity: 1; justify-self: start; padding: 3px 9px; border-radius: 0; background: none; padding: 0; text-shadow: 0 0 12px rgba(36,28,23,.55); } /* a dark chip keeps the cream words above 4.5:1 on any photo, light ones included */
 .pp .pp-gal button i { background: rgba(249,244,232,.55); }
 
 /* an odd last card sits centred under the pair instead of alone on the left */
@@ -475,3 +469,159 @@
 .pp .pp-buy .pp-lbl { margin-bottom: -6px; }
 .pp .pp-buy .wh { margin-top: 0; }
 @media (max-width: 520px) { .pp .pp-qty { flex-basis: 44%; } }
+
+/* at a glance: three facts under the buy box (full specifications live in the story panel) */
+.pp .pp-facts { list-style: none; margin: auto 0 0; padding: 20px 0 24px; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.pp .pp-facts li { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; }
+.pp .pp-facts li:first-child { padding-left: 0; border-left: 0; }
+.pp .pp-facts b { font-weight: 400; font-size: var(--text-md, 16px); overflow-wrap: anywhere; }
+.pp .pp-facts span { font-size: var(--text-sm, 14px); color: var(--soft); }
+.pp .pp-ret { margin: -16px 0 0; font-size: var(--text-sm, 14px); color: var(--soft); }
+.pp .pp-ret a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pp .pp-ref-spec { margin: 28px 0 0; max-width: 46ch; }
+.pp .pp-ref-spec div { display: grid; grid-template-columns: 1fr 1.4fr; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm, 14px); }
+.pp .pp-ref-spec div:last-child { border-bottom: 0; }
+.pp .pp-ref-spec dt { color: var(--soft); }
+.pp .pp-ref-spec dd { margin: 0; }
+@container pp (max-width: 900px) {
+  .pp .pp-facts { margin-top: 28px; padding-bottom: 0; max-width: none; }
+  .pp .pp-facts li { padding: 0 10px; }
+  .pp .pp-ret { margin-top: -12px; }
+}
+
+/* the detail panel after the editorial photo: half a screen, like the ritual panel */
+.pp .pp-ref { width: 50cqw; flex: none; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding: 0 72px; }
+.pp .pp-ref .pp-story-h { margin: 0; }
+.pp .pp-ref .pp-ref-spec { margin: 0; max-width: none; }
+@container pp (max-width: 900px) { .pp .pp-ref { width: 100%; padding: 56px 20px; } }
+
+/* end of the track: photo and detail, each half the screen */
+.pp .pp-fin { display: flex; flex: none; width: 150cqw; height: 100%; }
+.pp .pp-fin .pp-ref { height: 100%; }
+@container pp (max-width: 900px) { .pp .pp-fin { flex-direction: column; width: 100%; height: auto; } }
+/* shipping and returns, above the reviews */
+
+/* slide 2 opens with the clay photo */
+.pp .pp-detail { margin: 0; height: 46%; align-self: center; overflow: hidden; border-radius: var(--radius-sm, 4px); }
+.pp .pp-detail img { width: 100%; height: 100%; object-fit: cover; object-position: 20% 40%; display: block; }
+@container pp (max-width: 900px) { .pp .pp-detail { display: none; } }
+
+/* luxury hero: one centred column, content grouped top and bottom */
+.pp .pp-top { display: flex; flex-direction: column; align-items: flex-start; }
+.pp .pp-bottom { display: flex; flex-direction: column; margin-top: auto; }
+.pp .pp-gal button.on span { text-decoration: none; }
+@container pp (min-width: 901px) {
+  .pp .pp-hero-r { padding: 72px 48px 0; min-height: max(640px, calc(100svh - 72px)); }
+  .pp .pp-top, .pp .pp-bottom { width: 100%; max-width: 520px; margin-inline: auto; }
+  .pp .pp-name { font-size: clamp(48px, 5cqw, 80px); letter-spacing: -.02em; }
+  .pp .pp-tag { white-space: normal; max-width: 34ch; font-size: clamp(16px, 1.2cqw, 20px); }
+  .pp .pp-bottom .pp-buy { margin-top: 0; max-width: none; }
+  .pp .pp-facts { max-width: none; margin-top: 32px; }
+  .pp .pp-ret { margin-top: -8px; }
+}
+@container pp (max-width: 900px) { .pp .pp-bottom { margin-top: 0; } }
+.pp .pp-top { padding-bottom: 40px; }
+/* short laptop screens: tighten so the buy column and facts stay in view */
+@container pp (min-width: 901px) {
+  @media (max-height: 1060px) {
+    .pp .pp-hero-r { padding-top: 32px; }
+        .pp .pp-name { font-size: clamp(44px, 4.4cqw, 64px); }
+    .pp .pp-top { padding-bottom: 20px; }
+    .pp .pp-bottom .pp-buy { gap: 14px; }
+    .pp .pp-chip { height: 46px; padding-block: 0; }
+    .pp .pp-chips { gap: 8px; }
+    .pp .pp-hero-r { padding-top: 24px; }
+    .pp .pp-top { padding-bottom: 12px; }
+    .pp .pp-bottom .pp-buy { gap: 10px; }
+    .pp .pp-price { font-size: 28px; }
+    .pp .pp-facts { margin-top: 20px; padding: 14px 0 16px; }
+  }
+}
+
+/* fewer hairlines: spec rows rely on spacing, the care block keeps one rule, facts have no vertical dividers */
+.pp .pp-ref-spec div { border-bottom: 0; padding: 8px 0; }
+.pp .pp-ref .pp-story-d > div:last-child { border-bottom: 0; }
+.pp .pp-facts li { border-left: 0; }
+/* slide 2: one rule, between Notes and How to burn */
+.pp .pp-story .pp-story-d > div:first-child { border-top: 0; }
+.pp .pp-story .pp-story-d > div:last-child { border-bottom: 0; }
+/* equal space above the name and below the facts row */
+@container pp (min-width: 901px) {
+  .pp .pp-hero-r { padding-bottom: 72px; }
+  .pp .pp-facts { padding-bottom: 0; }
+  @media (max-height: 1060px) { .pp .pp-hero-r { padding-bottom: 24px; } .pp .pp-facts { padding-bottom: 0; } }
+}
+
+/* slide 2 list: no row rules, except one that separates the groups */
+.pp .pp-story .pp-story-d > div { border-top: 0; }
+.pp .pp-story .pp-story-d > div.pp-rule { border-top: 1px solid var(--line); }
+
+/* ---- hero balance pass (desktop) ---- */
+/* facts: three equal columns that start flush with the column edge */
+.pp .pp-facts { column-gap: 24px; }
+.pp .pp-facts li, .pp .pp-facts li:first-child { padding: 0; }
+/* delivery: a quiet single-tone line and an input as short as a chip */
+.pp .pp-dlv-box { height: 48px; }
+.pp .pp-dlv p { gap: 0 .35em; }
+.pp .pp-dlv p span { opacity: 1; }
+@container pp (min-width: 901px) {
+  /* the whole group is centred, so spare height splits evenly above and below instead of opening a hole in the middle */
+  .pp .pp-hero-r { justify-content: center; padding-block: 24px; }
+  .pp .pp-bottom { margin-top: 0; }
+  .pp .pp-top { padding-bottom: 12px; }
+  @media (min-height: 1061px) {
+    .pp .pp-hero-r { padding-block: 72px; }
+    .pp .pp-top { padding-bottom: 48px; }
+    /* one rhythm: 12px inside a group, 24px between groups */
+    .pp .pp-bottom .pp-buy { gap: 24px; }
+    .pp .pp-buy .pp-lbl { margin-bottom: -12px; }
+    .pp .pp-dlv { margin: 0; gap: 12px; }
+    .pp .pp-ret { margin-top: 0; }
+    .pp .pp-facts { margin-top: 32px; padding: 24px 0 0; }
+  }
+}
+
+/* ---- fluid hero (desktop): one scale, --k, is one design pixel at 1600 x 1000.
+        It follows whichever is tighter, the width or the height, so everything grows and shrinks together.
+        Fixed pixel steps are gone; rem clamps keep text legible at the extremes. ---- */
+@container pp (min-width: 901px) {
+  .pp .pp-hero-r {
+    --k: min(100cqw / 1600, 100svh / 1000);
+    --g: calc(var(--k) * 24);            /* between groups */
+    --t: calc(var(--k) * 13);            /* label to its control */
+    --w: clamp(35rem, calc(var(--k) * 600), 54rem);
+    --s: clamp(.875rem, calc(var(--k) * 15), 1.3125rem);    /* small text */
+    --m: clamp(1.0625rem, calc(var(--k) * 19), 1.75rem);    /* medium text */
+    justify-content: center;
+    padding: calc(var(--k) * 22) clamp(1.5rem, 3cqw, 4.5rem);
+  }
+  .pp .pp-top, .pp .pp-bottom, .pp .pp-buy, .pp .pp-facts { max-width: var(--w); }
+  .pp .pp-name { font-size: clamp(2.75rem, calc(var(--k) * 92), 7rem); }
+  .pp .pp-top { padding-bottom: calc(var(--k) * 32); }
+  .pp .pp-bottom .pp-buy { gap: var(--g); }
+  .pp .pp-price { font-size: clamp(1.75rem, calc(var(--k) * 40), 3.5rem); }
+  .pp .pp-buy .pp-lbl { margin-bottom: calc(var(--t) - var(--g)); }
+  .pp .pp-chips { gap: calc(var(--t) * 1.3); }
+  .pp .pp-chip { height: clamp(2.5rem, calc(var(--k) * 62), 5.5rem); padding-block: 0; }
+  .pp .pp-dlv { margin: 0; gap: var(--t); }
+  .pp .pp-dlv-box { height: clamp(2.5rem, calc(var(--k) * 50), 4.5rem); }
+  .pp .pp-ret { margin-top: calc(var(--t) - var(--g)); }
+  .pp .pp-facts { margin-top: var(--g); padding: var(--g) 0 0; }
+  .pp .pp-buy .pp-lbl, .pp .pp-dlv label, .pp .pp-ret, .pp .pp-ct small, .pp .pp-facts b { font-size: var(--s); }
+  .pp .pp-facts span { font-size: calc(var(--s) * .86); }
+  .pp .pp-dlv label, .pp .pp-buy .pp-lbl { opacity: .85; }
+  .pp .pp-ret { opacity: .88; }
+  .pp .pp-dlv p, .pp .pp-ct b { font-size: var(--m); }
+  /* every scent in one row: icon above, name and note below */
+  .pp .pp-chips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .pp .pp-chip { height: auto; min-height: clamp(5.5rem, calc(var(--k) * 112), 8rem); flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(var(--t) * .8); padding: calc(var(--k) * 14) calc(var(--k) * 16); }
+  .pp .pp-chip .pp-ct { display: grid; gap: 2px; }
+}
+/* short windows (laptops): products with a two-line tagline give back a little air */
+@media (max-height: 780px) {
+  @container pp (min-width: 901px) {
+    .pp .pp-hero-r { padding-block: calc(var(--k) * 7); }
+    .pp .pp-top { padding-bottom: calc(var(--k) * 14); }
+    .pp .pp-chip { padding-block: calc(var(--k) * 10); }
+  }
+}

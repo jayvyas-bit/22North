@@ -4,3 +4,41 @@
 .rvw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .rvw-body { margin: 8px 0; line-height: 1.6; overflow-wrap: anywhere; }
 .rvw-by { margin: 0; font-size: .875rem; opacity: .75; overflow-wrap: anywhere; }
+
+/* Reveal on scroll: stars wipe in left to right, cards rise once. Browsers without scroll timelines show everything as is. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rvw-stars { animation: rvwStars linear both; animation-timeline: view(); animation-range: entry 10% entry 70%; }
+    .rvw-list > li { animation: rvwUp linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .rvw-list > li:nth-child(2n) { animation-range: entry 8% entry 63%; }
+    .rvw-list > li:nth-child(3n) { animation-range: entry 16% entry 71%; }
+  }
+}
+@keyframes rvwStars { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rvwUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* rating beside the name, breakdown, empty state */
+.rvw { scroll-margin-top: 88px; }
+.rvw--empty p { margin: 0; opacity: .75; }
+.pp .pp-rate { display: inline-flex; align-items: baseline; gap: 8px; margin-top: 12px; font-size: var(--text-sm, 14px); color: inherit; text-decoration: none; }
+.pp .pp-rate b { font-weight: 400; }
+.pp .pp-rate:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+.rvw-dist { list-style: none; margin: 0 0 32px; padding: 0; max-width: 28rem; display: grid; gap: 8px; font-size: .875rem; }
+.rvw-dist li { display: grid; grid-template-columns: 4.5rem 1fr 2rem; align-items: center; gap: 12px; }
+.rvw-dist li > span:last-child { text-align: right; opacity: .75; }
+.rvw-dist i { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
+.rvw-dist u { display: block; height: 100%; background: currentColor; text-decoration: none; }
+
+.rvw-ph { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.rvw-ph button, .rvw-gal button { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
+.rvw-ph img { display: block; width: 104px; height: 104px; object-fit: cover; border-radius: var(--radius-md); }
+
+.rvw-gal { margin: 20px 0; padding: 16px; background: var(--white); border: 1px solid var(--cream-200); border-radius: var(--radius-lg); }
+.rvw-gal-h { margin: 0 0 12px; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.rvw-gal ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rvw-gal img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); }
+.rvw-lb { max-width: min(92vw, 720px); padding: 16px; border: 0; border-radius: var(--radius-lg); background: var(--white); color: var(--ink-900); text-align: center; }
+.rvw-lb::backdrop { background: rgba(36, 28, 23, .7); }
+.rvw-lb img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--radius-md); }
+.rvw-lb p { margin: 12px 0; font-size: 14px; }
+.rvw-lb button { padding: 10px 22px; border: 1px solid var(--ink-900); border-radius: var(--radius-pill); background: none; cursor: pointer; font: inherit; }

@@ -146,3 +146,9 @@
 /* one filter button: icon and label together (it used to read as two separate controls) */
 .ft .ft-bar .ft-label-btn { width: auto; margin-left: 0; padding: 0 16px; gap: 8px; }
 .ft .ft-label-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; flex: none; }
+
+/* A chosen tile's tick fades and settles in (no overshoot). */
+@media (prefers-reduced-motion: no-preference) {
+  .ft .ft-tile[aria-pressed="true"] .ft-check { animation: ftCheck .2s cubic-bezier(.22,1,.36,1); }
+}
+@keyframes ftCheck { from { opacity: 0; transform: scale(.85); } }

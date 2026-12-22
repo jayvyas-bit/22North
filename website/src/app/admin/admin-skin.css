@@ -762,3 +762,5 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
   .adm .au-head{flex-direction:column;gap:var(--sp-2)}
   .adm .au-acts>*{flex:1 1 100%}
 }
+
+.adm .adp-review-ph{display:flex;flex-wrap:wrap;gap:var(--sp-2)}.adm .adp-review-ph img{width:96px;height:96px;object-fit:cover;border-radius:var(--radius-md,6px)}
