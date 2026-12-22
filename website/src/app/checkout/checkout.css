@@ -169,7 +169,7 @@
 
 /* Desktop bag: everything sits in one container, the summary rail as a tinted panel inside it. */
 @media (min-width:901px){
-  .co-bagstep{box-sizing:border-box;width:100%;max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0,1fr);padding:36px 48px 44px;background:#fffefb;border:1px solid var(--line);border-radius:6px;margin-top:16px}
+  .co-bagstep{box-sizing:border-box;width:100%;max-width:1680px;margin-inline:auto;grid-template-columns:minmax(0,1fr);padding:36px 48px 44px;background:#fffefb;border:1px solid var(--line);border-radius:6px;margin-top:16px}
   .co-bagstep .co-bagr{background:#faf5ea;border-color:rgba(36,28,23,.12)}
   .co-bagstep .co-pinrow input,.co-bagstep .co-code input{background:#fffefb}
   .co-bagstep .co-earn{background:#fffefb}
@@ -314,7 +314,7 @@ a.co-th{display:block;text-decoration:none}
 
 /* Pay step wears the bag's clothes: one white container, the summary as the same tinted panel, the same quiet line items. */
 @media (min-width:901px){
-  .co-grid:not(.co-bagstep){box-sizing:border-box;width:100%;max-width:1320px;margin:16px auto 0;padding:48px 64px 56px;gap:72px;grid-template-columns:minmax(0,1fr) 400px;background:#fffefb;border:1px solid var(--line);border-radius:6px}
+  .co-grid:not(.co-bagstep){box-sizing:border-box;width:100%;max-width:1680px;margin:16px auto 0;padding:48px 64px 56px;gap:72px;grid-template-columns:minmax(0,1fr) 400px;background:#fffefb;border:1px solid var(--line);border-radius:6px}
   .co-grid:not(.co-bagstep) .co-sum{position:static}
   .co-grid:not(.co-bagstep) .co-main h1{font-size:clamp(32px,3vw,42px)}
 }
