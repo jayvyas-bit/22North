@@ -171,6 +171,8 @@ export default function Checkout() {
   useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
   // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
   const [remembered, setRemembered] = useState(false);
+  // Both are opt-in. Saving details on this device and getting one bag reminder by email each need a clear yes.
+  const [saveHere, setSaveHere] = useState(false), [remind, setRemind] = useState(false);
   // A draft of what is being typed, kept for this tab only, so a refresh or a trip to a product page and Back does not wipe the form. It is cleared when the order is placed.
   useEffect(() => {
     try {
@@ -287,10 +289,10 @@ export default function Checkout() {
   useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code, useStars]);
   // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
   useEffect(() => {
-    if (!lineSig || rules.email(f.email)) return;
+    if (!remind || !lineSig || rules.email(f.email)) return;
     const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 6000); // after a pause, once the address is complete
     return () => window.clearTimeout(t);
-  }, [f.email, lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [f.email, lineSig, remind]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   // Bundle saving: 5% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
   const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
@@ -363,7 +365,7 @@ export default function Checkout() {
       }
       placed.current = true; evt("order_ok", method);
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
-      try { localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); } catch { /* storage blocked */ }
+      try { if (saveHere) localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); else localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ }
       try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);
@@ -413,7 +415,7 @@ export default function Checkout() {
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
             <h1>Checkout</h1>
-            <p className="co-guest">{user ? `Signed in as ${user.email}. We use your details only to deliver this order.` : "No account needed. We use your details only to deliver this order."}</p>
+            <p className="co-guest">{user ? `Signed in as ${user.email}. We use your details to deliver this order. Anything else is your choice, below.` : "No account needed. We use your details to deliver this order. Anything else is your choice, below."}</p>
             {inApp && <p className="co-guest co-inapp" role="note">You are in {inApp}&apos;s built-in browser, where payment apps can fail to open. If paying does not work, open this page in Chrome or Safari. <button type="button" className="co-add" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button></p>}
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
             <fieldset><legend>Contact</legend>
@@ -441,6 +443,10 @@ export default function Checkout() {
                 <div className="cx-f co-f"><label htmlFor="co-landmark">Landmark <span className="co-opt">(optional)</span></label><input id="co-landmark" name="landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={40} placeholder="e.g. Near Apollo Hospital" enterKeyHint="next" /></div>
               </div>
             </fieldset>
+            <div className="co-opts">
+              <label><input type="checkbox" checked={saveHere} onChange={(e) => setSaveHere(e.target.checked)} /> <span>Remember my details on this device for next time</span></label>
+              <label><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> <span>Email me once if I leave something in my bag</span></label>
+            </div>
             <fieldset><legend>Payment</legend>
               <div className="co-pays">
                 <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : codOk && COD_FEE > 0 ? "No extra fee. Pay on a secure page." : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
