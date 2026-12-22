@@ -36,6 +36,8 @@ export function useAuth() {
 export const openAuth = (mode: "in" | "up" = "in", next?: string, prefill?: { email?: string; name?: string }) => window.dispatchEvent(new CustomEvent("22n-auth", { detail: { mode, next, ...prefill } }));
 
 type Mode = "in" | "up" | "forgot" | "phone";
+/** Mobile-number sign-in is hidden until SMS codes are working again (SMS is paused). Set to true to bring the link back. */
+const PHONE_SIGNIN = false;
 export default function AuthModal() {
   const sb = browserSupabase();
   const [open, setOpen] = useState(false), [mode, setMode] = useState<Mode>("in"), [showPw, setShowPw] = useState(false), [next, setNext] = useState<string | undefined>();
@@ -148,7 +150,7 @@ export default function AuthModal() {
             <label htmlFor="au-e">Email</label><div className="au-f"><input id="au-e" ref={mode === "up" ? undefined : first} type="email" autoComplete="email" enterKeyHint="next" aria-invalid={!!fe.e} aria-describedby={fe.e ? "au-e-e" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></div>{fe.e && <p className="au-fe" id="au-e-e" role="alert">{fe.e}</p>}
             {mode !== "forgot" && <><label htmlFor="au-p">Password</label><div className="au-f au-pw"><input id="au-p" enterKeyHint="go" type={showPw ? "text" : "password"} aria-invalid={!!fe.p} aria-describedby={fe.p ? "au-p-e" : mode === "up" ? "au-p-h" : undefined} autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="au-eye" aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} onClick={() => setShowPw((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showPw && <path d="M4 4l16 16"/>}</svg></button></div>{fe.p && <p className="au-fe" id="au-p-e" role="alert">{fe.p}</p>}{mode === "up" && !fe.p && <p className="au-hint" id="au-p-h">At least 8 characters.</p>}</>}
             {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("forgot"); setErr(""); setFe({}); }}>Forgot your password?</button>}
-            {mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("phone"); setErr(""); setFe({}); }}>Sign in with mobile number</button>}
+            {PHONE_SIGNIN && mode === "in" && <button type="button" className="au-link" onClick={() => { setMode("phone"); setErr(""); setFe({}); }}>Sign in with mobile number</button>}
             <button className="au-go" disabled={busy}>{busy ? "Please wait…" : title}</button>
             {err && <p className="au-err" role="alert">{err}</p>}
                       </form>)}
