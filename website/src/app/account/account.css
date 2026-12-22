@@ -451,7 +451,9 @@
 
 /* Lights off: the account page keeps its surfaces and hairlines in the night palette (the order drawer stays a light sheet) */
 .cx-night .ac { --hl: rgba(243,237,217,.16); --dim: rgba(243,237,217,.62); --ink2: rgba(243,237,217,.8); --card: rgba(243,237,217,.05); --cardb: 1px solid rgba(243,237,217,.16); }
-.cx-night .ac-nav, .cx-night .ac-nav button, .cx-night .ac-tabs { border-color: rgba(243,237,217,.2); }
+.cx-night .ac-nav, .cx-night .ac-tabs { border-color: rgba(243,237,217,.2); }
+.cx-night .ac-nav button, .cx-night .ac-tabs button { border-bottom-color: transparent; }
+.cx-night .ac-nav button[aria-current=page], .cx-night .ac-tabs button[aria-current=page] { border-bottom-color: currentColor; }
 .cx-night .ac-card, .cx-night .ac-srow { border-color: rgba(243,237,217,.2); background: rgba(243,237,217,.05); }
 .cx-night .ac-bar { background: rgba(243,237,217,.16); }
 .cx-night .ac-stack > p, .cx-night .ac-stack > .ac-star-row { border-bottom-color: rgba(243,237,217,.14); }
