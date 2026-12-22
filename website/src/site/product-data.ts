@@ -38,7 +38,7 @@ export const DETAILS: Detail[] = [
     story: ["Each stick is rolled by hand on a thin bamboo core, dried slowly in the shade and cut to length by eye. The burn is slow and even, with very little ash.", "Sandalwood in the morning is an old habit: light one before the day begins and let the smoke settle."],
     notesLabel: "Notes", notes: { 0: "Warm sandalwood, creamy and slow.", 1: "Tuberose and white musk, soft and clean." },
     burn: ["How to burn", "Hold the tip to a flame until it glows, then blow it out. Rest the stick in a holder on a non-flammable surface."], care: ["Care", "Burn in a ventilated room, away from children and pets. Never leave it unattended."] },
-  { id: "p3", weightG: 100, note: "Rolled by hand. Dense, resinous, slow", burnLabel: "30 min burn", rituals: ["Morning", "Evening"], slug: "temple-dhoop", name: "Temple Dhoop", title: "Temple Dhoop", type: "Dhoop", tagline: "Dense, resinous and slow, for the evening.", price: 540, size: "20 sticks", scents: [0, 2, 3],
+  { id: "p3", weightG: 100, note: "Pressed by hand. Dense, resinous, slow", burnLabel: "30 min burn", rituals: ["Morning", "Evening"], slug: "temple-dhoop", name: "Temple Dhoop", title: "Temple Dhoop", type: "Dhoop", tagline: "Dense, resinous and slow, for the evening.", price: 540, size: "20 sticks", scents: [0, 2, 3],
     gallery: [{ src: terracotta, alt: "Terracotta pots in warm light", label: "The clay" }, { src: potter, alt: "The potter at work", label: "The hands" }],
     cartImg: terracotta, editorial: potter, editorialAlt: "A potter shaping clay",
     specs: [["Burn time", "30 minutes a stick"], ["Count", "20 sticks"], ["Base", "Natural resins and herbs"], ["Made", "In small batches"]],

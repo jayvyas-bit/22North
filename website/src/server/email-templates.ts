@@ -33,7 +33,7 @@ export const orderShipped = (s: Site, o: TOrder): Msg => ({
     preheader: `Order ${o.id} has left our studio.`, hero: { file: "hero-bamboo", alt: "Hand-rolled incense on bamboo" }, theme: "brown", eyebrow: `Order ${o.id}`, title: "Your order is out the door.",
     body: lede(`${who(o)}${first(o) ? "i" : "I"}t has left our studio and is headed to you.`)
       + steps(2) + meta([["Delivering to", to(o) ? esc(to(o)) : "Your address"], ["Tracking", o.trackingRef ? `<a href="${esc(track(s, o))}" style="color:${C.ink}">${esc(o.trackingRef)}</a>` : "On the way"]]) + button("Track your order", track(s, o))
-      + small("Delivery usually takes 3 to 7 working days. Candles are handmade and a little delicate: if anything arrives broken, send us a photo within 48 hours by replying here, and we will make it right."),
+      + small("Delivery usually takes 3 to 7 working days. Candles are handmade and a little delicate: if anything arrives broken, send us a photo within 7 days by replying here, and we will make it right."),
   }),
   text: `Order ${o.id} has shipped.${o.trackingRef ? `\nTracking reference: ${o.trackingRef}` : ""}\nDelivering to: ${to(o) || "your address"}\n\nTrack it: ${track(s, o)}`,
 });
@@ -104,12 +104,12 @@ export const cartReminder = (s: Site, bag: Bag, unsubUrl: string): Msg => {
   return {
     subject: "You left something at 22° North",
     html: layout(s, {
-      preheader: "Hand-poured in small batches. Your bag is saved.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Hand-poured, and waiting.",
+      preheader: "Made by hand in small batches. Your bag is saved.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Made by hand, and waiting.",
       body: lede("Everything here is made by hand in small batches. Your bag is saved, on this phone or any other device.") + slip(items(s, bag.lines)) + bagNotes(bag)
         + button("Back to checkout", back) + small("We pour in small batches, so they do sell out.")
         + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
     }),
-    text: `Hand-poured in small batches, and your bag is saved:\n${bagText(bag.lines)}\n\nReturn to checkout: ${back}\n\nNo more reminders: ${unsubUrl}`,
+    text: `Made by hand in small batches, and your bag is saved:\n${bagText(bag.lines)}\n\nReturn to checkout: ${back}\n\nNo more reminders: ${unsubUrl}`,
   };
 };
 
