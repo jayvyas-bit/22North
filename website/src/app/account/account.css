@@ -448,3 +448,18 @@
 .ac-tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:acDraw .32s .12s ease-out forwards}
 @keyframes acDraw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.ac-toast{animation:none}.ac-toast-bar{display:none}.ac-fold,.ac-fold-in,.ac-fold[data-open=true] .ac-fold-in,.ac .cx-btn{transition:none}.ac-tick path{animation:none;stroke-dashoffset:0}}
+
+/* Lights off: the account page keeps its surfaces and hairlines in the night palette (the order drawer stays a light sheet) */
+.cx-night .ac { --hl: rgba(243,237,217,.16); --dim: rgba(243,237,217,.62); --ink2: rgba(243,237,217,.8); --card: rgba(243,237,217,.05); --cardb: 1px solid rgba(243,237,217,.16); }
+.cx-night .ac-nav, .cx-night .ac-nav button, .cx-night .ac-tabs { border-color: rgba(243,237,217,.2); }
+.cx-night .ac-card, .cx-night .ac-srow { border-color: rgba(243,237,217,.2); background: rgba(243,237,217,.05); }
+.cx-night .ac-bar { background: rgba(243,237,217,.16); }
+.cx-night .ac-stack > p, .cx-night .ac-stack > .ac-star-row { border-bottom-color: rgba(243,237,217,.14); }
+.cx-night .ac-oside { border-top-color: rgba(243,237,217,.14); }
+.cx-night .ac-sky-art { color: var(--navy); }
+.cx-night .ac-outline.cx-btn:hover { background: rgba(243,237,217,.08); }
+.cx-night .ac-thumbs img, .cx-night .ac-wrow img { border-color: rgba(243,237,217,.15); }
+.cx-night .ac-toast { background: #F3EDD9; color: #241C17; }
+.cx-night .ac-set .ac-srow { background: none; border-color: transparent; border-bottom-color: rgba(243,237,217,.14); }
+.cx-night .ac-wx { background: #F9F4E8; color: #241C17; border-color: rgba(36,28,23,.22); }
+.cx-night .ac-wx svg { stroke: #241C17; }
