@@ -122,7 +122,9 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
         </div>
         <div className="cp-namerow"><h2 className="cp-name">{p.name}</h2><span className="cp-price">{inr(price)}</span></div>
         <p className="cp-note">{p.note}</p>
-        <p className="cp-sum">{allOut ? "Sold out for now" : summary}</p>
+        {allOut
+          ? <a className="cp-sum cp-notify" href={p.slug ? `/products/${p.slug}` : `#/product/${p.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); onOpen?.(p.id); }}>Sold out — email me when it’s back</a>
+          : <p className="cp-sum">{summary}</p>}
       </div>
     </article>
   );

@@ -103,7 +103,9 @@
 @keyframes cdToastDrop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes cdToast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .cd-toast { animation: none; } }
-.cd-toast .cd-toast-b { color: var(--ink-900); font-family: inherit; }
+/* The toast is informational and auto-dismisses; if it ever overlaps the variant picker it must not swallow taps meant for the controls underneath. Its own button stays clickable. */
+.cd-toast { pointer-events: none; }
+.cd-toast .cd-toast-b { color: var(--ink-900); font-family: inherit; pointer-events: auto; }
 .cd-toast .cd-toast-t { color: var(--paper-50); }
 
 /* open/close: the card unfolds downward out of the cart button (clip reveal), contents settle in one after another */

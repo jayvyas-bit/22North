@@ -33,8 +33,8 @@ const rules: Record<keyof F, (v: string) => string> = {
   email: (v) => /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email",
   phone: (v) => !/^[6-9]\d{9}$/.test(v) ? "Enter a 10-digit mobile number" : fakePhone(v) ? "Please check your mobile number" : "",
   name: (v) => v.trim().length >= 2 ? "" : "Enter your full name",
-  line1: (v) => v.trim() ? "" : "Enter your address",
-  line2: (v) => v.trim() ? "" : "Enter your area or street",
+  line1: (v) => v.trim() ? "" : "Enter your flat, house no. or building",
+  line2: () => "", // optional: the area or street helps the courier, but line 1 + pincode is enough to deliver
   city: (v) => v.trim() ? "" : "Enter your city",
   state: (v) => v ? "" : "Choose a state",
   pincode: (v) => /^[1-9]\d{5}$/.test(v) ? "" : "Enter a 6-digit pincode",
@@ -78,6 +78,15 @@ function Trust({ cod }: { cod?: boolean }) {
   return <ul className="co-trust">
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Nothing to pay now. You pay the courier when it arrives." : "Secure payment by UPI, card or netbanking."}</span></li>
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Damaged or wrong item? We replace it or refund you. Tell us within 7 days.</span></li>
+  </ul>;
+}
+
+// Mobile reassurance: three icons with short labels, in place of sentences.
+function TrustRow({ cod, freeAt }: { cod?: boolean; freeAt: number }) {
+  return <ul className="co-trustrow">
+    <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Pay on delivery" : "Secure payment"}</span></li>
+    <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>7-day replacement</span></li>
+    <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6.5h11v9H3zM14 9.5h4l3 3v3h-7"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg><span>Free shipping over {inr(freeAt)}</span></li>
   </ul>;
 }
 
@@ -173,8 +182,8 @@ export default function Checkout() {
   useEffect(() => { try { const v = localStorage.getItem("22n-pin"); if (v && /^[1-9]\d{5}$/.test(v)) setF((p) => ({ ...p, pincode: p.pincode || v })); } catch {} }, []);
   // Details from the last order on this device, filled into empty fields only. The pincode from a product page wins over the saved one.
   const [remembered, setRemembered] = useState(false);
-  // Both are opt-in. Saving details on this device and getting one bag reminder by email each need a clear yes.
-  const [saveHere, setSaveHere] = useState(false), [remind, setRemind] = useState(false);
+  // Saving details on this device is opt-in and needs a clear yes.
+  const [saveHere, setSaveHere] = useState(false);
   // A draft of what is being typed, kept for this tab only, so a refresh or a trip to a product page and Back does not wipe the form. It is cleared when the order is placed.
   useEffect(() => {
     try {
@@ -194,12 +203,60 @@ export default function Checkout() {
   const forget = () => { try { localStorage.removeItem(DETAILS_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } setF(empty); auto.current = { city: true, state: true }; setErr({}); setLandmark(""); setRemembered(false); };
   const lastField = useRef(""), placed = useRef(false);
   const [err, setErr] = useState<Partial<Record<keyof F, string>>>({});
+  // Phones: the form runs as three short steps (contact, delivery, payment). Desktop still shows everything at once, so these only drive the mobile CSS and button.
+  const [step, setStep] = useState(0), [isM, setIsM] = useState(false), stepLocked = useRef(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 900px)"), on = () => setIsM(q.matches);
+    on(); q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  useEffect(() => { if (!bagOpen) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setBagOpen(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [bagOpen]);
+  const STEP_FIELDS: (keyof F)[][] = [["pincode", "city", "state", "line1", "line2"], ["name", "phone", "email"], []]; // delivery first: the pincode settles whether we can deliver and what shipping costs before anything else is asked
+  const stepOf = (k: keyof F) => Math.max(0, STEP_FIELDS.findIndex((g) => g.includes(k)));
+  const stepBad = (n: number) => STEP_FIELDS[n].some((k) => rules[k](f[k]));
+  const seeded = useRef(false);
+  // Saved details (account, last order, product-page pincode) land the shopper on the first step still missing something, until they touch the form themselves.
+  useEffect(() => {
+    if (!isM || stepLocked.current || lastField.current) return;
+    const target = stepBad(0) ? 0 : stepBad(1) ? 1 : 2;
+    // Landing on a later step with saved details: add the earlier steps to history once, so Back walks Payment, Contact, Delivery instead of leaving checkout.
+    if (target > 0 && !seeded.current) { seeded.current = true; if (typeof window.history.state?.coStep !== "number") try { for (let i = 1; i <= target; i++) window.history.pushState({ coStep: i }, ""); } catch { /* history blocked */ } }
+    setStep(target);
+  }, [isM, f]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each step forward is a history entry (same URL), so the phone's Back button goes to the previous step instead of leaving checkout.
+  useEffect(() => {
+    if (!isM) return;
+    const back = (e: PopStateEvent) => { stepLocked.current = true; setFail(""); setFix(null); setStep(typeof e.state?.coStep === "number" ? e.state.coStep : 0); window.scrollTo(0, 0); };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [isM]);
+  const goStep = (n: number) => {
+    stepLocked.current = true; setFail(""); setFix(null);
+    if (n > step) { try { window.history.pushState({ coStep: n }, ""); } catch { /* history blocked */ } }
+    setStep(n); window.scrollTo({ top: 0, behavior: "smooth" });
+    // Moving forward puts the cursor in the first empty field of the new step, so the shopper can just type.
+    if (n > step) setTimeout(() => { const k = STEP_FIELDS[n].find((x) => !f[x] && document.getElementById(`co-${x}`)); if (k) document.getElementById(`co-${k}`)?.focus({ preventScroll: true }); }, 60);
+  };
+  const advance = () => {
+    const bad = STEP_FIELDS[step].filter((k) => rules[k](f[k]));
+    if (bad.length) {
+      setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k])])) }));
+      evt("field_error", bad[0]);
+      if (bad[0] === "city" || bad[0] === "state") setEditArea(true);
+      setTimeout(() => document.getElementById(`co-${bad[0]}`)?.focus(), 0);
+      return;
+    }
+    evt("step_next", String(step));
+    goStep(step + 1);
+  };
   const [method, setMethod] = useState<"online" | "cod">("online");
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
   const [fix, setFix] = useState<{ label: string; run: () => void } | null>(null);
   const keyRef = useRef(""); if (!keyRef.current) keyRef.current = crypto.randomUUID(); // one key per attempt; renewed when the cart or a failure changes what we would send
+  const [moreAddr, setMoreAddr] = useState(false);
   const [landmark, setLandmark] = useState(""); // joined onto the second address line when the order is sent
+  const addrOpen = !isM || moreAddr || !!f.line2 || !!landmark;
   const [editArea, setEditArea] = useState(false); // city and state are filled from the pincode; "Change" opens them
   const wa = false; // WhatsApp order updates are off for now (the service is paid). To bring them back: make this useState(false) and restore the opt-in checkbox ("co-check") in the contact fieldset.
   const [looking, setLooking] = useState(false);
@@ -241,27 +298,33 @@ export default function Checkout() {
     return () => ctl.abort();
   }, [f.pincode]);
 
-  // Delivery depends on the pincode's zone. Until it is known we show the lowest rate; the server recalculates at checkout.
+  // Delivery depends on the pincode's zone and the parcel's weight. We show no figure until the real rate for THIS pincode is in, so the price never appears and then changes under the shopper.
   const [rate, setRate] = useState(SHIP_DEFAULT);
+  const [rateReady, setRateReady] = useState(false); // true once the shown rate matches the current pincode, not a placeholder
   const [how, setHow] = useState<string>(""); // one plain sentence on where the delivery price came from
   const bagKey = lines.map((l) => `${l.key}:${l.qty}`).join(","); // the parcel's weight sets the courier price, so the charge follows the bag
   useEffect(() => {
-    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); setHow(""); return; }
+    if (!/^[1-9]\d{5}$/.test(f.pincode)) { setRate(SHIP_DEFAULT); setRateReady(false); setHow(""); return; }
+    setRateReady(false); setHow("");
     const ctl = new AbortController();
     fetch(`/api/shipping?pincode=${f.pincode}&items=${encodeURIComponent(bagKey)}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null).then((d) => {
-      if (!d?.shippingPaise) return;
-      setRate(d.shippingPaise / 100);
-      const kg = d.grams ? `${d.grams >= 1000 ? (d.grams / 1000).toFixed(1).replace(/\.0$/, "") + " kg" : d.grams + " g"}` : "";
-      setHow(d.source === "courier"
-        ? `Priced by ${d.courier === "shadowfax" ? "Shadowfax" : "Delhivery"} for your ${kg ? kg + " " : ""}parcel to ${f.pincode}, including GST, rounded up to the next rupee${d.etaDays ? `. Arrives in about ${d.etaDays} days` : ""}.`
-        : "Standard delivery rate for your area.");
-    }).catch(() => {});
+      if (d?.shippingPaise) {
+        setRate(d.shippingPaise / 100);
+        const kg = d.grams ? `${d.grams >= 1000 ? (d.grams / 1000).toFixed(1).replace(/\.0$/, "") + " kg" : d.grams + " g"}` : "";
+        setHow(d.source === "courier"
+          ? `Priced by ${d.courier === "shadowfax" ? "Shadowfax" : "Delhivery"} for your ${kg ? kg + " " : ""}parcel to ${f.pincode}, including GST, rounded up to the next rupee.`
+          : "Standard delivery rate for your area.");
+      } else { setRate(SHIP_DEFAULT); setHow(""); }
+      setRateReady(true); // settled: either the real rate, or the zone estimate the server also falls back to
+    }).catch((e) => { if (e?.name !== "AbortError") { setRate(SHIP_DEFAULT); setHow(""); setRateReady(true); } });
     return () => ctl.abort();
   }, [f.pincode, bagKey]);
   const sub = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const freeShip = sub >= FREE_AT;
   const pinOk = /^[1-9]\d{5}$/.test(f.pincode), areaOpen = editArea || miss || !!err.city || !!err.state || (pinOk && !looking && !(f.city && f.state)), place = [f.city, f.state].filter(Boolean).join(", ");
-  const ship = sub >= FREE_AT ? 0 : rate;
-  const dlvEl = pinOk && !looking && miss && !f.city ? <p className="co-dlv" role="alert"><b>We could not find that pincode</b><span>Check the six digits, or type your city and state below and we will check delivery when you place the order.</span></p> : pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {ship === 0 ? "Shipping is free." : `Shipping ${inr(ship)}.`}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change</button>}</p> : null;
+  const shipSettled = freeShip || (pinOk && rateReady); // the shipping figure is final — safe to fold into the total
+  const ship = freeShip ? 0 : rate;
+  const dlvEl = pinOk && !looking && miss && !f.city ? <p className="co-dlv" role="alert"><b>We could not find that pincode</b><span>Check the six digits, or type your city and state below and we will check delivery when you place the order.</span></p> : pinOk && !looking ? <p className="co-dlv" role="status"><b>{place ? `Delivering to ${place}` : "Delivering to your pincode"}</b><span>Dispatched in 2 to 3 working days. {freeShip ? "Shipping is free." : rateReady ? `Shipping ${inr(ship)}.` : "Delivery is priced below."}</span>{!areaOpen && <button type="button" className="co-add co-chg" onClick={() => { setEditArea(true); setTimeout(() => document.getElementById("co-city")?.focus(), 0); }}>Change city</button>}</p> : null;
   const cod = method === "cod" ? COD_FEE : 0;
 
   // Discount code. The server decides what it is worth, both here and again at checkout.
@@ -274,9 +337,11 @@ export default function Checkout() {
   const otpAuto = useRef("");
   useEffect(() => {
     if (method !== "cod" || rules.phone(f.phone) || otpTok || otpAuto.current === f.phone) return;
-    const t = window.setTimeout(() => { otpAuto.current = f.phone; setOtpAsk(true); sendOtp(); }, 900); // a pause, so fixing the last digit does not send two codes
+    const t = window.setTimeout(() => { otpAuto.current = f.phone; setOtpAsk(true); sendOtp(); }, 2500); // a pause, so fixing the last digit or switching to online does not send a code
     return () => clearTimeout(t);
   }, [method, f.phone, otpTok]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // A message about the order lands at the bottom of the form, so bring it into view when it appears.
+  useEffect(() => { if (fail) document.querySelector(".co-fail")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [fail]);
   // North Rituals: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
   const [starBal, setStarBal] = useState(0), [starNext, setStarNext] = useState<{ remainingPaise: number; expiresAt: string } | null>(null), [useStars, setUseStars] = useState(false), starAuto = useRef(false); // on by default once, then the customer decides
   useEffect(() => { if (!token) { setStarBal(0); setStarNext(null); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { const b = d?.balancePaise ?? 0; setStarBal(b); setStarNext(d?.lots?.[0] ?? null); if (b > 0 && !starAuto.current) { starAuto.current = true; setUseStars(true); } }).catch(() => {}); }, [token]);
@@ -296,12 +361,6 @@ export default function Checkout() {
   }
   const lineSig = lines.map((l) => `${l.key}:${l.qty}`).join(",");
   useEffect(() => { keyRef.current = crypto.randomUUID(); }, [lineSig, method, off?.code, useStars]);
-  // Once a valid email is typed, remember the cart so we can send one reminder if they never finish.
-  useEffect(() => {
-    if (!remind || !lineSig || rules.email(f.email)) return;
-    const t = window.setTimeout(() => { fetch("/api/cart-save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: f.email, items: lines.map((l) => ({ key: l.key, qty: l.qty })) }), keepalive: true }).catch(() => {}); }, 6000); // after a pause, once the address is complete
-    return () => window.clearTimeout(t);
-  }, [f.email, lineSig, remind]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (off) applyCode(off.code, true); }, [lineSig]); // eslint-disable-line react-hooks/exhaustive-deps
   // Bundle saving: 5% off one unit of an add-on while something it pairs with is in the bag. A discount code replaces it.
   const typeOf = (l: (typeof lines)[number]) => catalog.find((p) => p.id === l.key.split("-")[0])?.type ?? l.type;
@@ -321,23 +380,25 @@ export default function Checkout() {
   useEffect(() => { if ((!codOk || codNo) && method === "cod") setMethod("online"); }, [codOk, codNo, method]);
   // Pay-online saving: the same function the server prices with. Not combined with a code or North Rituals.
   const payOff = !off && !useStars ? prepaidDiscountPaise(shop, Math.round((sub - disc) * 100)) / 100 : 0, onlineOff = method === "online" ? payOff : 0;
-  const total = sub - disc - onlineOff + ship + cod;
+  const total = sub - disc - onlineOff + (shipSettled ? ship : 0) + cod;
 
   const set = (k: keyof F) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     // A pasted "+91 98765 43210" or "098765-43210" keeps all ten digits: strip the formatting and the country code first, then cap.
     const v = k === "phone" ? e.target.value.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "").slice(0, 10) : k === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : e.target.value;
     if (k === "city" || k === "state") auto.current[k] = false;
     setF((x) => ({ ...x, [k]: v }));
-    if (err[k]) setErr((x) => ({ ...x, [k]: rules[k](v) }));
+    // The phone is judged the moment all ten digits are in, so a typo is caught on the spot and not a step later.
+    if (err[k] || (k === "phone" && v.length === 10)) setErr((x) => ({ ...x, [k]: rules[k](v) }));
   };
   const blur = (k: keyof F) => () => setErr((x) => ({ ...x, [k]: rules[k](f[k]) }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (isM && step < 2) return advance(); // on a phone the first two steps just move forward
     const e2 = Object.fromEntries((Object.keys(rules) as (keyof F)[]).map((k) => [k, rules[k](f[k])])) as Record<keyof F, string>;
     setErr(e2);
     const first = FIELD_ORDER.find((k) => e2[k]);
-    if (first) { evt("field_error", first); if (first === "city" || first === "state") setEditArea(true); setTimeout(() => document.getElementById(`co-${first}`)?.focus(), 0); return; }
+    if (first) { evt("field_error", first); if (first === "city" || first === "state") setEditArea(true); if (isM) setStep(stepOf(first)); setTimeout(() => document.getElementById(`co-${first}`)?.focus(), 0); return; }
     if (typeof navigator !== "undefined" && navigator.onLine === false) { setFail("You look to be offline. Your details and bag are safe. Reconnect and try again."); return; }
     setBusy(true); setFail(""); setFix(null); evt("order_try", method);
     const pressed = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -363,7 +424,7 @@ export default function Checkout() {
           const bad = (d.fields as string[]).filter((k): k is keyof F => k in rules);
           setErr((x) => ({ ...x, ...Object.fromEntries(bad.map((k) => [k, rules[k](f[k]) || "Please check this"])) }));
           if (!bad.length) { setFail("Something in your bag is no longer available or has changed."); setFix({ label: "Empty my bag and start again", run: () => { gone()(); go("Collections", "/collections"); } }); }
-          else { setFail("Please check the highlighted fields."); document.getElementById(`co-${bad[0]}`)?.focus(); }
+          else { setFail("Please check the highlighted fields."); if (isM) setStep(stepOf(bad[0])); setTimeout(() => document.getElementById(`co-${bad[0]}`)?.focus(), 0); }
         } else if (d.error === "stars_changed" || d.error === "stars_none" || d.error === "stars_sign_in") { setUseStars(false); setFail("Your North Rituals balance has changed, so the total is different. Please review it and place the order again.");
         } else if (d.error === "coupon_invalid") { setOff(null); setCodeMsg("That code can no longer be used."); setFail("Your discount code is no longer valid, so the total has changed. Please review it and place the order again.");
         } else if (d.error === "empty_cart") { setFail("Your bag is empty."); setFix({ label: "Back to the shop", run: () => go("Collections", "/collections") }); }
@@ -373,7 +434,7 @@ export default function Checkout() {
           setFail(`${COD_WHY[String(d.reason)] ?? "Cash on delivery is not available for this order."} We switched you to online payment, your details are saved.`);
           setMethod("online");
         }
-        else if (d.error === "online_payments_unavailable") { setFail("Online payment is not switched on yet. You can choose cash on delivery instead."); setFix({ label: "Cash on delivery instead", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
+        else if (d.error === "online_payments_unavailable") { setFail("Online payment is not available right now."); setFix({ label: "Pay with cash on delivery", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
         else if (d.error === "cod_limit") { setFail("You have reached the limit for cash on delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else setFail(d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Cash on delivery is not available for this order. Please pay online."
@@ -391,7 +452,7 @@ export default function Checkout() {
     finally { if (!redirecting) setBusy(false); }
   }
 
-  const field = (k: keyof F, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, pre?: string) => {
+  const field = (k: keyof F, label: React.ReactNode, props: React.InputHTMLAttributes<HTMLInputElement> = {}, pre?: string, hint?: string) => {
     // Same ceilings the server enforces (line 2 leaves room for the landmark that is joined onto it), so a long entry is stopped while typing instead of failing at the end.
     const cap = ({ name: 80, line1: 120, line2: 70, city: 60 } as Partial<Record<keyof F, number>>)[k];
     const input = <input id={`co-${k}`} name={k} value={f[k]} onChange={set(k)} onBlur={blur(k)} aria-invalid={!!err[k]} aria-describedby={err[k] ? `co-${k}-e` : undefined} enterKeyHint="next" maxLength={cap} {...props} />;
@@ -399,7 +460,7 @@ export default function Checkout() {
       <div className={`cx-f co-f${err[k] ? " bad" : rules[k](f[k]) === "" && f[k] ? " ok" : ""}`}>
         <label htmlFor={`co-${k}`}>{label}</label>
         {pre ? <div className="co-pre"><span aria-hidden="true">{pre}</span>{input}</div> : input}
-        {err[k] && <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small>}
+        {err[k] ? <small id={`co-${k}-e`} role="alert" className="cx-err">{err[k]}</small> : hint ? <small className="co-hint">{hint}</small> : null}
       </div>
     );
   };
@@ -410,7 +471,7 @@ export default function Checkout() {
       {!off && <p className="co-sug-sub">{BUNDLE_PCT}% off when added to this order</p>}
       <ul>{sug.map((p0) => { const p = { ...p0, price: priceFor(p0, sugScent(p0) ?? 0) }; return <li key={p.id}>
         <span className={`co-th${sugThumb(p).contain ? " co-contain" : ""}`}><img src={sugThumb(p).src} alt="" decoding="async" /></span>
-        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{ship > 0 && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
+        <span className="co-it"><b>{p.name}</b><span className="co-px">{!off && <s>{inr(p.price)}</s>}<strong>{inr(p.price - (off ? 0 : bundleSaving(p.price)))}</strong></span><small>{!freeShip && sub + p.price >= FREE_AT ? "Adds free shipping · " : ""}+{starsEarnedPaise(Math.round((p.price - (off ? 0 : bundleSaving(p.price))) * 100)) / 100} North Rituals</small></span>
         <button type="button" className="co-sug-add" onClick={() => addSug(p)} aria-label={`Add ${p.name} to your order`}>Add</button>
       </li>; })}</ul>
     </section>
@@ -423,27 +484,34 @@ export default function Checkout() {
   return (
     <main className={`co${lit ? "" : " co-night"}`} style={lit ? undefined : NIGHT_PAGE}>
       <header className="co-top">
+        <button type="button" className="co-hback" aria-label={isM && step > 0 ? "Back to previous step" : "Back to shop"} onClick={(e) => { if (isM && step > 0) { if (window.history.state?.coStep === step) window.history.back(); else goStep(step - 1); } else toShop(e); }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
         <a href="/collections" className="co-logo" onClick={toShop}>22° North</a>
+        <span className="co-htitle" aria-hidden="true">Checkout</span>
       </header>
       {lines.length === 0 ? (
         <section className="co-empty"><h1>Your bag is empty</h1><p>Add something from the shop and come back.</p><a href="/collections" onClick={(e) => { e.preventDefault(); go("Collections", "/collections"); }}>Continue shopping</a></section>
       ) : (
         <>
-        <form className="co-grid" onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
+        <form className="co-grid co-steps" data-step={step} onSubmit={submit} onFocusCapture={(e) => { const id = (e.target as HTMLElement).id; if (id.startsWith("co-")) lastField.current = id.slice(3).replace(/[^\w-]/g, ""); }} noValidate>
                     <div className="co-main">
             <a href="/collections" className="co-add co-tobag" onClick={toShop}>← Continue shopping</a>
+            <ol className="co-prog" aria-label="Checkout steps">{["Delivery", "Contact", "Payment"].map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "cur" : ""} aria-current={i === step ? "step" : undefined}><i aria-hidden="true" /><span>{s}</span></li>)}</ol>
             <h1>Checkout</h1>
+            <div className="co-recap">
+              <button type="button" className="co-rc co-rc0" onClick={() => goStep(0)}><svg className="co-rci" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span><small>Deliver to</small><b>{[f.line1, place, f.pincode].filter(Boolean).join(", ")}</b></span><u>Change address</u></button>
+              <button type="button" className="co-rc co-rc1" onClick={() => goStep(1)}><svg className="co-rci" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><span><small>Contact</small><b>{f.name} · +91 {f.phone}</b></span><u>Change</u></button>
+            </div>
             <p className="co-guest">{user ? `Signed in as ${user.email}. We use your details to deliver this order. Anything else is your choice, below.` : "No account needed. We use your details to deliver this order. Anything else is your choice, below."}</p>
             {inApp && <p className="co-guest co-inapp" role="note">You are in {inApp}&apos;s built-in browser, where payment apps can fail to open. If paying does not work, open this page in Chrome or Safari. <button type="button" className="co-add" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button></p>}
             {remembered && <p className="co-guest co-back">Welcome back. We filled in your details from last time. <button type="button" className="co-add" onClick={forget}>Not you? Clear them</button></p>}
-            <fieldset><legend>Contact</legend>
+            <fieldset className="co-s co-s1"><legend>Contact</legend>
               {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words" })}
               <div className="co-row2">
-                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", placeholder: "10-digit number" }, "+91")}
-                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false })}
+                {field("phone", "Mobile number", { type: "tel", autoComplete: "tel-national", inputMode: "numeric", placeholder: "10-digit number" }, "+91", "For delivery updates and cash on delivery confirmation.")}
+                {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email", autoCapitalize: "off", spellCheck: false }, undefined, "For your order receipt.")}
               </div>
             </fieldset>
-            <fieldset><legend>Delivery</legend>
+            <fieldset className="co-s co-s0"><legend>Delivery</legend>
               <div className={areaOpen ? "co-row3" : "co-row1"}>
                 {field("pincode", looking ? "Pincode, finding city" : miss ? "Pincode, we could not find the city, please enter it" : "Pincode", { inputMode: "numeric", maxLength: 6, autoComplete: "postal-code" })}
                 {!areaOpen && dlvEl}
@@ -451,34 +519,42 @@ export default function Checkout() {
                 {areaOpen && <div className={`co-f cx-f${err.state ? " bad" : ""}`}>
                   <label htmlFor="co-state">State</label>
                   <StatePick value={f.state} onPick={(v) => { setF((x) => ({ ...x, state: v })); auto.current.state = false; setErr((x) => ({ ...x, state: rules.state(v) })); }} onBlur={blur("state")} invalid={!!err.state} />
-                  {err.state && <small role="alert">{err.state}</small>}
+                  {err.state && <small role="alert" className="cx-err">{err.state}</small>}
                 </div>}
               </div>
               {areaOpen && dlvEl}
               {field("line1", "Flat, house no., building", { autoComplete: "address-line1", autoCapitalize: "words", maxLength: 100, placeholder: "e.g. 402, Sunrise Apartments" })}
+              {addrOpen ? (
               <div className="co-row2">
-                {field("line2", "Area, street, sector, village", { autoComplete: "address-line2", autoCapitalize: "words", maxLength: 70, placeholder: "e.g. Hiranandani Estate, Ghodbunder Rd" })}
+                {field("line2", <>Area, street, sector, village <span className="co-opt">(optional)</span></>, { autoComplete: "address-line2", autoCapitalize: "words", maxLength: 70, placeholder: "e.g. Hiranandani Estate, Ghodbunder Rd" })}
                 <div className="cx-f co-f"><label htmlFor="co-landmark">Landmark <span className="co-opt">(optional)</span></label><input id="co-landmark" name="landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} autoComplete="off" autoCapitalize="words" maxLength={40} placeholder="e.g. Near Apollo Hospital" enterKeyHint="next" /></div>
               </div>
+              ) : <button type="button" className="co-add co-moreaddr" onClick={() => setMoreAddr(true)}><u>+ Add area or landmark</u> <span className="co-opt">Helps the courier find you</span></button>}
             </fieldset>
-            <div className="co-opts">
+            <div className="co-opts co-s co-s1">
               <label><input type="checkbox" checked={saveHere} onChange={(e) => setSaveHere(e.target.checked)} /> <span>Remember my details on this device for next time</span></label>
-              <label><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> <span>Email me once if I leave something in my bag</span></label>
             </div>
-            <fieldset><legend>Payment</legend>
+            <fieldset className="co-s co-s2"><legend>Payment</legend>
               <div className="co-pays">
-                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => setMethod("online")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : codOk && COD_FEE > 0 ? "No extra fee. Pay on a secure page." : "Pay on a secure page."}</small></span><i className="co-dot" aria-hidden="true" /></label>
-                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}${codNo ? " off" : ""}`} aria-disabled={codNo ? true : undefined}><input type="radio" name="m" disabled={!!codNo} checked={method === "cod"} onChange={() => setMethod("cod")} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{codNo ? <>{COD_WHY[codNo] ?? "Not available for this order."} Pay online to continue.</> : <>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? <span className={!askCod && goods > shop.codFirstMaxRupees ? " co-capwarn" : undefined}> {!askCod && goods > shop.codFirstMaxRupees ? `First orders: up to ${inr(shop.codFirstMaxRupees)}, this one is ${inr(goods)}.` : `First orders: up to ${inr(shop.codFirstMaxRupees)}.`}</span> : null}</>}</small></span><i className="co-dot" aria-hidden="true" /></label>}
+                <label className={`co-pay${method === "online" ? " on" : ""}`}><input type="radio" name="m" checked={method === "online"} onChange={() => { setMethod("online"); setFail(""); setFix(null); }} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg><span><b>Pay by UPI, cards, netbanking</b><small>{payOff > 0 ? <>Pay online and save <b>{inr(payOff)}</b>.</> : codOk && COD_FEE > 0 ? "No extra fee" : "Secure payment page"}</small></span><i className="co-dot" aria-hidden="true" /></label>
+                {codOk && <label className={`co-pay${method === "cod" ? " on" : ""}${codNo ? " off" : ""}`} aria-disabled={codNo ? true : undefined}><input type="radio" name="m" disabled={!!codNo} checked={method === "cod"} onChange={() => { setMethod("cod"); setFail(""); setFix(null); }} /><svg className="co-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6.5 12h.01M17.5 12h.01" /></svg><span><b>Cash on delivery</b><small>{codNo ? <>{COD_WHY[codNo] ?? "Not available for this order."} Pay online to continue.</> : <>{inr(COD_FEE)} extra, paid to the courier.{shop.codFirstMaxRupees > 0 ? <span className={!askCod && goods > shop.codFirstMaxRupees ? " co-capwarn" : undefined}> {!askCod && goods > shop.codFirstMaxRupees ? `First orders: up to ${inr(shop.codFirstMaxRupees)}, this one is ${inr(goods)}.` : `First orders: up to ${inr(shop.codFirstMaxRupees)}.`}</span> : null}</>}</small></span><i className="co-dot" aria-hidden="true" /></label>}
               </div>
               {shop.codEnabled && !codOk && shop.codMaxRupees > 0 && <p className="co-note">Cash on delivery is for orders up to {inr(shop.codMaxRupees)}. This one is paid online.</p>}
               {lines.some((l) => l.qty >= 20) && <p className="co-note">Need more than 20 of one item, or ordering for a wedding or festival? Write to <a href="mailto:gifts@22north.in">gifts@22north.in</a> and we will quote you.</p>}
             </fieldset>
             {otpAsk && method === "cod" && <div className="co-otp"><TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpIn} onChange={(e) => setOtpIn(e.target.value.replace(/\D/g, ""))} hint={otpMsg} /><Button size="sm" disabled={otpIn.length !== 6} onClick={checkOtp}>Verify</Button> <Button size="sm" variant="ghost" onClick={sendOtp}>Send again</Button></div>}
             {fail && <p className="co-fail" role="alert">{fail}{fix && <> <button type="button" className="co-add" onClick={fix.run}>{fix.label}</button></>}</p>}
-            <Button type="submit" size="lg" block className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
-            <div className="co-trust-m"><Trust cod={method === "cod"} /></div>
+            <div className="co-paydock">
+              <button type="button" className="co-dock-bill" onClick={() => setBagOpen(true)} aria-label="View bill details">
+                <span className="co-dock-txt"><span className="co-dock-amt">{inr(total)}</span>
+                <span className="co-dock-cap">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"} · {method === "cod" && COD_FEE > 0 ? `incl. ${inr(COD_FEE)} COD fee` : "View bill"}</span></span>
+              </button>
+              <Button type="submit" size="lg" className="co-paybar" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : isM && step < 2 ? (step === 0 ? "Next: your details" : "Next: payment") : method === "cod" ? "Place order" : "Proceed to Pay"}</Button>
+            </div>
+            <div className="co-trust-m"><TrustRow cod={method === "cod"} freeAt={FREE_AT} /></div>
           </div>
           <div className="co-side">
+          {bagOpen && <div className="co-scrim" onClick={() => setBagOpen(false)} aria-hidden="true" />}
           <aside className={`co-sum${bagOpen || blocked.length > 0 ? " open" : ""}`} aria-label="Order summary">
             <h2><button type="button" className="co-bagtog" aria-expanded={bagOpen || blocked.length > 0} onClick={() => setBagOpen((v) => !v)}>Your bag <span className="co-bagn">{lines.reduce((n, l) => n + l.qty, 0)} {lines.reduce((n, l) => n + l.qty, 0) === 1 ? "item" : "items"}</span><span className="co-bagtot">{inr(total)}</span><svg className="co-bagchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></h2>
             {blocked.length > 0 && <p className="co-shortbar" role="status">{blocked.length === 1 ? "One item in your bag is not available in that quantity." : "Some items in your bag are not available in that quantity."} Fix it below to continue. Your details are saved. {blocked.some((l) => stock[l.key] === 0) && <><button type="button" className="co-add" onClick={() => setLines((ls) => ls.filter((x) => stock[x.key] !== 0))}>Remove sold-out items</button>{" "}</>}<Link to="/collections" label="Collections" className="co-add">See what is in stock</Link></p>}
@@ -500,13 +576,13 @@ export default function Checkout() {
             <dl>
               <div><dt>Subtotal</dt><dd>{inr(sub)}</dd></div>
               {disc > 0 && <div><dt>{off ? `Discount (${off.code})` : starOff ? "North Rituals" : "Bundle saving"}</dt><dd>-{inr(disc)}</dd></div>}
-              <div><dt>{ship > 0 && !/^[1-9]\d{5}$/.test(f.pincode) ? "Shipping (estimated)" : "Shipping"}</dt><dd>{ship ? inr(ship) : "Free"}</dd></div>
+              <div><dt>Shipping</dt><dd>{freeShip ? "Free" : !pinOk ? "Enter pincode" : !rateReady ? "Calculating…" : ship ? inr(ship) : "Free"}</dd></div>
               {onlineOff > 0 && <div><dt>Online payment saving</dt><dd>-{inr(onlineOff)}</dd></div>}
               {cod > 0 && <div><dt>Cash on delivery</dt><dd>{inr(cod)}</dd></div>}
               <div className="co-total"><dt>Total</dt><dd>{inr(total)}</dd></div>
             </dl>
-            {ship > 0 && how && <p className="co-note">{how}</p>}
-            {ship > 0 && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
+            {!freeShip && rateReady && how && <p className="co-note">{how}</p>}
+            {!freeShip && <p className="co-note">Add {inr(FREE_AT - sub)} more for free shipping.</p>}
             <div className={`cx-f co-code${!off && !codeOpen && !code && !codeMsg ? " co-code-links" : ""}`}>
               {(off || codeOpen || code || codeMsg) && <label htmlFor="co-code">Discount code</label>}
               {off ? <p className="co-applied"><b>{off.code}</b> applied <button type="button" className="co-add" onClick={() => setOff(null)}>Remove</button></p>
@@ -518,12 +594,13 @@ export default function Checkout() {
               {!token && authSb && <p className="co-stars"><StarMark size={16} /> <button type="button" className="co-add" onClick={() => openAuth("in", undefined, { email: f.email })}>Use North Rituals</button></p>}
               {codeMsg && <small id="co-code-e" role="alert" className="cx-err">{codeMsg}</small>}
             </div>
+            {isM && sugEl}
             <Button type="submit" size="lg" block className="co-paysum" disabled={busy || blocked.length > 0}>{busy ? (method === "cod" ? "Placing order…" : "Opening secure payment…") : method === "cod" ? `Place order for ${inr(total)}` : `Pay ${inr(total)}`}</Button>
             <Trust cod={method === "cod"} />
             </div>
             </div>
           </aside>
-          {sugEl}
+          {!isM && sugEl}
           </div>
         </form>
         </>

@@ -9,6 +9,9 @@
 .co-f { margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
 .co .co-paybar { display: none; margin-top: 8px; }
 .co-sum .co-paysum { margin-bottom: 12px; }
+/* The mobile pay dock is a wrapper that does nothing on desktop (where the summary's own Pay button is used). */
+.co-paydock { display: contents; }
+.co-dock-bill { display: none; }
 .co-f.bad input, .co-f.bad select { border-color: var(--clay-600); }
 .co-row { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
 .co-pay { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); margin-bottom: 10px; cursor: pointer; background: var(--white); }
@@ -45,7 +48,17 @@
 .co-pays .co-pay { margin-bottom: 0; }
 .co-f.ok input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232F6B3A' stroke-width='1.8'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; }
 .co-add { align-self: flex-start; background: none; border: 0; padding: 0; margin: 0 0 18px; font: inherit; font-size: var(--text-sm, 14px); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (max-width: 900px) { .co-row2, .co-row3, .co-pays { grid-template-columns: 1fr; gap: 0; } .co-row3 { grid-template-columns: 1fr 1fr; gap: 0 12px; } .co-row3 > :first-child { grid-column: 1 / -1; } .co-pays { gap: 12px; } .co .co-paybar { display: flex; } .co-sum .co-paysum { display: none; } }
+@media (max-width: 900px) { .co-row2, .co-row3, .co-pays { grid-template-columns: 1fr; gap: 0; } .co-row3 { grid-template-columns: 1fr 1fr; gap: 0 12px; } .co-row3 > :first-child { grid-column: 1 / -1; } .co-pays { gap: 12px; } .co .co-paybar { display: flex; } .co-sum .co-paysum { display: none; }
+  /* Blinkit / Swiggy-style fixed pay dock: the amount and the primary action stay docked at the bottom of the screen the whole way through checkout, so Pay is never buried at the end of the page. */
+  .co-grid:not(.co-bagstep) { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .co-paydock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: stretch; gap: 14px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); border-top: 1px solid var(--line); box-shadow: none; }
+  .co-night .co-paydock { background: #241C17; border-top-color: rgba(255, 255, 255, .14); }
+  .co-dock-bill { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .co-dock-amt { font-size: var(--text-xl, 20px); font-weight: 600; line-height: 1.1; white-space: nowrap; }
+  .co-dock-cap { font-size: var(--text-xs, 12px); opacity: .7; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+  .co-dock-bill:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 4px; }
+  .co-paydock .co-paybar { display: inline-flex; flex: 1 1 auto; margin: 0; min-width: 0; }
+  .co-sum { scroll-margin-top: 16px; } }
 
 /* state picker */
 .co-pick { position: relative; }
@@ -53,7 +66,7 @@
 .co-pick > button.ph { color: var(--soft, rgba(36,28,23,.6)); }
 .co-pick > button:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
 .co-f.bad .co-pick > button { border-color: var(--clay-600); }
-.co-pick ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); box-shadow: 0 18px 40px -12px rgba(36,28,23,.28); }
+.co-pick ul { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); box-shadow: none; }
 .co-pick li { padding: 10px 12px; border-radius: 3px; cursor: pointer; font-size: var(--text-md, 16px); }
 .co-pick li.hi { background: rgba(36,28,23,.07); }
 .co-pick li[aria-selected="true"] { font-weight: 600; }
@@ -109,7 +122,7 @@
 .co-stars input{accent-color:#2b2118}
 
 .co-bagn{font-size:var(--text-sm,14px);font-weight:400;opacity:.6;margin-left:8px}
-.co-earn{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md,6px);background:linear-gradient(135deg,#FFFDF8,#F6EEDD)}
+.co-earn{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md,6px);background:#F6EEDD}
 .co-earn-orb{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center;color:#2b2118}
 .co-earn-orb .co-earn-rg{position:absolute;inset:0;transform:rotate(-90deg)}
 .co-earn-ring{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:120;stroke-dashoffset:120;opacity:.55;animation:co-ring .9s ease-out forwards}
@@ -117,7 +130,7 @@
 .co-earn-txt{display:grid;gap:2px;min-width:0}.co-earn-txt b{font-weight:500;font-size:var(--text-md,16px)}
 .co-earn-n{display:inline-block;min-width:1.2ch;font-variant-numeric:tabular-nums}
 .co-earn-txt small{font-size:var(--text-sm,14px);opacity:.7;line-height:1.4}
-.co-earn-glint{position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);animation:co-glint 5s ease-in-out 1s infinite;pointer-events:none}
+.co-earn-glint{position:absolute;top:0;bottom:0;left:-40%;width:30%;background:none;transform:skewX(-18deg);animation:co-glint 5s ease-in-out 1s infinite;pointer-events:none}
 @keyframes co-ring{to{stroke-dashoffset:0}}
 @keyframes co-twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.18) rotate(8deg);opacity:.75}}
 @keyframes co-glint{0%,60%{left:-40%}100%{left:140%}}
@@ -203,7 +216,7 @@
 .co-havecode{margin-bottom:0}
 
 /* Reward card: small, light and alive (ring draws, sun twinkles, a glint passes, the number counts). */
-.co .co-earn{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(135deg,#FFFDF8,#F6EEDD);overflow:hidden}
+.co .co-earn{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:#F6EEDD;overflow:hidden}
 .co .co-earn-orb{width:44px;height:44px;background:none}
 .co .co-earn-ring{stroke:#C74025;opacity:.6;stroke-dasharray:120;stroke-dashoffset:120}
 .co .co-earn-txt{display:grid;gap:2px}
@@ -341,7 +354,7 @@ a.co-th{display:block;text-decoration:none}
 .co-grid:not(.co-bagstep) .co-each::before{content:none}
 
 /* Delivery line under the pincode: where, when, what it costs. */
-.co-dlv{display:grid;gap:2px;margin:2px 0 22px;padding:12px 14px;border-left:2px solid #8a6a2a;background:#faf5ea;border-radius:2px;font-size:14px;line-height:1.45}
+.co-dlv{display:grid;gap:2px;margin:2px 0 22px;padding:12px 14px;border:1px solid var(--line);background:#faf5ea;border-radius:var(--radius-sm,4px);font-size:14px;line-height:1.45}
 .co-dlv b{font-weight:500;font-size:15px}
 .co-dlv span{opacity:.78}
 .co-back{margin-top:-10px}
@@ -361,7 +374,7 @@ a.co-th{display:block;text-decoration:none}
 .co-grid:not(.co-bagstep) .co-f input,.co-grid:not(.co-bagstep) .co-pick > button{min-height:52px;height:52px;padding-top:0;padding-bottom:0;border-radius:4px;border-color:rgba(36,28,23,.24);background-color:#fff;transition:border-color .15s,box-shadow .15s}
 .co-grid:not(.co-bagstep) .co-f input::placeholder{color:rgba(36,28,23,.38)}
 .co-grid:not(.co-bagstep) .co-f input:hover:not(:focus){border-color:rgba(36,28,23,.45)}
-.co-grid:not(.co-bagstep) .co-f input:focus,.co-grid:not(.co-bagstep) .co-pick > button:focus-visible{outline:0;border-color:var(--navy);box-shadow:0 0 0 3px rgba(36,28,23,.12)}
+.co-grid:not(.co-bagstep) .co-f input:focus,.co-grid:not(.co-bagstep) .co-pick > button:focus-visible{outline:0;border-color:var(--navy);box-shadow:none;outline:2px solid var(--navy);outline-offset:1px}
 .co-grid:not(.co-bagstep) .co-f.bad input,.co-grid:not(.co-bagstep) .co-f.bad .co-pick > button{border-color:var(--clay-600)}
 .co-grid:not(.co-bagstep) .co-f.bad input:focus{box-shadow:0 0 0 3px rgba(199,64,37,.16)}
 .co-grid:not(.co-bagstep) .co-f small.cx-err{font-size:13px;line-height:1.35}
@@ -481,7 +494,7 @@ label.co-stars{cursor:pointer;flex-wrap:nowrap;padding:6px 0}label.co-stars inpu
 .co-guest a:hover,.co-note a:hover,.co-trust a:hover{text-decoration-thickness:2px}
 .co-trust .co-trust-priv{padding-left:26px}
 fieldset .co-note{margin:16px 0 0}
-.co-inapp{border-left:2px solid var(--clay-600,#8a5a2b);padding:2px 0 2px 14px;opacity:.85}
+.co-inapp{border:1px solid var(--line);border-radius:var(--radius-sm,4px);padding:10px 12px;opacity:.85}
 .co-inapp .co-add{margin-left:4px}
 .co-stepper[hidden] { display: none; }
 .co-rm { display: inline-flex; align-items: center; min-height: 44px; }
@@ -494,3 +507,285 @@ fieldset .co-note{margin:16px 0 0}
 .co-pay.off > b, .co-pay.off b, .co-pay.off .co-pi, .co-pay.off .co-dot { opacity: .5; }
 .co-pay.off small { opacity: .85; }
 .co-capwarn { color: #8a4b12; }
+
+/* Mobile checkout as three short steps (contact, delivery, payment), in the style of quick-commerce apps.
+   Desktop never sees the progress bar or the recap rows and keeps every section on one page. */
+.co-prog, .co-recap { display: none; }
+@media (max-width: 900px) {
+  .co-steps:not([data-step="0"]) .co-s0,
+  .co-steps:not([data-step="1"]) .co-s1,
+  .co-steps:not([data-step="2"]) .co-s2 { display: none; }
+  .co-grid.co-steps .co-tobag { display: none; }
+  /* The progress bar already names the step, so the page heading and section label stay for screen readers only. */
+  .co-steps .co-main h1, .co-steps .co-main legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .co-steps .co-guest:not(.co-back):not(.co-inapp) { display: none; }
+  .co-steps:not([data-step="0"]) .co-guest { display: none; }
+  .co-steps .co-guest { margin-bottom: 14px; }
+  .co-steps .co-main fieldset { margin-bottom: 20px; }
+
+  .co-prog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+  .co-prog li { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-xs, 12px); opacity: .5; }
+  .co-prog li i { display: block; height: 3px; border-radius: 2px; background: currentColor; opacity: .25; }
+  .co-prog li.done, .co-prog li.cur { opacity: 1; }
+  .co-prog li.done i, .co-prog li.cur i { background: var(--navy); opacity: 1; }
+  .co-prog li.cur span { font-weight: 600; }
+
+  .co-recap { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+  .co-rc { display: none; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: inherit; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fffefb; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .co-night .co-rc { background: #241C17; border-color: rgba(255, 255, 255, .14); }
+  .co-rc > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .co-rc small { font-size: var(--text-xs, 12px); opacity: .65; }
+  .co-rc b { font-weight: 500; font-size: var(--text-sm, 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .co-rc u { flex: none; font-size: var(--text-sm, 14px); color: var(--navy); text-underline-offset: 3px; }
+  .co-night .co-rc u { color: inherit; }
+  .co-steps:not([data-step="0"]) .co-rc0,
+  .co-steps[data-step="2"] .co-rc1 { display: flex; }
+}
+
+/* Mobile visual pass: slim header, a one-line bag strip, flat recap rows, calmer payment cards. */
+@media (max-width: 900px) {
+  .co-top { height: 52px; border-bottom: 1px solid var(--line); }
+  .co-top .co-logo { font-size: 22px; }
+  .co-grid.co-steps:not(.co-bagstep) { margin-top: 0; gap: 0; }
+
+  /* Bag: a quiet strip until opened */
+  .co-grid.co-steps:not(.co-bagstep) .co-sum:not(.open) { padding: 0; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .co-grid.co-steps .co-sum:not(.open) h2 { margin: 0; }
+  .co-grid.co-steps .co-sum:not(.open) .co-bagtog { width: 100%; min-height: 52px; padding: 0; font-size: var(--text-sm, 14px); font-family: inherit; }
+  .co-grid.co-steps .co-sum:not(.open) .co-bagtog .co-bagn { margin-left: 6px; font-size: var(--text-sm, 14px); }
+  .co-grid.co-steps .co-sum:not(.open) .co-bagtot { font-size: 16px; }
+  .co-grid.co-steps .co-main { padding-top: 14px; }
+
+  /* Progress */
+  .co-prog { gap: 5px; margin: 0 0 18px; }
+  .co-prog li { gap: 7px; font-size: 12px; letter-spacing: .02em; }
+  .co-prog li i { height: 3px; }
+
+  /* Finished steps: flat rows, not cards */
+  .co-recap { gap: 0; margin: 0 0 18px; border-top: 1px solid var(--line); }
+  .co-rc, .co-night .co-rc { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+  .co-night .co-rc { border-bottom-color: rgba(255, 255, 255, .14); }
+  .co-rc small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .co-rc u { font-size: 13px; }
+
+  /* Delivering-to note: a soft rounded tile, not a ruled quote */
+  .co-steps .co-dlv { border: 0; border-radius: 10px; background: rgba(36, 28, 23, .05); padding: 12px 14px; margin: 0 0 16px; }
+
+  /* Payment cards */
+  .co-steps .co-pay { padding: 14px 16px; min-height: 64px; border-radius: 12px; }
+  .co-steps .co-pay.on { border-width: 1.5px; background: rgba(36, 28, 23, .04); }
+
+  /* Upsell: compact so it never outweighs the pay button */
+  .co-steps .co-sug { padding: 16px 16px 4px; border-radius: 12px; margin-top: 8px; }
+  .co-steps .co-sug li { gap: 14px; padding: 12px 0; }
+  .co-steps .co-sug .co-th { width: 56px; height: 68px; }
+}
+
+@media (max-width: 900px) {
+  /* Upsell only where the decision is made: the payment step */
+  .co-steps:not([data-step="2"]) .co-sug { display: none; }
+  /* Consent rows: 44px touch targets */
+  .co-steps .co-opts label { min-height: 44px; display: flex; align-items: center; gap: 12px; }
+  .co-steps .co-opts input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+}
+
+/* Blinkit-like structure, 22 North styling: back-arrow header, grouped payment rows. */
+.co-hback, .co-htitle { display: none; }
+@media (max-width: 900px) {
+  .co-top { justify-content: flex-start; padding: 0 6px; gap: 4px; }
+  .co-top .co-logo { display: none; }
+  .co-hback { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  .co-htitle { display: block; font-family: var(--font-display, inherit); font-size: 18px; font-weight: 500; }
+
+  /* Payment options: one grouped list, rows split by hairlines */
+  .co-steps .co-pays { gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fffefb; }
+  .co-night .co-steps .co-pays { background: #241C17; border-color: rgba(255,255,255,.14); }
+  .co-steps .co-pays .co-pay { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: none; margin: 0; }
+  .co-steps .co-pays .co-pay:last-child { border-bottom: 0; }
+  .co-steps .co-pays .co-pay.on { border-width: 0 0 1px; background: rgba(36,28,23,.04); }
+  .co-steps .co-pays .co-pay.on:last-child { border-bottom: 0; }
+}
+
+/* Polish + bag as a bottom sheet */
+.co-scrim { display: none; }
+.co-moreaddr { display: none; }
+@media (max-width: 900px) {
+  .co-moreaddr { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; text-decoration: none; }
+  .co-moreaddr .co-opt { text-decoration: none; }
+
+  /* Header aligned to the 16px gutter */
+  .co-top { padding: 0 8px 0 4px; }
+  .co-hback { margin-left: -15px; }
+  .co-htitle { font-size: 18px; }
+
+  /* One surface language: 12px corners, fewer rules */
+  .co-steps .cx-f input, .co-steps .cx-f select, .co-steps .co-pays, .co-steps .co-pay, .co-steps .co-dlv, .co-steps .co-sug { border-radius: var(--radius-sm, 4px); }
+  .co-top { border-bottom: 0; box-shadow: none; }
+  .co-prog { margin-bottom: 20px; }
+  .co-steps .co-main { padding-top: 6px; }
+
+  /* Legible progress and labels */
+  .co-prog li { font-size: 13px; opacity: .6; }
+  .co-prog li.cur { opacity: 1; }
+  .co-prog li.cur span { font-weight: 700; }
+  .co-steps .cx-f label { font-size: 14px; color: var(--ink, #241C17); font-weight: 500; }
+  .co-steps .co-opt { opacity: .7; }
+
+  /* Delivery note: soft brand tint, not a grey slab */
+  .co-steps .co-dlv { background: #faf5ea; border: 1px solid var(--line); padding: 12px 14px; }
+  .co-steps .co-dlv b { font-weight: 600; }
+
+  /* Bag: the top strip goes away; the bottom bar is the single total */
+  .co-grid.co-steps .co-sum:not(.open) { display: none; }
+  .co-dock-bill { padding: 4px 0; }
+  .co-dock-cap { text-decoration: none; font-weight: 600; opacity: 1; display: inline-flex; align-items: center; gap: 4px; }
+  .co-dock-cap::after { content: "›"; font-size: 16px; line-height: 1; }
+
+  /* Open bag = bottom sheet over a scrim */
+  .co-scrim { display: block; position: fixed; inset: 0; background: rgba(20, 14, 10, .45); z-index: 60; animation: co-fade .2s ease-out; }
+  .co-grid.co-steps .co-sum.open { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 61; max-height: 86vh; max-height: 86dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; background: var(--white, #fffefb); border: 0; border-radius: var(--radius-md,6px) var(--radius-md,6px) 0 0; border-top: 1px solid var(--line); box-shadow: none; animation: co-sheet .25s ease-out; padding-bottom: env(safe-area-inset-bottom); }
+  .co-grid.co-steps .co-sum.open::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(36,28,23,.2); margin: 10px auto 0; }
+  .co-grid.co-steps .co-sum.open h2 { position: sticky; top: 0; background: inherit; z-index: 1; margin: 0; }
+  .co-grid.co-steps .co-sum.open .co-bagchev { transform: none; }
+  .co-grid.co-steps .co-sum.open .co-bagl { border-top: 0; }
+  .co-grid.co-steps .co-sum.open .co-th { width: 76px; height: 92px; }
+  .co-grid.co-steps .co-sum.open .co-rm { opacity: 1; text-decoration: underline; min-height: 44px; }
+  .co-grid.co-steps .co-sum.open .co-trust, .co-grid.co-steps .co-sum.open .co-note + .co-trust { display: none; }
+  @keyframes co-sheet { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes co-fade { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .co-scrim, .co-grid.co-steps .co-sum.open { animation: none; } }
+}
+
+/* Bag sheet: same quantity box and corners as the cart drawer; the Rituals card is one flat surface. */
+@media (max-width: 900px) {
+  .co-grid.co-steps .co-sum.open .co-earn-txt { background: none; border: 0; padding: 0; border-radius: 0; }
+}
+
+/* Contact step: tighter rhythm. Consent rows sit right under the fields, 44px tap rows with no extra gap. */
+@media (max-width: 900px) {
+  .co.co .co-steps .co-opts { gap: 0; margin: 0 0 16px; }
+  .co.co .co-steps .co-opts label { min-height: 44px; font-size: 14px; }
+}
+@media (max-width: 900px) {
+  .co.co .co-steps fieldset.co-s1:not(.co-opts) { margin-bottom: 0; }
+}
+
+/* Same look as the rest of the product: payment options are separate outlined boxes, the pay button reads like "Add to cart", recap labels match the step labels. */
+@media (max-width: 900px) {
+  .co.co .co-steps .co-pays { gap: 10px; border: 0; border-radius: 0; overflow: visible; background: none; }
+  .co.co .co-steps .co-pays .co-pay, .co.co .co-steps .co-pays .co-pay:last-child { border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); background: var(--white, #fffefb); margin: 0; }
+  .co.co .co-steps .co-pays .co-pay.on, .co.co .co-steps .co-pays .co-pay.on:last-child { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: #faf5ea; }
+  .co.co .co-paydock .co-paybar { min-height: 56px; font-size: 18px; font-weight: 500; letter-spacing: 0; text-transform: none; border-radius: var(--radius-sm, 4px); }
+  .co-rc small { font-size: 13px; letter-spacing: 0; text-transform: none; opacity: .65; }
+}
+
+@media (max-width: 900px) {
+  .co.co .co-moreaddr .co-opt { font-size: 13px; opacity: .65; }
+  .co.co .co-steps[data-step="0"] .co-trust-m { margin-top: 24px; }
+}
+
+@media (max-width: 900px) {
+  .co.co .co-hint { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; opacity: .65; }
+  .co.co .co-opts label { opacity: .85; }
+  .co.co .co-opts label span { font-size: 13px; }
+}
+
+@media (max-width: 900px) {
+  /* Add-on card lives in the bag sheet now, so it shows on any step there */
+  .co-steps .co-sum .co-sug { display: block; margin: 12px 0; }
+}
+
+@media (max-width: 900px) {
+  .co.co .co-steps[data-step="1"] .co-trust-m { margin-top: 24px; }
+}
+
+/* Type pass: one scale on mobile. 16 inputs, 14 labels and body, 13 helper text, nothing under 13. */
+@media (max-width: 900px) {
+  .co.co .co-steps .cx-f label { font-size: 14px; font-weight: 500; letter-spacing: 0; opacity: 1; }
+  .co.co .co-steps .co-dlv span, .co.co .co-row1 .co-dlv span { font-size: 13px; opacity: .7; }
+  .co.co .co-opts label span { font-size: 14px; }
+  .co.co .co-dock-cap { font-size: 13px; font-weight: 400; opacity: .7; }
+  .co.co .co-trust-m .co-trust li { font-size: 13px; opacity: .7; }
+  .co.co .co-steps .cx-err { font-size: 13px; font-weight: 400; }
+}
+
+/* Recap rows: one outlined card each, address may wrap, link sits top-right and stays on one line */
+@media (max-width: 900px) {
+  .co.co .co-recap { gap: 8px; border-top: 0; margin: 0 0 20px; }
+  .co.co .co-steps .co-rc { align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); background: #fff; }
+  .co.co .co-steps .co-rc b { white-space: normal; overflow: visible; font-size: 15px; line-height: 1.4; }
+  .co.co .co-steps .co-rc small { font-size: 13px; margin-bottom: 2px; }
+  .co.co .co-steps .co-rc u { white-space: nowrap; font-size: 13px; font-weight: 500; text-decoration-thickness: 1px; line-height: 1.4; padding-top: 0; margin-top: -1px; }
+}
+
+/* Rhythm: 8px label to field, 6px field to its error, 20px between fields, 24px between groups; trust lines settle just above the dock instead of floating mid-screen */
+@media (max-width: 900px) {
+  .co.co .co-steps .cx-f { margin-bottom: 20px; }
+  .co.co .co-steps .cx-f { gap: 8px; }
+  .co.co .co-steps .cx-f .cx-err, .co.co .co-steps .cx-f .co-hint { margin-top: -2px; }
+  .co.co .co-recap { margin-bottom: 24px; }
+  .co.co .co-steps .co-opts { margin: 4px 0 0; }
+  .co.co .co-steps { display: flex; flex-direction: column; min-height: calc(100dvh - 190px); align-items: stretch; }
+  .co.co .co-steps .co-trust-m { margin-top: auto !important; padding: 28px 0 96px; }
+}
+
+@media (max-width: 900px) {
+  .co.co .co-steps[data-step="0"] .co-recap { margin: 0; }
+  .co.co .co-steps .co-moreaddr { margin: -6px 0 0; }
+  .co.co .co-steps { min-height: calc(100dvh - 56px); }
+  .co.co .co-steps .co-trust-m { padding-bottom: 112px; }
+}
+
+@media (max-width: 900px) {
+  .co.co .co-steps { display: block; min-height: 0; }
+  .co.co .co-steps > .co-main { display: flex; flex-direction: column; align-items: stretch; min-height: calc(100dvh - 56px); }
+}
+
+/* Checkbox: light outlined square, navy tick when on (no heavy filled block) */
+@media (max-width: 900px) {
+  .co.co .co-steps .co-opts input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; flex: none; margin: 0;
+    border: 1px solid rgba(36, 28, 23, .4); border-radius: var(--radius-sm, 4px); background: #fff center / 14px 14px no-repeat;
+    transition: border-color .15s; cursor: pointer;
+  }
+  .co.co .co-steps .co-opts input[type="checkbox"]:checked {
+    border-color: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23241C17' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 7.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+  .co.co .co-steps .co-opts input[type="checkbox"]:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+}
+
+/* Icons instead of sentences */
+@media (max-width: 900px) {
+  .co.co .co-dock-bill { flex-direction: row; align-items: center; gap: 12px; }
+  .co.co .co-dock-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .co.co .co-dock-th { width: 40px; height: 48px; object-fit: cover; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); background: #fff; flex: none; }
+  .co.co .co-trustrow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .co.co .co-trustrow li { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.3; opacity: .75; }
+  .co.co .co-trustrow svg { color: var(--navy); }
+  .co.co .co-steps .co-rc { align-items: center; }
+  .co.co .co-steps .co-rc .co-rci { flex: none; opacity: .6; }
+  .co.co .co-steps .co-rc > span { flex: 1; }
+  .co.co .co-steps .co-rc u { align-self: center; margin-top: 0; }
+  /* Field hints only while the field is being filled in */
+  .co.co .co-steps .cx-f .co-hint { display: none; }
+  .co.co .co-steps .cx-f:focus-within .co-hint { display: block; }
+}
+
+/* Payment options: the selected card is the raised one (white, navy outline); the others sit flat on the page */
+@media (max-width: 900px) {
+  .co.co .co-steps .co-pays .co-pay, .co.co .co-steps .co-pays .co-pay:last-child { background: transparent; border: 1px solid var(--line); box-shadow: none; }
+  .co.co .co-steps .co-pays .co-pay.on, .co.co .co-steps .co-pays .co-pay.on:last-child { background: #fff; border: 1px solid var(--navy); box-shadow: none; outline: 1px solid var(--navy); outline-offset: -2px; }
+  .co.co .co-steps .co-pays .co-pay .co-dot { border-color: rgba(36,28,23,.35); }
+  .co.co .co-steps .co-pays .co-pay.on .co-dot { border-color: var(--navy); }
+}
+
+/* Improve pass: tap targets, error box, radio contrast, trust row under the form */
+@media (max-width: 900px) {
+  .co.co .co-fail { padding: 14px; line-height: 1.45; }
+  .co.co .co-fail .co-add { display: flex; align-items: center; min-height: 44px; margin: 4px 0 -8px; padding: 0; font-weight: 500; }
+  .co.co .co-dlv .co-chg { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: -12px -4px; }
+  .co.co .co-steps .co-pays .co-pay .co-dot { border-color: rgba(36,28,23,.55); }
+  .co.co .co-steps .co-pays .co-pay.on .co-dot { border-color: var(--navy); }
+  .co.co .co-steps > .co-main { min-height: 0; }
+  .co.co .co-trust-m { margin-top: 32px !important; padding: 0 0 128px; }
+}

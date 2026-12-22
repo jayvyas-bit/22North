@@ -140,6 +140,9 @@
 @media (hover: hover) { .cp .cp-tile:hover .cp-panel { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; } }
 .cp .cp-chips { min-height: 0; }
 .cp .cp-sum { margin: 0; font-size: var(--text-sm, 14px); color: color-mix(in srgb, var(--navy) 75%, transparent); }
+/* Sold-out tiles still offer a way in: a restock-notify link to the product page. */
+a.cp .cp-notify, .cp a.cp-notify { display: inline-block; color: var(--navy); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.cp a.cp-notify:hover { text-decoration-thickness: 2px; }
 
 /* legibility pass: larger, calmer small text; readable hero caption */
 .cp .cp-top { font-size: var(--text-sm, 14px); letter-spacing: 0; }
