@@ -4,10 +4,10 @@ import { courierName, courierOf, trackUrl } from "../server/couriers/model";
 import { isClaim } from "../server/order-flow";
 
 const STEPS = [
-  ["Order placed", "We have your order and are getting the wax ready."],
+  ["Order placed", "We have your order and are getting it ready."],
   ["Packed", "Wrapped in tissue and boxed so nothing rattles."],
   ["Shipped", "With the courier and on its way to you."],
-  ["Delivered", "Trim the wick to 5 mm, then light it."],
+  ["Delivered", "We hope you enjoy it. Care tips are on the Care and safety page."],
 ] as const;
 
 // A wick-line: the flame sits at the stage your order has reached. Tap any stage to read it.

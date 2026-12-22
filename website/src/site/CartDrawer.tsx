@@ -152,7 +152,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
               <div className="cd-sub">
                 <span className="cd-sublabel">Subtotal
                   <button type="button" className="cd-tipbtn" aria-label="Delivery and tax details" aria-describedby="cd-tip" aria-expanded={tip} onClick={() => setTip((v) => !v)} onBlur={() => setTip(false)}>i</button>
-                  <span id="cd-tip" role="tooltip" className="cd-tip" data-show={tip}>Delivery from {inr(Math.min(...Object.values(shop.zoneRupees)))} (by pincode), free above {inr(freeAt)}.{shop.codEnabled ? ` Cash on delivery adds ${inr(shop.codFeeRupees)}.` : ""} Prices include GST.</span>
+                  <span id="cd-tip" role="tooltip" className="cd-tip" data-show={tip}>Delivery is priced by pincode and shown at checkout. Free at {inr(freeAt)} or more.{shop.codEnabled ? ` Cash on delivery adds ${inr(shop.codFeeRupees)}.` : ""} Prices include GST.</span>
                 </span>
                 <strong>{inr(total)}</strong>
               </div>

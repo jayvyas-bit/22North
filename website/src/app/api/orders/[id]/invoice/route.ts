@@ -26,7 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     ...o.lines.map((l) => ({ label: `${l.name} × ${l.qty}`, hsn: hsnFor(l.name), gross: l.unitPaise * l.qty })),
     ...(o.discountPaise ? [{ label: `Discount${o.couponCode ? ` (${o.couponCode})` : ""}`, hsn: "", gross: -o.discountPaise }] : []),
     ...(o.shippingPaise ? [{ label: "Delivery", hsn: SHIPPING_SAC, gross: o.shippingPaise }] : []),
-    ...(o.codFeePaise ? [{ label: "Pay on delivery fee", hsn: SHIPPING_SAC, gross: o.codFeePaise }] : []),
+    ...(o.codFeePaise ? [{ label: "Cash on delivery fee", hsn: SHIPPING_SAC, gross: o.codFeePaise }] : []),
   ].map((r) => ({ ...r, ...split(r.gross) }));
   return Response.json({
     id: o.id, invoiceNo, date: o.createdAt, method: o.method, totalPaise: o.totalPaise, rate, within, rows,

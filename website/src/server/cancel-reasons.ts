@@ -5,7 +5,7 @@
  */
 export const REASONS = {
   stock: { label: "A piece sold out", line: "One of the pieces sold out before we could pack it." },
-  unconfirmed: { label: "Could not confirm by phone (pay on delivery)", line: "We could not confirm this order with you by phone." },
+  unconfirmed: { label: "Could not confirm by phone (cash on delivery)", line: "We could not confirm this order with you by phone." },
   pincode: { label: "We cannot deliver to that pincode", line: "We are not able to deliver to your pincode yet." },
   asked: { label: "The customer asked us to", line: "As you asked, we have cancelled it." },
 } as const;

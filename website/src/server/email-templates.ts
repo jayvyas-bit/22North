@@ -128,10 +128,10 @@ export const ritualsExpiring = (s: Site, paise: number, expiresAt: string, unsub
 
 // For the owner: plain and quick to scan. No photograph, no shop row.
 export const ownerAlert = (s: Site, o: TOrder): Msg => ({
-  subject: `New order ${o.id}: ${inr(o.totalPaise)} (${paidOnline(o) ? "paid" : "pay on delivery"})`,
+  subject: `New order ${o.id}: ${inr(o.totalPaise)} (${paidOnline(o) ? "paid" : "cash on delivery"})`,
   html: layout(s, {
     preheader: `${o.email} ordered ${inr(o.totalPaise)}.`, theme: "night", eyebrow: `Order ${o.id}`, title: "A new order to pack.",
-    body: meta([["Customer", esc(o.name || o.email)], ["Payment", paidOnline(o) ? "Paid online" : "Pay on delivery"]])
+    body: meta([["Customer", esc(o.name || o.email)], ["Payment", paidOnline(o) ? "Paid online" : "Cash on delivery"]])
       + small(`${esc(o.email)}${o.ship?.phone ? " · " + esc(o.ship.phone) : ""}`) + (addr(o) ? `<p style="margin:0 0 22px;text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:${C.ink}"><b>Ship to</b><br>${addr(o)}</p>` : "") + slip(receipt(o, s)) + button("Open orders", `${s.url}/admin`),
   }),
   text: `New order ${o.id} from ${o.name ? o.name + " " : ""}${o.email}${o.ship?.phone ? " " + o.ship.phone : ""}\n${o.ship ? "Ship to: " + [o.name, o.ship.line1, o.ship.line2, o.ship.city, o.ship.state, o.ship.pincode].filter(Boolean).join(", ") + "\n" : ""}\n${receiptText(o)}\n\n${s.url}/admin`,

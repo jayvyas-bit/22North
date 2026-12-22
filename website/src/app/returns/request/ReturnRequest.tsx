@@ -9,7 +9,7 @@ const REASONS: [string, string][] = [["damaged", "It arrived damaged or broken"]
 const KINDS: [string, string][] = [["replacement", "Send me a replacement"], ["refund", "Refund me"]];
 const ERR: Record<string, string> = {
   not_found: "We could not find that order with that email. Check both and try again.",
-  not_delivered: "That order has not shipped yet. If you want to cancel it, write to us from the contact page.",
+  not_delivered: "That order has not shipped yet. If you want to cancel it, do that from your account, or write to us from the contact page.",
   too_old: "That order is too old for an online request. Please write to us from the contact page.",
   already_open: "You already have a request open for that order. We will reply within 2 working days.",
   unavailable: "We cannot take requests here right now. Please write to us from the contact page.",

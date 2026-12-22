@@ -179,8 +179,8 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
     <>
             <header className="rp-head"><div className="rp-name"><h2>22° North</h2></div></header>
             <hr />
-            <div className="rp-r"><span>{cod ? "Pay on delivery" : "Paid online"}</span><span>Order {o.orderId}</span></div>
-            <p className="rp-cap">{cod ? "To pay on delivery" : "Total paid"}</p>
+            <div className="rp-r"><span>{cod ? "Cash on delivery" : "Paid online"}</span><span>Order {o.orderId}</span></div>
+            <p className="rp-cap">{cod ? "To pay in cash" : "Total paid"}</p>
             <p className="rp-big">{m(o.totalPaise)}</p>
             <p className="rp-date">{placed} · {n} {n === 1 ? "item" : "items"}</p>
             <hr />
@@ -193,9 +193,9 @@ export default function Receipt({ o, placed }: { o: ReceiptData; placed: string 
                 {o.subtotalPaise != null && <tr><th scope="row">Subtotal</th><td>{m(o.subtotalPaise)}</td></tr>}
                 {!!o.discountPaise && <tr><th scope="row">Saving</th><td>−{m(o.discountPaise)}</td></tr>}
                 <tr><th scope="row">Shipping</th><td>{o.shippingPaise ? m(o.shippingPaise) : "Free"}</td></tr>
-                {cod && <tr><th scope="row">Pay on delivery fee</th><td>{m(o.codFeePaise)}</td></tr>}
+                {cod && <tr><th scope="row">Cash on delivery fee</th><td>{m(o.codFeePaise)}</td></tr>}
               </tbody>
-              <tbody className="rp-fin"><tr><th scope="row">{cod ? "To pay on delivery" : "Total paid"}</th><td>{m(o.totalPaise)}</td></tr></tbody>
+              <tbody className="rp-fin"><tr><th scope="row">{cod ? "To pay in cash" : "Total paid"}</th><td>{m(o.totalPaise)}</td></tr></tbody>
             </table>
             <hr />
             {o.to && <p className="rp-to"><b>Deliver to</b> {o.to.name}<br />{[o.to.line1, o.to.line2].filter(Boolean).join(", ")}, {o.to.city} {o.to.pincode}</p>}

@@ -185,12 +185,12 @@ export default function Account() {
             <Drawer title="Order details" onClose={() => { setDetail(null); setAskCancel(false); }}>
               <div className="ac-od">
                 <p className="ac-od-top"><b>{detail.id}</b><span className="ac-status" data-s={detail.status}>{LABEL[detail.status] ?? detail.status}</span></p>
-                <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Pay on delivery" : "Paid online"}</p>
+                <p className="ac-meta">Placed {new Date(detail.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })} · {detail.method === "cod" ? "Cash on delivery" : "Paid online"}</p>
                 {issueNote(detail) && <p className="ac-issue" role="status">{issueNote(detail)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${detail.id}`)}`}>Write to us</a></p>}
                 {detail.method === "cod" && ["placed", "paid"].includes(detail.status) && !detail.shipping && (
                   <div className={`ac-od-box ac-od-lead${detail.codConfirmed ? " is-done" : ""}`} role="status">
                     <p className="ac-od-h">{detail.codConfirmed && <svg className="ac-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}{detail.codConfirmed ? "Order confirmed" : "Please confirm your order"}</p>
-                    <p>{detail.codConfirmed ? "Thank you. We will pack it shortly and you pay on delivery." : "Confirm so we can pack it. You pay on delivery."}</p>
+                    <p>{detail.codConfirmed ? "Thank you. We will pack it shortly and you pay in cash on delivery." : "Confirm so we can pack it. You pay in cash on delivery."}</p>
                     <div className="ac-stack">
                       {!detail.codConfirmed && <Button disabled={busy} onClick={() => act(detail, "confirm")}>Confirm my order</Button>}
                       {askCancel ? <div className="ac-ask"><span>Cancel this order?</span><button type="button" className="ac-ulink ac-danger" disabled={busy} onClick={() => act(detail, "cancel")}>Yes, cancel it</button><button type="button" className="ac-ulink" disabled={busy} onClick={() => setAskCancel(false)}>Keep it</button></div> : <button type="button" className="ac-ulink ac-quiet" disabled={busy} onClick={() => setAskCancel(true)}>Cancel order</button>}
@@ -202,7 +202,7 @@ export default function Account() {
                   <div><dt>Subtotal</dt><dd>{inrPaise(detail.subtotalPaise)}</dd></div>
                   {detail.discountPaise > 0 && <div><dt>Discount{detail.couponCode ? ` (${detail.couponCode})` : ""}</dt><dd>−{inrPaise(detail.discountPaise)}</dd></div>}
                   <div><dt>Delivery</dt><dd>{detail.shippingPaise ? inrPaise(detail.shippingPaise) : "Free"}</dd></div>
-                  {detail.codFeePaise > 0 && <div><dt>Pay on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
+                  {detail.codFeePaise > 0 && <div><dt>Cash on delivery fee</dt><dd>{inrPaise(detail.codFeePaise)}</dd></div>}
                   <div className="ac-od-total"><dt>Total</dt><dd>{inrPaise(detail.totalPaise)}</dd></div>
                 </dl>
                 {detail.method === "online" && detail.status === "paid" && !detail.shipping && (

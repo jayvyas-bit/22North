@@ -81,7 +81,7 @@ export function components(o: FinOrder): Comp[] {
   g.forEach((c, i) => { const d = i === g.length - 1 ? left : Math.min(left, Math.round((o.discountPaise * c.grossPaise) / (gsum || 1))); c.grossPaise -= d; left -= d; });
   const out: Comp[] = [...g];
   if (o.shippingPaise) out.push({ hsn: SHIPPING_SAC, kind: "shipping", label: "Delivery charges", qty: 0, grossPaise: o.shippingPaise });
-  if (o.codFeePaise) out.push({ hsn: SHIPPING_SAC, kind: "cod", label: "Pay on delivery fee", qty: 0, grossPaise: o.codFeePaise });
+  if (o.codFeePaise) out.push({ hsn: SHIPPING_SAC, kind: "cod", label: "Cash on delivery fee", qty: 0, grossPaise: o.codFeePaise });
   const diff = o.totalPaise - out.reduce((n, c) => n + c.grossPaise, 0); // gift cards or rounding: keep the total honest
   if (diff && out.length) out[0].grossPaise += diff;
   return out;

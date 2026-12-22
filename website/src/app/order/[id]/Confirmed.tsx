@@ -93,9 +93,9 @@ export default function Confirmed({ id }: { id: string }) {
               {o.subtotalPaise != null && <><dt>Subtotal</dt><dd>{inrPaise(o.subtotalPaise)}</dd></>}
               {!!o.discountPaise && <><dt>Saving</dt><dd>-{inrPaise(o.discountPaise)}</dd></>}
               <dt>Shipping</dt><dd>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</dd>
-              {cod && <><dt>Pay on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></>}
+              {cod && <><dt>Cash on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></>}
             </dl>
-            <p className="oc-tot"><span>{cod ? "To pay on delivery" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
+            <p className="oc-tot"><span>{cod ? "To pay in cash" : "Total paid"}</span><b>{inrPaise(o.totalPaise)}</b></p>
             {o.to && !cancelled && (
               <p className="oc-to"><b>Delivering to</b><br />{o.to.name}<br />{o.to.line1}{o.to.line2 ? `, ${o.to.line2}` : ""}<br />{o.to.city}, {o.to.state} {o.to.pincode}<br />Dispatched in 2 to 3 working days</p>)}
           </section>)}

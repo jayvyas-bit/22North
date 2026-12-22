@@ -16,8 +16,8 @@ const Addr = CheckoutBody.pick({ name: true, phone: true, line1: true, line2: tr
 const Body = z.discriminatedUnion("action", [z.object({ action: z.enum(["confirm", "cancel"]) }).strict(), z.object({ action: z.literal("address"), address: Addr }).strict()]);
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: H });
 
-// A customer's own order, before it ships: change its address, and for pay on delivery also confirm or cancel it. Nothing else.
-// Pay on delivery: no money has moved, so a cancel is just a cancel. Paid online (not yet packed): the whole payment goes back through the same refund path the shop uses.
+// A customer's own order, before it ships: change its address, and for cash on delivery also confirm or cancel it. Nothing else.
+// Cash on delivery: no money has moved, so a cancel is just a cancel. Paid online (not yet packed): the whole payment goes back through the same refund path the shop uses.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!(await allow(req, "account-order", 20, 600))) return tooMany();
   const { id } = await ctx.params;

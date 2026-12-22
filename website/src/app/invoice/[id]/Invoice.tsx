@@ -38,7 +38,7 @@ export default function Invoice({ id }: { id: string }) {
       <div style={{ marginLeft: "auto", maxWidth: 320, marginTop: 16, fontSize: 14 }}>
         <Row l="Taxable value" v={inrPaise(d.taxablePaise)} />
         {d.within ? <><Row l={`CGST ${d.rate / 2}%`} v={inrPaise(Math.floor(d.taxPaise / 2))} /><Row l={`SGST ${d.rate / 2}%`} v={inrPaise(d.taxPaise - Math.floor(d.taxPaise / 2))} /></> : <Row l={`IGST ${d.rate}%`} v={inrPaise(d.taxPaise)} />}
-        <Row l={d.method === "cod" ? "Total (pay on delivery)" : "Total paid"} v={inrPaise(d.totalPaise)} bold />
+        <Row l={d.method === "cod" ? "Total (cash on delivery)" : "Total paid"} v={inrPaise(d.totalPaise)} bold />
       </div>
       <p style={{ marginTop: 28, fontSize: 12, color: "#666" }}>Prices include GST. Payment: {d.method === "cod" ? "cash on delivery" : "online"}. This is a computer-generated document.</p>
     </main>

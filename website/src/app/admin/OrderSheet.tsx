@@ -148,7 +148,7 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
             {!!o.discountPaise && <div><dt>Discount{o.couponCode ? ` (${o.couponCode})` : ""}</dt><dd>-{inrPaise(o.discountPaise)}</dd></div>}
             <div><dt>Shipping</dt><dd>{o.shippingPaise ? inrPaise(o.shippingPaise) : "Free"}</dd></div>
             {o.codFeePaise > 0 && <div><dt>Cash on delivery fee</dt><dd>{inrPaise(o.codFeePaise)}</dd></div>}
-            <div className="tot"><dt>Total <small>{cod ? "pay on delivery" : "paid online"}</small></dt><dd>{inrPaise(o.totalPaise)}</dd></div>
+            <div className="tot"><dt>Total <small>{cod ? "cash on delivery" : "paid online"}</small></dt><dd>{inrPaise(o.totalPaise)}</dd></div>
           </dl>
         </section>
 

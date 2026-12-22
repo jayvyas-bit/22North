@@ -180,7 +180,7 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           <span>{shown.length === PRODUCTS.length ? `${PRODUCTS.length} pieces` : `Showing ${shown.length} of ${PRODUCTS.length}`}</span>
         </div>
         <span className="cp-ship">
-          {count === 0 ? "Free shipping above " + inr(FREE_SHIPPING) : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
+          {count === 0 ? "Free shipping at " + inr(FREE_SHIPPING) + " or more" : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
         </span>
       </div>
 
