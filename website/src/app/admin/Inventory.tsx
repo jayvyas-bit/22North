@@ -35,9 +35,12 @@ export default function Inventory({ api, say }: { api: Api; say: Say }) {
   async function save(key: string, onHand: number | null, was: number | null) {
     if (saving) return;
     setSaving(key);
-    const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand, reason, expectedOnHand: was }) });
-    say(r.ok ? (onHand === 0 ? "Stock saved. It now shows as sold out." : was === 0 && onHand ? "Stock saved. It is back on sale, and anyone waiting is being told." : "Stock saved.") : plainError(r, "Could not save stock. Reload and try again."), !r.ok);
-    await load(); setSaving(null);
+    try {
+      const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand, reason, expectedOnHand: was }) });
+      say(r.ok ? (onHand === 0 ? "Stock saved. It now shows as sold out." : was === 0 && onHand ? "Stock saved. It is back on sale, and anyone waiting is being told." : "Stock saved.") : plainError(r, "Could not save stock. Reload and try again."), !r.ok);
+      await load();
+    } catch { say("Could not reach the server. Check your connection and try again.", true); }
+    finally { setSaving(null); }
   }
   const s = useMemo(() => {
     const it = items ?? [], low = (i: Item) => i.onHand !== null && i.onHand > 0 && i.onHand <= lowAt;
