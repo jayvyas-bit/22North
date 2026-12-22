@@ -268,8 +268,15 @@ export default function Checkout() {
   const [otpAsk, setOtpAsk] = useState(false), [otpToks, setOtpToks] = useState<Record<string, string>>({}), [otpIn, setOtpIn] = useState(""), [otpMsg, setOtpMsg] = useState("");
   // A phone code proves one number. Keep it per number, so correcting a typo in the phone and going back does not ask for a new code.
   const otpTok = otpToks[f.phone] ?? "", setOtpTok = (tok: string) => setOtpToks((m) => ({ ...m, [f.phone]: tok }));
-  const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
+  const sendOtp = async () => { setOtpMsg("Sending the code…"); const r = await fetch("/api/otp/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone }) }); const j = r.ok ? await r.clone().json().catch(() => ({})) : {}; if (j.required === false) { setOtpAsk(false); setOtpMsg(""); return; } setOtpMsg(r.ok ? `We sent a 6-digit code to +91 ${f.phone}.` : r.status === 429 ? "Too many codes requested. Please wait a little." : "We could not send the code. Please try again, or pay online."); };
   const checkOtp = async () => { const r = await fetch("/api/otp/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone: f.phone, code: otpIn }) }); if (r.ok) { setOtpTok((await r.json()).token); setOtpAsk(false); setFail(""); setOtpMsg(""); } else setOtpMsg(r.status === 429 ? "Too many tries. Please wait a few minutes." : "That code is not right."); };
+  // Ask for the code as soon as Cash on delivery is chosen and the number looks right, so Place order does not fail the first time. Once per number.
+  const otpAuto = useRef("");
+  useEffect(() => {
+    if (method !== "cod" || rules.phone(f.phone) || otpTok || otpAuto.current === f.phone) return;
+    const t = window.setTimeout(() => { otpAuto.current = f.phone; setOtpAsk(true); sendOtp(); }, 900); // a pause, so fixing the last digit does not send two codes
+    return () => clearTimeout(t);
+  }, [method, f.phone, otpTok]);  // eslint-disable-line react-hooks/exhaustive-deps
   // North Rituals: the signed-in customer's live balance (paise) and whether this order spends it. Not combined with a code.
   const [starBal, setStarBal] = useState(0), [starNext, setStarNext] = useState<{ remainingPaise: number; expiresAt: string } | null>(null), [useStars, setUseStars] = useState(false), starAuto = useRef(false); // on by default once, then the customer decides
   useEffect(() => { if (!token) { setStarBal(0); setStarNext(null); return; } fetch("/api/account/stars", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { const b = d?.balancePaise ?? 0; setStarBal(b); setStarNext(d?.lots?.[0] ?? null); if (b > 0 && !starAuto.current) { starAuto.current = true; setUseStars(true); } }).catch(() => {}); }, [token]);
@@ -343,7 +350,7 @@ export default function Checkout() {
         evt("order_fail", String(d.error ?? "unknown").replace(/[^\w-]/g, "").slice(0, 40));
         keyRef.current = crypto.randomUUID(); // a failed attempt must not be replayed as the same order
         const gone = (key?: string) => () => { setLines((ls) => (key ? ls.filter((x) => x.key !== key) : [])); setFail(""); setFix(null); };
-        if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a pay-on-delivery order we need to confirm your phone number."); sendOtp(); }
+        if (d.error === "phone_unverified") { setOtpTok(""); setOtpAsk(true); setFail("To place a cash on delivery order we need to confirm your phone number."); sendOtp(); }
         else if (d.error === "out_of_stock") {
           loadStock();
           const name = lines.find((l) => l.key === d.lineKey)?.name;
@@ -367,7 +374,7 @@ export default function Checkout() {
           setMethod("online");
         }
         else if (d.error === "online_payments_unavailable") { setFail("Online payment is not switched on yet. You can choose cash on delivery instead."); setFix({ label: "Cash on delivery instead", run: () => { setMethod("cod"); setFail(""); setFix(null); } }); }
-        else if (d.error === "cod_limit") { setFail("You have reached the limit for pay-on-delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
+        else if (d.error === "cod_limit") { setFail("You have reached the limit for cash on delivery orders today. Please pay online, or write to us and we will help."); setFix({ label: "Pay online instead", run: () => { setMethod("online"); setFail(""); setFix(null); } }); }
         else setFail(d.error === "rate_limited" ? "Too many attempts. Please wait a minute and try again."
           : d.error === "cod_unavailable" ? "Cash on delivery is not available for this order. Please pay online."
           : d.error === "payment_unavailable" ? "The payment page could not be opened. Nothing was charged. Please try again."

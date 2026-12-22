@@ -26,7 +26,7 @@ export default function PageChrome({ children, active = "collections" }: { child
       <Navbar style={{ width }} active={active} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
       <CartDrawer onCheckout={() => { setCartOpen(false); go("checkout", "/checkout"); }} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }}
         onQty={(key, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== key) : ls.map((x) => x.key === key ? { ...x, qty: Math.min(q, 20) } : x))}
-        onRemove={(key) => setLines((ls) => ls.filter((x) => x.key !== key))} />
+        onRemove={(key) => setLines((ls) => ls.filter((x) => x.key !== key))} onRestore={(l, i) => setLines((ls) => ls.some((x) => x.key === l.key) ? ls : [...ls.slice(0, Math.max(0, i)), l, ...ls.slice(Math.max(0, i))])} />
       <div className="cx-body">{children}</div>
       {footer}
     </div>

@@ -62,15 +62,21 @@ type Props = {
   onClose: () => void;
   onQty: (key: string, qty: number) => void;
   onRemove: (key: string) => void;
+  /** Puts a removed line back where it was. Without it the drawer offers no undo. */
+  onRestore?: (line: CartLine, index: number) => void;
   onCheckout?: () => void;
 };
 
 
 // Slide-in cart: lines with quantity and remove, free-shipping progress, subtotal, checkout.
-export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCheckout, embedded }: Props) {
+export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onRestore, onCheckout, embedded }: Props) {
   const shop = useShop(), freeAt = shop.freeShippingRupees;
   const closeRef = useRef<HTMLButtonElement>(null), panelRef = useRef<HTMLElement>(null);
   const [soon, setSoon] = useState(false), [tip, setTip] = useState(false);
+  // Removing is easy to do by accident, so keep the line for a few seconds and offer to put it back.
+  const [undo, setUndo] = useState<{ line: CartLine; at: number } | null>(null);
+  useEffect(() => { if (!undo) return; const t = window.setTimeout(() => setUndo(null), 7000); return () => clearTimeout(t); }, [undo]);
+  const drop = (l: CartLine) => { if (onRestore) setUndo({ line: l, at: lines.findIndex((x) => x.key === l.key) }); onRemove(l.key); };
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const total = lines.reduce((n, l) => n + l.qty * l.price, 0);
   const left = freeAt - total;
@@ -124,7 +130,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                     <span className="cd-opt">{l.option}</span>
                     <div className="cd-row">
                       <div className="cd-qty" role="group" aria-label={`Quantity of ${l.name}`}>
-                        <button type="button" aria-label={`Decrease quantity of ${l.name}`} onClick={() => { sfx.tick(0); onQty(l.key, l.qty - 1); }}>
+                        <button type="button" aria-label={`Decrease quantity of ${l.name}`} onClick={() => { sfx.tick(0); if (l.qty <= 1) drop(l); else onQty(l.key, l.qty - 1); }}>
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
                         </button>
                         <span aria-live="polite">{l.qty}</span>
@@ -132,7 +138,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
                         </button>
                       </div>
-                      <button type="button" className="cd-remove" onClick={() => { sfx.tap(); onRemove(l.key); }}>
+                      <button type="button" className="cd-remove" onClick={() => { sfx.tap(); drop(l); }}>
                         Remove<span className="cd-sr"> {l.name}</span>
                       </button>
                     </div>
@@ -142,6 +148,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onCh
               ))}
             </ul>
 
+            {undo && onRestore && <div className="cd-undo" role="status"><span>Removed {undo.line.name}.</span><button type="button" onClick={() => { onRestore(undo.line, undo.at); setUndo(null); }}>Undo</button></div>}
             <footer className="cd-foot">
               <div className="cd-ship">
                 <p>{left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}</p>

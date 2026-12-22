@@ -8,7 +8,9 @@ const addWorkingDays = (n: number) => { const d = new Date(); while (n > 0) { d.
 
 
 /** Pincode delivery estimate: 2 to 3 working days to dispatch plus 3 to 7 working days in transit, so 5 to 10 working days from today. Placeholder until real courier rates are set. */
-export default function DeliveryCheck({ preview }: { preview?: string }) {
+export default function DeliveryCheck({ preview, items = "" }: { preview?: string; items?: string }) {
+  // The same price checkout will charge for this bag plus this item (the server is the one source), and the courier's days when it has them.
+  const [ship, setShip] = useState<{ paise: number; eta: number | null } | null>(null);
   const [pin, setPin] = useState(preview ?? "");
   const [touched, setTouched] = useState(false);
   const [res, setRes] = useState<{ place: string; missing?: boolean } | null>(preview ? { place: "Mumbai, Maharashtra" } : null);
@@ -23,6 +25,14 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
       .catch((e) => { if (e?.name !== "AbortError") setRes({ place: "" }); });
     return () => ctl.abort();
   }, [pin, preview]);
+  useEffect(() => {
+    setShip(null);
+    if (preview || !/^[1-9]\d{5}$/.test(pin)) return;
+    const ctl = new AbortController();
+    fetch(`/api/shipping?pincode=${pin}&items=${encodeURIComponent(items)}`, { signal: ctl.signal }).then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d && typeof d.shippingPaise === "number") setShip({ paise: d.shippingPaise, eta: typeof d.etaDays === "number" ? d.etaDays : null }); }).catch(() => {});
+    return () => ctl.abort();
+  }, [pin, items, preview]);
   // "missing" means the postal service answered and has no such pincode. If it could not be reached at all we still show the usual window.
   const ok = res !== null && !res.missing;
   const checking = !preview && res === null && /^[1-9]\d{5}$/.test(pin);
@@ -36,7 +46,7 @@ export default function DeliveryCheck({ preview }: { preview?: string }) {
       </div>
       {bad && <p id="pp-dlv-err" role="alert" className="pp-dlv-err">Enter a valid 6-digit pincode.</p>}
       {res?.missing && <p role="status" className="pp-dlv-err">We could not find that pincode. Check the six digits.</p>}
-      {res && !res.missing && <p key={pin} className="pp-dlv-res" role="status">Estimated arrival {range(addWorkingDays(5), addWorkingDays(10))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
+      {res && !res.missing && <p key={pin} className="pp-dlv-res" role="status">{ship ? (ship.paise === 0 ? "Free delivery" : `Delivery ₹${Math.round(ship.paise / 100)}`) + ". " : ""}Arrives {ship?.eta ? range(addWorkingDays(2 + ship.eta), addWorkingDays(4 + ship.eta)) : range(addWorkingDays(5), addWorkingDays(10))}{res.place ? <span>in {res.place.split(",")[0]}</span> : null}</p>}
     </div>
   );
 }

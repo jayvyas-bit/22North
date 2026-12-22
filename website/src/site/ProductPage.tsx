@@ -124,6 +124,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     return () => io.disconnect();
   }, []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
+  // The bag plus this item, so the delivery price shown here is the one checkout will charge.
+  const thisKey = `${P.id}-${scent}-0`;
+  const shipItems = (lines.some((l) => l.key === thisKey) ? lines : [...lines, { key: thisKey, qty: 1 }]).map((l) => `${l.key}:${l.qty}`).join(",");
 
   const add = () => {
     sfx.tap();
@@ -154,7 +157,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, k === `${P.id}-${scent}-0` ? cap : 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
+        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, k === `${P.id}-${scent}-0` ? cap : 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} onRestore={(l, i) => setLines((ls) => ls.some((x) => x.key === l.key) ? ls : [...ls.slice(0, Math.max(0, i)), l, ...ls.slice(Math.max(0, i))])} />
       </div>
 
       <div className="pp-zone" style={{ "--sc": TONES[scent].panel, "--g1": TONES[scent].glow[0], "--g2": TONES[scent].glow[1], "--g3": TONES[scent].glow[2] } as React.CSSProperties}>
@@ -202,7 +205,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
                 <WishHeart slug={P.slug} name={P.name} label />
-                {!soldOut && <DeliveryCheck />}
+                {!soldOut && <DeliveryCheck items={shipItems} />}
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}
               </div>
