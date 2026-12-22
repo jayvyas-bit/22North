@@ -41,7 +41,7 @@ async function reconFor(months: [number, number][]): Promise<Map<string, Recon>>
   for (const [y, m] of months) {
     for (let skip = 0; skip < 500; skip += 100) {
       const j = await rzp(`/v1/settlements/recon/combined?year=${y}&month=${m}&count=100&skip=${skip}`);
-      for (const it of (j.items ?? []) as any[]) {
+      for (const it of (j.items ?? []) as { type?: string; entity_id?: string; payment_id?: string; settlement_id?: string; settlement_utr?: string; settled_at?: number; credit?: number | string; debit?: number | string }[]) {
         const id: string | undefined = it.type === "payment" ? it.entity_id : it.payment_id;
         if (!id || !it.settlement_id) continue;
         const r = out.get(id) ?? { settlementId: it.settlement_id, utr: it.settlement_utr ?? "", settledAt: it.settled_at ?? 0, credit: 0, debit: 0 };

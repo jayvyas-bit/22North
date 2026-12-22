@@ -75,11 +75,13 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 }
 
 /* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
+/** The Razorpay popup constructor, present on `window` once its script has loaded. */
+const rzpWindow = () => window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open(): void; on(ev: string, cb: (r: unknown) => void): void } };
 // Razorpay's payment popup (Standard Checkout). Loaded on demand, so shoppers who pay by cash never download it.
 type RzpPay = { keyId: string; orderId: string; amountPaise: number; timeoutSec: number };
 let rzpScript: Promise<void> | null = null;
 const loadRazorpay = () => (rzpScript ??= new Promise<void>((ok, no) => {
-  if ((window as any).Razorpay) return ok();
+  if (rzpWindow().Razorpay) return ok();
   const el = document.createElement("script"); el.src = "https://checkout.razorpay.com/v1/checkout.js"; el.async = true;
   el.onload = () => ok(); el.onerror = () => { rzpScript = null; el.remove(); no(new Error("script")); };
   document.head.appendChild(el);
@@ -89,7 +91,7 @@ type RzpProof = { razorpay_order_id?: string; razorpay_payment_id?: string; razo
 async function openRazorpay(p: RzpPay, who: { name: string; email: string; phone: string }, orderId: string): Promise<RzpProof | "closed"> {
   await loadRazorpay();
   return new Promise((done) => {
-    const rz = new (window as any).Razorpay({
+    const rz = new (rzpWindow().Razorpay!)({
       key: p.keyId, order_id: p.orderId, amount: p.amountPaise, currency: "INR",
       name: "22° North", description: `Order ${orderId}`, image: `${window.location.origin}/icon-512.png`,
       prefill: { name: who.name, email: who.email, contact: "+91" + who.phone }, notes: { order: orderId },

@@ -65,8 +65,9 @@ export default function Admin() {
   // Stale-while-revalidate: a page you have seen before opens instantly from memory, then quietly refreshes.
   // If the fresh data differs, the page is re-mounted once (rev) so it shows it. Any save (non-GET) empties the cache.
   const cache = useRef(new Map<string, { at: number; res: { ok: boolean; status: number; data: any } }>());
+  const gen = useRef(0); // bumped by every save, so reads that started earlier cannot refill the emptied cache
   const [rev, setRev] = useState(0);
-  const raw = useCallback(async (path: string, init?: RequestInit) => {
+  const raw =useCallback(async (path: string, init?: RequestInit) => {
     // A stalled request must never leave a screen stuck on "Saving…": give up after a while and report it like any other failure.
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), init?.body instanceof FormData ? 120_000 : 30_000);
     try {
@@ -77,15 +78,16 @@ export default function Admin() {
   }, [token]);
   const api: Api = useCallback(async (path, init) => {
     const get = !init?.method || init.method === "GET";
-    if (!get) { cache.current.clear(); return raw(path, init); }
+    if (!get) { gen.current++; cache.current.clear(); return raw(path, init); }
     if (init?.cache === "no-store") return raw(path, init);
     const hit = cache.current.get(path);
-    const fetchIt = async () => { const res = await raw(path, init); if (res.ok) cache.current.set(path, { at: Date.now(), res }); return res; };
+    // A read that began before a save must not write its (older) answer into the cache after the save emptied it.
+    const fetchIt = async () => { const g = gen.current, res = await raw(path, init); if (res.ok && g === gen.current) cache.current.set(path, { at: Date.now(), res }); return res; };
     if (!hit) return fetchIt();
-    if (Date.now() - hit.at > 5000) fetchIt().then((res) => { if (res.ok && JSON.stringify(res.data) !== JSON.stringify(hit.res.data)) setRev((v) => v + 1); });
+    if (Date.now() - hit.at > 5000) { const g = gen.current; fetchIt().then((res) => { if (res.ok && g === gen.current && JSON.stringify(res.data) !== JSON.stringify(hit.res.data)) setRev((v) => v + 1); }); }
     return hit.res;
   }, [raw]);
-  const prefetch = useCallback((path: string) => { if (!cache.current.has(path)) raw(path).then((res) => { if (res.ok) cache.current.set(path, { at: Date.now(), res }); }); }, [raw]);
+  const prefetch = useCallback((path: string) => { if (!cache.current.has(path)) { const g = gen.current; raw(path).then((res) => { if (res.ok && g === gen.current) cache.current.set(path, { at: Date.now(), res }); }); } }, [raw]);
   const load = useCallback(async () => {
     if (!token) return;
     const aal = await sb?.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -98,7 +100,7 @@ export default function Admin() {
   }, [token, api, sb]);
   useEffect(() => { load(); const i = setInterval(load, 60_000); return () => clearInterval(i); }, [load]);
   const say = useCallback((t: string, bad?: boolean) => setToast({ t, bad }), []);
-  const reload = useCallback(() => { cache.current.clear(); load(); setTick((t) => t + 1); }, [load]);
+  const reload = useCallback(() => { gen.current++; cache.current.clear(); load(); setTick((t) => t + 1); }, [load]);
   const go: Go = useCallback((t, o) => { setTab(t); setQ(o?.q ?? ""); setFilter(o?.filter); setNav((n) => n + 1); store.set("ad-tab", t, "session"); }, []);
   const shownLabel = isTab(tab) ? META[tab].label : "";
   useEffect(() => { if (shownLabel) document.title = `${shownLabel} · 22° North admin`; }, [shownLabel]);

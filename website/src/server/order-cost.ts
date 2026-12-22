@@ -48,7 +48,7 @@ export async function loadCostExtra(ids: string[]): Promise<Map<string, CostExtr
     try {
       const { data, error } = await supabase().from("orders").select(cols).in("id", ids.slice(0, 2000));
       if (error) continue;
-      for (const r of (data ?? []) as any[]) m.set(r.id, { issue: r.delivery_issue ?? null, shipCostPaise: r.shipping_cost_paise ?? null });
+      for (const r of (data ?? []) as unknown as { id: string; delivery_issue?: string | null; shipping_cost_paise?: number | null }[]) m.set(r.id, { issue: r.delivery_issue ?? null, shipCostPaise: r.shipping_cost_paise ?? null });
       return m;
     } catch { /* try the smaller query */ }
   }
