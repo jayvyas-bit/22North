@@ -12,6 +12,7 @@ import { Button } from "../ui";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { useAuth, openAuth } from "./auth";
+import ShotVideo from "./ShotVideo";
 import WishHeart from "./WishHeart";
 import { flyToCart } from "./fly";
 import { noteFor, priceFor } from "./product-data";
@@ -181,7 +182,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
           {/* 1 · hero split */}
           <section className="pp-hero" aria-label={P.name}>
             <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal, .wh")) step(curSide.current); }}>
-              <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+              {GALLERY[shot].video
+                ? <ShotVideo key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].video!} poster={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+                : <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />}
               <WishHeart slug={P.slug} name={P.name} className="wh--img" />
               <span className="pp-cur" aria-hidden="true">{curSide.current > 0 ? "Next" : "Prev"}</span>
               <div className="pp-gal" role="group" aria-label="Product photos">

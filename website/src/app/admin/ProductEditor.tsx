@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Film, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { Api } from "./AdminViews";
@@ -34,7 +34,7 @@ export function toData(f: Form): unknown {
   if (!out.tag) delete out.tag;
   if (!out.colour) delete out.colour;
   if (!out.cartContain) delete out.cartContain;
-  out.gallery = f.gallery.map((g) => (g.contain ? g : { src: g.src, alt: g.alt, label: g.label }));
+  out.gallery = f.gallery.map((g) => ({ src: g.src, alt: g.alt, label: g.label, ...(g.contain ? { contain: true } : {}), ...(g.video ? { video: g.video } : {}) }));
   out.specs = f.specs.filter((s) => s[0].trim() || s[1].trim());
   return out;
 }
@@ -101,6 +101,22 @@ export default function Editor({ api, say, names: FRAGRANCES, collections, nextI
     }
     setUp(false); set({ gallery, cartImg, editorial });
   }
+  const [vidUp, setVidUp] = useState<number | null>(null);
+  // A video goes straight to storage on a one-time link (too big for a normal request). The photo stays as its poster.
+  async function addVideo(i: number, file: File | undefined) {
+    if (!file) return;
+    if (file.type !== "video/mp4" && file.type !== "video/webm") { say("Use an MP4 or WebM video.", true); return; }
+    if (file.size > 15 * 1024 * 1024) { say("That video is over 15 MB. Shorten it or lower the quality.", true); return; }
+    setVidUp(i);
+    try {
+      const r = await api("/api/admin/upload-video", { method: "POST", body: JSON.stringify({ type: file.type, size: file.size }) });
+      if (!r.ok) { say(r.data?.error === "too_large" ? "That video is over 15 MB." : "Could not start the upload. Try again.", true); return; }
+      const fd = new FormData(); fd.append("cacheControl", "31536000"); fd.append("", file);
+      const put = await fetch(r.data.signedUrl, { method: "PUT", body: fd });
+      if (!put.ok) { say("Video upload failed. Try again.", true); return; }
+      photo(i, { video: r.data.url });
+    } catch { say("Video upload failed. Check your connection and try again.", true); } finally { setVidUp(null); }
+  }
   const photo = (i: number, patch: Partial<Form["gallery"][number]>) => set({ gallery: f.gallery.map((g, j) => (j === i ? { ...g, ...patch } : g)) });
   const move = (i: number, d: number) => { const g = [...f.gallery], j = i + d; if (j < 0 || j >= g.length) return; [g[i], g[j]] = [g[j], g[i]]; set({ gallery: g }); };
   const dropPhoto = (i: number) => { const gone = f.gallery[i].src; const g = f.gallery.filter((_, j) => j !== i); set({ gallery: g, cartImg: f.cartImg === gone ? g[0]?.src ?? "" : f.cartImg, editorial: f.editorial === gone ? g[0]?.src ?? "" : f.editorial }); };
@@ -144,12 +160,17 @@ export default function Editor({ api, say, names: FRAGRANCES, collections, nextI
     <div className="adx-block"><FormSection title="Photos" description="The first photo leads the product page. Big photos are shrunk for you.">
       {show("gallery") && <p className="adx-field-err adp-bad" role="alert">{errs.gallery}</p>}
       <div className="adp-photos">{f.gallery.map((g, i) => <div className="adp-photo" key={g.src + i}>
-        <div className="adp-photo-img"><img src={g.src} alt="" />{i === 0 && <span className="adp-first">Main</span>}</div>
+        <div className="adp-photo-img"><img src={g.src} alt="" />{i === 0 && <span className="adp-first">Main</span>}{g.video && <span className="adp-vidtag"><Film size={12} aria-hidden="true" />Video</span>}</div>
         <Field label="Short name" error={show("pl" + i)}><input className="ad-in" placeholder="The vessel" maxLength={30} value={g.label} onChange={(e) => photo(i, { label: e.target.value })} /></Field>
         <Field label="Describe the photo" error={show("pa" + i)} hint="For people using screen readers."><input className="ad-in" maxLength={120} value={g.alt} onChange={(e) => photo(i, { alt: e.target.value })} /></Field>
         <label className="adp-chk"><input type="radio" name="cart" checked={f.cartImg === g.src} onChange={() => set({ cartImg: g.src, cartContain: !!g.contain })} />Use in cart and tiles</label>
         <label className="adp-chk"><input type="radio" name="edit" checked={f.editorial === g.src} onChange={() => set({ editorial: g.src })} />Use as the wide photo</label>
         <label className="adp-chk"><input type="checkbox" checked={!!g.contain} onChange={(e) => photo(i, { contain: e.target.checked })} />Show the whole image, no cropping</label>
+        <div className="adp-vid">
+          <label className={"adp-vidbtn" + (vidUp !== null ? " off" : "")}><Film size={15} aria-hidden="true" />{vidUp === i ? "Uploading..." : g.video ? "Replace video" : "Add a video"}<input type="file" accept="video/mp4,video/webm" hidden disabled={vidUp !== null} onChange={(e) => { addVideo(i, e.target.files?.[0]); e.target.value = ""; }} /></label>
+          {g.video && <Button type="button" variant="outline" onClick={() => photo(i, { video: undefined })}>Remove video</Button>}
+          <small>{g.video ? "Plays on a loop. The photo shows first and in the cart." : "Optional. MP4 or WebM, up to 15 MB, no sound needed."}</small>
+        </div>
         <div className="adp-photo-acts">
           <Button type="button" variant="outline" size="icon" disabled={i === 0} aria-label={`Move photo ${i + 1} earlier`} onClick={() => move(i, -1)}><ChevronLeft size={16} /></Button>
           <Button type="button" variant="outline" size="icon" disabled={i === f.gallery.length - 1} aria-label={`Move photo ${i + 1} later`} onClick={() => move(i, 1)}><ChevronRight size={16} /></Button>

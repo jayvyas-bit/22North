@@ -789,3 +789,17 @@ fieldset .co-note{margin:16px 0 0}
   .co.co .co-steps > .co-main { min-height: 0; }
   .co.co .co-trust-m { margin-top: 32px !important; padding: 0 0 128px; }
 }
+
+/* Lights off: every surface that hard-codes a light colour above follows the night palette. */
+.co.co-night .co-side > .co-sug, .co.co-night .co-steps .co-pays { background: #261D18 !important; border-color: var(--line); }
+.co.co-night .co-sum, .co.co-night .co-bagr, .co.co-night .co-dlv, .co.co-night .co-pre > span, .co.co-night .co-pay.on, .co.co-night .co-steps .co-pays .co-pay.on { background: #2E241E !important; border-color: var(--line); }
+.co.co-night .co-f input, .co.co-night .co-f select, .co.co-night .co-pick > button, .co.co-night .co-pinrow input, .co.co-night .co-code input, .co.co-night .co-earn,
+.co.co-night .co-stepper, .co.co-night .co-pay, .co.co-night .co-rc, .co.co-night .co-dock-th, .co.co-night .co-dot, .co.co-night .co-opts input[type="checkbox"] { background-color: #2B211B !important; border-color: rgba(243,237,217,.28); color: var(--navy); }
+.co.co-night .co-pay.on { border-color: var(--navy); }
+.co.co-night .co-pay.on .co-dot, .co.co-night .co-pays .co-pay.on .co-dot { border-color: var(--navy); }
+.co.co-night .co-f input::placeholder, .co.co-night .co-pinrow input::placeholder, .co.co-night .co-code input::placeholder { color: rgba(243,237,217,.42); }
+.co.co-night .co-pre > span { color: rgba(243,237,217,.7); border-right-color: rgba(243,237,217,.18); }
+.co.co-night .co-pick > button { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23F3EDD9' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.co.co-night .co-pay .co-dot { border-color: rgba(243,237,217,.45); }
+.co.co-night { color-scheme: dark; }
+@media (min-width: 901px) { .co.co-night .co-grid, .co.co-night .co-bagstep { background: #261D18 !important; border-color: var(--line); } }

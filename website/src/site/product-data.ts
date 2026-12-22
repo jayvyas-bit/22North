@@ -4,7 +4,7 @@ export type Detail = {
  
   scentPrices?: Record<number, number>; // rupees for a fragrance that costs more or less than `price`; a fragrance not listed here uses `price`
   scents: number[]; // fragrance ids offered (index into the page's SCENTS); empty = no fragrance choice
-  gallery: { src: string; alt: string; label: string; contain?: boolean }[];
+  gallery: { src: string; alt: string; label: string; contain?: boolean; video?: string }[]; // `video` is an optional looping clip; `src` stays the poster and the still used in the cart and tiles
   cartImg: string; cartContain?: boolean; editorial: string; editorialAlt: string;
   specs: [string, string][]; story: [string, string]; notesLabel: string; notes: string | Record<number, string>; // a single line, or one line per fragrance id
   note: string; burnLabel: string; rituals: string[]; tag?: string; colour?: string; // shown on the collection tile

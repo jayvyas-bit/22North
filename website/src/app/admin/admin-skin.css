@@ -764,3 +764,7 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 }
 
 .adm .adp-review-ph{display:flex;flex-wrap:wrap;gap:var(--sp-2)}.adm .adp-review-ph img{width:96px;height:96px;object-fit:cover;border-radius:var(--radius-md,6px)}
+.adm .adp-vid{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-1) 0}.adm .adp-vid small{flex-basis:100%;font-size:12.5px;color:var(--muted-foreground)}
+.adm .adp-vidbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 var(--sp-3);border:1px solid var(--input);border-radius:var(--radius-md);font-size:14px;cursor:pointer}.adm .adp-vidbtn:hover{background:var(--accent)}.adm .adp-vidbtn.off{opacity:.55;pointer-events:none}
+.adm .adp-vid [data-slot=button]{min-height:40px}
+.adm .adp-vidtag{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--background);color:var(--foreground);font-size:12px;border:1px solid var(--border)}
