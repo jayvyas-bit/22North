@@ -7,3 +7,7 @@
 .wh:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 .wh--label{width:auto;padding:0 4px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .wh--tile{position:absolute;top:6px;right:6px;z-index:3;background:rgba(249,244,232,.85);border-radius:50%}
+
+.wh--img{position:absolute;top:clamp(16px,2cqw,28px);right:clamp(16px,2cqw,28px);z-index:4;width:48px;height:48px;border-radius:50%;background:#F9F4E8;border:1px solid rgba(36,28,23,.22);transition:background-color .2s}
+.wh--img:hover{background:#EFE6D2}
+@media(max-width:900px){.wh--img{top:14px;right:14px}}

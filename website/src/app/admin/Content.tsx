@@ -55,7 +55,7 @@ export default function Content({ api, say }: { api: Api; say: Say }) {
   const errs = (k: Part) => problems[k].length > 0 && <div className="adx-errs" role="alert">{problems[k].map((m) => <p key={m}>{m}</p>)}</div>;
   const dis = !canEdit;
 
-  const tabs = <Segmented label="Parts of the site" value={part} onChange={(k) => setPart(k as Part)} items={[{ key: "announcement", label: "Announcement" }, { key: "home", label: "Homepage" }, { key: "faq", label: "Questions" }, { key: "pages", label: "Pages" }]} />;
+  const tabs = <Segmented label="Parts of the site" value={part} onChange={(k) => setPart(k as Part)} items={[{ key: "announcement", label: "Announcement" }, { key: "home", label: "Homepage" }, { key: "pages", label: "Pages" }]} />;
 
   return <div className="adx-split">
     <div className="adx-split-top">

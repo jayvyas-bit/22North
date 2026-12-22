@@ -161,7 +161,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     const el = heroL.current; if (!el) return;
     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const side = x > r.width / 2 ? 1 : -1;
-    const over = (e.target as HTMLElement).closest(".pp-gal");
+    const over = (e.target as HTMLElement).closest(".pp-gal, .wh");
     if (curSide.current !== side) { curSide.current = side; el.querySelector(".pp-cur")!.textContent = side > 0 ? "Next" : "Prev"; }
     el.style.setProperty("--cx", x + "px"); el.style.setProperty("--cy", y + "px");
     if (over) el.removeAttribute("data-cur"); else el.setAttribute("data-cur", "1");
@@ -180,8 +180,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
         <div className="pp-track" ref={track} tabIndex={0} role="region" aria-label={`${P.name}. Scroll sideways for more`}>
           {/* 1 · hero split */}
           <section className="pp-hero" aria-label={P.name}>
-            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal")) step(curSide.current); }}>
+            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal, .wh")) step(curSide.current); }}>
               <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+              <WishHeart slug={P.slug} name={P.name} className="wh--img" />
               <span className="pp-cur" aria-hidden="true">{curSide.current > 0 ? "Next" : "Prev"}</span>
               <div className="pp-gal" role="group" aria-label="Product photos">
                 {GALLERY.map((g, i) => (
@@ -224,7 +225,6 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
-                <WishHeart slug={P.slug} name={P.name} label />
                 {!soldOut && <DeliveryCheck items={shipItems} />}
                 <p className="pp-ret">{shop.codEnabled ? "Pay online or on delivery. " : ""}Arrives damaged? We replace or refund it. <a href="/returns">Tell us within 7 days</a>. Burned or opened items cannot be returned.</p>
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
