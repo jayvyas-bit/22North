@@ -72,7 +72,7 @@
 .co-applied .co-add { margin: 0; }
 .co-otp { display: grid; gap: 8px; margin: 12px 0; }
 .co-qty { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
-.co-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); }
+.co-stepper { background: #fff; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm, 4px); }
 .co-stepper button { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
 .co-stepper button:disabled { opacity: .35; cursor: default; }
 .co-stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--navy) 8%, transparent); }
@@ -290,7 +290,7 @@ a.co-th{display:block;text-decoration:none}
 .co-bagstep .co-it b{font-size:17px}
 .co-price,.co-px strong{font-size:17px}
 @media (hover:hover) and (pointer:fine){
-  .co-bagstep .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-bagstep .co-stepper{background:#fff;margin-left:0}
   .co-bagstep .co-stepper button{width:32px;height:32px}
   .co-bagstep .co-stepper button:disabled{opacity:.35}
 }
@@ -331,7 +331,7 @@ a.co-th{display:block;text-decoration:none}
 .co-grid:not(.co-bagstep) .co-rm:hover,.co-grid:not(.co-bagstep) .co-rm:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}
 @media (pointer:coarse){.co-grid:not(.co-bagstep) .co-rm{text-decoration:underline;text-underline-offset:4px}}
 @media (hover:hover) and (pointer:fine){
-  .co-grid:not(.co-bagstep) .co-stepper{border-color:transparent;margin-left:-8px}
+  .co-grid:not(.co-bagstep) .co-stepper{background:#fff;margin-left:0}
   .co-grid:not(.co-bagstep) .co-stepper button{width:32px;height:32px}
   .co-grid:not(.co-bagstep) .co-stepper button:disabled{opacity:.35}
 }
