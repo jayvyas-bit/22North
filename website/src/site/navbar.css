@@ -20,7 +20,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  background: var(--bg);
+  background: transparent;
   color: var(--navy);
   border-bottom: 0;
   font-family: "transat", "Helvetica Neue", sans-serif;
