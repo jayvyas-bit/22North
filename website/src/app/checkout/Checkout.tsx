@@ -76,7 +76,7 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 /* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
 function Trust({ cod }: { cod?: boolean }) {
   return <ul className="co-trust">
-    {cod && <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Nothing to pay now. You pay the courier when it arrives." : ""}</span></li>}
+    <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Nothing to pay now. You pay the courier when it arrives." : "Secure payment by UPI, card or netbanking."}</span></li>
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span>Damaged or wrong item? We replace it or refund you. Tell us within 7 days.</span></li>
   </ul>;
 }
