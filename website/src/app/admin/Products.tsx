@@ -54,7 +54,7 @@ export default function Products({ api, say }: { api: Api; say: Say }) {
   const [inv, setInv] = useState<Opt[]>([]);
   const [nav, setNav] = useState<{ c?: string; p?: string; page?: "frag" | "cols" }>({});
   const [stock, setStock] = useState<Record<string, StockSum>>({});
-  const loadStock = () => api("/api/admin/inventory").then((r) => {
+  const loadStock = () => api("/api/admin/inventory", { cache: "no-store" }).then((r) => {
     if (!r.ok) return;
     const m: Record<string, StockSum> = {};
     setInv(r.data.items);
