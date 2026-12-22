@@ -12,7 +12,7 @@ import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
 import { addressKey } from "../../../server/address-key";
 import { alertLowStock } from "../../../server/lowstock";
 import { report } from "../../../server/errors";
-import { createPaymentLink, existingPaymentLinkUrl, razorpayConfigured } from "../../../server/razorpay";
+import { createRazorpayOrder, existingPaymentLinkUrl, existingRazorpayOrder, razorpayConfigured, razorpayKeyId, PAY_WINDOW_SEC } from "../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -88,17 +88,19 @@ export async function POST(req: Request) {
   if (rest.method === "online") {
     if (created.replay && created.status !== "awaiting_payment") return json({ ...body, replay: true }, 200); // already paid or closed: nothing to pay
     try {
+      const pay = (id: string) => ({ razorpay: { keyId: razorpayKeyId(), orderId: id, amountPaise: total, timeoutSec: PAY_WINDOW_SEC } });
       if (created.replay) {
         const ref = await orders.paymentRef(created.id);
-        const url = ref ? await existingPaymentLinkUrl(ref) : null;
+        if (ref?.startsWith("order_") && (await existingRazorpayOrder(ref, total))) return json({ ...body, ...pay(ref) }, 200);
+        const url = ref?.startsWith("plink_") ? await existingPaymentLinkUrl(ref) : null; // an order made before the popup checkout
         if (url) return json({ ...body, redirectUrl: url }, 200);
       }
-      const link = await createPaymentLink({ orderId: created.id, amountPaise: total, name: rest.name, email: rest.email, phone: rest.phone });
-      await orders.setPaymentRef(created.id, link.id);
-      return json({ ...body, redirectUrl: link.url }, 201);
+      const rzp = await createRazorpayOrder({ orderId: created.id, amountPaise: total });
+      await orders.setPaymentRef(created.id, rzp.id);
+      return json({ ...body, ...pay(rzp.id) }, 201);
     } catch (err) {
-      console.error("payment link failed:", err instanceof Error ? err.message : err);
-      await report(err, { where: "checkout.payment_link", extra: { order: created.id } });
+      console.error("payment order failed:", err instanceof Error ? err.message : err);
+      await report(err, { where: "checkout.payment_order", extra: { order: created.id } });
       if (!created.replay) await orders.cancel(created.id).catch(() => false); // give the stock back
       return json({ error: "payment_unavailable" }, 502);
     }

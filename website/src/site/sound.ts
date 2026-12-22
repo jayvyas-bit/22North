@@ -229,10 +229,10 @@ export const sfx = {
 };
 
 // ---- master switch ----
-export function setSound(next: boolean) {
-  if (!next) sfx.snuff(); // plays while still "on", then everything goes quiet
+export function setSound(next: boolean, save = true) {
+  if (!next && save) sfx.snuff(); // plays while still "on", then everything goes quiet
   on = next;
-  try { localStorage.setItem(KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
+  if (save) { try { localStorage.setItem(KEY, next ? "1" : "0"); } catch { /* storage blocked */ } }
   if (next) { ensure(); sfx.strike(); }
   else { stopAmbience(); window.setTimeout(() => { if (!on && master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }, 400); }
   emit();

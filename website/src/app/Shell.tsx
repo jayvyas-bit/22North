@@ -47,7 +47,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const inAdmin = pathname.startsWith("/admin");
   const [soundOn] = useSound();
   useEffect(() => { if (!inAdmin) startSoundOnFirstTouch(); }, [inAdmin]);
-  useEffect(() => { if (inAdmin && soundOn) setSound(false); }, [inAdmin, soundOn]);
+  useEffect(() => { if (inAdmin && soundOn) setSound(false, false); }, [inAdmin, soundOn]);
   // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
   useEffect(() => {
     const warm = (e: Event) => {

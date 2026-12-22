@@ -15,15 +15,18 @@ export async function POST(req: Request) {
   const eventId = req.headers.get("x-razorpay-event-id");
   if (!eventId) return new Response("no event id", { status: 400 });
 
-  if (ev.event === "payment_link.paid") {
-    const link = ev.payload?.payment_link?.entity;
+  // Two shapes of "paid": the popup checkout sends order.paid (the order's receipt is our order id); older orders paid through a hosted link send payment_link.paid.
+  const link = ev.event === "payment_link.paid" ? ev.payload?.payment_link?.entity : null;
+  const rzpOrder = ev.event === "order.paid" ? ev.payload?.order?.entity : null;
+  if (link || rzpOrder) {
     const pay = ev.payload?.payment?.entity;
-    const orderId = link?.reference_id;
+    const orderId: string = String((link ? link.reference_id : rzpOrder.receipt) ?? "");
+    const amountPaid: number = link ? link.amount_paid : rzpOrder.amount_paid;
     const order = orderId ? await orders.get(orderId) : null;
     if (!order) { await report(new Error("webhook for unknown order"), { where: "webhook.razorpay", extra: { orderId, eventId } }); return new Response("ok"); }
     // Amount must match what we priced; otherwise nothing is marked paid and the owner is told.
-    if (link.amount_paid !== order.totalPaise) { await report(new Error("webhook amount mismatch"), { where: "webhook.razorpay", extra: { orderId, paid: link.amount_paid, expected: order.totalPaise } }); return new Response("ok"); }
-    const payId = pay?.id ?? link.id;
+    if (amountPaid !== order.totalPaise) { await report(new Error("webhook amount mismatch"), { where: "webhook.razorpay", extra: { orderId, paid: amountPaid, expected: order.totalPaise } }); return new Response("ok"); }
+    const payId: string = pay?.id ?? (link ?? rzpOrder).id;
     const result = await orders.markPaid(eventId, ev.event, orderId, payId); // throws on a database problem: we answer 500 and Razorpay retries
     if (result === "paid" || result === "late_paid") {
       after(async () => { const o = await orders.get(orderId); if (o) await Promise.all([sendOrderConfirmation(o), sendOwnerAlert(o)]); });
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
       const kept = await orders.paymentRef(orderId).catch(() => null);
       if (payId.startsWith("pay_") && kept && kept !== payId) {
         await report(new Error("second payment on a paid order, refunding it"), { where: "webhook.double_payment", extra: { orderId, payId, kept } });
-        if (razorpayConfigured()) { try { await refundPayment(payId, link.amount_paid, orderId, `dup-${payId}`); } catch (e) { await report(e, { where: "webhook.double_payment_refund_failed", extra: { orderId, payId } }); return new Response("refund failed", { status: 500 }); } }
+        if (razorpayConfigured()) { try { await refundPayment(payId, amountPaid, orderId, `dup-${payId}`); } catch (e) { await report(e, { where: "webhook.double_payment_refund_failed", extra: { orderId, payId } }); return new Response("refund failed", { status: 500 }); } }
       }
     } else if (result === "unknown_order") await report(new Error("webhook for unknown order"), { where: "webhook.razorpay", extra: { orderId } });
   }
