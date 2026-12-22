@@ -75,6 +75,31 @@ function StatePick({ value, onPick, onBlur, invalid }: { value: string; onPick: 
 }
 
 /* The quiet reassurance lines under the main button. Delivery time is already stated by the delivery line. */
+// Razorpay's payment popup (Standard Checkout). Loaded on demand, so shoppers who pay by cash never download it.
+type RzpPay = { keyId: string; orderId: string; amountPaise: number; timeoutSec: number };
+let rzpScript: Promise<void> | null = null;
+const loadRazorpay = () => (rzpScript ??= new Promise<void>((ok, no) => {
+  if ((window as any).Razorpay) return ok();
+  const el = document.createElement("script"); el.src = "https://checkout.razorpay.com/v1/checkout.js"; el.async = true;
+  el.onload = () => ok(); el.onerror = () => { rzpScript = null; el.remove(); no(new Error("script")); };
+  document.head.appendChild(el);
+}));
+// Resolves "paid" when the buyer finishes (the signed webhook, not this, confirms payment) or "closed" when they back out.
+async function openRazorpay(p: RzpPay, who: { name: string; email: string; phone: string }, orderId: string): Promise<"paid" | "closed"> {
+  await loadRazorpay();
+  return new Promise((done) => {
+    const rz = new (window as any).Razorpay({
+      key: p.keyId, order_id: p.orderId, amount: p.amountPaise, currency: "INR",
+      name: "22° North", description: `Order ${orderId}`, image: `${window.location.origin}/icon-512.png`,
+      prefill: { name: who.name, email: who.email, contact: "+91" + who.phone }, notes: { order: orderId },
+      theme: { color: "#241c17" }, timeout: p.timeoutSec,
+      handler: () => done("paid"),
+      modal: { confirm_close: true, ondismiss: () => done("closed") },
+    });
+    rz.open();
+  });
+}
+
 function Trust({ cod }: { cod?: boolean }) {
   return <ul className="co-trust">
     <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>{cod ? "Nothing to pay now. You pay the courier when it arrives." : "Secure payment by UPI, card or netbanking."}</span></li>
@@ -446,7 +471,14 @@ export default function Checkout() {
       placed.current = true; evt("order_ok", method); sfx.bell();
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
       try { if (saveHere) localStorage.setItem(DETAILS_KEY, JSON.stringify(f)); else localStorage.removeItem(DETAILS_KEY); } catch { /* storage blocked */ }
-      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
+      try { sessionStorage.setItem("22n-last-order", JSON.stringify({ ...d, email: f.email, to: { name: f.name, line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, pics: Object.fromEntries(lines.map((l) => [l.name, thumbOf(l)])) })); if (!d.redirectUrl && !d.razorpay) localStorage.removeItem("22n-cart"); /* online: the cart is cleared once the payment is confirmed */ } catch { /* storage blocked */ }
+      if (d.razorpay) {
+        let outcome: "paid" | "closed";
+        try { outcome = await openRazorpay(d.razorpay, { name: f.name, email: f.email, phone: f.phone }, d.orderId); }
+        catch { placed.current = false; setFail("The payment window could not be opened. Nothing was charged. Check your connection and try again."); return; }
+        if (outcome === "closed") { placed.current = false; setFail("Payment was not completed. Nothing was charged and your bag is saved. Press the button to try again."); return; }
+        redirecting = true; router.push(`/order/${d.orderId}`); return; // the order page waits for the bank's confirmation by itself
+      }
       if (d.redirectUrl) { redirecting = true; window.location.href = d.redirectUrl; return; } // hosted payment page; the button stays disabled until the browser leaves
       router.push(`/order/${d.orderId}`);
     } catch { setFail("We could not reach the server. Your bag is safe. Please try again."); }

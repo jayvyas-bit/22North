@@ -5,12 +5,13 @@ import { fileURLToPath } from "node:url";
 const prod = process.env.NODE_ENV === "production";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com${prod ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://connect.facebook.net https://www.googletagmanager.com https://checkout.razorpay.com${prod ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net",
   `img-src 'self' data: blob: ${process.env.NEXT_PUBLIC_SUPABASE_URL ? process.env.NEXT_PUBLIC_SUPABASE_URL + " " : ""}https://p.typekit.net https://www.facebook.com https://www.google-analytics.com https://www.googletagmanager.com`,
   "font-src 'self' data: https://use.typekit.net",
   "media-src 'self' blob: data:",
-  `connect-src 'self' https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${process.env.NEXT_PUBLIC_SUPABASE_URL ? " " + process.env.NEXT_PUBLIC_SUPABASE_URL : ""}${prod ? "" : " ws: http:"}`,
+  `connect-src 'self' https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://api.razorpay.com https://lumberjack.razorpay.com${process.env.NEXT_PUBLIC_SUPABASE_URL ? " " + process.env.NEXT_PUBLIC_SUPABASE_URL : ""}${prod ? "" : " ws: http:"}`,
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com", // Razorpay's payment popup
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
 ].join("; ");
 
