@@ -14,6 +14,8 @@ const footerCss = `
 .fm .nf-art path[fill="#ffffff"] { fill: var(--cream); }
 .fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }
 `;
+// Pages where people read small print, fill in forms or pay stay crisp: no film grain.
+const CLEAN = /^\/(checkout|account|order|invoice|returns|review|track|contact)(\/|$)/;
 const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
 
 function useWidth() {
@@ -81,7 +83,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <NavCtx.Provider value={nav}>
       <main id="main" tabIndex={-1} style={{ display: "flex", justifyContent: "center", outline: "none" }}>{children}</main>
       {shutter.node}
-      {!inAdmin && <div className="grain" aria-hidden="true" />}
+      {!inAdmin && !CLEAN.test(pathname) && <div className="grain" aria-hidden="true" />}
       {!inAdmin && <SmoothScroll />}
       </NavCtx.Provider>
     </C.Provider>
