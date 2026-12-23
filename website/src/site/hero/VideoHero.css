@@ -1,0 +1,6 @@
+/* Video version of the home hero. The clip has its own dark backdrop, so its edges are feathered into the page colour with a mask. */
+.ph-crew-v { background: transparent; object-fit: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect; }
