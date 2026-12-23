@@ -330,3 +330,4 @@ a.cx-card:hover { border-top-color: var(--navy); }
 /* cover only where the column shape is close to the picture's; below that, show the whole picture */
 @media (max-width: 1199px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
 .ct-form .cx-f textarea { min-height: 96px; }
+@media (min-width: 1500px) { .ct-main { grid-template-columns: minmax(0, 480px) minmax(0, 760px); justify-content: center; column-gap: clamp(64px, 6vw, 104px); } .ct-pic img { object-fit: contain; object-position: left bottom; } }
