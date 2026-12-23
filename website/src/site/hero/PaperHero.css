@@ -1,11 +1,18 @@
 /* Home hero: a huge Redmarsh headline and a paper-cut picture of three people carrying the products. Colours follow the page: dark by default, light when the lights are on. */
 .ph { position: relative; overflow: hidden; isolation: isolate; height: calc(100svh - 72px); min-height: 480px;
   margin: calc(-1 * clamp(32px, 6vw, 88px)) calc(-1 * var(--gutter)) calc(-1 * clamp(48px, 8vw, 96px));
-  background: var(--bg); color: var(--navy); }
-.ph h1 { position: absolute; top: 8vh; left: 0; right: 0; z-index: 2; margin: 0; text-align: center; text-transform: uppercase; font-size: min(6vw, 10.5vh * 1.9); line-height: .92; letter-spacing: -.035em; }
+  background: var(--bg); color: var(--navy); --hf: min(6vw, 10.5vh * 1.9); }
+.ph h1 { position: absolute; top: 8vh; left: 0; right: 0; z-index: 2; margin: 0; text-align: center; text-transform: uppercase; font-size: var(--hf); line-height: .92; letter-spacing: -.035em; }
 .ph h1 span, .ph h1 i { display: block; font-style: normal; }
-.ph-crew { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; width: min(1020px, 92vw); max-height: 70%; height: auto; object-fit: contain; object-position: bottom; pointer-events: none; }
+.ph-crew { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; height: calc(100svh - 72px - 8vh - var(--hf) * 1.84 - 24px); width: auto; max-width: 94vw; min-height: 300px; object-fit: contain; object-position: bottom; pointer-events: none; }
+/* Tall narrow screens: a full-height hero would leave a void between headline and people, so the hero is only as tall as its content and the people (all three, uncropped) stand on its bottom edge. */
+@media (orientation: portrait) and (min-width: 701px) {
+  .ph { height: min(calc(100svh - 72px), 84vw); min-height: 0; --hf: 8.5vw; }
+  .ph h1 { top: 5vw; }
+  .ph-crew { width: 94vw; max-width: none; height: auto; min-height: 0; }
+}
 @media (max-width: 700px) {
-  .ph h1 { font-size: 15vw; line-height: .88; top: 4vh; }
-  .ph-crew { width: 124vw; max-height: none; }
+  .ph { height: min(calc(100svh - 72px), 128vw); min-height: 0; }
+  .ph h1 { font-size: 15vw; line-height: .88; top: 5vw; }
+  .ph-crew { width: 106vw; max-width: none; height: auto; min-height: 0; }
 }
