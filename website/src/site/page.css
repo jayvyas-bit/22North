@@ -208,10 +208,31 @@ a.cx-card:hover { border-top-color: var(--navy); }
 /* Lights off: the Search button is cream, so its label must be dark */
 .cx-night .cx-sform button { color: var(--bg); }
 
-/* Contact: quick answers. Plain rows with room between them, no rules; the arrow turns when a row opens. */
-.cx-faq { margin-top: clamp(56px, 8vw, 120px); }
-.cx-faq h2 { margin: 0; font-size: clamp(32px, 4vw, 52px); }
-.cx-faq-list { display: grid; gap: 40px; max-width: 720px; }
+/* Contact: heading on top, photo (40%) beside the form (60%), ways to reach us, then the questions. */
+.ct-head { padding-top: clamp(0px, 1vw, 8px); margin-bottom: clamp(24px, 3vw, 40px); }
+.ct-head h1 { margin: 0 0 12px; font-size: clamp(40px, 6vw, 80px); overflow-wrap: anywhere; }
+.ct-head { text-align: center; }
+.ct-head .cx-lede { margin: 0 auto; max-width: 52ch; }
+.ct-main { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: stretch; }
+.ct-pic { position: relative; min-height: 380px; border-radius: var(--radius-sm, 4px); overflow: hidden; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ct-form .cx-form, .ct-form form { max-width: none; display: grid; gap: 20px; }
+.ct-details { list-style: none; margin: clamp(40px, 5vw, 64px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 32px clamp(24px, 3vw, 48px); }
+.ct-details li { display: flex; align-items: flex-start; gap: 16px; }
+.ct-details svg { flex: none; width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.ct-details span { display: block; font-size: 14px; opacity: .65; margin-bottom: 4px; }
+.ct-details b { display: block; font-weight: 400; font-family: "Redmarsh", serif; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ct-details a { color: inherit; text-decoration: none; }
+.ct-details a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 760px) { .ct-main { grid-template-columns: 1fr; } .ct-pic { order: 2; min-height: 0; aspect-ratio: 4 / 3; } }
+@container cx (max-width: 760px) { .ct-main { grid-template-columns: 1fr; } .ct-pic { order: 2; min-height: 0; aspect-ratio: 4 / 3; } }
+
+/* Contact: the questions. Plain rows with room between them, no rules; the arrow turns when a row opens. */
+.cx-faq { margin-top: clamp(56px, 7vw, 96px); margin-bottom: clamp(32px, 4vw, 56px); }
+.cx-faq h2 { margin: 0 0 16px; font-size: clamp(32px, 4vw, 52px); }
+.cx-faq .cx-lede { margin: 0; }
+.cx-faq-head { margin-bottom: clamp(28px, 4vw, 44px); }
+.cx-faq-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px clamp(32px, 4vw, 64px); align-items: start; }
 .cx-faq-grp h3 { margin: 0 0 8px; font-family: "Redmarsh", serif; font-weight: 400; font-size: 24px; }
 .cx-faq-q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-size: 17px; cursor: pointer; list-style: none; }
 .cx-faq-q summary::-webkit-details-marker { display: none; }
@@ -221,3 +242,38 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-faq-q p { margin: 0 0 16px; max-width: 60ch; font-size: 15px; line-height: 1.6; opacity: .8; }
 .cx-faq-q p a { color: inherit; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .cx-faq-q summary svg { transition: none; } }
+
+/* Contact form: topic chips, name and email side by side, a message box that grows, a button that leads. */
+.ct-topics { display: grid; gap: 8px; }
+.ct-topics-l { font-size: var(--text-sm, 14px); }
+.ct-topics-l i { font-style: normal; opacity: .6; margin-left: 6px; }
+.ct-topics > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ct-form .cx-f textarea { resize: none; min-height: 140px; overflow: hidden; }
+.cx-night .ct-form .cx-f input, .cx-night .ct-form .cx-f textarea { background: color-mix(in srgb, var(--navy) 9%, var(--bg)); color: var(--navy); border-color: color-mix(in srgb, var(--navy) 38%, transparent); }
+.cx-night .ct-form .cx-f input::placeholder { color: color-mix(in srgb, var(--navy) 45%, transparent); }
+.ct-form .cx-btn { --_h: 56px; width: 100%; }
+@media (max-width: 760px) { .ct-two { grid-template-columns: 1fr; } }
+@container cx (max-width: 760px) { .ct-two { grid-template-columns: 1fr; } }
+
+.cx-faq-head { text-align: center; }
+.cx-faq-head .cx-lede { margin-left: auto; margin-right: auto; max-width: 52ch; }
+
+/* Hints reserve their line so changing the topic never moves the form. */
+.ct-form .cx-hint { display: block; min-height: 1.4em; }
+@media (max-width: 760px) { .ct-form .cx-hint { min-height: 2.8em; } }
+@container cx (max-width: 760px) { .ct-form .cx-hint { min-height: 2.8em; } }
+
+/* The contact illustration is a cutout: it sits on a quiet panel and is never cropped. */
+.ct-pic { background: color-mix(in srgb, var(--navy) 8%, var(--bg)); }
+.ct-pic img { object-fit: contain; object-position: center bottom; padding: clamp(12px, 2vw, 28px); box-sizing: border-box; }
+
+/* Contact illustration: no panel, full column width. The form grows its message box to match the picture's height. */
+.ct-pic { background: none; min-height: 0; overflow: visible; border-radius: 0; position: static; aspect-ratio: auto; }
+.ct-pic img { position: static; width: 100%; height: auto; padding: 0; object-fit: contain; }
+.ct-form { display: flex; flex-direction: column; }
+.ct-form .cx-form, .ct-form form { flex: 1; }
+.ct-form .cx-f:has(textarea) { flex: 1; }
+.ct-form .cx-f textarea { flex: 1; }
+.ct-form .cx-form, .ct-form form { display: flex; flex-direction: column; gap: 20px; }
+.ct-form .ct-topics, .ct-form .ct-two, .ct-form .cx-btn, .ct-form .cx-msg { flex: none; }

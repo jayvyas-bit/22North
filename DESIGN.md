@@ -1,0 +1,37 @@
+# DESIGN
+
+Source of truth is the code: `website/src/site/*.css`, `website/src/ui`. Keep this file in step with it.
+
+## Themes
+- **Lights off** (default, key `22n-lights` = "0"): umber background, cream ink. This is the "dark mode". It is a site toggle, not `prefers-color-scheme`.
+- **Lights on** ("1"): cream background, navy ink.
+- Page scopes: `.cx-night` on `.cx` pages (set by `PageChrome`), `pp-night` on the product page. In night mode `--navy` becomes cream, `--bg` umber, `--line` `rgba(243,233,214,.22)`. Always check both themes.
+
+## Colour
+Tinted neutrals only: warm umber, cream, navy. No `#000` or `#fff`. No gold accent. Inputs in Lights off are bright cream and read harsh; dim them if touched.
+
+## Type
+Display: Redmarsh (headings, large numbers). Body: the site's sans (Typekit `transat`). Strong scale contrast between h1/h2 and body; body lines max 65 to 75ch.
+
+## Shape and surface
+- 4px radius everywhere. No pills.
+- 1px navy-tinted outlines, used sparingly. Prefer spacing over rules.
+- No shadows, no gradients, no glass, no nested cards.
+
+## Layout and rhythm
+- Vary spacing between sections; no equal gaps everywhere.
+- Two-column blocks must end level: let the image fill the height of the taller sibling instead of fixing both heights.
+- Large calm headings (centred on the contact page, left-aligned elsewhere), with generous space above.
+- Avoid repeating the same icon+title+text card.
+
+## Motion
+Ease-out exponential, no bounce, never animate layout properties. Page shutter (`PageShutter.tsx`, 6 pillars) plays on forward navigation; skipped on task pages (checkout, orders, account, track, search) and under reduced motion.
+
+## Components
+UI kit in `website/src/ui` (`Button`, `TextField`). Navbar icon pills are 44px line icons (1.6 stroke, round caps) with visually hidden labels. Wishlist heart must stay visible in both themes.
+
+## Imagery
+Studio and product photography from `website/public/assets/`. Prefer calm, warm, neutral frames (e.g. `clay-shelves`) over busy saturated ones. Always give alt text.
+
+## Contact page (current)
+Centred heading and one-line subheading; image (transparent cutout, no panel, full column width) at 40% beside the form at 60%, ending level (only the message box grows). Form: topic chips, name and email side by side, message, send. No layout shift between topics. Details row: email and hours, plus phone only if `NEXT_PUBLIC_PHONE` is set and studio only if `NEXT_PUBLIC_STUDIO_ADDRESS` is set. Then the FAQ in three topic columns with a centred heading.
