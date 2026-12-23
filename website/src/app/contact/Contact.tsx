@@ -22,11 +22,12 @@ const FAQ: { h: string; q: { q: string; a: React.ReactNode }[] }[] = [
   ] },
 ];
 
-// Ways to reach us. Phone and studio address appear only once they are set in the environment; none are made up.
+// Ways to reach us. Phone defaults to the support line; the studio address appears only once it is set in the environment.
 const ico = (d: string[]) => <svg viewBox="0 0 24 24" aria-hidden="true">{d.map((x) => <path key={x} d={x} />)}</svg>;
+const PHONE = process.env.NEXT_PUBLIC_PHONE || "+91 97699 47236";
 const DETAILS: { icon: string[]; h: string; v: React.ReactNode }[] = [
   { icon: ["M4 6.5h16v11H4z", "M4.5 7l7.5 6 7.5-6"], h: "Write to us", v: <a href="mailto:hello@22north.in">hello@22north.in</a> },
-  ...(process.env.NEXT_PUBLIC_PHONE ? [{ icon: ["M5 4.5h4l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v4A1.5 1.5 0 0 1 18 20.5 15 15 0 0 1 3.5 6 1.5 1.5 0 0 1 5 4.5z"], h: "Call us", v: <a href={`tel:${process.env.NEXT_PUBLIC_PHONE.replace(/[^\d+]/g, "")}`}>{process.env.NEXT_PUBLIC_PHONE}</a> }] : []),
+  ...(PHONE ? [{ icon: ["M5 4.5h4l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v4A1.5 1.5 0 0 1 18 20.5 15 15 0 0 1 3.5 6 1.5 1.5 0 0 1 5 4.5z"], h: "Call us", v: <a href={`tel:${PHONE.replace(/[^\d+]/g, "")}`}>{PHONE}</a> }] : []),
   { icon: ["M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z", "M12 7.5V12l3 2"], h: "We reply", v: "Mon to Sat, 10am to 6pm" },
   ...(process.env.NEXT_PUBLIC_STUDIO_ADDRESS ? [{ icon: ["M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z", "M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"], h: "Studio", v: process.env.NEXT_PUBLIC_STUDIO_ADDRESS }] : []),
 ];

@@ -7,7 +7,7 @@ const BIZ = {
   gstin: process.env.NEXT_PUBLIC_BIZ_GSTIN || "[GSTIN, if registered]",
   officer: process.env.NEXT_PUBLIC_BIZ_OFFICER || "[Grievance Officer name]",
   email: process.env.NEXT_PUBLIC_BIZ_EMAIL || "hello@22north.in",
-  phone: process.env.NEXT_PUBLIC_BIZ_PHONE || "[Support phone number]",
+  phone: process.env.NEXT_PUBLIC_BIZ_PHONE || "+91 97699 47236",
 };
 export type Info = { slug: string; title: string; intro: string; sections: { h: string; p: string[] }[]; facts?: [string, string][] };
 
