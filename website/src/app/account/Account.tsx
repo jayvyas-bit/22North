@@ -29,7 +29,7 @@ export default function Account() {
   const [limit, setLimit] = useState(50), [more, setMore] = useState(false), [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [toast, setToast] = useState<{ t: string; undo?: () => void; ms: number; id: number } | null>(null), toastTimer = useRef(0), [outBusy, setOutBusy] = useState(false);
   const [recovery, setRecovery] = useState(false);
   useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
-  useEffect(() => { if (ready && sb && !signedIn) openAuth("in", "/account"); }, [ready, sb, signedIn]);
+  useEffect(() => { if (ready && !signedIn) openAuth("in", "/account"); }, [ready, signedIn]);
   const load = useCallback(async () => {
     if (!token) return;
     setOerr("");
@@ -67,8 +67,7 @@ export default function Account() {
   const [panel, setPanel] = useState<null | "details" | "addresses" | "password" | "mobile" | "email">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
 
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
-  if (!sb) return <PageChrome><h1>Your account.</h1><p className="cx-lede">Sign-in is not switched on yet. You can still <Link to="/track" label="Track" className="cx-link">track an order</Link> with its number and email, or <Link to="/collections" label="Collections" className="cx-link">keep shopping</Link>.</p></PageChrome>;
-  if (!signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
+  if (!sb || !signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
 
   const first = (profile.name || contact.name || "").trim().split(/\s+/)[0];
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

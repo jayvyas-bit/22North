@@ -24,14 +24,14 @@ const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: (to?: "bag" | "pay") => void; onOpenProduct?: (id: string) => void };
 
-type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
+export type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
-const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
+export const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
 
-function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p: Product; stock?: Record<string, number>; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+export function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p: Product; stock?: Record<string, number>; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const SCENTS = useShop().fragrances;
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);

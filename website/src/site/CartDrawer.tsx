@@ -84,7 +84,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onRe
   useEffect(() => {
     if (!open) { setSoon(false); return; }
     const prev = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { onClose(); return; }
       if (e.key !== "Tab") return;
@@ -99,7 +99,7 @@ export default function CartDrawer({ open, lines, onClose, onQty, onRemove, onRe
     };
     const away = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest?.(".cd-panel") && !t.closest?.(".nb-center")) onClose(); };
     window.addEventListener("keydown", onKey); document.addEventListener("pointerdown", away);
-    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", away); prev?.focus?.(); };
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", away); prev?.focus?.({ preventScroll: true }); };
   }, [open]);
 
   return (

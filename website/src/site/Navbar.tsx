@@ -40,7 +40,7 @@ const Roll = ({ text }: { text: string }) => (
 // and a white field pill grows out of it, joined by a small bridge.
 export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome, active = "collections" }: Props) {
   const nav = useNav();
-  const { sb: authSb, signedIn } = useAuth();
+  const { signedIn } = useAuth();
   const [sq, setSq] = useState("");
   const sugg = suggest(useCatalog(), sq);
   const goTo = (e: React.MouseEvent, label: string, to: string) => {
@@ -164,7 +164,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={lights} title={`Lights ${lights ? "on" : "off"}`} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
                 <Icon n={lights ? "lightsOn" : "lightsOff"} /><span className="nb-lbl">lights {lights ? "on" : "off"}</span>
               </button>
-              <a href="/account" className="nb-link nb-icon" title="Account" aria-current={active === "account" ? "page" : undefined} onClick={(e) => { if (authSb && !signedIn) { e.preventDefault(); setOpen(false); openAuth("in", "/account"); return; } goTo(e, "account", "/account"); }}>
+              <a href="/account" className="nb-link nb-icon" title="Account" aria-current={active === "account" ? "page" : undefined} onClick={(e) => { if (!signedIn) { e.preventDefault(); setOpen(false); openAuth("in", "/account"); return; } goTo(e, "account", "/account"); }}>
                 <Icon n="account" /><span className="nb-lbl">{signedIn ? "my account" : "sign in"}</span>
               </a>
             </div>

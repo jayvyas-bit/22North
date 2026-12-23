@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Navbar from "./Navbar";
 import CartDrawer from "./CartDrawer";
+import BackToTop from "./BackToTop";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { useLights, NIGHT_PAGE } from "./lights";
@@ -29,6 +30,7 @@ export default function PageChrome({ children, active = "collections" }: { child
         onRemove={(key) => setLines((ls) => ls.filter((x) => x.key !== key))} onRestore={(l, i) => setLines((ls) => ls.some((x) => x.key === l.key) ? ls : [...ls.slice(0, Math.max(0, i)), l, ...ls.slice(Math.max(0, i))])} />
       <div className="cx-body">{children}</div>
       {footer}
+      <BackToTop />
     </div>
   );
 }
