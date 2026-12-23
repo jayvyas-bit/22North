@@ -1,0 +1,12 @@
+/* Pinned "about us" paragraph: sticks while scroll lights up the letters; tags pop in. */
+.ab { position: relative; z-index: 3; margin: 0 calc(-1 * var(--gutter)); height: calc(100svh + var(--pin, 0px)); color: var(--navy); background: var(--bg); }
+.ab-stick { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 72px 6vw 4vh; }
+.ab-label { position: absolute; top: calc(72px + 6vh); left: 0; right: 0; text-align: center; font-size: clamp(14px, 1.25vw, 21px); text-transform: uppercase; letter-spacing: .01em; }
+.ab-para { margin: 0; max-width: 90rem; text-align: center; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(30px, 5.2vw, 92px); line-height: 1.02; letter-spacing: -.03em; }
+.ab-w { display: inline-block; white-space: nowrap; margin: 0 .08em; }
+.ab-ch { display: inline-block; will-change: transform, color; }
+.ab-pill { position: absolute; padding: .65em 1.5em; border-radius: 100px; background: #FF5400; color: #fff; font-size: clamp(12px, 1.1vw, 19px); line-height: 1.1; white-space: nowrap; opacity: 0; will-change: transform, opacity; }
+.ab-pill-1 { left: 66%; top: 23%; }
+.ab-pill-2 { left: 5%; top: 68%; }
+.ab-pill-3 { left: 62%; top: 79%; }
+@media (prefers-reduced-motion: reduce) { .ab { height: auto; } .ab-stick { position: static; height: auto; min-height: 100svh; } .ab-pill { opacity: 1; } }
