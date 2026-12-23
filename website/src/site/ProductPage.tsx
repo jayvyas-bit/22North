@@ -170,7 +170,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
-    <div className="pp" ref={page} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
+    <div className={lights ? "pp" : "pp pp-night"} ref={page} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />

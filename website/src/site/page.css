@@ -207,3 +207,17 @@ a.cx-card:hover { border-top-color: var(--navy); }
 
 /* Lights off: the Search button is cream, so its label must be dark */
 .cx-night .cx-sform button { color: var(--bg); }
+
+/* Contact: quick answers. Plain rows with room between them, no rules; the arrow turns when a row opens. */
+.cx-faq { margin-top: clamp(56px, 8vw, 120px); }
+.cx-faq h2 { margin: 0; font-size: clamp(32px, 4vw, 52px); }
+.cx-faq-list { display: grid; gap: 40px; max-width: 720px; }
+.cx-faq-grp h3 { margin: 0 0 8px; font-family: "Redmarsh", serif; font-weight: 400; font-size: 24px; }
+.cx-faq-q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-size: 17px; cursor: pointer; list-style: none; }
+.cx-faq-q summary::-webkit-details-marker { display: none; }
+.cx-faq-q summary svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .25s cubic-bezier(.22,1,.36,1); }
+.cx-faq-q[open] summary svg { transform: rotate(180deg); }
+.cx-faq-q summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.cx-faq-q p { margin: 0 0 16px; max-width: 60ch; font-size: 15px; line-height: 1.6; opacity: .8; }
+.cx-faq-q p a { color: inherit; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cx-faq-q summary svg { transition: none; } }

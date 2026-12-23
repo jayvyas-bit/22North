@@ -11,3 +11,6 @@
 .wh--img{position:absolute;top:clamp(16px,2cqw,28px);right:clamp(16px,2cqw,28px);z-index:4;width:48px;height:48px;border-radius:50%;background:#F9F4E8;border:1px solid rgba(36,28,23,.22);transition:background-color .2s}
 .wh--img:hover{background:#EFE6D2}
 @media(max-width:900px){.wh--img{top:14px;right:14px}}
+
+/* Lights off: the heart inherited cream and vanished on its cream disc */
+.wh.wh--tile,.wh.wh--img{color:#241C17}
