@@ -277,3 +277,56 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .ct-form .cx-f textarea { flex: 1; }
 .ct-form .cx-form, .ct-form form { display: flex; flex-direction: column; gap: 20px; }
 .ct-form .ct-topics, .ct-form .ct-two, .ct-form .cx-btn, .ct-form .cx-msg { flex: none; }
+/* contact: one axis. heading + picture left, form right */
+.ct-main { grid-template-columns: 40% minmax(0, 1fr); grid-template-areas: "head form" "pic form"; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+.ct-head { grid-area: head; text-align: left; margin: 0 0 clamp(20px, 2.5vw, 32px); padding: 0; }
+.ct-head h1 { font-size: clamp(40px, 5.2vw, 76px); margin: 0 0 12px; }
+.ct-head .cx-lede { margin: 0; max-width: 34ch; }
+.ct-pic { grid-area: pic; position: relative; min-height: 280px; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.ct-form { grid-area: form; padding-top: clamp(0px, 1vw, 8px); }
+.ct-topics > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ct-topics .cx-chip { padding: 0 8px; width: 100%; }
+.ct-topics-l i { opacity: .75; }
+.ct-form .cx-hint { opacity: .85; margin-top: 2px; }
+.ct-form .cx-f textarea { min-height: 220px; }
+@media (max-width: 760px) {
+  .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; }
+  .ct-head { margin-bottom: 20px; }
+  .ct-pic { order: 0; position: static; aspect-ratio: auto; min-height: 0; margin-top: 8px; }
+  .ct-pic img { position: static; height: auto; max-width: 420px; }
+  .ct-topics > div { grid-template-columns: 1fr 1fr; }
+}
+@container cx (max-width: 760px) {
+  .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; }
+  .ct-pic { order: 0; position: static; aspect-ratio: auto; min-height: 0; margin-top: 8px; }
+  .ct-pic img { position: static; height: auto; max-width: 420px; }
+  .ct-topics > div { grid-template-columns: 1fr 1fr; }
+}
+/* contact v3: picture runs the full height on the left; heading sits above the form on the right */
+.ct-main { grid-template-columns: 40% minmax(0, 1fr); grid-template-areas: "pic head" "pic form"; grid-template-rows: auto 1fr; }
+.ct-head { margin: 0 0 clamp(20px, 2.5vw, 32px); }
+.ct-head h1 { font-size: clamp(40px, 4.6vw, 68px); }
+.ct-head .cx-lede { max-width: none; }
+.ct-pic { position: relative; min-height: 0; align-self: stretch; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.ct-form { padding-top: 0; }
+.ct-form .cx-f textarea { min-height: 200px; }
+@media (max-width: 760px) { .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; } .ct-pic { position: static; align-self: auto; } .ct-pic img { position: static; height: auto; } }
+@container cx (max-width: 760px) { .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; } .ct-pic { position: static; align-self: auto; } .ct-pic img { position: static; height: auto; } }
+.ct-main { row-gap: 0; }
+/* contact: tighter spacing */
+.ct-head { margin-bottom: clamp(14px, 1.6vw, 20px); }
+.ct-head h1 { margin-bottom: 8px; }
+.ct-form .cx-form, .ct-form form { gap: 14px; }
+.ct-topics { gap: 6px; }
+.ct-main { align-items: start; }
+.ct-pic { align-self: stretch; }
+.ct-head { margin-bottom: clamp(18px, 2.2vw, 28px); }
+/* contact: picture fills its column edge to edge, top to bottom */
+.ct-pic img { object-fit: cover; object-position: 30% 0; }
+@media (max-width: 760px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+@container cx (max-width: 760px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+/* cover only where the column shape is close to the picture's; below that, show the whole picture */
+@media (max-width: 1199px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+.ct-form .cx-f textarea { min-height: 96px; }

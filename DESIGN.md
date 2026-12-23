@@ -21,7 +21,7 @@ Display: Redmarsh (headings, large numbers). Body: the site's sans (Typekit `tra
 ## Layout and rhythm
 - Vary spacing between sections; no equal gaps everywhere.
 - Two-column blocks must end level: let the image fill the height of the taller sibling instead of fixing both heights.
-- Large calm headings (centred on the contact page, left-aligned elsewhere), with generous space above.
+- Large calm headings, left-aligned (centred only on the FAQ heading), with generous space above.
 - Avoid repeating the same icon+title+text card.
 
 ## Motion
@@ -34,4 +34,4 @@ UI kit in `website/src/ui` (`Button`, `TextField`). Navbar icon pills are 44px l
 Studio and product photography from `website/public/assets/`. Prefer calm, warm, neutral frames (e.g. `clay-shelves`) over busy saturated ones. Always give alt text.
 
 ## Contact page (current)
-Centred heading and one-line subheading; image (transparent cutout, no panel, full column width) at 40% beside the form at 60%, ending level (only the message box grows). Form: topic chips, name and email side by side, message, send. No layout shift between topics. Details row: email and hours, plus phone only if `NEXT_PUBLIC_PHONE` is set and studio only if `NEXT_PUBLIC_STUDIO_ADDRESS` is set. Then the FAQ in three topic columns with a centred heading.
+Picture (transparent cutout) fills the left 40% column top to bottom (cover on wide screens, whole picture below 1200px). Right column: left-aligned heading and one-line subheading, then the form: four equal topic chips, name and email side by side, a short message box (about 96px, grows as you type), send. No layout shift between topics. Details row below: email and hours, plus phone only if `NEXT_PUBLIC_PHONE` is set and studio only if `NEXT_PUBLIC_STUDIO_ADDRESS` is set. Then the FAQ in three topic columns with a centred heading. On phones: heading, form, picture, details, FAQ.

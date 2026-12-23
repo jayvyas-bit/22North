@@ -45,7 +45,7 @@ export default function Contact() {
   const [ticket, setTicket] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "mail" | "failed" | "busy" | "blank">("");
   // The message box grows with what is typed, so there is no handle to drag and no inner scrolling on a phone.
-  useEffect(() => { const t = document.getElementById("c-m"); if (t) { t.style.minHeight = "140px"; t.style.minHeight = t.scrollHeight + 2 + "px"; } }, [msg]);
+  useEffect(() => { const t = document.getElementById("c-m"); if (t) { t.style.minHeight = "96px"; t.style.minHeight = t.scrollHeight + 2 + "px"; } }, [msg]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (state === "sending") return;
     if (!msg.trim() || !name.trim()) { setState("blank"); document.getElementById(!name.trim() ? "c-n" : "c-m")?.focus(); return; } // spaces alone are not a message
@@ -61,12 +61,12 @@ export default function Contact() {
   return (
     <PageChrome active="contact">
       
-      <header className="ct-head">
-        <h1>Write to us.</h1>
-        <p className="cx-lede">We read every message and reply within 2 working days.</p>
-      </header>
       <div className="ct-main">
-        <div className="ct-pic"><img src="/assets/candle-makers.webp" alt="Three makers pouring and finishing candles at a wooden table" width="1000" height="996" loading="lazy" decoding="async" /></div>
+        <header className="ct-head">
+          <h1>Write to us.</h1>
+          <p className="cx-lede">We read every message and reply within 2 working days.</p>
+        </header>
+        <div className="ct-pic"><img src="/assets/candle-makers.webp" alt="Three makers pouring and finishing candles at a wooden table" width="890" height="1050" loading="lazy" decoding="async" /></div>
         <div className="ct-form">
         <form className="cx-form" onSubmit={submit}>
           <div className="ct-topics" role="group" aria-label="What is it about? (optional)">
@@ -77,7 +77,7 @@ export default function Contact() {
             <TextField label="Your name" id="c-n" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" maxLength={80} />
             <TextField label="Your email" id="c-e" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" maxLength={120} />
           </div>
-          <TextField label="Your message" id="c-m" multiline rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} required maxLength={3800} hint={HINT[topic] ?? "Tell us how we can help."} />
+          <TextField label="Your message" id="c-m" multiline rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} required maxLength={3800} hint={HINT[topic] ?? "Tell us how we can help."} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
           {state === "sent" && <p className="cx-msg" role="status">Thank you. We have your message{ticket ? ` (ticket ${ticket})` : ""} and will reply to {email}.</p>}
           {state === "mail" && <p className="cx-msg" role="status">Your mail app should have opened. If not, write to hello@22north.in.</p>}
