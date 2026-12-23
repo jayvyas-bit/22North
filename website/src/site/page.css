@@ -343,3 +343,14 @@ a.cx-card:hover { border-top-color: var(--navy); }
 @media (min-width: 1500px) {
   .ct-details { width: calc(1240px + clamp(64px, 6vw, 104px)); max-width: 100%; margin-inline: auto; }
 }
+/* Contact, desktop: picture and form scale with the screen height. Less padding above and below, so the block runs from just under the nav to the details row at the bottom of the screen. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .cx-body:has(.ct-main) { --ctH: calc(100svh - 72px - 24px - 46px - 40px - 32px); padding-top: 24px; padding-bottom: 32px; }
+  .ct-main { min-height: var(--ctH); }
+  .ct-details { margin-top: 40px; }
+}
+@media (min-width: 1500px) {
+  .cx-body:has(.ct-main) { --ctp: calc(var(--ctH) * .85); --ctf: min(calc(var(--ctH) * 1.45), 900px); }
+  .ct-main { grid-template-columns: minmax(0, max(480px, var(--ctp))) minmax(0, max(760px, var(--ctf))); }
+  .ct-details { width: calc(max(480px, var(--ctp)) + max(760px, var(--ctf)) + clamp(64px, 6vw, 104px)); }
+}
