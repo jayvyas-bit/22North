@@ -28,6 +28,8 @@ Display: Redmarsh (headings, large numbers). Body: the site's sans (Typekit `tra
 Ease-out exponential, no bounce, never animate layout properties. Page shutter (`PageShutter.tsx`, 6 pillars) plays on forward navigation; skipped on task pages (checkout, orders, account, track, search) and under reduced motion.
 
 ## Components
+Home hero (`website/src/site/hero/PaperHero.tsx`): headline plus one painted picture of three people carrying CANDLES / INCENSE / HOME OBJECTS signs (`public/hero/people.webp`, transparent, trimmed so the feet sit exactly on the bottom edge of the first screen at every size). No tags or pills over it.
+
 UI kit in `website/src/ui` (`Button`, `TextField`). Navbar icon pills are 44px line icons (1.6 stroke, round caps) with visually hidden labels. Wishlist heart must stay visible in both themes.
 
 ## Imagery
