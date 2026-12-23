@@ -5,4 +5,9 @@
   mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 9%);
   mask-composite: intersect; }
 @media (orientation: portrait) and (min-width: 701px) { .ph-crew-v { height: auto; bottom: -6vw; } }
-@media (max-width: 700px) { .ph-crew-v { height: auto; bottom: -3.8vw; } }
+/* Phones: the people are scaled up (the empty outer edges of the clip are cropped by the hero) and the hero is only as tall as its content, so there is no void under the headline. */
+@media (max-width: 700px) {
+  .ph-v { height: min(calc(100svh - 72px), 118vw); }
+  .ph-v .ph-loop { opacity: .3; }
+  .ph-crew-v { width: 114vw; height: auto; bottom: -4vw; }
+}
