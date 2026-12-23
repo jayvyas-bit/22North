@@ -8,7 +8,7 @@ import type { Api } from "./AdminViews";
 import { ConfirmButton, EmptyState, FilterBar, SidePanel, SkeletonRows, StatusPill } from "./ui";
 
 type Say = (t: string, bad?: boolean) => void;
-type Msg = { id: number; name: string; email: string; message: string; handled: boolean; createdAt: string };
+type Msg = { id: number; name: string; email: string; message: string; handled: boolean; createdAt: string; topic?: string | null };
 const ref = (id: number) => `T-${String(id).padStart(4, "0")}`;
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 /** Today shows the time, this year shows the date, older shows the year too, so a long list scans quickly. */
@@ -41,7 +41,7 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
       : <ul className="p2c-inbox" aria-label="Messages">{list.map((m) => <li key={m.id}>
         <button type="button" className={"p2c-msg" + (m.handled ? " done" : "")} onClick={() => setSel(m.id)}>
           <span className="p2c-dot" aria-hidden="true" />
-          <span className="p2c-msg-main"><span className="p2c-msg-top"><b>{m.name}</b><time dateTime={m.createdAt}>{stamp(m.createdAt)}</time></span>
+          <span className="p2c-msg-main"><span className="p2c-msg-top"><b>{m.name}{m.topic ? <span className="p2c-mute"> · {m.topic}</span> : null}</b><time dateTime={m.createdAt}>{stamp(m.createdAt)}</time></span>
             <span className="p2c-msg-text">{m.message}</span></span>
           <span className="p2c-msg-st">{m.handled ? <StatusPill tone="ok">Answered</StatusPill> : <StatusPill tone="warn">Needs an answer</StatusPill>}</span>
         </button></li>)}</ul>}
@@ -51,7 +51,7 @@ export function Messages({ api, say }: { api: Api; say: Say }) {
 function Reader({ m, onClose, mark, del }: { m: Msg; onClose: () => void; mark: (m: Msg, handled: boolean) => void; del: (m: Msg) => void }) {
   const [text, setText] = useState(draft(m));
   const href = `mailto:${m.email}?subject=${encodeURIComponent(`Re: your message to 22° North (${ref(m.id)})`)}&body=${encodeURIComponent(text)}`;
-  return <SidePanel open onOpenChange={(o) => !o && onClose()} title={m.name} subtitle={`${m.email}, ${when(m.createdAt)}, ${ref(m.id)}`} status={m.handled ? <StatusPill tone="ok">Answered</StatusPill> : <StatusPill tone="warn">Needs an answer</StatusPill>}
+  return <SidePanel open onOpenChange={(o) => !o && onClose()} title={m.name} subtitle={`${m.email}, ${when(m.createdAt)}, ${ref(m.id)}${m.topic ? `, ${m.topic}` : ""}`} status={m.handled ? <StatusPill tone="ok">Answered</StatusPill> : <StatusPill tone="warn">Needs an answer</StatusPill>}
     footer={<>
       <Button asChild><a href={href}><Mail size={15} aria-hidden="true" />Reply by email</a></Button>
       {m.handled ? <Button variant="outline" onClick={() => mark(m, false)}><RotateCcw size={15} aria-hidden="true" />Move back to waiting</Button> : <Button variant="outline" onClick={() => mark(m, true)}><CheckCheck size={15} aria-hidden="true" />Mark as answered</Button>}

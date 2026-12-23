@@ -96,20 +96,38 @@ export default function Contact() {
       </ul>
       <section className="cx-faq" aria-labelledby="c-faq">
         <div className="cx-faq-head"><h2 id="c-faq">Questions, answered.</h2><p className="cx-lede">The things people ask us most. Not here? Write to us above.</p></div>
-        <div className="cx-faq-list">
-          {FAQ.map((g) => (
-            <div key={g.h} className="cx-faq-grp">
-              <h3>{g.h}</h3>
-              {g.q.map((x) => (
-                <details key={x.q} className="cx-faq-q">
-                  <summary>{x.q}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
-                  <p>{x.a}</p>
-                </details>
-              ))}
-            </div>
-          ))}
-        </div>
+        <Faq />
       </section>
     </PageChrome>
+  );
+}
+
+// The FAQ: topic tabs with a sliding highlight, then that topic's questions. The chosen answer opens under its question.
+function Faq() {
+  const [g, setG] = useState(0), [i, setI] = useState<number | null>(0);
+  const qs = FAQ[g].q;
+  const pick = (n: number) => { setG(n); setI(0); };
+  const step = (d: number) => { const n = ((i ?? (d > 0 ? -1 : 0)) + d + qs.length) % qs.length; setI(n); document.getElementById(`fq-q-${g}-${n}`)?.focus(); };
+  return (
+    <div className="fq">
+      <div className="fq-tabs" role="tablist" aria-label="Topics" style={{ "--n": FAQ.length, "--i": g } as React.CSSProperties}
+        onKeyDown={(e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault(); const n = (g + (e.key === "ArrowRight" ? 1 : -1) + FAQ.length) % FAQ.length; pick(n); document.getElementById(`fq-t-${n}`)?.focus(); }}>
+        <span className="fq-ind" aria-hidden="true" />
+        {FAQ.map((x, n) => <button key={x.h} id={`fq-t-${n}`} type="button" role="tab" aria-selected={g === n} aria-controls="fq-list" tabIndex={g === n ? 0 : -1} onClick={() => pick(n)}>{x.h}</button>)}
+      </div>
+      <ul className="fq-list" id="fq-list" key={g} role="tabpanel" aria-labelledby={`fq-t-${g}`}
+        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); step(1); } else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); } }}>
+        {qs.map((x, n) => (
+          <li key={x.q} className={"fq-item" + (i === n ? " on" : "")} style={{ "--d": n } as React.CSSProperties}>
+            <button type="button" id={`fq-q-${g}-${n}`} aria-expanded={i === n} aria-controls={`fq-a-${g}-${n}`} onClick={() => setI(i === n ? null : n)}>
+              <span className="fq-no" aria-hidden="true">{String(n + 1).padStart(2, "0")}</span>
+              <span className="fq-qt">{x.q}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+            <div className="fq-a" id={`fq-a-${g}-${n}`}><div><p>{x.a}</p></div></div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
