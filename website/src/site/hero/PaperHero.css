@@ -34,3 +34,11 @@
 @keyframes ph-rise { to { transform: none; } }
 @keyframes ph-up { from { opacity: 0; transform: translate(-50%, 7%); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .ph h1 i { transform: none; animation: none; } .ph-crew { opacity: 1; animation: none; } }
+
+/* Lights off: the walking video plays. Its near-black backdrop is blended into the page colour (lighten keeps whichever is brighter). Lights on, or reduced motion: the still picture with a transparent background. */
+.ph-vid { display: none; height: calc((100svh - 72px - 8vh - var(--hf) * 1.84 - 24px) * 1.3); bottom: calc((100svh - 72px - 8vh - var(--hf) * 1.84 - 24px) * -.13); max-width: none; min-height: 0; }
+.cx-night .ph-vid { display: block; mix-blend-mode: lighten; }
+.cx-night .ph-crew-img { display: none; }
+@media (prefers-reduced-motion: reduce) { .cx-night .ph-vid { display: none; } .cx-night .ph-crew-img { display: block; } }
+@media (orientation: portrait) and (min-width: 701px) { .ph-vid { width: 108vw; height: auto; bottom: -6.5vw; } }
+@media (max-width: 700px) { .ph-vid { width: 118vw; height: auto; bottom: -6.6vw; } }
