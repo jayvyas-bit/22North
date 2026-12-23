@@ -331,3 +331,15 @@ a.cx-card:hover { border-top-color: var(--navy); }
 @media (max-width: 1199px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
 .ct-form .cx-f textarea { min-height: 96px; }
 @media (min-width: 1500px) { .ct-main { grid-template-columns: minmax(0, 480px) minmax(0, 760px); justify-content: center; column-gap: clamp(64px, 6vw, 104px); } .ct-pic img { object-fit: contain; object-position: left bottom; } }
+/* Contact: on desktop the picture, form and details row together fill the first screen (100vh). Extra height is split above and below the heading and form so they stay centred beside the picture. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .ct-main { min-height: calc(100svh - 158px - 46px - clamp(40px, 5vw, 64px) - 40px); grid-template-areas: "pic ." "pic head" "pic form" "pic ."; grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+  .ct-pic img { object-fit: contain; object-position: left bottom; }
+}
+/* Contact details row: first tile starts at the picture's left edge, last tile ends at the form's right edge, and from 1500px up the row is as wide as the picture and form pair above it. */
+@media (min-width: 900px) {
+  .ct-details { display: flex; justify-content: space-between; gap: 32px; }
+}
+@media (min-width: 1500px) {
+  .ct-details { width: calc(1240px + clamp(64px, 6vw, 104px)); max-width: 100%; margin-inline: auto; }
+}
