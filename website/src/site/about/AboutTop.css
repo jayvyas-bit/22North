@@ -1,0 +1,84 @@
+/* About page, after the reference studio page: orange type on the page colour, a scroll-drawn orange stroke that floods the lower half. */
+.at { --o: #FF5400; --cream: #F8EEE8; color: var(--o); }
+.at-hero { position: relative; overflow: hidden; isolation: isolate; background: var(--bg);
+  margin: calc(-1 * clamp(32px, 6vw, 88px)) calc(-1 * var(--gutter)) 0; padding: clamp(8px, 1.4vw, 24px) var(--gutter) clamp(56px, 8vw, 130px); }
+.at-m { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+.at-ln { display: block; }
+
+.at-head { position: relative; z-index: 2; }
+.at-head h1 { margin: 0; font-family: var(--font-display), serif; font-size: clamp(52px, 10.5vw, 230px); line-height: .84; letter-spacing: -.045em; text-transform: uppercase; font-weight: 400; color: var(--o); }
+.at-hl { display: block; overflow: hidden; padding: .06em 0 .1em; margin-bottom: -.1em; }
+.at-hl i { display: block; font-style: normal; }
+.at-hl u { display: inline-block; text-decoration: none; transform: none; }
+.at-hl1 { text-align: right; margin-right: -1.2vw; }
+.at-hl1 u { transform-origin: 100% 50%; }
+.at-hl2 u { transform-origin: 0 50%; }
+.at-hl2 { text-align: left; margin-left: -2vw; }
+.at:not(.at-on) .at-hl i, .at:not(.at-on) .at-tag, .at:not(.at-on) .at-ill, .at:not(.at-on) .at-hp, .at:not(.at-on) .at-story { visibility: hidden; }
+
+.at-tag { position: absolute; z-index: 3; margin: 0; padding: .5em 1.5em; border-radius: 100px; background: var(--navy); color: var(--bg); font-size: clamp(12px, 1.11vw, 20px); font-weight: 500; line-height: 1; white-space: nowrap; transform: rotate(var(--r, 0deg)); }
+.at-tag > span { display: block; overflow: hidden; }
+.at-tag > span > span { display: block; }
+.at-tag-1 { left: 70%; top: 36%; }
+.at-tag-2 { left: 4.9%; top: 90%; }
+
+.at-btm { position: relative; z-index: 2; display: grid; grid-template-columns: 50.6vw 22vw; justify-content: start; column-gap: 4.35vw; align-items: center; margin-top: -1vw; margin-left: calc(5.4vw - var(--gutter)); }
+.at-ill { transform-origin: 50% 60%; }
+.at-ill img { display: block; width: 100%; height: auto; aspect-ratio: 793 / 554; object-fit: cover; object-position: 50% 32%; border-radius: 4px; }
+.at-hp { margin: 0; font-size: clamp(17px, 1.67vw, 30px); line-height: 1.25; color: var(--o); align-self: center; padding-bottom: 0; }
+.at-hloop { position: absolute; z-index: 3; right: -9vw; top: 0; width: 34vw; overflow: visible; pointer-events: none; }
+.at-hloop path { fill: none; }
+
+/* Story + team on one wrapper: the snake draws down it, then floods it. */
+.at-flow { position: relative; overflow: hidden; margin: 0 calc(-1 * var(--gutter)) calc(-1 * clamp(48px, 8vw, 96px)); padding: clamp(40px, 30vw, 560px) 0 0; background-color: rgba(255, 84, 0, 0); }
+.at-snake { position: absolute; z-index: 0; left: 0; top: 0; width: 100%; height: auto; overflow: visible; pointer-events: none; }
+.at-story, .at-team { position: relative; z-index: 1; }
+.at-story { display: flex; align-items: center; gap: 0; padding: 0 var(--gutter); min-height: 38vw; margin-bottom: clamp(40px, 6vw, 96px); transition: color .45s ease; }
+.at-pic { flex: 0 0 39vw; transform-origin: 50% 55%; }
+.at-pic img { display: block; width: 100%; height: auto; aspect-ratio: 622 / 656; object-fit: cover; border-radius: 4px; }
+.at-sr { flex: 0 0 41vw; min-width: 0; margin-left: calc(50vw - var(--gutter) - 39vw); }
+.at-flip { flex-direction: row-reverse; padding-left: 7%; }
+.at-flip .at-sr { margin-left: 0; margin-right: 4vw; }
+.at-stag { margin: 0 0 .45em; font-size: clamp(12px, 1.35vw, 24px); font-weight: 500; letter-spacing: .02em; text-transform: uppercase; }
+.at-sh { margin: 0 0 .6em; font-family: var(--font-display), serif; font-size: clamp(32px, 3.5vw, 64px); line-height: .95; letter-spacing: -.02em; font-weight: 400; text-wrap: balance; }
+.at-sp { margin: 0; font-size: clamp(16px, 1.67vw, 30px); line-height: 1.25; }
+.at-flooded .at-story { color: var(--cream); }
+
+.at-team { position: relative; text-align: left; padding: clamp(56px, 5.5vw, 96px) 1.27vw clamp(64px, 6vw, 110px); min-height: 40vw; color: var(--o); text-align: center; }
+.at-team h2 { margin: 0 0 0 29vw; max-width: none; text-align: left; font-family: var(--font-display), serif; font-size: clamp(40px, 5.2vw, 104px); line-height: .98; text-transform: uppercase; font-weight: 400; letter-spacing: -.03em; }
+.at-tl { position: absolute; margin: 0; left: 1.4vw; top: clamp(60px, 4.3vw, 90px); font-size: clamp(14px, 1.25vw, 22px); text-transform: uppercase; }
+.at-team ul { list-style: none; margin: clamp(40px, 5.6vw, 96px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; text-align: left; }
+.at-team li img, .at-nophoto { display: block; width: 100%; aspect-ratio: 519 / 595; object-fit: cover; border-radius: 4px; background: rgba(248, 238, 232, .18); }
+.at-team li { position: relative; }
+.at-team li img { box-sizing: border-box; border: 10px solid var(--cream); border-radius: 18px; box-shadow: 4px 4px 0 rgba(20, 12, 8, .9); }
+.at-team b { display: block; margin-top: 18px; text-transform: none; letter-spacing: -.03em; font-weight: 700; font-family: var(--font-display), serif; font-size: clamp(26px, 2.9vw, 52px); line-height: 1; }
+.at-team li span { display: block; margin-top: 6px; font-size: clamp(12px, 1.25vw, 22px); text-transform: uppercase; }
+/* Before the flood, the team heading sits on the page colour. */
+.at-flooded .at-team { color: var(--cream); }
+.at-team { transition: color .45s ease; }
+
+.at-calm .at-snake path { stroke-dasharray: 1 1 !important; }
+
+@media (max-width: 767px) {
+  .at-head h1 { font-size: 15.5vw; line-height: .85; }
+  .at-tag { font-size: 11px; }
+  .at-tag-1 { left: 56%; top: 31%; }
+  .at-tag-2 { left: 2%; top: 94%; }
+  .at-btm { grid-template-columns: minmax(0, 1fr); margin-left: 0; row-gap: 28px; margin-top: 56px; }
+  .at-hloop { width: 30vw; right: -8vw; top: auto; bottom: -26vw; }
+  .at-story, .at-flip { flex-direction: column; align-items: stretch; gap: 24px; padding: 0 var(--gutter); min-height: 0; margin-bottom: 64px; }
+  .at-pic { flex: none; width: 82%; }
+  .at-flip .at-pic { align-self: flex-end; }
+  .at-sr, .at-flip .at-sr { flex: none; margin: 0; max-width: none; }
+  .at-sh { font-size: 9vw; }
+  .at-team h2 { margin-left: 0; margin-top: 28px; }
+  .at-tl { position: static; margin-bottom: 8px; }
+  .at-team ul { grid-template-columns: 1fr; gap: 28px; }
+  .at-btm { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .at-story { transition: none; } }
+
+/* Intro wipe: an orange sheet that peels away from the bottom on load. */
+.at-wipe { position: fixed; inset: 0; z-index: 9998; background: var(--o); pointer-events: none; animation: at-wipe-safe .01s 4s forwards; }
+@keyframes at-wipe-safe { to { visibility: hidden; } }
+.at-calm .at-wipe { display: none; }
