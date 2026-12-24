@@ -20,9 +20,6 @@ const OLD: Record<string, Tab> = { rewards: "stars", overview: "stars", addresse
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
 import { StarMark, StarSky } from "../../site/NorthStar";
 import { STAR_PERCENT, STAR_DAYS, starsEarnedPaise } from "../../site/stars-rule";
-// WhatsApp is how most buyers here ask for help. A plain wa.me link with the order number already typed in.
-const WA_NUMBER = (ENV.WHATSAPP || ENV.PHONE || "+91 97699 47236").replace(/\D/g, "");
-const wa = (text: string) => `https://wa.me/${WA_NUMBER.length === 10 ? "91" + WA_NUMBER : WA_NUMBER}?text=${encodeURIComponent(text)}`;
 const STEP = ["Placed", "Packed", "Shipped", "Delivered"];
 const stepOf = (st: string) => st === "delivered" ? 3 : st === "shipped" ? 2 : st === "packed" ? 1 : ["placed", "paid"].includes(st) ? 0 : -1;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -178,7 +175,7 @@ export default function Account() {
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
 </div>
                     {stepOf(o.status) >= 0 && <ol className="ac-prog" aria-label={`Progress: ${LABEL[o.status] ?? o.status}`}>{STEP.map((t, i) => <li key={t} data-s={i < stepOf(o.status) || o.status === "delivered" ? "done" : i === stepOf(o.status) ? "now" : "next"}><i aria-hidden="true" /><span>{t}</span></li>)}</ol>}
-                    {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)} <a href={wa(`Hi 22 North, about my order ${o.id}: the courier could not deliver it.`)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a></p>}
+                    {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)} <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${o.id}`)}`}>Write to us</a></p>}
                     <div className="ac-oact">
                       {["shipped", "packed"].includes(o.status) && <Link to={`/track?id=${o.id}`} label="Track" className="cx-btn cx-btn--sm">Track order</Link>}
                       {o.status === "delivered" && <Button size="sm" variant="ghost" onClick={() => reorder(o)}>Buy again</Button>}
@@ -198,7 +195,7 @@ export default function Account() {
                 <div className="ac-sg" data-open={panel === "password" || undefined}><div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" aria-expanded={panel === "password"} onClick={() => setPanel(panel === "password" ? null : "password")}>{panel === "password" ? "Close" : "Change"}</button></div><Fold open={panel === "password"} onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Fold></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
                 <div className="ac-sg" data-open={panel === "email" || undefined}><div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" aria-expanded={panel === "email"} onClick={() => setPanel(panel === "email" ? null : "email")}>{panel === "email" ? "Close" : "Change"}</button></div><Fold open={panel === "email"} onClose={() => setPanel(null)}><EmailForm onDone={() => { flash("Check your inbox to confirm."); setPanel(null); }} /></Fold></div>
-                <div className="ac-srow"><p className="ac-k">Help</p><p className="ac-v"><span className="ac-dim">We answer Monday to Saturday, 10am to 6pm.</span></p><span className="ac-acts"><a className="ac-edit" href={wa("Hi 22 North, I need help with my account.")} target="_blank" rel="noopener noreferrer">WhatsApp</a><a className="ac-edit" href="mailto:hello@22north.in">Email</a></span></div>
+                <div className="ac-srow"><p className="ac-k">Help</p><p className="ac-v"><span className="ac-dim">We answer Monday to Saturday, 10am to 6pm.</span></p><span className="ac-acts"><a className="ac-edit" href="mailto:hello@22north.in">Email</a></span></div>
                 <div className="ac-srow"><p className="ac-k">Devices</p><p className="ac-v"><span className="ac-dim">Signed in on other phones or browsers?</span></p><button type="button" className="ac-edit" disabled={outBusy} onClick={async () => { setOutBusy(true); const { error } = await sb.auth.signOut({ scope: "others" }); setOutBusy(false); flash(error ? "We could not do that. Please try again." : "Signed out everywhere else."); }}>{outBusy ? "Signing out…" : "Sign out others"}</button></div>
               </div>
               <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
@@ -268,7 +265,7 @@ export default function Account() {
                 <div className="ac-act">
                   <Button variant="ghost" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>
-                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={wa(`Hi 22 North, I need help with order ${detail.id}.`)} target="_blank" rel="noopener noreferrer">WhatsApp us</a><a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Email</a>{ENV.PHONE && <a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>Call {ENV.PHONE}</a>}</p>
+                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Email</a>{ENV.PHONE && <a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>Call {ENV.PHONE}</a>}</p>
               </div>
             </Drawer>)}
         </div>
