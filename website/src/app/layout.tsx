@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { preconnect } from "react-dom";
 import Shell from "./Shell";
 import Loader from "../site/Loader";
 import AuthModal from "../site/auth";
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#F9F4E8", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  preconnect("https://use.typekit.net", { crossOrigin: "anonymous" }); // the stylesheets @import Typekit; open the connection early so the font CSS and files are not the last thing the page waits for
+  preconnect("https://p.typekit.net");
   const [products, settings, content] = [await publicCatalog(), await getSettings(), await getContent()];
   return (
     <html lang="en">
