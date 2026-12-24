@@ -12,7 +12,7 @@ import { getSettings } from "./settings";
 import { lowStockAt } from "./order-flow";
 import { report } from "./errors";
 import { runLegacyReminders } from "./legacy-reminders";
-import { JOBS, parseAuto, yesterdayIST, runCartJob, runSummaryJob, runBackupJob, runReviewJob, runRefillJob, runWinbackJob, buyerName, type AutoConfig, type Ctx, type JobKey, type JobResult, type CartStore, type SummaryStore, type ReviewStore, type RefillStore } from "./automations";
+import { JOBS, parseAuto, yesterdayIST, runCartJob, runSummaryJob, runBackupJob, runReviewJob, runRefillJob, runWinbackJob, buyerName, MAIL_GAP_DAYS, type AutoConfig, type Ctx, type JobKey, type JobResult, type CartStore, type SummaryStore, type ReviewStore, type RefillStore } from "./automations";
 
 // Real wiring for the automations. Settings live in the existing `settings` table (rows "automations" and "automation_runs"),
 // and "already sent" is recorded in automation_sent (migration 0029). Without that table nothing customer-facing is sent.
@@ -55,6 +55,15 @@ const claim = async (kind: string, ref: string) => {
   throw new Error("automation_sent: " + error.message); // table missing or database down: send nothing
 };
 const release = async (kind: string, ref: string) => { await supabase().from("automation_sent").delete().eq("kind", kind).eq("ref", ref); };
+
+// The 7 day rule: one row per marketing email (kind "mkt", ref "email|time"), read back by sent_at. Any doubt means hold back.
+const likeEsc = (e: string) => e.replace(/[\\%_]/g, (c) => "\\" + c);
+const quiet = async (email: string) => {
+  const since = new Date(Date.now() - MAIL_GAP_DAYS * 864e5).toISOString();
+  const r = await supabase().from("automation_sent").select("ref", { head: true, count: "exact" }).eq("kind", "mkt").like("ref", likeEsc(email.toLowerCase()) + "|%").gte("sent_at", since);
+  return !!r.error || (r.count ?? 0) > 0;
+};
+export const markMailed = async (email: string) => { await supabase().from("automation_sent").insert({ kind: "mkt", ref: `${email.toLowerCase()}|${Date.now()}` }); };
 
 const cartStore = (): CartStore => ({
   async list() {
@@ -147,7 +156,7 @@ export async function runJobs(o: RunOpts = {}): Promise<JobResult[]> {
   const ready = supabaseConfigured() && (dry || await sentTableReady());
   const ctx: Ctx = {
     now, dry, cfg, site: site(), ownerEmail: ownerEmail(), emailReady: emailConfigured(), linksReady: secretSet(), force: o.force,
-    send: sendEmail, claim, release,
+    send: sendEmail, claim, release, quiet, mark: markMailed,
     unsubUrl: (e) => `${site().url}/api/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubToken(e)}`,
     reviewUrl: (id) => reviewUrl(site().url, id),
     againUrl: (id) => againUrl(site().url, id),
@@ -171,6 +180,6 @@ export async function runJobs(o: RunOpts = {}): Promise<JobResult[]> {
 export async function runDaily(): Promise<{ legacy: unknown; jobs: JobResult[] }> {
   const cfg = await loadConfig();
   let legacy: unknown = null;
-  try { legacy = await runLegacyReminders({ carts: !cfg.cart.on, purgeDays: cfg.cart.on && cfg.cart.second ? 7 : 3 }); } catch (e) { await report(e, { where: "cron.legacy" }); legacy = { error: true }; }
+  try { legacy = await runLegacyReminders({ mark: markMailed, quiet, carts: !cfg.cart.on, purgeDays: cfg.cart.on && cfg.cart.second ? 7 : 3 }); } catch (e) { await report(e, { where: "cron.legacy" }); legacy = { error: true }; }
   return { legacy, jobs: await runJobs({ cfg }) };
 }

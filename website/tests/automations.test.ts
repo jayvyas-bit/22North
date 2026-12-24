@@ -317,3 +317,50 @@ test("sendEmail without a key sends and counts nothing", async () => {
   const { sendEmail } = await import("../src/server/email");
   assert.equal(await sendEmail({ to: "a@b.in", subject: "s", html: "h", text: "t", campaign: "refill" }), false);
 });
+
+// ---- one marketing email per person per week ----
+function weekRig(over: Partial<Ctx> = {}, cfg = DEFAULT_AUTO) {
+  const mailed = new Map<string, number>();
+  const r = rig({
+    quiet: async (e) => (mailed.get(e) ?? -Infinity) > NOW - 7 * D, mark: async (e) => { mailed.set(e, NOW); }, ...over,
+  }, cfg);
+  return { ...r, mailed };
+}
+const both = on({ review: { on: true, afterDays: 7 }, refill: { ...DEFAULT_AUTO.refill, on: true } });
+test("first run: an order due both a review and a refill gets one email, the refill waits", async () => {
+  const { ctx, sent } = weekRig({}, both);
+  await runReviewJob(ctx, rstore([ord({ id: "O1", email: "d@x.in", deliveredAt: iso(NOW - 30 * D) })]));
+  const r = await runRefillJob(ctx, fstore([rf({ id: "O1", email: "d@x.in", deliveredAt: iso(NOW - 30 * D) })]));
+  assert.deepEqual(sent.map((m) => m.campaign), ["review-request"]);
+  assert.equal(r.sent, 0); assert.match(r.note, /1 held back/);
+});
+test("a held-back email is not used up: it goes once the week is over", async () => {
+  const { ctx, sent, claimed } = weekRig({}, both);
+  await runReviewJob(ctx, rstore([ord({ id: "O1", email: "d@x.in", deliveredAt: iso(NOW - 30 * D) })]));
+  await runRefillJob(ctx, fstore([rf({ id: "O1", email: "d@x.in", deliveredAt: iso(NOW - 30 * D) })]));
+  assert.ok(!claimed.has("refill|O1"));
+  const later = rig({ now: NOW + 8 * D, quiet: async () => false, mark: async () => {}, claim: ctx.claim, release: ctx.release }, both);
+  await runRefillJob(later.ctx, fstore([rf({ id: "O1", email: "d@x.in", deliveredAt: iso(NOW - 25 * D) })]));
+  assert.equal(later.sent.length, 1);
+});
+test("two orders by one person get one review request this week, not two", async () => {
+  const { ctx, sent } = weekRig({}, rcfg);
+  const r = await runReviewJob(ctx, rstore([ord({ id: "A", email: "e@x.in" }), ord({ id: "B", email: "e@x.in" })]));
+  assert.equal(sent.length, 1); assert.equal(r.sent, 1);
+});
+test("other people are not held back by someone else's email", async () => {
+  const { ctx, sent } = weekRig({}, rcfg);
+  await runReviewJob(ctx, rstore([ord({ id: "A", email: "e@x.in" }), ord({ id: "B", email: "f@x.in" })]));
+  assert.equal(sent.length, 2);
+});
+test("a failed send does not count as emailing the person", async () => {
+  const { ctx, mailed } = weekRig({ send: async () => false }, rcfg);
+  await runReviewJob(ctx, rstore([ord({ email: "g@x.in" })]));
+  assert.equal(mailed.size, 0);
+});
+test("cart reminders always go, but count toward the week", async () => {
+  const { ctx, sent, mailed } = weekRig({}, cfgCart());
+  mailed.set("a@x.in", NOW - D);
+  await runCartJob(ctx, store([cart()]));
+  assert.equal(sent.length, 1); assert.equal(mailed.get("a@x.in"), NOW);
+});

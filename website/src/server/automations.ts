@@ -33,11 +33,20 @@ export type Ctx = {
   reviewUrl: (orderId: string) => string | null;
   /** A signed link that puts an old order's items in the bag with no sign-in. Without it the email links to the account. */
   againUrl?: (orderId: string) => string | null;
+  /** True when this person already got a marketing email in the last 7 days. Review, refill and win-back hold back until it is false. */
+  quiet?: (email: string) => Promise<boolean>;
+  /** Records that this person was just emailed, so the 7 day rule sees it. */
+  mark?: (email: string) => Promise<void>;
   /** Run now on a Sunday-only job: do it today anyway. */
   force?: boolean;
   cap?: number;
 };
 const res = (ctx: Ctx, job: JobKey, status: JobResult["status"], note: string, found = 0, sent = 0): JobResult => ({ job, status, found, sent, dry: ctx.dry, note, at: new Date(ctx.now).toISOString() });
+/** One marketing email per person per 7 days. Anything held back stays due and goes on a later morning while its window lasts. */
+export const MAIL_GAP_DAYS = 7;
+const heldBack = async (ctx: Ctx, email: string) => (ctx.quiet ? await ctx.quiet(email) : false);
+const noteSent = async (ctx: Ctx, email: string) => { try { await ctx.mark?.(email); } catch { /* the email went out; losing this note only loosens the rule once */ } };
+const heldNote = (n: number) => (n ? `, ${n} held back (emailed within the last ${MAIL_GAP_DAYS} days)` : "");
 const capOf = (ctx: Ctx) => Math.min(ctx.cap ?? CAP, CAP);
 
 // ---------- 1. Abandoned-cart reminders ----------
@@ -74,13 +83,13 @@ export async function runCartJob(ctx: Ctx, store: CartStore): Promise<JobResult>
         if (!(await store.claimFirst(r.email))) continue;
         if (!lines) { skipped++; continue; } // something in it is gone: mark it done, do not nag
         const ok = await ctx.send({ to: r.email, ...cartReminder(ctx.site, lines, unsub), unsubscribeUrl: unsub, campaign: "cart-reminder" });
-        if (ok) sent++; else { failed++; await store.releaseFirst(r.email); }
+        if (ok) { sent++; await noteSent(ctx, r.email); } else { failed++; await store.releaseFirst(r.email); }
       } else {
         if (!lines) { skipped++; continue; }
         const ref = `${r.email}|${r.savedAt}`;
         if (!(await ctx.claim("cart2", ref))) continue;
         const ok = await ctx.send({ to: r.email, ...cartReminderTwo(ctx.site, lines, unsub, code), unsubscribeUrl: unsub, campaign: "cart-reminder-2" });
-        if (ok) sent++; else { failed++; await ctx.release("cart2", ref); }
+        if (ok) { sent++; await noteSent(ctx, r.email); } else { failed++; await ctx.release("cart2", ref); }
       }
     } catch { failed++; }
   }
@@ -131,18 +140,19 @@ export async function runReviewJob(ctx: Ctx, store: ReviewStore): Promise<JobRes
   if (ctx.dry) return res(ctx, "review", "ok", due.length ? `${due.length} review request${due.length === 1 ? "" : "s"} would be sent now (not yet sent before).` : "No one is due a review request right now.", Math.min(due.length, capOf(ctx)));
   if (!ctx.emailReady) return res(ctx, "review", "skipped", "Email is not set up yet (Resend key missing).", due.length);
   if (due.length && (!ctx.linksReady || !ctx.reviewUrl(due[0].id))) return res(ctx, "review", "skipped", "CRON_SECRET is not set, so review links cannot be made.", due.length);
-  let sent = 0, failed = 0, done = 0;
+  let sent = 0, failed = 0, done = 0, held = 0;
   for (const r of due) {
     if (sent >= capOf(ctx)) break;
     try {
+      if (await heldBack(ctx, r.email)) { held++; continue; }
       if (!(await ctx.claim("review", r.id))) { done++; continue; } // asked already (once per order)
       const link = ctx.reviewUrl(r.id)!, unsub = ctx.unsubUrl(r.email);
       const ok = await ctx.send({ to: r.email, ...reviewRequest(ctx.site, { name: r.name, lines: r.lines }, link, unsub), unsubscribeUrl: unsub, campaign: "review-request" });
-      if (ok) sent++; else { failed++; await ctx.release("review", r.id); }
+      if (ok) { sent++; await noteSent(ctx, r.email); } else { failed++; await ctx.release("review", r.id); }
     } catch { failed++; }
   }
-  const left = due.length - done - sent - failed;
-  return res(ctx, "review", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}.`, due.length - done, sent);
+  const left = due.length - done - sent - failed - held;
+  return res(ctx, "review", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}${heldNote(held)}.`, due.length - done, sent);
 }
 
 /** The name to greet a buyer with. Orders only store the delivery name, which for a gift is the recipient's, so this is conservative:
@@ -178,19 +188,20 @@ export async function runRefillJob(ctx: Ctx, store: RefillStore): Promise<JobRes
   if (ctx.dry) return res(ctx, "refill", "ok", due.length ? `${due.length} refill reminder${due.length === 1 ? "" : "s"} would be sent now (not yet sent before).` : "No one is due a refill reminder right now.", Math.min(due.length, capOf(ctx)));
   if (!ctx.emailReady) return res(ctx, "refill", "skipped", "Email is not set up yet (Resend key missing).", due.length);
   if (due.length && !ctx.linksReady) return res(ctx, "refill", "skipped", "CRON_SECRET is not set, so unsubscribe links cannot be made.", due.length);
-  let sent = 0, failed = 0, done = 0;
+  let sent = 0, failed = 0, done = 0, held = 0;
   for (const r of due) {
     if (sent >= capOf(ctx)) break;
     try {
+      if (await heldBack(ctx, r.email)) { held++; continue; }
       if (!(await ctx.claim("refill", r.id))) { done++; continue; } // reminded already (once per order)
       const unsub = ctx.unsubUrl(r.email);
       const lines = r.lines.filter((l) => l.kind !== "other").map((l) => ({ name: l.name, qty: l.qty ?? 1, option: l.option })), days = Math.max(1, Math.round((ctx.now - Date.parse(r.deliveredAt)) / DAY));
       const ok = await ctx.send({ to: r.email, ...refillRequest(ctx.site, { name: r.name, lines, days, kind: r.lines.some((l) => l.kind === "candle") ? "candle" : "incense" }, unsub, ctx.againUrl?.(r.id)), unsubscribeUrl: unsub, campaign: "refill" });
-      if (ok) sent++; else { failed++; await ctx.release("refill", r.id); }
+      if (ok) { sent++; await noteSent(ctx, r.email); } else { failed++; await ctx.release("refill", r.id); }
     } catch { failed++; }
   }
-  const left = due.length - done - sent - failed;
-  return res(ctx, "refill", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}.`, due.length - done, sent);
+  const left = due.length - done - sent - failed - held;
+  return res(ctx, "refill", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}${heldNote(held)}.`, due.length - done, sent);
 }
 
 // ---------- 6. Win-back (nobody has ordered for a while) ----------
@@ -206,16 +217,17 @@ export async function runWinbackJob(ctx: Ctx, store: RefillStore): Promise<JobRe
   if (ctx.dry) return res(ctx, "winback", "ok", due.length ? `${due.length} win-back note${due.length === 1 ? "" : "s"} would be sent now (not yet sent before).` : "No one is due a win-back note right now.", Math.min(due.length, capOf(ctx)));
   if (!ctx.emailReady) return res(ctx, "winback", "skipped", "Email is not set up yet (Resend key missing).", due.length);
   if (due.length && !ctx.linksReady) return res(ctx, "winback", "skipped", "CRON_SECRET is not set, so unsubscribe links cannot be made.", due.length);
-  let sent = 0, failed = 0, done = 0;
+  let sent = 0, failed = 0, done = 0, held = 0;
   for (const r of due) {
     if (sent >= capOf(ctx)) break;
     try {
+      if (await heldBack(ctx, r.email)) { held++; continue; }
       if (!(await ctx.claim("winback", r.id))) { done++; continue; }
       const unsub = ctx.unsubUrl(r.email);
       const ok = await ctx.send({ to: r.email, ...winbackRequest(ctx.site, { name: r.name, ritual: r.lines.some((l) => l.kind !== "other"), lines: r.lines.map((l) => ({ name: l.name, qty: l.qty ?? 1, option: l.option })), days: Math.round((ctx.now - Date.parse(r.deliveredAt)) / DAY) }, unsub, ctx.againUrl?.(r.id)), unsubscribeUrl: unsub, campaign: "winback" });
-      if (ok) sent++; else { failed++; await ctx.release("winback", r.id); }
+      if (ok) { sent++; await noteSent(ctx, r.email); } else { failed++; await ctx.release("winback", r.id); }
     } catch { failed++; }
   }
-  const left = due.length - done - sent - failed;
-  return res(ctx, "winback", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}.`, due.length - done, sent);
+  const left = due.length - done - sent - failed - held;
+  return res(ctx, "winback", failed && !sent ? "error" : "ok", `Sent ${sent}${left > 0 ? ` (limit of ${capOf(ctx)} per run, ${left} more go tomorrow)` : ""}${failed ? `, ${failed} could not be sent` : ""}${heldNote(held)}.`, due.length - done, sent);
 }
