@@ -2,7 +2,7 @@
 // The order sheet: where the order is (stepper), the ONE next step as a big button, the details, a short history,
 // and everything else (cancel, refund, slip, note, manual status) tucked in a "More" menu that only lists what is valid right now.
 import { useEffect, useState } from "react";
-import { Check, Ellipsis, ExternalLink, FileText, MessageCircle, Pencil, Phone, Printer, StickyNote, Undo2 } from "lucide-react";
+import { Check, Ellipsis, ExternalLink, FileText, Mail, MessageCircle, Pencil, Phone, Printer, StickyNote, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { inrPaise } from "../../lib/money";
@@ -15,6 +15,7 @@ import { plainError } from "./plain";
 import { AddressEditor, CancelOrder, PartialRefund, printSlip } from "./OrderTools";
 import { InlineStatus, SidePanel, StatusPill, useConfirm } from "./ui";
 import { COURIER_NAME, courierName, courierOf, trackUrl, type Courier } from "../../server/couriers/model";
+import { checkAddress } from "../../server/address-check";
 import AddressCheck from "./AddressCheck";
 import CourierCompare, { defaultCourier, useQuotes } from "./CourierCompare";
 import { ageText, isClosed, logText, manualStatuses, needsCodConfirm, nextStep, STATUS_TONE, statusLabel, stepRequest, STEPS, stepsDone, waLink, whenText, type Addr, type Next } from "./orders-model";
@@ -90,6 +91,8 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
         {addr && <DropdownMenuItem onSelect={() => printSlip(o, addr)}><Printer aria-hidden="true" />Print slip and label</DropdownMenuItem>}
         <DropdownMenuItem asChild><a href={`/invoice/${o.id}?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noreferrer"><FileText aria-hidden="true" />Invoice</a></DropdownMenuItem>
         <DropdownMenuItem asChild><a href={`/track?id=${o.id}`} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Customer tracking page</a></DropdownMenuItem>
+        {o.email && <DropdownMenuItem asChild><a href={mailTo(o, addr?.name || o.name || "", "hello")}><Mail aria-hidden="true" />Email customer</a></DropdownMenuItem>}
+        {addr?.phone && <DropdownMenuItem asChild><a href={`tel:${addr.phone}`}><Phone aria-hidden="true" />Call customer</a></DropdownMenuItem>}
         <DropdownMenuSeparator />
         {can(role, "orders.manage") && <DropdownMenuItem onSelect={() => setTool("note")}><StickyNote aria-hidden="true" />{o.note ? "Edit internal note" : "Add internal note"}</DropdownMenuItem>}
         {can(role, "orders.manage") && addr && <DropdownMenuItem disabled={!canEditAddr} onSelect={() => setTool("address")}><Pencil aria-hidden="true" /><MenuText t="Edit delivery address" why={canEditAddr ? "" : o.trackingRef ? "Cancel the shipment first" : "Not possible for a finished order"} /></DropdownMenuItem>}
@@ -116,6 +119,11 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
           </div>}
           {cod && o.codConfirmed && !o.trackingRef && !closed && o.status !== "delivered" && <div className="adx-next-acts"><InlineStatus tone="ok">Confirmed with the customer</InlineStatus>{can(role, "orders.manage") && <Button variant="ghost" disabled={!!busy} onClick={() => run({ codConfirmed: false }, "Marked as not confirmed.", { codConfirmed: false })}>Undo</Button>}</div>}
           {addr && !o.trackingRef && !closed && o.status !== "delivered" && <AddressCheck addr={addr} />}
+          {addr && !o.trackingRef && !closed && o.status !== "delivered" && checkAddress(addr).length > 0 && <div className="adx-next-acts">
+            {addr.phone && <Button variant="outline" asChild><a href={`tel:${addr.phone}`}><Phone size={16} aria-hidden="true" />Call</a></Button>}
+            <Button variant="outline" asChild><a href={mailTo(o, addr.name, "address")}><Mail size={16} aria-hidden="true" />Ask for the address</a></Button>
+            {can(role, "orders.manage") && canEditAddr && <Button variant="outline" onClick={() => setTool("address")}><Pencil size={16} aria-hidden="true" />Edit address</Button>}
+          </div>}
           {compare && <CourierCompare quotes={quotes} value={eff} onChange={setChosen} disabled={!!busy} charged={o.shippingPaise + o.codFeePaise} />}
           {o.trackingRef && !isClaim(o.trackingRef) && <p className="adx-awb">{courierName(o.courier)} tracking number <b>{o.trackingRef}</b> <a href={trackUrl(courierOf(o), o.trackingRef)} target="_blank" rel="noreferrer">Track with {courierName(o.courier)} <ExternalLink size={12} aria-hidden="true" /></a></p>}
           {cod && o.status === "shipped" && <p className="adx-awb">Cash on delivery: the courier collects <b>{inrPaise(o.totalPaise)}</b>.</p>}
@@ -190,4 +198,14 @@ function Timeline({ o, log }: { o: Order; log: LogRow[] | null }) {
     <ol className="adx-hist">{shown.map((r, i) => <li key={i}><span className="adx-tl-dot" aria-hidden="true" /><div><span>{r.text}</span>{(r.at || r.who) && <small>{r.at && <time dateTime={r.at}>{whenText(r.at)}</time>}{r.who ? ` · ${r.who}` : ""}</small>}</div></li>)}</ol>
     {log && log.length === 0 && !can("manager", "activity.view") ? null : null}
   </>;
+}
+
+/** A ready-to-send email to the customer about this order. "address" asks for the full address and a landmark. */
+function mailTo(o: { id: string; email: string }, name: string, kind: "address" | "hello") {
+  const first = name.trim().split(/\s+/)[0] || "there";
+  const subject = kind === "address" ? `Your 22° North order ${o.id}: we need your full address` : `Your 22° North order ${o.id}`;
+  const body = kind === "address"
+    ? `Hi ${first},\n\nThank you for your order ${o.id}. Before we can ship it, could you reply with your full delivery address (house or flat number, street, area) and a nearby landmark?\n\nWe will send it out as soon as we hear from you.\n\nWarm regards,\n22° North`
+    : `Hi ${first},\n\nA quick note about your order ${o.id}.\n\nWarm regards,\n22° North`;
+  return `mailto:${o.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
