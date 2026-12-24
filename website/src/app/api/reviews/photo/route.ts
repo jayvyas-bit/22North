@@ -21,7 +21,8 @@ export async function POST(req: Request) {
   if (!supabaseConfigured()) return Response.json({ error: "unavailable" }, { status: 503, headers: H });
   const form = await req.formData().catch(() => null);
   const order = String(form?.get("order") ?? ""), token = String(form?.get("token") ?? ""), file = form?.get("file");
-  if (!/^22N-[A-Z0-9]{8}$/.test(order) || !reviewTokenValid(order, token)) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!/^22N-[0-9A-F]{8}$/.test(order) || !reviewTokenValid(order, token)) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await allow(req, "review-photo-order", 6, 86400, order))) return tooMany(); // a buyer needs a few photos, not hundreds
   const o = await orders.get(order); // only a real, shipped order may upload
   if (!o || !["delivered", "shipped"].includes(o.status)) return Response.json({ error: "not_bought" }, { status: 403, headers: H });
   if (!(file instanceof File)) return Response.json({ error: "invalid" }, { status: 422, headers: H });

@@ -21,7 +21,7 @@ export default function PaperHero({ line1 = "We make your home", line2 = "smell 
       <svg className="ph-loop ph-loop-r" viewBox="0 0 354 487" aria-hidden="true"><path pathLength={1} d="M250.687 12.2982C192.69 52.7982 114.69 199.814 245.687 315.798C376.684 431.783 364.19 140.889 235.187 83.2982C153.19 46.6926 54.8365 106.798 30.1893 172.298C-59.5565 410.798 277.687 471.798 277.687 471.798" /></svg>
       <h1><span><i>{line1}</i></span><span><i>{line2}</i></span></h1>
       <img className="ph-crew ph-crew-img" src="/hero/people.webp" width={1604} height={815} alt="Three people carrying signs for candles, incense and home objects" fetchPriority="high" decoding="async" />
-      {film && <video className="ph-crew ph-vid" src="/hero/people.mp4" poster="/hero/people-poster.jpg" width={1280} height={720} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onCanPlay={() => setReady(true)} />}
+      {film && <video className="ph-crew ph-vid" src="/hero/people.mp4" poster="/hero/people-poster.webp" width={1280} height={720} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onCanPlay={() => setReady(true)} />}
     </section>
   );
 }

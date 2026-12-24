@@ -29,7 +29,12 @@ export async function POST(req: Request) {
   const o = await orders.get(b.orderId);
   if (!o || o.email.toLowerCase() !== b.email) return Response.json({ error: "not_found" }, { status: 404, headers: H });
   if (!["shipped", "delivered"].includes(o.status)) return Response.json({ error: "not_delivered" }, { status: 409, headers: H });
-  if (Date.now() - new Date(o.createdAt).getTime() > (WINDOW_DAYS + 30) * 86400_000) return Response.json({ error: "too_old" }, { status: 409, headers: H }); // loose cap: we do not store the delivery date, so the owner judges the 7 days
+  if (Date.now() - new Date(o.createdAt).getTime() > (WINDOW_DAYS + 30) * 86400_000) return Response.json({ error: "too_old" }, { status: 409, headers: H }); // outer cap for shipped orders, where we have no delivery date yet
+  if (o.status === "delivered") { // updated_at is stamped when the status flips, the same proxy the review emails use; 3 days of grace for a late status update
+    const { data: st } = await supabase().from("orders").select("updated_at").eq("id", o.id).maybeSingle();
+    const at = st?.updated_at ? Date.parse(st.updated_at) : NaN;
+    if (Number.isFinite(at) && Date.now() - at > (WINDOW_DAYS + 3) * 86400_000) return Response.json({ error: "too_old" }, { status: 409, headers: H });
+  }
   const open = await supabase().from("return_requests").select("id").eq("order_id", o.id).in("status", ["requested", "approved"]).limit(1);
   if (open.data?.length) return Response.json({ error: "already_open" }, { status: 409, headers: H });
   const { data: row, error } = await supabase().from("return_requests").insert({ order_id: o.id, email: b.email, kind: b.kind, reason: b.reason, details: b.details }).select("id").single();
