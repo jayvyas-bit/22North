@@ -17,6 +17,9 @@
   .ph-crew { width: 106vw; max-width: none; height: auto; min-height: 0; }
 }
 
+/* Around 1728px wide (large laptops) the crew fills the screen too tightly, so scale it down a little, anchored to the bottom. */
+@media (min-width: 1600px) and (max-width: 1860px) and (orientation: landscape) { .ph-crew { scale: .86; transform-origin: 50% 100%; } }
+
 /* Two orange loops at the edges, behind the headline, drawn in once. */
 .ph-loop { position: absolute; z-index: 1; pointer-events: none; overflow: visible; opacity: .13; color: var(--navy); }
 .ph-loop path { fill: none; stroke: currentColor; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ph-draw 2.2s cubic-bezier(.16, 1, .3, 1) 1.1s forwards; }
