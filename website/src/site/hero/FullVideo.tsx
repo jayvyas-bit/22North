@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "../Link";
 import "./FullVideo.css";
 
 // Swap this one line for a different film.
@@ -26,6 +27,7 @@ export default function FullVideo() {
   return (
     <section ref={box} className="fv" aria-label="Film">
       <video ref={vid} className="fv-video" src={SRC} muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
+      <div className="fv-copy"><h2 className="fv-line">Light something slow.</h2><Link to="/collections" label="Collections" className="fv-link">Shop the collection</Link></div>
     </section>
   );
 }

@@ -31,7 +31,7 @@ export default function Products() {
         <h2 id="pr-h" className="pr-title">Shop</h2>
         <Button href="/collections" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); go("Collections", "/collections"); }}>View all products</Button>
       </div>
-      <div className="cp pr-cp" style={lights ? undefined : NIGHT_PAGE}>
+      <div className="cp pr-cp" data-n={items.length} style={lights ? undefined : NIGHT_PAGE}>
         <div className="cp-grid">
           {items.map((p) => <Tile key={p.id} p={p} stock={stock} onAdd={add} onOpen={(id) => { const d = catalog.find((x) => x.id === id); if (d) go(d.name, `/products/${d.slug}`); }} />)}
         </div>

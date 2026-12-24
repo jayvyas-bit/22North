@@ -60,12 +60,16 @@ export default function Ribbon() {
       <svg viewBox="0 0 1440 370" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <path id="rb-curve" d={`${CURVE} L5000 507`} fill="none" />
+          <linearGradient id="rb-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
+            <stop offset="0" stopColor="#000" /><stop offset="0.09" stopColor="#fff" /><stop offset="0.91" stopColor="#fff" /><stop offset="1" stopColor="#000" />
+          </linearGradient>
+          <mask id="rb-edge" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1700" height="600"><rect x="0" y="-100" width="1440" height="600" fill="url(#rb-fade)" /></mask>
           <mask id="rb-mask" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1700" height="600">
             <path ref={mask} d={CURVE} stroke="#fff" strokeWidth="154" strokeLinecap="round" fill="none" />
           </mask>
         </defs>
         <path ref={band} className="rb-band" d={CURVE} strokeWidth="154" strokeLinecap="round" fill="none" />
-        <g mask="url(#rb-mask)"><text className="rb-text" fontSize="64" dominantBaseline="central"><textPath ref={tp} href="#rb-curve" startOffset="-1500">{LINE}</textPath></text></g>
+        <g mask="url(#rb-mask)"><g mask="url(#rb-edge)"><text className="rb-text" fontSize="64" dominantBaseline="central"><textPath ref={tp} href="#rb-curve" startOffset="-1500">{LINE}</textPath></text></g></g>
       </svg>
     </section>
   );

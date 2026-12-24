@@ -2,7 +2,7 @@
 import { Button, TextField } from "../../ui";
 import { inrPaise } from "../../lib/money";
 import { priceFor } from "../../site/product-data";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PageChrome from "../../site/PageChrome";
 import { useCatalog, useShop } from "../../site/catalog-context";
@@ -19,7 +19,25 @@ const TABS: [Tab, string][] = [["stars", "North Rituals"], ["orders", "Orders"],
 const OLD: Record<string, Tab> = { rewards: "stars", overview: "stars", addresses: "settings", details: "settings" };
 // Points are worked out from paid orders, nothing is stored. Change the rule here.
 import { StarMark, StarSky } from "../../site/NorthStar";
-import { STAR_PERCENT, STAR_DAYS } from "../../site/stars-rule";
+import { STAR_PERCENT, STAR_DAYS, starsEarnedPaise } from "../../site/stars-rule";
+// WhatsApp is how most buyers here ask for help. A plain wa.me link with the order number already typed in.
+const WA_NUMBER = (ENV.WHATSAPP || ENV.PHONE || "+91 97699 47236").replace(/\D/g, "");
+const wa = (text: string) => `https://wa.me/${WA_NUMBER.length === 10 ? "91" + WA_NUMBER : WA_NUMBER}?text=${encodeURIComponent(text)}`;
+const STEP = ["Placed", "Packed", "Shipped", "Delivered"];
+const stepOf = (st: string) => st === "delivered" ? 3 : st === "shipped" ? 2 : st === "packed" ? 1 : ["placed", "paid"].includes(st) ? 0 : -1;
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// A number that counts up to its value (one short rAF; with reduced motion it just shows).
+function useCountUp(to: number) {
+  const [v, setV] = useState(0), from = useRef(0);
+  useEffect(() => {
+    if (reduced()) { setV(to); from.current = to; return; }
+    const a = from.current, t0 = performance.now(); let raf = 0;
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3); setV(Math.round(a + (to - a) * e)); if (k < 1) raf = requestAnimationFrame(tick); else from.current = to; };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return v;
+}
 const blank: Addr = { id: "", label: "Home", name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
 export default function Account() {
@@ -28,7 +46,7 @@ export default function Account() {
   const [contact, setContact] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
   const [limit, setLimit] = useState(50), [more, setMore] = useState(false), [rows, setRows] = useState<any[] | null>(null), [err, setErr] = useState(""), [oerr, setOerr] = useState(""), [toast, setToast] = useState<{ t: string; undo?: () => void; ms: number; id: number } | null>(null), toastTimer = useRef(0), [outBusy, setOutBusy] = useState(false);
   const [recovery, setRecovery] = useState(false);
-  useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); }, []);
+  useEffect(() => { if (new URLSearchParams(location.search).get("reset")) setRecovery(true); const raw = location.hash.slice(1), h = (OLD[raw] ?? raw) as Tab; if (TABS.some(([k]) => k === h)) setTab(h); else { try { const m = localStorage.getItem("22n-ac-tab") as Tab; if (TABS.some(([k]) => k === m)) setTab(m); } catch { /* private mode */ } } }, []);
   useEffect(() => { if (ready && !signedIn) openAuth("in", "/account"); }, [ready, signedIn]);
   const load = useCallback(async () => {
     if (!token) return;
@@ -66,6 +84,14 @@ export default function Account() {
   useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
   const [panel, setPanel] = useState<null | "details" | "addresses" | "password" | "mobile" | "email">(null), [all, setAll] = useState(false), [detail, setDetail] = useState<any>(null);
 
+  // The tab underline slides to the chosen tab: measure the button, hand its left and width to CSS.
+  const nav = useRef<HTMLElement>(null);
+  const place = useCallback(() => { const n = nav.current, b = n?.querySelector<HTMLElement>("[aria-current=page]"); if (n && b) { n.style.setProperty("--x", b.offsetLeft + "px"); n.style.setProperty("--w", b.offsetWidth + "px"); } }, []);
+  useLayoutEffect(() => { place(); nav.current?.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: reduced() ? "auto" : "smooth" }); }, [tab, ready, signedIn, place]);
+  useEffect(() => { addEventListener("resize", place); document.fonts?.ready.then(place); return () => removeEventListener("resize", place); }, [place]);
+  const shownBal = useCountUp(stars ? stars.balancePaise / 100 : 0);
+  const copyId = (id: string) => { navigator.clipboard?.writeText(id).then(() => flash("Order number copied."), () => flash(id)); };
+
   if (!ready) return <PageChrome><h1>Your account.</h1></PageChrome>;
   if (!sb || !signedIn) return <PageChrome><h1>Sign in.</h1><p className="cx-lede">Sign in to see your orders, addresses and wishlist.</p><Button onClick={() => openAuth("in", "/account")}>Sign in</Button></PageChrome>;
 
@@ -89,14 +115,21 @@ export default function Account() {
   const bal = stars?.balancePaise ?? 0, next = stars?.lots[0];
   const lvl = (bal >= 50000 ? 3 : bal >= 20000 ? 2 : bal > 0 ? 1 : 0) as 0 | 1 | 2 | 3;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const go = (k: Tab) => { setTab(k); setAll(false); setPanel(null); history.replaceState(null, "", "#" + k); };
+  const go = (k: Tab) => { setTab(k); setAll(false); setPanel(null); history.replaceState(null, "", "#" + k); try { localStorage.setItem("22n-ac-tab", k); } catch { /* private mode */ } };
+  const addToBag = (d: any, sc: number) => window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }));
+  // Rituals on their way: orders paid for but not yet delivered will earn these once they arrive.
+  const coming = (rows ?? []).filter((o) => ["placed", "paid", "packed", "shipped"].includes(o.status));
+  const comingPaise = coming.reduce((c: number, o: any) => c + starsEarnedPaise(o.subtotalPaise ?? 0, o.discountPaise ?? 0), 0);
+  // Things that need the shopper now: a COD order waiting for their confirmation, a parcel the courier could not deliver.
+  const todo = (rows ?? []).filter((o) => (o.method === "cod" && ["placed", "paid"].includes(o.status) && !o.shipping && !o.codConfirmed) || ["ndr", "rto_initiated", "rto_delivered"].includes(o.issue));
   const sName = profile.name || contact.name, sPhone = profile.phone || contact.phone, a0 = addrs[0];
   return (
     <PageChrome>
       <div className="ac">
         <aside className="ac-side">
           <h1 className="ac-hi" aria-live="polite">{first ? `Hi, ${cap(first)}` : rows === null && !oerr ? "\u00A0" : "Welcome"}</h1>
-          <nav className="ac-nav" aria-label="Account sections">
+          <nav className="ac-nav" aria-label="Account sections" ref={nav}>
+            <span className="ac-ind" aria-hidden="true" />
             {TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{k === "stars" && <StarMark size={15} className="ac-nav-ic" />}{l}</button>)}
           </nav>
         </aside>
@@ -105,14 +138,17 @@ export default function Account() {
           {toast && <div key={toast.id} className="ac-toast" role="status" style={{ "--ms": `${toast.ms}ms` } as React.CSSProperties}><span>{toast.t}</span>{toast.undo && <button type="button" className="ac-toast-undo" onClick={() => { window.clearTimeout(toastTimer.current); setToast(null); toast.undo!(); }}>Undo</button>}{toast.undo && <i className="ac-toast-bar" aria-hidden="true" />}</div>}
           {err && <p className="cx-msg cx-bad" role="alert">{err}</p>}
 
+          <div className="ac-pane" key={tab}>
           {tab === "stars" && (
             <>
               <h2 className="ac-vh">North Rituals</h2>
               <div className="ac-hero">
                 <div className="ac-hero-l">
                   <p className="ac-cap"><StarMark size={16} className="ac-hero-ic" />North Rituals</p>
-                  <p className="ac-big">{stars === null ? "…" : bal / 100}</p>
-                  <p className="ac-sub">{bal > 0 ? `${inrPaise(bal)} to spend` : "Earned on your first delivered order"}</p>
+                  <p className="ac-big" aria-label={stars === null ? "Loading" : `${bal / 100} North Rituals`}>{stars === null ? <span className="ac-skel ac-skel-n" /> : shownBal}</p>
+                  <p className="ac-sub">{bal > 0 ? `${inrPaise(bal)} to spend, 1 ritual = ₹1` : "Earned on your first delivered order"}</p>
+                  {comingPaise > 0 && <p className="ac-pend" role="status">+{comingPaise / 100} on the way{coming.length === 1 ? <> when <b>{coming[0].id}</b> arrives</> : <> as your {coming.length} orders arrive</>}</p>}
+                  <Link to="/collections" label="Collections" className={`cx-btn cx-btn--sm${bal > 0 ? "" : " ghost"} ac-cta`}>{bal > 0 ? "Spend them at checkout" : "Shop the collection"}</Link>
                 </div>
                 <dl className="ac-hero-r">
                   <div><dt>Earn</dt><dd>{STAR_PERCENT}% back</dd></div>
@@ -122,7 +158,7 @@ export default function Account() {
               </div>
               {all && stars && stars.lots.length > 1 && <><h3 className="ac-h">Expiring</h3><div className="ac-lines2">{stars.lots.map((l, i) => <div className="ac-line" key={i}><span>{l.remainingPaise / 100} North Rituals</span><span className="ac-meta">by {new Date(l.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>)}</div></>}
               <h3 className="ac-h">Activity</h3>
-              {stars === null ? null : stars.history.length === 0 ? <p className="ac-empty">Your first North Rituals arrive with your first delivered order.</p> : (
+              {stars === null ? null : stars.history.length === 0 ? <ol className="ac-how"><li><b>Shop</b><span>Every order earns {STAR_PERCENT}% back on what you pay for the goods.</span></li><li><b>We deliver</b><span>Your rituals arrive once the parcel is delivered to you.</span></li><li><b>Spend</b><span>1 ritual is ₹1 off your next order. They last {STAR_DAYS} days.</span></li></ol> : (
                 <div className="ac-lines2">{(all ? stars.history : stars.history.slice(0, 3)).map((e, i) => { const plus = e.kind === "earned" || (e.kind === "adjusted" && e.paise > 0); return <div className="ac-line" key={i}><span className="ac-meta">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span><span className="ac-grow">{e.kind === "earned" ? "Earned" : e.kind === "spent" ? "Spent" : e.kind === "adjusted" ? (plus ? "Added" : "Taken back") : "Expired"}{e.orderId ? ` · ${e.orderId}` : ""}</span><b className={plus ? "ac-plus" : ""}>{plus ? "+" : "−"}{Math.abs(e.paise) / 100}</b></div>; })}</div>)}
               {stars && (stars.history.length > 3 || stars.lots.length > 1) && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show less" : "Show all activity"}</button></p>}
             </>)}
@@ -130,16 +166,25 @@ export default function Account() {
           {tab === "orders" && (
             <>
               <h2 className="ac-vh">Orders</h2>
-              {rows === null ? (oerr ? <div className="ac-blank"><h3>We could not load your orders</h3><button type="button" className="ac-ghost" onClick={load}>Try again</button></div> : <p className="cx-lede">Loading…</p>) : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
+              {rows === null ? (oerr ? <div className="ac-blank"><h3>We could not load your orders</h3><Button variant="ghost" size="sm" onClick={load}>Try again</Button></div> : <div className="ac-olist" aria-busy="true" aria-label="Loading your orders">{[0, 1, 2].map((i) => <div className="ac-order ac-order-sk" key={i}><span className="ac-skel ac-skel-t" /><div><span className="ac-skel ac-skel-l" /><span className="ac-skel ac-skel-s" /></div></div>)}</div>) : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><p>Your orders, tracking and invoices will appear here.</p><Link to="/collections" label="Collections" className="cx-btn cx-btn--sm ghost">Browse the collection</Link></div> : (
+                <>
+                {todo.length > 0 && <div className="ac-alert" role="status"><p className="ac-alert-h">{todo.length === 1 ? "One order needs you" : `${todo.length} orders need you`}</p>{todo.slice(0, 2).map((o) => <div className="ac-alert-r" key={o.id}><span>{o.issue ? `${o.id}: the courier could not deliver.` : `${o.id}: confirm it so we can pack it.`}</span><Button size="sm" onClick={() => setDetail(o)}>{o.issue ? "See what to do" : "Confirm"}</Button></div>)}</div>}
                 <div className="ac-olist">{(all ? rows : rows.slice(0, 3)).map((o) => {
                   const n = o.lines.reduce((c: number, l: any) => c + l.qty, 0);
                   return (
                   <div className="ac-order" key={o.id}>
                     <div className="ac-thumbs" aria-hidden="true">{thumbs(o.lines).map((t, i) => <img key={i} src={t.img} alt="" className={t.contain ? "ac-contain" : ""} loading="lazy" decoding="async" />)}</div>
-                    <div className="ac-oinfo"><h3><button type="button" className="ac-oid" onClick={() => setDetail(o)} aria-label={`Order ${o.id}, view details`}>{o.id}</button></h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
+                    <div className="ac-oinfo"><h3><button type="button" className="ac-oid" onClick={() => setDetail(o)} aria-label={`Order ${o.id}, view details`}>{o.id}</button><button type="button" className="ac-copy" aria-label={`Copy order number ${o.id}`} onClick={() => copyId(o.id)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg></button></h3><p className="ac-meta">{new Date(o.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {n} item{n > 1 ? "s" : ""} · {inrPaise(o.totalPaise)}</p></div>
                     <div className="ac-oside"><span className="ac-status" data-s={o.status}>{LABEL[o.status] ?? o.status}</span>
-                      {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)}</p>}<p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <><a href={`/track?id=${o.id}`}>Track</a><a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}{o.review && <a href={o.review}>Review</a>}</>}</p></div>
-                  </div>); })}</div>)}
+</div>
+                    {stepOf(o.status) >= 0 && <ol className="ac-prog" aria-label={`Progress: ${LABEL[o.status] ?? o.status}`}>{STEP.map((t, i) => <li key={t} data-s={i < stepOf(o.status) || o.status === "delivered" ? "done" : i === stepOf(o.status) ? "now" : "next"}><i aria-hidden="true" /><span>{t}</span></li>)}</ol>}
+                    {issueNote(o) && <p className="ac-issue" role="status">{issueNote(o)} <a href={wa(`Hi 22 North, about my order ${o.id}: the courier could not deliver it.`)} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a></p>}
+                    <div className="ac-oact">
+                      {["shipped", "packed"].includes(o.status) && <Link to={`/track?id=${o.id}`} label="Track" className="cx-btn cx-btn--sm">Track order</Link>}
+                      {o.status === "delivered" && <Button size="sm" variant="ghost" onClick={() => reorder(o)}>Buy again</Button>}
+                      <p className="ac-links">{!["awaiting_payment", "cancelled"].includes(o.status) && <>{!["shipped", "packed"].includes(o.status) && <a href={`/track?id=${o.id}`}>Track</a>}<a href={`/invoice/${o.id}`}>Invoice</a>{["shipped", "delivered"].includes(o.status) && <a href={`/returns/request?id=${o.id}`}>Return</a>}{o.review && <a href={o.review}>Review</a>}</>}</p>
+                    </div>
+                  </div>); })}</div></>)}
               {rows && rows.length > 3 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all orders"}</button></p>}
               {all && more && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setLimit((n) => Math.min(200, n + 50))}>Show older orders</button></p>}
             </>)}
@@ -153,6 +198,7 @@ export default function Account() {
                 <div className="ac-sg" data-open={panel === "password" || undefined}><div className="ac-srow"><p className="ac-k">Password</p><p className="ac-v">••••••••</p><button type="button" className="ac-edit" aria-expanded={panel === "password"} onClick={() => setPanel(panel === "password" ? null : "password")}>{panel === "password" ? "Close" : "Change"}</button></div><Fold open={panel === "password"} onClose={() => setPanel(null)}><PasswordForm onDone={() => { flash("Password updated."); setPanel(null); }} /></Fold></div>
                 {lp?.available && <div className="ac-srow"><p className="ac-k">Mobile sign-in</p><p className="ac-v">{lp.last4 ? `•••• ${lp.last4}` : <span className="ac-dim">Not set up</span>}</p><button type="button" className="ac-edit" onClick={() => setPanel("mobile")}>{lp.last4 ? "Change" : "Set up"}</button></div>}
                 <div className="ac-sg" data-open={panel === "email" || undefined}><div className="ac-srow"><p className="ac-k">Email</p><p className="ac-v">{user!.email}</p><button type="button" className="ac-edit" aria-expanded={panel === "email"} onClick={() => setPanel(panel === "email" ? null : "email")}>{panel === "email" ? "Close" : "Change"}</button></div><Fold open={panel === "email"} onClose={() => setPanel(null)}><EmailForm onDone={() => { flash("Check your inbox to confirm."); setPanel(null); }} /></Fold></div>
+                <div className="ac-srow"><p className="ac-k">Help</p><p className="ac-v"><span className="ac-dim">We answer Monday to Saturday, 10am to 6pm.</span></p><span className="ac-acts"><a className="ac-edit" href={wa("Hi 22 North, I need help with my account.")} target="_blank" rel="noopener noreferrer">WhatsApp</a><a className="ac-edit" href="mailto:hello@22north.in">Email</a></span></div>
                 <div className="ac-srow"><p className="ac-k">Devices</p><p className="ac-v"><span className="ac-dim">Signed in on other phones or browsers?</span></p><button type="button" className="ac-edit" disabled={outBusy} onClick={async () => { setOutBusy(true); const { error } = await sb.auth.signOut({ scope: "others" }); setOutBusy(false); flash(error ? "We could not do that. Please try again." : "Signed out everywhere else."); }}>{outBusy ? "Signing out…" : "Sign out others"}</button></div>
               </div>
               <p className="ac-more ac-signout"><button type="button" className="ac-ulink" onClick={() => sb.auth.signOut().then(() => { try { localStorage.removeItem("22n-cart"); } catch { /* private mode */ } location.assign("/"); })}>Sign out</button></p>
@@ -164,7 +210,9 @@ export default function Account() {
           {tab === "wishlist" && (
             <>
               <h2 className="ac-vh">Wishlist</h2>
-              {wish.length === 0 ? <div className="ac-blank"><h3>Nothing saved yet</h3><Link to="/collections" label="Collections" className="ac-ghost">Browse the collection</Link></div> : (
+              {wish.length === 0 ? <div className="ac-blank"><h3>Nothing saved yet</h3><p>Tap the heart on anything you like and it waits here.</p><Link to="/collections" label="Collections" className="cx-btn cx-btn--sm ghost">Browse the collection</Link></div> : (
+                <>
+                {wish.some((slug) => { const d = catalog.find((c) => c.slug === slug); return d && stock[`${d.id}-${d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0}-0`] !== 0; }) && <p className="ac-wall"><Button size="sm" variant="ghost" onClick={() => { let n = 0; for (const slug of wish) { const d = catalog.find((c) => c.slug === slug); if (!d) continue; const sc = d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0; if (stock[`${d.id}-${sc}-0`] === 0) continue; addToBag(d, sc); n++; } flash(n ? `Added ${n} item${n > 1 ? "s" : ""} to your bag.` : "Nothing available to add."); }}>Add everything available to bag</Button></p>}
                 <div className="ac-wgrid">{(all ? wish : wish.slice(0, 6)).map((slug) => { const d = catalog.find((c) => c.slug === slug), sc = d ? (d.scents.length ? (d.scents.find((x) => stock[`${d.id}-${x}-0`] !== 0) ?? d.scents[0]) : 0) : 0, out = !!d && stock[`${d.id}-${sc}-0`] === 0;
                   if (!d) return catalog.length === 0 ? null : (
                     <div className="ac-wcard ac-gone" key={slug}><p>No longer available</p><button type="button" className="ac-ulink" aria-label="Remove unavailable item from wishlist" onClick={() => persist({ wishlist: wish.filter((s) => s !== slug) }, "Removed.")}>Remove</button></div>);
@@ -175,11 +223,12 @@ export default function Account() {
                     {d && <p className="ac-wkind">{d.type}</p>}
                     <Link to={`/products/${slug}`} label={d.name} className="ac-wname">{d.name}</Link>
                     {d && <p className="ac-wprice">{out ? "Sold out" : `${inrPaise(priceFor(d, sc) * 100)} · ${d.size}`}</p>}
-                    {d && <button type="button" className="ac-wadd" disabled={out} onClick={() => window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${d.id}-${sc}-0`, name: d.name, type: d.type, option: (d.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + d.size, price: priceFor(d, sc), img: d.cartImg, contain: d.cartContain } }))}>{out ? "Sold out" : "Add to bag"}</button>}
-                  </div>); })}</div>)}
+                    {d && <button type="button" className="ac-wadd" disabled={out} onClick={() => { addToBag(d, sc); flash(`${d.name} is in your bag.`); }}>{out ? "Sold out" : "Add to bag"}</button>}
+                  </div>); })}</div></>)}
               {wish.length > 0 && <p className="ac-more ac-keep"><Link to="/collections" label="Collections" className="ac-ulink">Continue browsing</Link></p>}
               {wish.length > 6 && <p className="ac-more"><button type="button" className="ac-ulink" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${wish.length} saved`}</button></p>}
             </>)}
+          </div>
           {detail && (
             <Drawer title="Order details" onClose={() => { setDetail(null); setAskCancel(false); }}>
               <div className="ac-od">
@@ -217,9 +266,9 @@ export default function Account() {
                 {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} onSaved={() => flash("Delivery address updated.")} />}
                 {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-box ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
                 <div className="ac-act">
-                  <Button className="ac-outline" onClick={() => reorder(detail)}>Buy again</Button>
+                  <Button variant="ghost" onClick={() => reorder(detail)}>Buy again</Button>
                 </div>
-                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Need help?</a>{ENV.PHONE && <a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>Call {ENV.PHONE}</a>}</p>
+                <p className="ac-links ac-od-links">{!["awaiting_payment", "cancelled"].includes(detail.status) && <><a href={`/track?id=${detail.id}`}>Track</a><a href={`/invoice/${detail.id}`}>Invoice</a></>}{["shipped", "delivered"].includes(detail.status) && <a href={`/returns/request?id=${detail.id}`}>Return</a>}{detail.review && <a href={detail.review}>Write a review</a>}<a href={wa(`Hi 22 North, I need help with order ${detail.id}.`)} target="_blank" rel="noopener noreferrer">WhatsApp us</a><a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Order ${detail.id}`)}`}>Email</a>{ENV.PHONE && <a href={`tel:${ENV.PHONE.replace(/[^+\d]/g, "")}`}>Call {ENV.PHONE}</a>}</p>
               </div>
             </Drawer>)}
         </div>

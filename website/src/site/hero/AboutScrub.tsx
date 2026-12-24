@@ -41,9 +41,9 @@ export default function AboutScrub() {
         if (b > 0) { r = lerp(255, ink[0], b); g = lerp(84, ink[1], b); bl = lerp(0, ink[2], b); al = 1; }
         else { r = lerp(ink[0], 255, a); g = lerp(ink[1], 84, a); bl = lerp(ink[2], 0, a); al = lerp(0.3, 1, a); }
         c.style.color = `rgba(${r | 0},${g | 0},${bl | 0},${al})`;
-        const sc = lerp(1, 1.12, a) - 0.12 * b, rt = tilt[i] * (a - b);
+        const sc = lerp(1, 1.06, a) - 0.06 * b, rt = tilt[i] * (a - b);
         c.style.transform = `scale(${sc.toFixed(3)}) rotate(${rt.toFixed(2)}deg)`;
-        const th = Math.max(0, a - b) * 0.6;
+        const th = Math.max(0, a - b) * 0.35;
         c.style.textShadow = th > 0.02 ? `${th.toFixed(2)}px ${th.toFixed(2)}px 0 #FF5400, -${th.toFixed(2)}px -${th.toFixed(2)}px 0 #FF5400, ${th.toFixed(2)}px -${th.toFixed(2)}px 0 #FF5400, -${th.toFixed(2)}px ${th.toFixed(2)}px 0 #FF5400` : "none";
       });
       tags.forEach((t, i) => {

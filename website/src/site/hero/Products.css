@@ -4,3 +4,9 @@
 .pr .pr-cp .cp-grid { grid-template-columns: repeat(4, 1fr); padding: 0; gap: 32px clamp(8px, 1.2vw, 16px); }
 @media (max-width: 1100px) { .pr .pr-cp .cp-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .pr .pr-cp .cp-grid { grid-template-columns: 1fr; } }
+/* With fewer than four products the row is centred and the cards grow, so it never looks half empty. */
+@media (min-width: 1101px) {
+  .pr .pr-cp[data-n="1"] .cp-grid { grid-template-columns: 1fr; max-width: 34%; margin-inline: auto; }
+  .pr .pr-cp[data-n="2"] .cp-grid { grid-template-columns: repeat(2, 1fr); max-width: 62%; margin-inline: auto; }
+  .pr .pr-cp[data-n="3"] .cp-grid { grid-template-columns: repeat(3, 1fr); max-width: 82%; margin-inline: auto; }
+}

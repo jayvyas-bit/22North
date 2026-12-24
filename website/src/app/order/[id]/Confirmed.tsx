@@ -123,7 +123,7 @@ export default function Confirmed({ id }: { id: string }) {
           <p className="oc-acct">
             Keep your orders, addresses and wishlist in one place.{" "}
             {browserSupabase()
-              ? <button type="button" className="oc-link" onClick={() => openAuth("up", "/account", { email: o.email, name: o.to?.name })}>Create an account</button>
+              ? <button type="button" className="oc-link" onClick={() => openAuth("link", "/account", { email: o.email, name: o.to?.name })}>Save my details, no password</button>
               : <Link to={`/account?email=${encodeURIComponent(o.email)}`} label="Account" className="oc-link">Sign in with {o.email}</Link>}
           </p>)}
         {o && status && !waiting && !cancelled && <Receipt o={o} placed={placed} />}

@@ -6,7 +6,12 @@ import "./BackToTop.css";
 export default function BackToTop() {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const on = () => setShow(window.scrollY > window.innerHeight * 1.2);
+    let last = window.scrollY;
+    // On phones it only appears while scrolling back up, so it never sits on top of what you are reading.
+    const on = () => {
+      const y = window.scrollY, up = y < last; last = y;
+      setShow(y > window.innerHeight * 1.2 && (window.innerWidth > 700 || up));
+    };
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
