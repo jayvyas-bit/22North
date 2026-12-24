@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import "./AboutScrub.css";
 
-const TEXT = "We are Jay, Aishwarya and Khushi. Every scent starts in our own rooms. We burn it, live with it, and change it until it is right. Then we make it by hand, in small batches, in India. 22°\u00a0North is the light we think of while we work.";
+const TEXT = "We are Jay, Aishwarya and Khushi. We burn every scent in our own rooms and change it until it is right. Then we make it by hand, in small batches, in India.";
 const PILLS = ["Ingredients we can name", "Made by hand", "Small batches"];
 /* Timeline in "scroll percent" units, same shape as the reference: letters light up one after another, each settling in two beats; pills pop in at 35, 72 and 96. */
 const SPAN = 85, TOTAL = 102;
