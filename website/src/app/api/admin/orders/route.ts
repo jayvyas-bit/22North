@@ -3,7 +3,7 @@ import { requireAdmin, adminStatus, managerRefundLimit } from "../../../../serve
 import { can, mayRefund } from "../../../../server/permissions";
 import { logAdmin } from "../../../../server/audit";
 import { after } from "next/server";
-import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
+import { sendShipped, sendDelivered, sendCancelled, sendRefunded, sendAddressRequest } from "../../../../server/email";
 import { report } from "../../../../server/errors";
 import { orders } from "../../../../server/orders";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
@@ -17,7 +17,7 @@ import { allow, tooMany } from "../../../../server/ratelimit";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]), courier: z.enum(["delhivery", "shadowfax"]).optional(), reason: z.enum(REASON_CODES).optional() }).strict();
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund", "request_address"]), courier: z.enum(["delhivery", "shadowfax"]).optional(), reason: z.enum(REASON_CODES).optional() }).strict();
 const Q = z.object({ status: z.string().max(30).regex(/^[a-z_]*$/).optional(), q: z.string().max(200).optional() });
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => Response.json({ error, message, ...extra }, { status, headers: H });
 const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional(), reason: z.enum(REASON_CODES).optional() }).strict();
@@ -89,10 +89,18 @@ export async function PATCH(req: Request) {
   const act = Act.safeParse(raw);
   const no = (error = "forbidden") => Response.json({ error }, { status: 403, headers: H });
   if (act.success) {
-    if (act.data.action === "refund" ? !can(who.role, "orders.refund") : !can(who.role, "orders.ship")) return no();
+    if (act.data.action === "refund" ? !can(who.role, "orders.refund") : act.data.action === "request_address" ? !can(who.role, "orders.manage") : !can(who.role, "orders.ship")) return no();
     let o;
     try { o = await orders.get(act.data.id); } catch (e) { await report(e, { where: "admin.orders.get" }); return fail(503, "db_failed", "Could not reach the database. Try again in a minute."); }
     if (!o) return fail(404, "not_found", "That order was not found.");
+    if (act.data.action === "request_address") {
+      if (o.trackingRef || !["placed", "paid"].includes(o.status)) return fail(409, "too_late", "This order is already packed or shipped, so the customer can no longer change the address. Edit it yourself instead.");
+      if (!(await orders.setAddressRequested(o.id, true).catch(() => false))) return fail(503, "needs_migration", "The database needs its small update (migration 0035_address_request) before this can be used. Ask your developer to run it.");
+      await logAdmin(who.email, "address requested", o.id, "customer asked to complete the address");
+      const sent = await sendAddressRequest(o).catch(() => false);
+      if (!sent) await logAdmin(who.email, "email not sent", o.id, "address request email failed or email is not set up");
+      return Response.json({ ok: true, emailed: sent }, { headers: H });
+    }
     if (act.data.action === "refund") {
       if (who.role !== "owner") return fail(403, "owner_only", "Only the owner can refund a whole order."); // money goes out only on an owner's say
       const left = o.totalPaise - (await orders.refunded(o.id));

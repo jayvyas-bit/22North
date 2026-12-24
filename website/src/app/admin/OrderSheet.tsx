@@ -121,7 +121,7 @@ export default function OrderSheet({ o, role, api, reload, say, close, onLocal, 
           {addr && !o.trackingRef && !closed && o.status !== "delivered" && <AddressCheck addr={addr} />}
           {addr && !o.trackingRef && !closed && o.status !== "delivered" && checkAddress(addr).length > 0 && <div className="adx-next-acts">
             {addr.phone && <Button variant="outline" asChild><a href={`tel:${addr.phone}`}><Phone size={16} aria-hidden="true" />Call</a></Button>}
-            <Button variant="outline" asChild><a href={mailTo(o, addr.name, "address")}><Mail size={16} aria-hidden="true" />Ask for the address</a></Button>
+            {can(role, "orders.manage") && canEditAddr && !o.trackingRef && <Button variant="outline" disabled={!!busy || !!o.addressRequested} onClick={async () => { const r = await api("/api/admin/orders", { method: "PATCH", body: JSON.stringify({ id: o.id, action: "request_address" }) }); if (r.ok) { onLocal(o.id, { addressRequested: true }); say(r.data.emailed ? "Asked the customer to complete the address. They have an email and a note in their account." : "Marked in their account. The email did not send, so call or write to them.", !r.data.emailed); } else say(r.data?.message ?? "Could not ask the customer.", true); }}><Mail size={16} aria-hidden="true" />{o.addressRequested ? "Asked. Waiting for the customer" : "Ask customer to fix address"}</Button>}
             {can(role, "orders.manage") && canEditAddr && <Button variant="outline" onClick={() => setTool("address")}><Pencil size={16} aria-hidden="true" />Edit address</Button>}
           </div>}
           {compare && <CourierCompare quotes={quotes} value={eff} onChange={setChosen} disabled={!!busy} charged={o.shippingPaise + o.codFeePaise} />}

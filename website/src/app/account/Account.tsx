@@ -11,6 +11,8 @@ import { useAuth, openAuth, type Addr } from "../../site/auth";
 import { ENV } from "../../site/env";
 import "./account.css";
 
+// The shop asked for a fuller address and the order is still one the customer can change.
+const needsAddress = (o: { addressRequested?: boolean; status: string; shipping?: boolean }) => !!o.addressRequested && ["placed", "paid"].includes(o.status) && !o.shipping;
 // Plain-words note for a parcel the courier could not deliver (same wording as the Track page).
 const issueNote = (o: any) => o.issue === "ndr" && o.status === "shipped" ? `The courier could not deliver${o.attempts > 1 ? ` on ${o.attempts} attempts` : " on the first attempt"}. They usually try again the next working day, so please keep your phone on.` : o.issue === "rto_initiated" ? "The courier could not deliver this parcel and is sending it back to us. Write to us and we will resend it or refund you." : o.issue === "rto_delivered" ? "This parcel has come back to us undelivered. Write to us and we will resend it or refund you." : "";
 const LABEL: Record<string, string> = { awaiting_payment: "Waiting for payment", placed: "Placed", paid: "Paid", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
@@ -118,7 +120,7 @@ export default function Account() {
   const coming = (rows ?? []).filter((o) => ["placed", "paid", "packed", "shipped"].includes(o.status));
   const comingPaise = coming.reduce((c: number, o: any) => c + starsEarnedPaise(o.subtotalPaise ?? 0, o.discountPaise ?? 0), 0);
   // Things that need the shopper now: a COD order waiting for their confirmation, a parcel the courier could not deliver.
-  const todo = (rows ?? []).filter((o) => (o.method === "cod" && ["placed", "paid"].includes(o.status) && !o.shipping && !o.codConfirmed) || ["ndr", "rto_initiated", "rto_delivered"].includes(o.issue));
+  const todo = (rows ?? []).filter((o) => (o.method === "cod" && ["placed", "paid"].includes(o.status) && !o.shipping && !o.codConfirmed) || ["ndr", "rto_initiated", "rto_delivered"].includes(o.issue) || needsAddress(o));
   const sName = profile.name || contact.name, sPhone = profile.phone || contact.phone, a0 = addrs[0];
   return (
     <PageChrome>
@@ -165,7 +167,7 @@ export default function Account() {
               <h2 className="ac-vh">Orders</h2>
               {rows === null ? (oerr ? <div className="ac-blank"><h3>We could not load your orders</h3><Button variant="ghost" size="sm" onClick={load}>Try again</Button></div> : <div className="ac-olist" aria-busy="true" aria-label="Loading your orders">{[0, 1, 2].map((i) => <div className="ac-order ac-order-sk" key={i}><span className="ac-skel ac-skel-t" /><div><span className="ac-skel ac-skel-l" /><span className="ac-skel ac-skel-s" /></div></div>)}</div>) : rows.length === 0 ? <div className="ac-blank"><h3>No orders yet</h3><p>Your orders, tracking and invoices will appear here.</p><Link to="/collections" label="Collections" className="cx-btn cx-btn--sm ghost">Browse the collection</Link></div> : (
                 <>
-                {todo.length > 0 && <div className="ac-alert" role="status"><p className="ac-alert-h">{todo.length === 1 ? "One order needs you" : `${todo.length} orders need you`}</p>{todo.slice(0, 2).map((o) => <div className="ac-alert-r" key={o.id}><span>{o.issue ? `${o.id}: the courier could not deliver.` : `${o.id}: confirm it so we can pack it.`}</span><Button size="sm" onClick={() => setDetail(o)}>{o.issue ? "See what to do" : "Confirm"}</Button></div>)}</div>}
+                {todo.length > 0 && <div className="ac-alert" role="status"><p className="ac-alert-h">{todo.length === 1 ? "One order needs you" : `${todo.length} orders need you`}</p>{todo.slice(0, 2).map((o) => <div className="ac-alert-r" key={o.id}><span>{o.issue ? `${o.id}: the courier could not deliver.` : needsAddress(o) ? `${o.id}: please complete your delivery address.` : `${o.id}: confirm it so we can pack it.`}</span><Button size="sm" onClick={() => setDetail(o)}>{o.issue ? "See what to do" : needsAddress(o) ? "Update address" : "Confirm"}</Button></div>)}</div>}
                 <div className="ac-olist">{(all ? rows : rows.slice(0, 3)).map((o) => {
                   const n = o.lines.reduce((c: number, l: any) => c + l.qty, 0);
                   return (
@@ -260,7 +262,8 @@ export default function Account() {
                   </div>
                 )}
                 {detail.method === "online" && detail.status === "placed" && <p className="ac-od-box ac-od-note">To cancel this order, <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Cancel order ${detail.id}`)}`}>write to us</a> before it ships.</p>}
-                {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} onSaved={() => flash("Delivery address updated.")} />}
+                {needsAddress(detail) && <div className="ac-od-box ac-od-lead" role="status"><p className="ac-od-h">Please complete your address</p><p>We need your full address, with house or flat number, street, area and a nearby landmark, before we can pack this order.</p></div>}
+                {["placed", "paid"].includes(detail.status) && !detail.shipping && <ShipTo key={detail.id} id={detail.id} token={token!} startEdit={needsAddress(detail)} onSaved={() => { flash("Thank you. Your address is updated and we will pack your order."); setRows((r) => r && r.map((x) => x.id === detail.id ? { ...x, addressRequested: false } : x)); setDetail({ ...detail, addressRequested: false }); }} />}
                 {["packed", "shipped"].includes(detail.status) || (["placed", "paid"].includes(detail.status) && detail.shipping) ? <p className="ac-od-box ac-od-note">Need to change the address or cancel? It is already with us, so <a href={`mailto:hello@22north.in?subject=${encodeURIComponent(`Change order ${detail.id}`)}`}>write to us</a> as soon as you can.</p> : null}
                 <div className="ac-act">
                   <Button variant="ghost" onClick={() => reorder(detail)}>Buy again</Button>
@@ -324,8 +327,8 @@ function Details({ name, phone, email, onSave }: { name: string; phone: string; 
 }
 
 // Link a mobile number so it can be used to sign in: current password, then a code sent to the number.
-function ShipTo({ id, token, onSaved }: { id: string; token: string; onSaved: () => void }) {
-  const [a, setA] = useState<any>(null), [edit, setEdit] = useState(false), [e, setE] = useState(""), [b, setB] = useState(false), [gone, setGone] = useState(false);
+function ShipTo({ id, token, onSaved, startEdit = false }: { id: string; token: string; onSaved: () => void; startEdit?: boolean }) {
+  const [a, setA] = useState<any>(null), [edit, setEdit] = useState(startEdit), [e, setE] = useState(""), [b, setB] = useState(false), [gone, setGone] = useState(false);
   const auth = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   useEffect(() => { fetch(`/api/account/orders/${id}`, { headers: auth, cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => setA(j?.address ?? null)).catch(() => {}); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!a || gone) return null;

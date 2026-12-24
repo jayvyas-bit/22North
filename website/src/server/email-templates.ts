@@ -72,6 +72,21 @@ export const orderCancelled = (s: Site, o: TOrder, reason?: Reason | null): Msg 
   };
 };
 
+export const addressRequest = (s: Site, o: TOrder): Msg => {
+  const hi = first(o) ? `${first(o)}, t` : "T", link = `${s.url}/account`;
+  return {
+    subject: `Your 22° North order ${o.id}: please complete your address`,
+    html: layout(s, {
+      preheader: `One quick thing before we can ship order ${o.id}.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "We need a little more on your address.",
+      body: lede(`${hi}hank you for your order. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.`)
+        + p("Sign in to your account, open this order, and update the address. It takes a minute, and we will pack your order as soon as it is done.")
+        + button("Update my address", link)
+        + small("With care,<br>the 22° North studio"),
+    }),
+    text: `${hi}hank you for your order ${o.id}. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.\n\nSign in to your account, open this order, and update the address: ${link}\n\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
+  };
+};
+
 export const orderRefunded = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
   const why = reasonLine(reason), amt = inr(refund(o));
   return {

@@ -3,7 +3,7 @@ import { report } from "./errors";
 import { sendWhatsApp } from "./whatsapp";
 import { orders, type OrderView } from "./orders";
 import type { Reason } from "./cancel-reasons";
-import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, orderRefunded, orderOutForDelivery, deliveryProblem, backInStock, ownerAlert, type Msg } from "./email-templates";
+import { orderConfirmation, orderShipped, orderDelivered, orderCancelled, addressRequest, orderRefunded, orderOutForDelivery, deliveryProblem, backInStock, ownerAlert, type Msg } from "./email-templates";
 import { reviewUrl } from "./reviews";
 import { registerPhotos, type Site } from "./email-layout";
 import { getCatalog } from "./catalog";
@@ -46,6 +46,7 @@ const warm = async () => { try { registerPhotos(await getCatalog({ includeHidden
 export const sendOrderConfirmation = async (o: OrderView) => (await warm(), toCustomer(o, orderConfirmation(site(), o), "confirmed"));
 export const sendShipped = async (o: OrderView) => (await warm(), toCustomer(o, orderShipped(site(), o), "shipped"));
 export const sendDelivered = async (o: OrderView) => (await warm(), toCustomer(o, orderDelivered(site(), o, reviewUrl(SITE(), o.id)), "delivered"));
+export const sendAddressRequest = async (o: OrderView) => toCustomer(o, addressRequest(site(), o));
 export const sendCancelled = async (o: OrderView, reason?: Reason | null) => (await warm(), toCustomer(o, orderCancelled(site(), o, reason)));
 export const sendRefunded = async (o: OrderView, reason?: Reason | null) => { await warm(); const x = await orders.extras([o.id]).catch(() => null); return toCustomer(o, orderRefunded(site(), { ...o, refundedPaise: x?.get(o.id)?.refundedPaise }, reason)); };
 /** Once per order and kind: the "already sent" table (migration 0029) is what stops a repeated courier scan emailing twice. Without it, nothing is sent. */

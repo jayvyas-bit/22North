@@ -9,7 +9,7 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { phone?: string; name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { phone?: string; name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; addressRequested?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
@@ -46,6 +46,8 @@ export interface OrderStore {
   courierSaved(): Promise<boolean>;
   /** Replace the delivery address (admin, before the parcel ships). */
   setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
+  /** Marks (or clears) "the shop asked the customer for a better address". False if migration 0035 has not been run. */
+  setAddressRequested(id: string, on: boolean): Promise<boolean>;
   /** Total refunded so far, in paise. */
   refunded(id: string): Promise<number>;
   /** Atomically adds to the refunded total (negative releases). Returns the new total, or null if it would exceed what was paid. */
@@ -66,7 +68,7 @@ export interface OrderStore {
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  phone: r.phone ?? undefined, name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
+  phone: r.phone ?? undefined, name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, addressRequested: !!r.address_requested_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
 
@@ -232,7 +234,12 @@ supa.invoiceNo = async (id) => {
 supa.setAddress = async (id, a) => {
   const { data, error } = await supabase().from("orders").update({ ship_name: a.name, phone: a.phone, ship_line1: a.line1, ship_line2: a.line2, ship_city: a.city, ship_state: a.state, ship_pincode: a.pincode, updated_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) throw new Error(error.message);
+  if ((data ?? []).length) await supabase().from("orders").update({ address_requested_at: null }).eq("id", id); // the customer answered; ignored if migration 0035 is not run yet
   return (data ?? []).length > 0;
+};
+supa.setAddressRequested = async (id, on) => {
+  const { error } = await supabase().from("orders").update({ address_requested_at: on ? new Date().toISOString() : null }).eq("id", id);
+  return !error;
 };
 supa.refunded = async (id) => { const { data } = await supabase().from("orders").select("refunded_paise").eq("id", id).maybeSingle(); return data?.refunded_paise ?? 0; };
 supa.addRefunded = async (id, paise) => {
@@ -304,7 +311,8 @@ const memory: OrderStore = {
   async extras(ids) { return new Map(ids.map((id) => [id, { refundedPaise: memRef.get(id) ?? 0, state: memAddr.get(id)?.state ?? "" }])); },
   async courierSaved() { return true; },
   async address(id) { return memAddr.get(id) ?? null; },
-  async setAddress(id, a) { if (!mem.has(id)) return false; memAddr.set(id, a); return true; },
+  async setAddress(id, a) { const o = mem.get(id); if (!o) return false; memAddr.set(id, a); o.addressRequested = false; return true; },
+  async setAddressRequested(id, on) { const o = mem.get(id); if (!o) return false; o.addressRequested = on; return true; },
   async refunded(id) { return memRef.get(id) ?? 0; },
   async addRefunded(id, p) { const o = mem.get(id); const n = (memRef.get(id) ?? 0) + p; if (!o || n < 0 || n > o.totalPaise) return null; memRef.set(id, n); return n; },
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
