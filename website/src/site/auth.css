@@ -26,3 +26,4 @@
 .au-f{position:relative}
 .au-note{text-align:center}
 .au form>.au-link{display:flex;width:fit-content;min-height:40px}
+.au-maillink{gap:12px}.au-maillink:hover:not(:disabled){background:rgba(36,28,23,.05)}.au-maillink:focus-visible{outline:2px solid var(--ink-900);outline-offset:2px}.au-maillink:disabled{opacity:.6;cursor:default}.au-maillink svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
