@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_AUTO, parseAuto, cartStage, runCartJob, runSummaryJob, runBackupJob, runReviewJob, isSundayIST, istDate, yesterdayIST, CAP, type Ctx, type CartRow, type CartStore, type ReviewRow, type Mail } from "../src/server/automations";
+import { DEFAULT_AUTO, parseAuto, cartStage, runCartJob, runSummaryJob, runBackupJob, runReviewJob, runRefillJob, refillDue, runWinbackJob, winbackDue, buyerName, isSundayIST, istDate, yesterdayIST, CAP, type Ctx, type CartRow, type CartStore, type ReviewRow, type RefillRow, type Mail } from "../src/server/automations";
 import { dailyAuthorized } from "../src/server/cron";
 import { zipFiles, crc32 } from "../src/server/zip";
 
@@ -183,4 +183,137 @@ test("checkout schema: control characters and RTL overrides are refused in names
   assert.equal(CheckoutBody.safeParse(base).success, true);
   for (const bad of ["a\u0000b", "a\nb", "a\u202eb"]) assert.equal(CheckoutBody.safeParse({ ...base, name: bad }).success, false);
   assert.equal(CheckoutBody.safeParse({ ...base, line2: "x\u0000" }).success, false);
+});
+
+// ---- 5. refill reminders ----
+const rf = (o: Partial<RefillRow> = {}): RefillRow => ({ id: "22N-REFILL01", email: "c@x.in", name: "Asha Rao", deliveredAt: iso(NOW - 26 * D), lines: [{ name: "Stone Candle", kind: "candle" }], orderedSince: false, optedOut: false, ...o });
+const fcfg = on({ refill: { on: true, candleDays: 25, incenseDays: 20 } });
+const fstore = (rows: RefillRow[]) => ({ delivered: async () => rows });
+test("refill config is clamped", () => {
+  const c = parseAuto({ refill: { on: true, candleDays: 1, incenseDays: 9999 } });
+  assert.equal(c.refill.on, true); assert.equal(c.refill.candleDays, 7); assert.equal(c.refill.incenseDays, 90);
+});
+test("refill: candles after 25 days, incense after 20, decor never, and not too old", () => {
+  const c = fcfg.refill;
+  assert.ok(refillDue(rf(), c, NOW));
+  assert.ok(!refillDue(rf({ deliveredAt: iso(NOW - 24 * D) }), c, NOW));
+  assert.ok(refillDue(rf({ deliveredAt: iso(NOW - 21 * D), lines: [{ name: "Sandal", kind: "incense" }] }), c, NOW));
+  assert.ok(!refillDue(rf({ lines: [{ name: "Clay Vessel", kind: "other" }] }), c, NOW));
+  assert.ok(refillDue(rf({ deliveredAt: iso(NOW - 21 * D), lines: [{ name: "Candle", kind: "candle" }, { name: "Sandal", kind: "incense" }] }), c, NOW), "the sooner item counts");
+  assert.ok(!refillDue(rf({ deliveredAt: iso(NOW - 80 * D) }), c, NOW), "old customers are not mailed when switched on");
+});
+test("refill: skipped for opted out and for people who already ordered again", () => {
+  assert.ok(!refillDue(rf({ optedOut: true }), fcfg.refill, NOW));
+  assert.ok(!refillDue(rf({ orderedSince: true }), fcfg.refill, NOW));
+});
+test("refill: preview sends nothing; real run sends once per order", async () => {
+  const dry = rig({ dry: true }, fcfg);
+  const d = await runRefillJob(dry.ctx, fstore([rf()]));
+  assert.equal(d.found, 1); assert.equal(dry.sent.length, 0); assert.equal(dry.claimed.size, 0);
+  const r = rig({}, fcfg), st = fstore([rf(), rf({ id: "22N-REFILL02", email: "d@x.in" })]);
+  const a = await runRefillJob(r.ctx, st); assert.equal(a.sent, 2);
+  assert.match(r.sent[0].subject, /candle/i); assert.ok(r.sent[0].unsubscribeUrl);
+  const b = await runRefillJob(r.ctx, st); assert.equal(b.sent, 0, "never twice for the same order");
+});
+test("refill: a failed send is released so it is tried again, and the daily limit holds", async () => {
+  const f = rig({ send: async () => false }, fcfg);
+  const a = await runRefillJob(f.ctx, fstore([rf()])); assert.equal(a.sent, 0); assert.equal(f.claimed.size, 0);
+  const many = Array.from({ length: CAP + 5 }, (_, i) => rf({ id: "22N-R" + i, email: `u${i}@x.in` }));
+  const m = rig({}, fcfg); const r = await runRefillJob(m.ctx, fstore(many)); assert.equal(r.sent, CAP);
+});
+test("refill: no email set up or no secret means nothing goes out", async () => {
+  const a = rig({ emailReady: false }, fcfg); assert.equal((await runRefillJob(a.ctx, fstore([rf()]))).status, "skipped");
+  const b = rig({ linksReady: false }, fcfg); assert.equal((await runRefillJob(b.ctx, fstore([rf()]))).status, "skipped"); assert.equal(b.sent.length, 0);
+});
+
+// ---- 6. win-back ----
+const wcfg = on({ winback: { on: true, afterDays: 60 } });
+test("win-back config is clamped", () => { const c = parseAuto({ winback: { on: true, afterDays: 1 } }); assert.equal(c.winback.afterDays, 30); assert.equal(parseAuto({}).winback.on, false); });
+test("win-back: 60+ days, not ordered since, not opted out, not too old; decor counts too", () => {
+  const w = (o: Partial<RefillRow>) => winbackDue(rf({ deliveredAt: iso(NOW - 65 * D), ...o }), 60, NOW);
+  assert.ok(w({})); assert.ok(w({ lines: [{ name: "Vessel", kind: "other" }] }));
+  assert.ok(!w({ orderedSince: true })); assert.ok(!w({ optedOut: true }));
+  assert.ok(!w({ deliveredAt: iso(NOW - 50 * D) })); assert.ok(!w({ deliveredAt: iso(NOW - 120 * D) }));
+});
+test("win-back: preview sends nothing; real run once per order", async () => {
+  const st = fstore([rf({ deliveredAt: iso(NOW - 65 * D) })]);
+  const d = rig({ dry: true }, wcfg); assert.equal((await runWinbackJob(d.ctx, st)).found, 1); assert.equal(d.sent.length, 0);
+  const r = rig({}, wcfg); assert.equal((await runWinbackJob(r.ctx, st)).sent, 1); assert.equal((await runWinbackJob(r.ctx, st)).sent, 0);
+});
+
+// ---- greeting name, campaign tags, decor win-back ----
+import { winbackRequest, refillRequest } from "../src/server/email-auto";
+test("buyerName: never greets a gift recipient", () => {
+  assert.equal(buyerName("asha.mehta@gmail.com", "Asha Mehta", ["Asha Mehta"]), "Asha Mehta", "single order, name is in the email");
+  assert.equal(buyerName("a1234@gmail.com", "Priya Shah", ["Priya Shah"]), undefined, "single order, cannot tell: no name");
+  assert.equal(buyerName("x@y.in", "Asha", ["Asha", "Asha", "Priya"]), "Asha", "the name most orders ship to");
+  assert.equal(buyerName("x@y.in", "Priya", ["Asha", "Asha", "Priya"]), undefined, "the gift order is not greeted by the recipient");
+  assert.equal(buyerName("x@y.in", "Asha", ["Asha", "Priya"]), undefined, "a tie is not guessed");
+  assert.equal(buyerName("x@y.in", "", []), undefined);
+});
+test("emails carry campaign tags on the button and the product links", () => {
+  const S = { url: "https://shop.test" }, l = [{ name: "Stone Candle", qty: 1, option: "Oud, 150 g" }];
+  const r = refillRequest(S, { name: "Asha", lines: l, days: 26, kind: "candle" }, "#"), w = winbackRequest(S, { name: "Asha", lines: l, days: 65 }, "#");
+  assert.match(r.html, /account\?utm_source=22north&(amp;)?utm_medium=email&(amp;)?utm_campaign=refill/); assert.match(r.html, /utm_campaign=refill/g);
+  assert.match(w.text, /utm_campaign=winback/); assert.match(r.text, /utm_campaign=refill/);
+});
+test("win-back: a decor-only buyer gets no 'evening ritual' wording", () => {
+  const S = { url: "https://shop.test" }, v = [{ name: "Clay Vessel", qty: 1 }];
+  const d = winbackRequest(S, { name: "Asha", lines: v, days: 65, ritual: false }, "#"), c = winbackRequest(S, { name: "Asha", lines: v, days: 65, ritual: true }, "#");
+  assert.ok(!/ritual|lighting/i.test(d.subject + d.html + d.text)); assert.ok(/ritual/i.test(c.text));
+  assert.match(d.subject, /how is the Clay Vessel looking/i);
+});
+
+// ---- one-tap link, subject length, picture and colour per product ----
+import { againToken, againValid, againUrl } from "../src/server/carts";
+test("refill link: signed per order, opens only that order", () => {
+  process.env.CRON_SECRET = process.env.CRON_SECRET || "test-secret";
+  const t = againToken("22N-AAAA0001");
+  assert.ok(againValid("22N-AAAA0001", t)); assert.ok(!againValid("22N-AAAA0002", t)); assert.ok(!againValid("22N-AAAA0001", "x".repeat(32)));
+  assert.match(againUrl("https://shop.test", "22N-AAAA0001")!, /^https:\/\/shop\.test\/checkout\?again=22N-AAAA0001\.[0-9a-f]{32}$/);
+});
+test("refill email: direct link skips sign-in wording; subjects fit a phone; pictures match the product", () => {
+  const S = { url: "https://shop.test" }, long = [{ name: "Stone Candle", qty: 1, option: "The White Hour, 150 g" }];
+  const d = refillRequest(S, { name: "Asha", lines: long, days: 26, kind: "candle" }, "#", "https://shop.test/checkout?again=X.Y");
+  assert.match(d.html, /checkout\?again=X\.Y&(amp;)?utm_campaign|checkout\?again=X\.Y\?|checkout\?again=X\.Y&/); assert.ok(/No sign-in needed/.test(d.text)); assert.ok(!/Sign in and tap/.test(d.text));
+  assert.ok(d.subject.length <= 46, d.subject);
+  const f = refillRequest(S, { name: "Asha", lines: long, days: 26, kind: "candle" }, "#");
+  assert.ok(/Sign in and tap/.test(f.text), "without a link it falls back to the account");
+  assert.match(d.html, /hero-lit/); assert.match(refillRequest(S, { lines: [{ name: "Morning Sandal", qty: 1 }], days: 21, kind: "incense" }, "#").html, /hero-incense/);
+  const w = winbackRequest(S, { name: "Rohan Subramanian", lines: [{ name: "Terracotta Jar with Lid", qty: 1, option: "Sand" }], days: 70, ritual: false }, "#");
+  assert.ok(w.subject.length <= 46, w.subject);
+});
+
+// ---- email results: tagging, names, and the numbers ----
+import { tagLinks, summarize, roi, CAMPAIGNS, SALES, CAMPAIGN } from "../src/server/email-metrics-core";
+const SITE = "https://22north-website.vercel.app";
+test("tagLinks tags shop links in html and text, once, and leaves API links alone", () => {
+  const html = `<a href="${SITE}/shop">a</a> <a href="${SITE}/checkout?again=1#x">b</a> <a href="${SITE}/api/unsubscribe?e=a&t=b">u</a> <a href="${SITE}/shop?utm_campaign=refill">c</a> <a href="https://elsewhere.com/x">d</a>`;
+  const out = tagLinks(html, SITE, "winback");
+  assert.match(out, /\/shop\?utm_source=22north&utm_medium=email&utm_campaign=winback"/);
+  assert.match(out, /again=1&utm_source=22north&utm_medium=email&utm_campaign=winback#x"/);
+  assert.match(out, /\/api\/unsubscribe\?e=a&t=b"/);
+  assert.equal((out.match(/utm_campaign=refill/g) ?? []).length, 1);
+  assert.doesNotMatch(out, /elsewhere\.com[^"]*utm_/);
+  assert.equal(tagLinks("see " + SITE + "/shop now", SITE, "refill"), `see ${SITE}/shop?utm_source=22north&utm_medium=email&utm_campaign=refill now`);
+  assert.equal(tagLinks(html, SITE, "Bad Name!"), html);
+});
+test("every campaign name is valid and sales emails are a subset", () => {
+  for (const k of Object.keys(CAMPAIGNS)) assert.match(k, CAMPAIGN);
+  for (const k of SALES) assert.ok(k in CAMPAIGNS);
+});
+test("summarize: rows, cost, per-campaign and sales-only totals", () => {
+  const r = summarize({ sent: { refill: 100, "order-shipped": 200 }, visits: { refill: 30, "order-shipped": 50 }, orders: { refill: { n: 4, paise: 400000 } } }, 8);
+  assert.equal(r.rows[0].campaign, "refill");
+  assert.equal(r.rows[0].costPaise, 800);
+  assert.equal(r.total.sent, 300);
+  assert.equal(r.salesTotal.sent, 100);
+  assert.equal(r.salesTotal.revenuePaise, 400000);
+  assert.equal(roi(400000, 800), 500);
+  assert.equal(roi(0, 0), null);
+});
+test("sendEmail without a key sends and counts nothing", async () => {
+  delete process.env.RESEND_API_KEY;
+  const { sendEmail } = await import("../src/server/email");
+  assert.equal(await sendEmail({ to: "a@b.in", subject: "s", html: "h", text: "t", campaign: "refill" }), false);
 });

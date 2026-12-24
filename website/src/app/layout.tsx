@@ -4,6 +4,7 @@ import Shell from "./Shell";
 import Loader from "../site/Loader";
 import AuthModal from "../site/auth";
 import Consent from "../site/consent";
+import EmailSource from "../site/EmailSource";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../ui/tokens.css";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SettingsProvider value={settings}><CatalogProvider products={products}><Shell>{children}</Shell></CatalogProvider></SettingsProvider>
         <AuthModal />
         <Consent />
+        <EmailSource />
         {process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1" && <Analytics />}
         {process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1" && <SpeedInsights />}
       </body>

@@ -123,6 +123,8 @@ function TrustRow({ cod, freeAt }: { cod?: boolean; freeAt: number }) {
 const COD_WHY: Record<string, string> = { over_cap: "Cash on delivery is for smaller orders.", first_order_cap: "Cash on delivery is for smaller first orders.", busy: "Cash on delivery is very busy right now.", blocked_pincode: "Cash on delivery is not available for this pincode.", blocked_customer: "Cash on delivery is not available for this order.", too_many_returns: "Cash on delivery is not available for this order." };
 
 // Anonymous funnel events (step reached, field left from). Never carries what the customer typed.
+/** The email campaign this visitor arrived from in the last 7 days (set by EmailSource), so the order can be credited to it. Name only, nothing personal. */
+const src = (): string | undefined => { try { const v = JSON.parse(localStorage.getItem("22n-src") ?? "null"); return v && /^[a-z0-9-]{1,40}$/.test(v.c) && Date.now() - v.t < 7 * 86400000 ? v.c : undefined; } catch { return undefined; } };
 const evt = (e: string, x?: string) => { try { navigator.sendBeacon("/api/events", new Blob([JSON.stringify(x ? { e, x } : { e })], { type: "application/json" })); } catch { /* blocked */ } };
 const DETAILS_KEY = "22n-details", DRAFT_KEY = "22n-draft";
 // Why a discount code was refused, in plain words. The server sends a short reason; anything unknown falls back to "not valid".
@@ -146,10 +148,11 @@ export default function Checkout() {
   const catalog = useCatalog();
   // A link from a reminder email (?bag=...) opens the saved bag on any device, but never replaces a bag already in this browser.
   useEffect(() => {
-    const bag = new URLSearchParams(window.location.search).get("bag");
-    if (!bag || !catalog.length) return;
-    window.history.replaceState(null, "", "/checkout");
-    fetch(`/api/cart-restore?bag=${encodeURIComponent(bag)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d: { items: { key: string; qty: number }[] } | null) => {
+    const q = new URLSearchParams(window.location.search), bag = q.get("bag"), again = q.get("again"); // ?again= is a refill email: that order's items
+    if ((!bag && !again) || !catalog.length) return;
+    const keep = new URLSearchParams(); q.forEach((v, k) => { if (k.startsWith("utm_")) keep.set(k, v); }); // the campaign tags stay, so analytics still sees where the visit came from
+    window.history.replaceState(null, "", "/checkout" + (keep.size ? "?" + keep : ""));
+    fetch(bag ? `/api/cart-restore?bag=${encodeURIComponent(bag)}` : `/api/reorder?o=${encodeURIComponent(again!)}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d: { items: { key: string; qty: number }[] } | null) => {
       if (!d?.items?.length) return;
       const built = d.items.flatMap((it) => {
         const m = /^(p\d+)-(\d+)-0$/.exec(it.key), p = m && catalog.find((x) => x.id === m[1]);
@@ -434,7 +437,7 @@ export default function Checkout() {
     if (pressed) { const r = pressed.getBoundingClientRect(); try { sessionStorage.setItem("22n-pay-origin", `${Math.round(r.left + r.width / 2)},${Math.round(r.top + r.height / 2)}`); } catch { /* storage blocked */ } }
     let redirecting = false;
     try {
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, line2: [f.line2.trim(), landmark.trim() && (/^(near|opp\b|opposite|behind|beside|next to|in front of|above|below)/i.test(landmark.trim()) ? landmark.trim() : `Near ${landmark.trim()}`)].filter(Boolean).join(", ").slice(0, 120), whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}) }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...f, line2: [f.line2.trim(), landmark.trim() && (/^(near|opp\b|opposite|behind|beside|next to|in front of|above|below)/i.test(landmark.trim()) ? landmark.trim() : `Near ${landmark.trim()}`)].filter(Boolean).join(", ").slice(0, 120), whatsapp: wa, method, idempotencyKey: keyRef.current, items: lines.map((l) => ({ key: l.key, qty: l.qty, ...(l.bundle ? { bundle: true } : {}) })), ...(off ? { coupon: off.code } : useStars && starBal > 0 ? { stars: true } : {}), ...(method === "cod" && otpTok ? { otp: otpTok } : {}), ...(src() ? { src: src() } : {}) }) });
       const d = await r.json();
       if (!r.ok) {
         evt("order_fail", String(d.error ?? "unknown").replace(/[^\w-]/g, "").slice(0, 40));

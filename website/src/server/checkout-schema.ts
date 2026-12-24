@@ -20,6 +20,7 @@ export const CheckoutBody = z.object({
   whatsapp: z.boolean().optional(), // ticked by the customer: may we send order updates on WhatsApp
   stars: z.boolean().optional(), // spend the signed-in customer's North Rituals (needs a sign-in token)
   coupon: z.string().trim().max(40).optional(),
+  src: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(), // which of our emails the customer came from in the last 7 days (the campaign name only)
   otp: z.string().max(120).optional(), // proof of a verified phone, required for cash on delivery when SMS verification is set up
 }).strict();
 export type CheckoutInput = z.infer<typeof CheckoutBody>;

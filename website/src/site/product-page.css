@@ -625,3 +625,9 @@
     .pp .pp-chip { padding-block: calc(var(--k) * 10); }
   }
 }
+
+/* Touch + legibility floor (mobile audit): 44px hit areas, no text under 14px where it carries meaning */
+.pp .pp-rate { min-height: 44px; align-items: center; margin-top: 0; }
+.pp .pp-dlv-box input { align-self: stretch; height: 100%; }
+.pp .pp-gal button span { font-size: var(--text-sm, 14px); }
+@media (max-width: 899px) { .pp .pp-ct small { font-size: var(--text-sm, 14px); } }

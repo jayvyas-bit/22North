@@ -442,3 +442,7 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .fq-tabs button { text-align: center !important; padding: 6px 8px !important; background: transparent !important; font-size: clamp(13px, 3.4vw, 16px); }
 .fq-tabs button[aria-selected="true"] { color: var(--bg); }
 @media (max-width: 899px) { .fq-a p { padding-left: 14px; padding-right: 14px; } }
+
+/* Touch + legibility floor (mobile audit) */
+.ct-details a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+.cx-res small { font-size: var(--text-sm, 14px); }

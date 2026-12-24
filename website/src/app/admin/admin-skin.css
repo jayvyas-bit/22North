@@ -768,3 +768,15 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 .adm .adp-vidbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 var(--sp-3);border:1px solid var(--input);border-radius:var(--radius-md);font-size:14px;cursor:pointer}.adm .adp-vidbtn:hover{background:var(--accent)}.adm .adp-vidbtn.off{opacity:.55;pointer-events:none}
 .adm .adp-vid [data-slot=button]{min-height:40px}
 .adm .adp-vidtag{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--background);color:var(--foreground);font-size:12px;border:1px solid var(--border)}
+
+/* Email results (admin > Automations) */
+.adm .er-days{width:auto;min-width:150px;flex:none}
+.adm .er-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-3);margin:0}
+.adm .er-tiles div{padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0}
+.adm .er-tiles dt{font-size:12px;color:var(--muted-foreground)}
+.adm .er-tiles dd{margin:2px 0 0;font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.adm .er-tiles small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground);line-height:1.4}
+.adm .er-scroll{overflow-x:auto;min-width:0}
+.adm .er-scroll td,.adm .er-scroll th{white-space:nowrap}
+.adm .er small{color:var(--muted-foreground);font-weight:400;margin-left:4px}
+.adm .er-scroll th[scope=row]{text-align:left}

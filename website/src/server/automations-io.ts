@@ -5,13 +5,14 @@ import { priceCart } from "./pricing";
 import { bagOf } from "./cart-mail";
 import { unsubToken } from "./carts";
 import { reviewUrl } from "./reviews";
+import { againUrl } from "./carts";
 import { orders } from "./orders";
 import { getCatalog } from "./catalog";
 import { getSettings } from "./settings";
 import { lowStockAt } from "./order-flow";
 import { report } from "./errors";
 import { runLegacyReminders } from "./legacy-reminders";
-import { JOBS, parseAuto, yesterdayIST, runCartJob, runSummaryJob, runBackupJob, runReviewJob, type AutoConfig, type Ctx, type JobKey, type JobResult, type CartStore, type SummaryStore, type ReviewStore } from "./automations";
+import { JOBS, parseAuto, yesterdayIST, runCartJob, runSummaryJob, runBackupJob, runReviewJob, runRefillJob, runWinbackJob, buyerName, type AutoConfig, type Ctx, type JobKey, type JobResult, type CartStore, type SummaryStore, type ReviewStore, type RefillStore } from "./automations";
 
 // Real wiring for the automations. Settings live in the existing `settings` table (rows "automations" and "automation_runs"),
 // and "already sent" is recorded in automation_sent (migration 0029). Without that table nothing customer-facing is sent.
@@ -105,13 +106,37 @@ const reviewStore = (): ReviewStore => ({
     const o = await supabase().from("orders").select("id,email,ship_name,updated_at").eq("status", "delivered").gte("updated_at", fromISO).lte("updated_at", toISO).order("updated_at", { ascending: true }).limit(200);
     const rows = o.data ?? [], ids = rows.map((r) => r.id), emails = [...new Set(rows.map((r) => r.email))];
     if (!rows.length) return [];
-    const [lines, rev, opt] = await Promise.all([
+    const [lines, rev, opt, nm] = await Promise.all([
       supabase().from("order_lines").select("order_id,name").in("order_id", ids),
       supabase().from("reviews").select("order_id").in("order_id", ids),
       supabase().from("email_optout").select("email").in("email", emails),
+      supabase().from("orders").select("email,ship_name").in("email", emails).limit(2000),
     ]);
+    const names = (e: string) => (nm.data ?? []).filter((x) => x.email === e).map((x) => x.ship_name as string);
     const reviewed = new Set((rev.data ?? []).map((x) => x.order_id)), out = new Set((opt.data ?? []).map((x) => x.email));
-    return rows.map((r) => ({ id: r.id, email: r.email, name: r.ship_name, deliveredAt: r.updated_at, lines: (lines.data ?? []).filter((l) => l.order_id === r.id).map((l) => ({ name: l.name })), reviewed: reviewed.has(r.id), optedOut: out.has(r.email) }));
+    return rows.map((r) => ({ id: r.id, email: r.email, name: buyerName(r.email, r.ship_name, names(r.email)), deliveredAt: r.updated_at, lines: (lines.data ?? []).filter((l) => l.order_id === r.id).map((l) => ({ name: l.name })), reviewed: reviewed.has(r.id), optedOut: out.has(r.email) }));
+  },
+});
+
+const KIND: Record<string, "candle" | "incense"> = { p1: "candle", p2: "incense", p3: "incense", p4: "incense" }; // home decor never runs out
+const refillStore = (): RefillStore => ({
+  async delivered(fromISO, toISO) {
+    const o = await supabase().from("orders").select("id,email,ship_name,updated_at").eq("status", "delivered").gte("updated_at", fromISO).lte("updated_at", toISO).order("updated_at", { ascending: true }).limit(200);
+    const rows = o.data ?? [], ids = rows.map((r) => r.id), emails = [...new Set(rows.map((r) => r.email))];
+    if (!rows.length) return [];
+    const [lines, opt, later, nm] = await Promise.all([
+      supabase().from("order_lines").select("order_id,product_id,name,option,qty").in("order_id", ids),
+      supabase().from("email_optout").select("email").in("email", emails),
+      supabase().from("orders").select("email,created_at").in("email", emails).gte("created_at", fromISO).not("status", "in", "(cancelled,awaiting_payment)"),
+      supabase().from("orders").select("email,ship_name").in("email", emails).not("status", "in", "(cancelled,awaiting_payment)").limit(2000),
+    ]);
+    const names = (e: string) => (nm.data ?? []).filter((x) => x.email === e).map((x) => x.ship_name as string);
+    const out = new Set((opt.data ?? []).map((x) => x.email));
+    return rows.map((r) => ({
+      id: r.id, email: r.email, name: buyerName(r.email, r.ship_name, names(r.email)), deliveredAt: r.updated_at, optedOut: out.has(r.email),
+      lines: (lines.data ?? []).filter((l) => l.order_id === r.id).map((l) => ({ name: l.name, kind: KIND[l.product_id] ?? ("other" as const), option: l.option || undefined, qty: l.qty })),
+      orderedSince: (later.data ?? []).some((x) => x.email === r.email && x.created_at > r.updated_at),
+    }));
   },
 });
 
@@ -125,13 +150,14 @@ export async function runJobs(o: RunOpts = {}): Promise<JobResult[]> {
     send: sendEmail, claim, release,
     unsubUrl: (e) => `${site().url}/api/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubToken(e)}`,
     reviewUrl: (id) => reviewUrl(site().url, id),
+    againUrl: (id) => againUrl(site().url, id),
   };
   const out: JobResult[] = [], at = new Date(now).toISOString();
   for (const job of o.only ? [o.only] : JOBS) {
     if (!dry && !cfg[job].on) { out.push({ job, status: "off", found: 0, sent: 0, dry, note: "Switched off.", at }); continue; }
     if (!ready) { out.push({ job, status: "skipped", found: 0, sent: 0, dry, note: supabaseConfigured() ? "Run database update 0029_automations in Supabase first." : "No database connected.", at }); continue; }
     try {
-      out.push(job === "cart" ? await runCartJob(ctx, cartStore()) : job === "summary" ? await runSummaryJob(ctx, summaryStore()) : job === "backup" ? await runBackupJob(ctx) : await runReviewJob(ctx, reviewStore()));
+      out.push(job === "cart" ? await runCartJob(ctx, cartStore()) : job === "summary" ? await runSummaryJob(ctx, summaryStore()) : job === "backup" ? await runBackupJob(ctx) : job === "review" ? await runReviewJob(ctx, reviewStore()) : job === "refill" ? await runRefillJob(ctx, refillStore()) : await runWinbackJob(ctx, refillStore()));
     } catch (e) {
       await report(e, { where: "automation." + job });
       out.push({ job, status: "error", found: 0, sent: 0, dry, note: "Something went wrong. It will try again at the next run.", at });

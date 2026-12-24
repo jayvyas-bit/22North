@@ -16,7 +16,7 @@ export async function runLegacyReminders(o: { carts: boolean; purgeDays?: number
     if ("error" in priced) { await markReminded(c.email); continue; } // something in it is gone or sold out; do not nag
     const s = site();
     const unsub = `${s.url}/api/unsubscribe?e=${encodeURIComponent(c.email)}&t=${unsubToken(c.email)}`;
-    const ok = await sendEmail({ to: c.email, ...cartReminder(s, await bagOf(priced, c.email, s.url), unsub), unsubscribeUrl: unsub });
+    const ok = await sendEmail({ to: c.email, ...cartReminder(s, await bagOf(priced, c.email, s.url), unsub), unsubscribeUrl: unsub, campaign: "cart-reminder" });
     if (ok) { await markReminded(c.email).catch(() => {}); sent++; }
   }
   // North Rituals that lapse within 7 days: one email per customer per batch.
@@ -24,7 +24,7 @@ export async function runLegacyReminders(o: { carts: boolean; purgeDays?: number
   for (const g of await expiringSoon(7).catch(() => [])) {
     if (supabaseConfigured()) { const { data: o } = await supabase().from("email_optout").select("email").eq("email", g.email).maybeSingle(); if (o) { await markStarsReminded(g.ids).catch(() => {}); continue; } }
     const s = site(), unsub = `${s.url}/api/unsubscribe?e=${encodeURIComponent(g.email)}&t=${unsubToken(g.email)}`;
-    if (await sendEmail({ to: g.email, ...ritualsExpiring(s, g.paise, g.expiresAt, unsub), unsubscribeUrl: unsub })) { await markStarsReminded(g.ids).catch(() => {}); starsSent++; }
+    if (await sendEmail({ to: g.email, ...ritualsExpiring(s, g.paise, g.expiresAt, unsub), unsubscribeUrl: unsub, campaign: "rituals-expiring" })) { await markStarsReminded(g.ids).catch(() => {}); starsSent++; }
   }
   return { sent, starsSent };
 }

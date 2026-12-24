@@ -803,3 +803,4 @@ fieldset .co-note{margin:16px 0 0}
 .co.co-night .co-pay .co-dot { border-color: rgba(243,237,217,.45); }
 .co.co-night { color-scheme: dark; }
 @media (min-width: 901px) { .co.co-night .co-grid, .co.co-night .co-bagstep { background: #261D18 !important; border-color: var(--line); } }
+.co-empty a { padding: 13px 20px; }
