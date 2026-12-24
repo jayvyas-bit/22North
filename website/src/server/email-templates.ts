@@ -1,6 +1,6 @@
 import { reasonLine, type Reason } from "./cancel-reasons";
 import { STAR_DAYS, starsEarnedPaise } from "../site/stars-rule";
-import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, type Site, type OrderLike, type Bag } from "./email-layout";
+import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, helpEmail, type Site, type OrderLike, type Bag } from "./email-layout";
 
 export type Msg = { subject: string; html: string; text: string };
 export type TOrder = OrderLike & { email: string; trackingRef: string | null; refundedPaise?: number; ship?: { phone?: string; line1?: string; line2?: string; city?: string; state?: string; pincode?: string } | null; createdAt?: string; name?: string; city?: string; pincode?: string };
@@ -68,7 +68,7 @@ export const orderCancelled = (s: Site, o: TOrder, reason?: Reason | null): Msg 
         + button("Return to the collection", `${s.url}/collections`)
         + small("With care,<br>the 22° North studio"),
     }),
-    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}${why ? `\n\n${why}` : ""}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
+    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}${why ? `\n\n${why}` : ""}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: ${helpEmail(s)}\n\nWith care,\nthe 22° North studio`,
   };
 };
 
@@ -83,7 +83,7 @@ export const addressRequest = (s: Site, o: TOrder): Msg => {
         + button("Update my address", link)
         + small("With care,<br>the 22° North studio"),
     }),
-    text: `${hi}hank you for your order ${o.id}. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.\n\nSign in to your account, open this order, and update the address: ${link}\n\nQuestions: hello@22north.in\n\nWith care,\nthe 22° North studio`,
+    text: `${hi}hank you for your order ${o.id}. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.\n\nSign in to your account, open this order, and update the address: ${link}\n\nQuestions: ${helpEmail(s)}\n\nWith care,\nthe 22° North studio`,
   };
 };
 
@@ -181,7 +181,7 @@ export const orderOutForDelivery = (s: Site, o: TOrder): Msg => ({
 
 // The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps. The action is a reply, because that is what gets the parcel moving.
 export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => {
-  const help = `mailto:hello@22north.in?subject=${encodeURIComponent(`Delivery for order ${o.id}`)}`;
+  const help = `mailto:${helpEmail(s)}?subject=${encodeURIComponent(`Delivery for order ${o.id}`)}`;
   return {
     subject: `We could not deliver your 22° North order ${o.id}`,
     html: layout(s, {

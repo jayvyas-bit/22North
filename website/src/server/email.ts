@@ -48,7 +48,7 @@ async function deliver(m: { to: string; subject: string; html: string; text: str
   return false;
 }
 
-export const site = (): Site => ({ url: SITE(), address: process.env.NEXT_PUBLIC_STUDIO_ADDRESS, phone: process.env.NEXT_PUBLIC_PHONE, business: process.env.BUSINESS_NAME || undefined });
+export const site = (): Site => ({ url: SITE(), address: process.env.NEXT_PUBLIC_STUDIO_ADDRESS, phone: process.env.NEXT_PUBLIC_PHONE, business: process.env.BUSINESS_NAME || undefined, email: process.env.NEXT_PUBLIC_BIZ_EMAIL || undefined });
 const toCustomer = (o: OrderView, m: Msg, campaign: string, wa?: "confirmed" | "shipped" | "delivered") => Promise.all([sendEmail({ to: o.email, ...m, campaign }), wa ? sendWhatsApp(wa, o) : false]).then(([e]) => e);
 
 const warm = async () => { try { registerPhotos(await getCatalog({ includeHidden: true })); } catch { /* emails still send, just without a photo */ } };

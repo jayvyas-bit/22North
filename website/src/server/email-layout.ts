@@ -18,7 +18,9 @@ import ART from "./email-art.json";
 const ART_V = 4;
 const art = (s: Site, f: { file: string; w: number; h: number }, alt: string, style: string) => `<img src="${esc(s.url)}/email/${f.file}?v=${ART_V}" width="${f.w}" height="${f.h}" alt="${esc(alt)}" style="display:block;border:0;outline:none;max-width:100%;height:auto;${style}">`;
 
-export type Site = { url: string; address?: string; phone?: string; business?: string };
+export type Site = { url: string; address?: string; phone?: string; business?: string; email?: string };
+/** The address customers are told to write to. Set NEXT_PUBLIC_BIZ_EMAIL to a mailbox that really exists; until the domain is bought this default goes nowhere. */
+export const helpEmail = (s: Site) => s.email || "hello@22north.in";
 
 export const p = (s: string) => `<p style="margin:0 0 18px;text-align:center;font-family:${SANS};font-size:15px;line-height:1.8;color:#3B3029">${s}</p>`;
 /** The opening line under the headline: short, centered, a touch larger. */
@@ -124,7 +126,7 @@ ${o.eyebrow ? `<p style="margin:0 0 14px;text-align:center;font-family:${SANS};f
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 26px"><tr><td width="36" style="width:36px;height:1px;line-height:1px;font-size:1px;background:${C.ember}">&nbsp;</td></tr></table>
 ${o.body}
 ${gap(30)}${rule}${gap(18)}
-${small(`Questions? Reply to this email or write to <a href="mailto:hello@22north.in" style="color:${C.ink}">hello@22north.in</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
+${small(`Questions? Reply to this email or write to <a href="mailto:${esc(helpEmail(s))}" style="color:${C.ink}">${esc(helpEmail(s))}</a>${s.phone ? ` or call ${esc(s.phone)}` : ""}.`)}
 </td></tr></table></td></tr>
 <tr><td style="background:${T};padding:30px 28px 26px" align="center">
 <p style="margin:0 0 14px;font-family:${SANS};font-weight:400;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:${C.gold}">Made by hand in India.</p>
