@@ -58,6 +58,10 @@ export interface OrderStore {
   whatsappOptIn(id: string): Promise<boolean>;
   /** Delivery address, for creating a courier shipment. Never sent to the browser. */
   address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
+  /** Orders that are safe to erase for good: unpaid or cancelled, older than an hour, with no payment, refund, shipment or invoice behind them. */
+  purgeable(): Promise<string[]>;
+  /** Erases those orders (and their lines). Re-checks the same rules, so an order that changed meanwhile is kept. Returns how many went. */
+  purge(ids: string[]): Promise<number>;
 }
 
 const view = (r: any): OrderView => ({
@@ -65,6 +69,10 @@ const view = (r: any): OrderView => ({
   phone: r.phone ?? undefined, name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
+
+// The one rule for what may be erased. Used to list candidates and again in the delete itself.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const purgeRules = (qb: any, cutoff: string) => qb.in("status", ["awaiting_payment", "cancelled"]).is("invoice_no", null).eq("refunded_paise", 0).lt("created_at", cutoff).or("tracking_ref.is.null,tracking_ref.eq.").or("payment_ref.is.null,payment_ref.not.like.pay_%");
 
 const supa = {
   async create(key, o) {
@@ -106,6 +114,22 @@ const supa = {
     const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
     const { data } = await supabase().from("orders").select("id").eq("status", "awaiting_payment").lt("created_at", cutoff).limit(100);
     return (data ?? []).map((r: any) => r.id);
+  },
+  async purgeable() {
+    const cutoff = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { data, error } = await purgeRules(supabase().from("orders").select("id"), cutoff).limit(1000);
+    if (error) throw new Error("purgeable failed: " + error.message);
+    return (data ?? []).map((r: any) => r.id);
+  },
+  async purge(ids) {
+    const cutoff = new Date(Date.now() - 60 * 60_000).toISOString();
+    let n = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await purgeRules(supabase().from("orders").delete(), cutoff).in("id", ids.slice(i, i + 100)).select("id");
+      if (error) throw new Error("purge failed: " + error.message);
+      n += data?.length ?? 0;
+    }
+    return n;
   },
 } as OrderStore;
 
@@ -286,6 +310,8 @@ const memory: OrderStore = {
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
   async claimShipment(id) { const o = mem.get(id); if (!o || !["paid", "placed", "packed"].includes(o.status) || hasAwb(o.trackingRef) || (o.trackingRef && isClaim(o.trackingRef) && !claimStale(o.trackingRef))) return null; o.trackingRef = makeClaim(); return o.trackingRef; },
   async releaseClaim(id, claim) { const o = mem.get(id); if (o && o.trackingRef === claim) o.trackingRef = null; },
+  async purgeable() { return [...mem.values()].filter((o) => ["awaiting_payment", "cancelled"].includes(o.status) && !o.trackingRef && Date.now() - Date.parse(o.createdAt) > 3_600_000).map((o) => o.id); },
+  async purge(ids) { let n = 0; for (const id of ids) { const o = mem.get(id); if (o && ["awaiting_payment", "cancelled"].includes(o.status) && !o.trackingRef && mem.delete(id)) n++; } return n; },
   async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.from && !(Array.isArray(p.from) ? p.from : [p.from]).includes(o.status) && p.status !== "cancelled") return false; if (p.expectTracking !== undefined && (o.trackingRef ?? "") !== p.expectTracking) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.courier !== undefined) o.courier = p.courier; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
 };
 

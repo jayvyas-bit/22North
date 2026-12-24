@@ -31,6 +31,11 @@ export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return !can(who.role, "orders.view") ? deny() :  Response.json({ address: await orders.address(id) }, { headers: H });
   const sp = new URL(req.url).searchParams, view = sp.get("view");
+  if (view === "purgeable") { // how many orders the Clean up button would erase
+    if (who.role !== "owner") return deny();
+    try { return Response.json({ count: (await orders.purgeable()).length }, { headers: H }); }
+    catch (e) { await report(e, { where: "admin.orders.purgeable" }); return fail(503, "db_failed", "Could not check. Try again in a minute."); }
+  }
   if (view === "couriers") return Response.json({ configured: configuredCouriers() }, { headers: H }); // which couriers are set up: the screens only show a comparison when there are two
   const qid = sp.get("quotes");
   if (qid && /^22N-[0-9A-F]{8}$/.test(qid)) { // both couriers' prices for one order. Asked live, kept a minute in memory, never saved.
@@ -171,4 +176,19 @@ export async function PATCH(req: Request) {
     if (send) after(async () => { const o = await orders.get(id); if (o && !(await send(o))) await logAdmin(who.email, "email not sent", id, `${patch.status} email to the customer failed or email is not set up`); });
   }
   return Response.json({ ok }, { headers: H });
+}
+
+/** Erases every unpaid or cancelled order that has no money, shipment or invoice behind it. Owner only, and the owner must type DELETE. */
+export async function DELETE(req: Request) {
+  const who = await requireAdmin(req, "orders.view");
+  if (!who || who.role !== "owner") return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await allow(req, "admin-orders-purge", 5, 60))) return tooMany();
+  const body = z.object({ confirm: z.literal("DELETE") }).strict().safeParse(await readJson(req, 500));
+  if (!body.success) return fail(422, "confirm", "Type DELETE to confirm.");
+  try {
+    const ids = await orders.purgeable();
+    const n = ids.length ? await orders.purge(ids) : 0;
+    await logAdmin(who.email, "orders cleaned up", `${n} orders`, ids.slice(0, 20).join(", ").slice(0, 280));
+    return Response.json({ ok: true, deleted: n }, { headers: H });
+  } catch (e) { await report(e, { where: "admin.orders.purge" }); return fail(503, "db_failed", "Could not clean up. Nothing more was deleted. Try again in a minute."); }
 }

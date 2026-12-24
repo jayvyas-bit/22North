@@ -12,6 +12,7 @@ import { plainError } from "./plain";
 import type { Api, Order } from "./AdminViews";
 import OrderSheet, { localPatch, useOrderAction } from "./OrderSheet";
 import { printSlips } from "./OrderTools";
+import OrdersCleanup from "./OrdersCleanup";
 import { DataTable, EmptyState, FilterBar, StatusPill, useConfirm, type Chip, type Col } from "./ui";
 import { courierName, type Courier } from "../../server/couriers/model";
 import { ageText, isLate, needsCodConfirm, nextStep, STATUS_TONE, statusLabel, stepRequest } from "./orders-model";
@@ -168,6 +169,7 @@ export function Orders({ counts, tick, api, reload, say, initialQ, initialFilter
     <FilterBar search={{ value: qi, onChange: setQi, placeholder: "Search order, name, city, pincode or tracking", label: "Search orders" }} chips={chips} active={f} onChip={(k) => { setF(k); setPage(1); }} right={<Button variant="outline" onClick={csv}><Download size={16} aria-hidden="true" />Export CSV</Button>} />
     {results && <div className="adx-results" role="status"><div className="adx-results-h"><b>{results.title}: {results.rows.filter((r) => r.ok).length} done, {results.rows.filter((r) => !r.ok).length} need attention</b><Button size="sm" variant="ghost" onClick={() => setResults(null)}>Dismiss</Button></div>
       <ul>{results.rows.map((r) => <li key={r.id}><span>{r.id}</span><StatusPill tone={r.ok ? "ok" : "bad"}>{r.text}</StatusPill></li>)}</ul></div>}
+    {role === "owner" && <OrdersCleanup api={api} say={say} reload={reload} tick={tick} />}
     <DataTable columns={cols} rows={rows} rowKey={(o) => o.id} onRowClick={(o) => setOpen(o)} rowLabel={(o) => `Open order ${o.id}`} loading={!data && !err} empty={empty} mobileCards />
     {data && data.total > PER && <div className="adx-pager"><span>{from}–{to} of {data.total}</span><span className="adx-pager-b"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="outline" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</Button></span></div>}
     {picked.length > 0 && <div className="adx-bulk" role="region" aria-label="Selected orders"><span><b>{picked.length}</b> selected{many && <small className="adx-sub">Each order ships with the cheapest courier that delivers there.</small>}</span>
