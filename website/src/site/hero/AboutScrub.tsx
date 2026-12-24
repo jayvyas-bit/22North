@@ -73,7 +73,8 @@ export default function AboutScrub() {
     <section ref={root} className="ab" aria-label="About 22° North">
       <div className="ab-stick">
         <div className="ab-label">A bit about us</div>
-        <p ref={para} className="ab-para" aria-label={TEXT}>
+        <p ref={para} className="ab-para">
+          <span className="sr-only">{TEXT}</span>
           {TEXT.split(" ").map((w, wi) => (
             <span className="ab-w" key={wi} aria-hidden="true">
               {Array.from(w).map((ch, ci) => <span className="ab-ch" key={ci}>{ch}</span>)}

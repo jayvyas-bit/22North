@@ -389,7 +389,7 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .fq-item > button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 8px; width: 100%; min-height: clamp(60px, 8vh, 78px); padding: 0 14px; background: transparent; border: 0; color: var(--navy); font: inherit; font-size: clamp(17px, 2.1vh, 20px); text-align: left; cursor: pointer; border-radius: var(--radius-sm); transition: background-color .25s, color .25s; }
 .fq-item > button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
 .fq-item.on > button { background: var(--navy); color: var(--bg); }
-.fq-no { font-size: 14px; opacity: .6; font-variant-numeric: tabular-nums; }
+.fq-no { font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
 .fq-item > button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .5; transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .25s; }
 .fq-item > button:hover svg { transform: translateX(3px); opacity: 1; }
 .fq-item.on > button svg { opacity: 1; transform: translateX(3px); }

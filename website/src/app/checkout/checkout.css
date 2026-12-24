@@ -804,3 +804,6 @@ fieldset .co-note{margin:16px 0 0}
 .co.co-night { color-scheme: dark; }
 @media (min-width: 901px) { .co.co-night .co-grid, .co.co-night .co-bagstep { background: #261D18 !important; border-color: var(--line); } }
 .co-empty a { padding: 13px 20px; }
+
+/* Dark checkout: field labels must use the light text colour (they were dark ink on a dark panel, 1.05:1) */
+.co.co-night .co-steps .cx-f label, .co.co-night .cx-f label { color: var(--navy, #F3EDD9); }

@@ -21,7 +21,7 @@ export default function Track() {
   return (
     <PageChrome>
       
-      <div className="cx-search">
+      <div className="cx-search" style={{ minHeight: "62vh" }}>
       <div className="cx-sq">
       <h1>Where is it?</h1>
       <p className="cx-lede">No account needed. Use the order number from your confirmation.</p>

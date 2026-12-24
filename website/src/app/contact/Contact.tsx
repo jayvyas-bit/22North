@@ -67,7 +67,7 @@ export default function Contact() {
           <h1>Write to us.</h1>
           <p className="cx-lede">We read every message and reply within 2 working days.</p>
         </header>
-        <div className="ct-pic"><img src="/assets/candle-makers.webp" alt="Three makers pouring and finishing candles at a wooden table" width="890" height="1050" loading="lazy" decoding="async" /></div>
+        <div className="ct-pic"><img src="/assets/candle-makers.webp" alt="Three makers pouring and finishing candles at a wooden table" width="890" height="1050" fetchPriority="high" decoding="async" /></div>
         <div className="ct-form">
         <form className="cx-form" onSubmit={submit}>
           <div className="ct-topics" role="group" aria-label="What is it about? (optional)">
@@ -115,7 +115,8 @@ function Faq() {
         <span className="fq-ind" aria-hidden="true" />
         {FAQ.map((x, n) => <button key={x.h} id={`fq-t-${n}`} type="button" role="tab" aria-selected={g === n} aria-controls="fq-list" tabIndex={g === n ? 0 : -1} onClick={() => pick(n)}>{x.h}</button>)}
       </div>
-      <ul className="fq-list" id="fq-list" key={g} role="tabpanel" aria-labelledby={`fq-t-${g}`}
+      <div id="fq-list" key={g} role="tabpanel" aria-labelledby={`fq-t-${g}`}>
+      <ul className="fq-list"
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); step(1); } else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); } }}>
         {qs.map((x, n) => (
           <li key={x.q} className={"fq-item" + (i === n ? " on" : "")} style={{ "--d": n } as React.CSSProperties}>
@@ -128,6 +129,7 @@ function Faq() {
           </li>
         ))}
       </ul>
+      </div>
     </div>
   );
 }
