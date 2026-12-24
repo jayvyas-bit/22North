@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import "./AboutScrub.css";
 
 const TEXT = "We are Jay, Aishwarya and Khushi. We burn every scent in our own rooms and change it until it is right. Then we make it by hand, in small batches, in India.";
-const PILLS = ["Ingredients we can name", "Made by hand", "Small batches"];
+const PILLS = ["Ingredients we can name", "Tested in our own rooms", "Small batches, by hand"];
 /* Timeline in "scroll percent" units, same shape as the reference: letters light up one after another, each settling in two beats; pills pop in at 35, 72 and 96. */
 const SPAN = 85, TOTAL = 102;
 const out1 = (t: number) => 1 - (1 - t) * (1 - t);
@@ -23,14 +23,14 @@ export default function AboutScrub() {
     const chars = Array.from(p.querySelectorAll<HTMLElement>(".ab-ch"));
     const tilt = chars.map(() => (Math.random() * 8 - 4));
     const tags = pills.current.filter(Boolean) as HTMLElement[];
-    const rot = [-4, 5, -4.5];
+    const rot = [-3, 2.5, -2.5];
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let ink = [36, 28, 23], raf = 0, last = -1;
     const readInk = () => {
       const m = getComputedStyle(el).color.match(/[\d.]+/g);
       if (m) ink = [+m[0], +m[1], +m[2]];
     };
-    const pin = () => (innerWidth < 480 ? 1150 : innerWidth < 992 ? 1550 : 2200);
+    const pin = () => (innerWidth < 480 ? 850 : innerWidth < 992 ? 1100 : 1500);
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
     const render = (prog: number) => {
       const time = prog * TOTAL, n = chars.length;
@@ -81,7 +81,7 @@ export default function AboutScrub() {
             </span>
           ))}
         </p>
-        {PILLS.map((t, i) => <span key={t} ref={(n) => { pills.current[i] = n; }} className={`ab-pill ab-pill-${i + 1}`} aria-hidden="true">{t}</span>)}
+        <div className="ab-tags">{PILLS.map((t, i) => <span key={t} ref={(n) => { pills.current[i] = n; }} className={`ab-pill ab-pill-${i + 1}`} aria-hidden="true">{t}</span>)}</div>
       </div>
     </section>
   );
