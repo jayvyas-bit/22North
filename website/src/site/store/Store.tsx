@@ -200,20 +200,9 @@ export default function Store() {
         const tg = glowSprite(0.8, 0.18); tg.position.set(tx, 1.25, tz2); scene.add(tg);
         const flames: { m: THREE.Object3D; g: THREE.Sprite; k: number }[] = [];
         for (const s of SPOTS) { if (s.shape !== "tin") continue; const fl = (objs[s.id].children[0] as THREE.Group).children[3]; const g = glowSprite(0.22, 0.9); g.position.set(s.pos[0], s.pos[1] + 0.095, s.pos[2]); scene.add(g); flames.push({ m: fl, g, k: flames.length * 2.1 }); }
-        // windows on the left wall (walk mode only), with cool light, shafts and a floor patch
-        const shaftTex = tex(64, 256, (x) => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.2, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 256); x.globalCompositeOperation = "destination-in"; const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, "rgba(0,0,0,0)"); h.addColorStop(0.5, "rgba(0,0,0,1)"); h.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = h; x.fillRect(0, 0, 64, 256); });
+        // no windows: a luxury store controls its own light; the glass door is the only opening
         const frameM = mat(0x1d1612, 0.6), skyTex = tex(64, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#8fb0dc"); g.addColorStop(0.6, "#cfe0f5"); g.addColorStop(1, "#f3efe2"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); x.fillStyle = "rgba(60,70,60,.55)"; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(8 + i * 11, 122, 14 + rnd(i) * 8, 0, 7); x.fill(); } }), paneM = new THREE.MeshBasicMaterial({ map: skyTex, fog: false });
         const winLights: THREE.SpotLight[] = [];
-        for (const z of [-2.4, -0.4]) {
-          const wg = new THREE.Group(); wg.position.set(-w / 2 + 0.07, 0, z);
-          const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), paneM); pane.rotation.y = Math.PI / 2; pane.position.y = 1.7; wg.add(pane);
-          for (const [sx, sy, sz, py, pz] of [[0.08, 0.07, 1.62, 2.55, 0], [0.08, 0.07, 1.62, 0.85, 0], [0.08, 0.07, 1.5, 1.7, 0], [0.08, 1.7, 0.07, 1.7, -0.78], [0.08, 1.7, 0.07, 1.7, 0.78], [0.08, 1.7, 0.05, 1.7, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), frameM); b.position.set(0, py, pz); wg.add(b); }
-          shell.add(wg);
-          const a = new THREE.Vector3(-w / 2 + 0.1, 1.7, z), b2 = new THREE.Vector3(-3.6, 0.03, z + 0.7), dir = b2.clone().sub(a), L = dir.length();
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize().negate());
-          for (const extra of [0, Math.PI / 2]) { const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, L), new THREE.MeshBasicMaterial({ map: shaftTex, color: 0xcfe0ff, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false })); sh2.position.copy(a).add(b2).multiplyScalar(0.5); sh2.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), extra)); shell.add(sh2); }
-          const wl = new THREE.SpotLight(0xcfe0ff, 0, 12, 0.5, 0.8, 1.2); wl.position.set(-w / 2 + 0.3, 2.3, z); wl.target.position.copy(b2); scene.add(wl, wl.target); winLights.push(wl);
-        }
         // sign on the back wall and a glass door on the front wall
         const signTex = tex(1024, 180, (x) => { x.fillStyle = "#F3E9D6"; x.font = "600 120px Redmarsh, Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("22° North", 512, 96); });
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.46), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, fog: false })); sign.position.set(0, 3.05, -d / 2 + 0.07); shell.add(sign);
