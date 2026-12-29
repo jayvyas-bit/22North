@@ -52,3 +52,6 @@
 .st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .st-modes { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); z-index: 4; }
 @media (max-width: 640px) { .st-dot i { width: 28px; height: 28px; margin: -14px; } .st-dot i svg { width: 15px; height: 15px; } }
+
+/* film grain and soft vignette over the 3D scene */
+.st-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgb(10 6 4 / .5) 100%), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.08'/></svg>"); }
