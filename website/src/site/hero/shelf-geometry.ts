@@ -17,16 +17,17 @@ export function toFrame(x: number, y: number, z = LEDGE_Z) {
 }
 export const CAMERA_CY = CY;
 
-// Placeholder products on the ledges: shelf index, x centre (metres), collection group, shape.
+// Products on the ledges: shelf index, x centre (metres), collection group, shape, and the product page a click opens.
+// The tray, cup and incense bundle are stand-ins until each has its own 3D model; they open the closest matching product.
 export type GroupKey = "candles" | "incense" | "cones" | "decor";
 export type Kind = "tin" | "tin-open" | "box" | "box-short" | "bundle" | "cones" | "tray" | "cup";
-export const PRODUCTS: { s: 0 | 1 | 2; x: number; g: GroupKey; kind: Kind }[] = [
-  { s: 0, x: -0.12, g: "candles", kind: "tin" },
-  { s: 1, x: -0.27, g: "incense", kind: "box" },
-  { s: 1, x: -0.17, g: "incense", kind: "box-short" },
-  { s: 1, x: -0.05, g: "incense", kind: "bundle" },
-  { s: 1, x: 0.1, g: "cones", kind: "cones" },
-  { s: 1, x: 0.23, g: "cones", kind: "cones" },
-  { s: 2, x: -0.2, g: "decor", kind: "tray" },
-  { s: 2, x: 0.02, g: "decor", kind: "cup" },
+export const PRODUCTS: { s: 0 | 1 | 2; x: number; g: GroupKey; kind: Kind; slug: string }[] = [
+  { s: 0, x: -0.12, g: "candles", kind: "tin", slug: "stone-candle" },
+  { s: 1, x: -0.27, g: "incense", kind: "box", slug: "morning-sandal" },
+  { s: 1, x: -0.17, g: "incense", kind: "box-short", slug: "morning-sandal" },
+  { s: 1, x: -0.05, g: "incense", kind: "bundle", slug: "temple-dhoop" },
+  { s: 1, x: 0.1, g: "cones", kind: "cones", slug: "cone-dhoop" },
+  { s: 1, x: 0.23, g: "cones", kind: "cones", slug: "cone-dhoop" },
+  { s: 2, x: -0.2, g: "decor", kind: "tray", slug: "terracotta-jar" },
+  { s: 2, x: 0.02, g: "decor", kind: "cup", slug: "clay-vessel" },
 ];

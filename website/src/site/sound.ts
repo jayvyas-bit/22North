@@ -189,6 +189,20 @@ export const sfx = {
   tick(n = 0) { if (sample("tick", 0.6, { rate: 1 + n * 0.04 })) return; const sc = [1, 1.125, 1.25, 1.5, 1.667, 2]; tone(1320 * sc[n % sc.length], 0.05, 0.07); tone(2640 * sc[n % sc.length], 0.008, 0.04); },
   /** paper or wood slide: menu open (true) / close (false) */
   slide(open = true) { if (sample(open ? "slide-open" : "slide-close", 0.6)) return; burst({ type: "bandpass", freq: open ? 500 : 1500, sweepTo: open ? 1500 : 500, q: 0.6, peak: 0.075, attack: 0.07, decay: 0.34 }); },
+  /** tin lid: a slow metal slide that ends in a small "tink" (open) or "tock" (closed). Timed to the 1.15s / 0.9s lid animation */
+  lid(open = true) {
+    if (sample(open ? "lid-open" : "lid-close", 0.6)) return;
+    const d = open ? 0.95 : 0.75;
+    burst({ type: "bandpass", freq: open ? 1800 : 3000, sweepTo: open ? 3000 : 1800, q: 2.2, peak: 0.03, attack: d * 0.5, decay: d });
+    if (open) { tone(2350, 0.03, 0.22, { delay: d }); tone(3720, 0.012, 0.14, { delay: d }); }
+    else { tone(980, 0.035, 0.12, { delay: d }); burst({ type: "bandpass", freq: 2400, q: 1.5, peak: 0.012, decay: 0.03, delay: d }); }
+  },
+  /** soft wood tap: a shelf item is clicked */
+  wood() {
+    if (sample("wood", 0.7)) return;
+    tone(190, 0.07, 0.09, { glideTo: 120 });
+    burst({ type: "bandpass", freq: 900, q: 1.4, peak: 0.02, decay: 0.05 });
+  },
   /** breath: search opens */
   breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 800, q: 0.5, peak: 0.11, attack: 0.18, decay: 0.6 }); },
   /** match strike: sound switched on */

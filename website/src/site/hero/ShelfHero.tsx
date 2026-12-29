@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "../Link";
 import { useCatalog } from "../catalog-context";
 import { useLights } from "../lights";
 import { useNav } from "../navctx";
+import { sfx } from "../sound";
 import ShelfCanvas from "./ShelfCanvas";
 import { SHELVES, LEDGE_TOP, toFrame } from "./shelf-geometry";
 import "./ShelfHero.css";
@@ -39,7 +40,12 @@ export default function ShelfHero({ line1 = "We make your home", line2 = "smell 
   const [act, setAct] = useState<Key | null>(null);
   const [gl, setGl] = useState(false);
   const nav = useNav();
-  const go = (k: Key) => { const g = GROUPS.find((x) => x.key === k)!, to = href(g.type); if (nav) nav.go(g.label, to); else window.location.href = to; };
+  // the candle tin's lid opens while "candles" is active, so the lid sound follows it (silent unless the visitor turned sound on)
+  const was = useRef<Key | null>(null);
+  useEffect(() => { if (act === "candles") sfx.lid(true); else if (was.current === "candles") sfx.lid(false); was.current = act; }, [act]);
+  const names = Object.fromEntries(catalog.map((d) => [d.slug, d.name])) as Record<string, string>;
+  // a click on a product opens its page; if the admin has removed it, fall back to its collection
+  const go = (k: Key, slug?: string) => { sfx.wood(); const g = GROUPS.find((x) => x.key === k)!, to = slug && names[slug] ? `/products/${slug}` : href(g.type); if (nav) nav.go(g.label, to); else window.location.href = to; };
   const labels = Object.fromEntries(GROUPS.map((g) => [g.key, g.label])) as Record<Key, string>;
   const count = (type: string) => catalog.filter((p) => p.type === type).length;
   const on = (k: Key) => ({ onMouseOver: () => setAct(k), onMouseOut: () => setAct(null), onFocus: () => setAct(k), onBlur: () => setAct(null) });
@@ -47,6 +53,8 @@ export default function ShelfHero({ line1 = "We make your home", line2 = "smell 
     <section className={"sh" + (act ? " sh-has-on" : "") + (gl ? " sh-3d" : "")} aria-label="22° North">
       <div className="sh-left">
         <h1><span><i>{line1}</i></span><span><i className="sh-mute">{line2}</i></span></h1>
+        <p className="sh-sub">Candles, incense, cones and home decor, made by hand.</p>
+        <div className="sh-foot"><Link to="/collections" label="Collections">Shop all <b>→</b></Link></div>
         <ul className="sh-list">
           {GROUPS.map((g) => (
             <li key={g.key} className={act === g.key ? "is-on" : ""} {...on(g.key)}>
@@ -54,11 +62,10 @@ export default function ShelfHero({ line1 = "We make your home", line2 = "smell 
             </li>
           ))}
         </ul>
-        <div className="sh-foot"><Link to="/collections" label="Collections">Shop all <b>→</b></Link></div>
       </div>
       <div className="sh-stage">
         <div className="sh-shelf">
-          <ShelfCanvas night={!lights} act={act} onAct={setAct} onGo={go} labels={labels} onReady={() => setGl(true)} />
+          <ShelfCanvas night={!lights} act={act} onAct={setAct} onGo={go} labels={labels} names={names} onReady={() => setGl(true)} />
           {SHELVES.map((sh, i) => {
             const a = toFrame(sh.x0, sh.y + LEDGE_TOP, 0.1), b = toFrame(sh.x0 + sh.w, sh.y + LEDGE_TOP, 0.1);
             return <i key={i} className="sh-plank" style={{ left: a.left + "%", top: a.top + "%", width: b.left - a.left + "%" }} />;

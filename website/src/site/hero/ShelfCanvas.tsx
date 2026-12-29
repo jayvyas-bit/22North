@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type * as T from "three";
 import { SHELVES, LEDGE_TOP, LEDGE_Z, FRAME_W, FRAME_H, PRODUCTS, type GroupKey, type Kind } from "./shelf-geometry";
 
-type Props = { night: boolean; act: GroupKey | null; onAct: (k: GroupKey | null) => void; onGo: (k: GroupKey) => void; labels: Record<GroupKey, string>; onReady: () => void };
+type Props = { night: boolean; act: GroupKey | null; onAct: (k: GroupKey | null) => void; onGo: (k: GroupKey, slug?: string) => void; labels: Record<GroupKey, string>; names: Record<string, string>; onReady: () => void };
 type Item = { g: T.Group; key: GroupKey; baseY: number; t0: number; h: number; anim: (h: number) => void; top: T.Vector3 };
 
 const ease = (x: number) => 1 - Math.pow(1 - x, 4);
@@ -46,10 +46,22 @@ export default function ShelfCanvas(props: Props) {
         key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1, right: 1, top: 1, bottom: -0.4, near: 0.2, far: 5 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.004;
         const fill = new X.HemisphereLight(0xfff4e0, 0x6b4a2a, 0.5);
         const glow = new X.PointLight(0xffa24a, 0, 2.2, 2); glow.position.set(0.25, 0.5, 0.55);
-        scene.add(key, fill, glow);
-        // A faint wall a few centimetres behind the shelf, so it reads as floating off the page with a soft shadow.
-        const wall = new X.Mesh(new X.PlaneGeometry(6, 4), new X.ShadowMaterial({ opacity: 0.15 }));
-        wall.position.set(0, 0.35, -0.03); wall.receiveShadow = true; scene.add(wall);
+        // Night: one warm lamp from the upper front that pools on the shelf and falls off into the dark.
+        const lamp = new X.SpotLight(0xffb866, 0, 5, 0.42, 1, 2); lamp.position.set(0.3, 1.1, 1.3);
+        lamp.target.position.set(0.0, 0.36, LEDGE_Z);
+        lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.003; lamp.shadow.camera.near = 0.5; lamp.shadow.camera.far = 3;
+        const rim = new X.DirectionalLight(0xffc98a, 0); rim.position.set(-1.2, 0.6, -0.4);
+        // Hover: a soft warm light that blooms on the hovered group; nothing moves.
+        const bloom = new X.PointLight(0xffc27a, 0, 0.7, 2); scene.add(bloom);
+        scene.add(key, fill, glow, lamp, lamp.target, rim);
+        // The wall the shelf is hung on: a few millimetres behind the backplates, fading out at its edges so it blends into the page.
+        const fade = document.createElement("canvas"); fade.width = fade.height = 256;
+        const fc = fade.getContext("2d")!, fg = fc.createRadialGradient(128, 128, 20, 128, 128, 128);
+        fg.addColorStop(0, "#fff"); fg.addColorStop(0.4, "#d8d8d8"); fg.addColorStop(0.75, "#444"); fg.addColorStop(1, "#000"); fc.fillStyle = fg; fc.fillRect(0, 0, 256, 256);
+        const fadeTex = new X.CanvasTexture(fade);
+        const wallMat = new X.MeshStandardMaterial({ color: 0x2c2019, roughness: 1, metalness: 0, transparent: true, alphaMap: fadeTex, depthWrite: false });
+        const wall = new X.Mesh(new X.PlaneGeometry(1.5, 1.2), wallMat); // narrow enough that its soft edge fades out inside the canvas, so no mask is needed on the shelf ends
+        wall.position.set(0.12, 0.36, -0.014); wall.receiveShadow = true; wall.renderOrder = -1; scene.add(wall);
 
         const gltf = await new GLTFLoader().loadAsync("/models/22-north-oak-shelves.glb");
         if (dead) { renderer.dispose(); return; }
@@ -88,14 +100,14 @@ export default function ShelfCanvas(props: Props) {
           let anim = (h: number) => { void h; };
           if (kind === "tin" && tiffin) {
             // One closed tiffin. On hover the lid lifts off and slides back, showing the wax and wicks (taken from the open model).
-            const t = tiffin.clone(true); g.add(t); t.scale.setScalar(1.7); t.position.y = 0.0102 * 1.7;
+            const t = tiffin.clone(true); g.add(t); t.scale.setScalar(1.7); t.position.y = 0; // model base is at y = 0
             const wax = byPrefix(tiffinOpen, "05");
             if (wax) t.add(wax.clone(true));
             const lid = byPrefix(t, "02");
             const l0 = lid ? lid.position.clone() : new X.Vector3();
             anim = (h) => {
               if (!lid) return;
-              const e = h * h * (3 - 2 * h);
+              const e = h * h * h * (h * (h * 6 - 15) + 10); // smootherstep: gentle start, gentle landing
               lid.position.set(l0.x, l0.y - 0.0267 * e + 0.035 * Math.sin(Math.PI * e), l0.z - 0.0575 * e);
             };
           } else if (kind === "tin" || kind === "tin-open") {
@@ -143,8 +155,8 @@ export default function ShelfCanvas(props: Props) {
           const { g, anim } = build(pr.kind);
           const baseY = SHELVES[pr.s].y + LEDGE_TOP;
           g.position.set(pr.x, baseY, LEDGE_Z);
-          g.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.key = pr.g; picks.push(m); } });
-          const top = new X.Box3().setFromObject(g); const tp = new X.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.025, LEDGE_Z);
+          g.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.key = pr.g; m.userData.slug = pr.slug; m.userData.idx = i; picks.push(m); } });
+          const top = new X.Box3().setFromObject(g); const tp = new X.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.05, LEDGE_Z);
           scene.add(g);
           items.push({ g, key: pr.g, baseY, t0: 1.0 + i * 0.09, h: 0, anim, top: tp });
         });
@@ -154,6 +166,8 @@ export default function ShelfCanvas(props: Props) {
         // ---- camera, pointer, loop ----
         const size = { w: 1, h: 1, rest: 2 };
         const resize = () => {
+          const mob = window.matchMedia("(max-width: 900px), (orientation: portrait)").matches; // phone: the shelf is centred and nothing bleeds off the right
+          wall.scale.x = mob ? 0.8 : 1; wall.position.x = mob ? 0 : 0.2;
           const r = host.getBoundingClientRect(); if (!r.width) return;
           renderer.setSize(r.width, r.height, false); size.w = r.width; size.h = r.height;
           cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
@@ -168,25 +182,26 @@ export default function ShelfCanvas(props: Props) {
           ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           ray.setFromCamera(ndc, cam);
           const hit = ray.intersectObjects(picks, false)[0];
-          return (hit?.object.userData.key as GroupKey | undefined) ?? null;
+          return hit ? { key: hit.object.userData.key as GroupKey, slug: hit.object.userData.slug as string, idx: hit.object.userData.idx as number } : null;
         };
-        let hov: GroupKey | null = null;
+        let hov: GroupKey | null = null; let hovIdx = -1; // hovIdx: the exact product under the pointer (-1 when the row in the list is hovered)
         const onMove = (e: PointerEvent) => {
           const r = host.getBoundingClientRect();
           ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = ((e.clientY - r.top) / r.height) * 2 - 1;
           if (e.pointerType === "touch") return;
-          const k = pick(e); host.style.cursor = k ? "pointer" : "";
+          const h = pick(e), k = h?.key ?? null; host.style.cursor = k ? "pointer" : ""; hovIdx = h ? h.idx : -1;
           if (k !== hov) { hov = k; p.current.onAct(k); }
         };
-        const onLeave = () => { ptr.x = 0; ptr.y = 0; if (hov) { hov = null; p.current.onAct(null); } host.style.cursor = ""; };
-        const onClick = (e: MouseEvent) => { const k = pick(e); if (k) p.current.onGo(k); };
+        const onLeave = () => { ptr.x = 0; ptr.y = 0; hovIdx = -1; if (hov) { hov = null; p.current.onAct(null); } host.style.cursor = ""; };
+        const onClick = (e: MouseEvent) => { const h = pick(e); if (h) p.current.onGo(h.key, h.slug); };
         host.addEventListener("pointermove", onMove); host.addEventListener("pointerleave", onLeave); host.addEventListener("click", onClick);
 
         const setNight = (n: boolean) => {
-          key.color.set(n ? 0xffb35a : 0xfff0d8); key.intensity = n ? 1.3 : 2.4;
-          fill.intensity = n ? 0.2 : 0.5; scene.environmentIntensity = n ? 0.2 : 0.7;
-          glow.intensity = n ? 0.9 : 0; renderer.toneMappingExposure = n ? 1 : 1;
-          (wall.material as T.ShadowMaterial).opacity = n ? 0.22 : 0.15;
+          key.color.set(n ? 0xffb35a : 0xfff0d8); key.intensity = n ? 0.25 : 2.4;
+          fill.intensity = n ? 0.06 : 0.5; scene.environmentIntensity = n ? 0.1 : 0.7;
+          glow.intensity = n ? 0.5 : 0; lamp.intensity = n ? 13 : 0; rim.intensity = n ? 0.5 : 0;
+          renderer.toneMappingExposure = 1;
+          wallMat.color.set(n ? 0x2c2019 : 0xe8dcc4); wallMat.opacity = n ? 1 : 0.85;
         };
         api.current = { night: setNight }; setNight(p.current.night);
 
@@ -201,8 +216,8 @@ export default function ShelfCanvas(props: Props) {
           const k = reduce ? 1 : ease(clamp01(t / 2.8));
           const sm = 1 - Math.exp(-dt * 4);
           ptr.cx += (ptr.x - ptr.cx) * sm; ptr.cy += (ptr.y - ptr.cy) * sm;
-          const az = ptr.cx * 0.2 + (reduce ? 0 : Math.sin(now / 2600) * 0.018) + (1 - k) * 0.5;
-          const el = 0.42 - ptr.cy * 0.06 + (1 - k) * 0.12;
+          const az = (1 - k) * 0.5;
+          const el = 0.42 + (1 - k) * 0.12;
           const dist = size.rest * (0.38 + 0.62 * k);
           const tg = TARGET.clone(); tg.x += (1 - k) * 0.28; tg.y += (1 - k) * 0.12;
           cam.position.set(tg.x + dist * Math.sin(az) * Math.cos(el), tg.y + dist * Math.sin(el), tg.z + dist * Math.cos(az) * Math.cos(el));
@@ -211,18 +226,23 @@ export default function ShelfCanvas(props: Props) {
           for (const it of items) {
             const s = reduce ? 1 : ease(clamp01((t - it.t0) / 0.8));
             it.g.scale.setScalar(Math.max(0.001, s));
-            it.h += ((active === it.key ? 1 : 0) - it.h) * (1 - Math.exp(-dt * 9));
+            { const to = active === it.key ? 1 : 0, step = dt / (to ? 1.15 : 0.9); it.h = to > it.h ? Math.min(to, it.h + step) : Math.max(to, it.h - step); } // fixed-duration ramp, eased in the lid and glow
             it.anim(it.h);
-            it.g.position.y = it.baseY + 0.016 * it.h;
+            it.g.position.y = it.baseY;
           }
+          let hs = 0; const gp = new X.Vector3(); let gn = 0;
+          for (const it of items) if (it.key === active) { gp.add(it.top); gn++; }
+          for (const it of items) hs = Math.max(hs, it.h);
+          if (gn) { gp.divideScalar(gn); bloom.position.set(gp.x, gp.y - 0.03, LEDGE_Z + 0.12); }
+          bloom.intensity = hs * hs * (p.current.night ? 0.07 : 0.03);
           renderer.render(scene, cam);
           const el2 = tag.current;
           if (el2) {
-            const it = active ? firstOf(active) : null;
+            const it = active ? (hovIdx >= 0 && items[hovIdx]?.key === active ? items[hovIdx] : firstOf(active)) : null;
             if (it) {
-              v.copy(it.top); v.y += 0.016 * it.h; v.project(cam);
+              v.copy(it.top); v.project(cam);
               el2.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.h).toFixed(1)}px) translate(-50%, -100%)`;
-              el2.textContent = p.current.labels[active!] + " →"; el2.style.opacity = "1";
+              el2.textContent = (it === firstOf(active!) && hovIdx < 0 ? p.current.labels[active!] : (p.current.names[PRODUCTS[items.indexOf(it)].slug] ?? p.current.labels[active!])) + " →"; el2.style.opacity = "1";
             } else el2.style.opacity = "0";
           }
           if (!ready) { ready = true; p.current.onReady(); }
