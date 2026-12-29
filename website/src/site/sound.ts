@@ -203,6 +203,16 @@ export const sfx = {
     tone(190, 0.07, 0.09, { glideTo: 120 });
     burst({ type: "bandpass", freq: 900, q: 1.4, peak: 0.02, decay: 0.05 });
   },
+  /** store room tone: very quiet filtered air with a slow swell, for the 3D store. Returns a stop function. */
+  room(): () => void {
+    const c = ensure(); if (!c || !master) return () => {};
+    const s = src(c, true); const f = c.createBiquadFilter(); const g = c.createGain();
+    f.type = "lowpass"; f.frequency.value = 260; f.Q.value = 0.3;
+    g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.03, c.currentTime + 3);
+    const l = c.createOscillator(); l.frequency.value = 0.07; const lg = c.createGain(); lg.gain.value = 0.012; l.connect(lg); lg.connect(g.gain);
+    s.connect(f); f.connect(g); g.connect(master); s.start(); l.start();
+    return () => { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.4); window.setTimeout(() => { try { s.stop(); l.stop(); } catch { /* stopped */ } g.disconnect(); }, 2000); };
+  },
   /** breath: search opens */
   breath() { if (sample("breath", 0.5)) return; burst({ type: "bandpass", freq: 800, q: 0.5, peak: 0.11, attack: 0.18, decay: 0.6 }); },
   /** match strike: sound switched on */

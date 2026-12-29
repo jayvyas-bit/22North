@@ -9,11 +9,11 @@ import Navbar from "../Navbar";
 import { NIGHT_PAGE } from "../lights";
 import CartDrawer from "../CartDrawer";
 import { usePersistedLines } from "../cart";
-import { sfx } from "../sound";
+import { sfx, useSound } from "../sound";
 import { SPOTS, ZONES, ROOM, FIXTURES, LIGHTS, WALK_START, LABELS, type Spot } from "./layout";
 import "./store.css";
 
-type Api = { fly: (zone: string) => void; setDay: (d: boolean) => void; project: () => void; setMode: (m: "orbit" | "walk") => void; hold: (k: string, on: boolean) => void };
+type Api = { fly: (zone: string) => void; project: () => void; setMode: (m: "orbit" | "walk") => void; hold: (k: string, on: boolean) => void };
 
 const ICONS: Record<string, string> = {
   candles: "M12 3c2 3 3 4.5 3 6.5a3 3 0 0 1-6 0C9 7.500 10 6 12 3ZM6 14h12v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-5Z",
@@ -41,6 +41,10 @@ export default function Store() {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"orbit" | "walk">("orbit");
   const [fail, setFail] = useState(false);
+  const [hint, setHint] = useState(true);
+  const [sound] = useSound();
+  useEffect(() => { if (!sound) return; const stop = sfx.room(); return stop; }, [sound]);
+  useEffect(() => { const id = setTimeout(() => setHint(false), 9000); const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPick(null); }; addEventListener("keydown", esc); return () => { clearTimeout(id); removeEventListener("keydown", esc); }; }, []);
 
   useEffect(() => {
     const el = host.current; if (!el) return;
@@ -55,6 +59,7 @@ export default function Store() {
         const { RenderPass } = await import("three/examples/jsm/postprocessing/RenderPass.js");
         const { UnrealBloomPass } = await import("three/examples/jsm/postprocessing/UnrealBloomPass.js");
         const { OutputPass } = await import("three/examples/jsm/postprocessing/OutputPass.js");
+        const { mergeGeometries } = await import("three/examples/jsm/utils/BufferGeometryUtils.js");
         if (dead) return;
         const r = new THREE.WebGLRenderer({ antialias: true, alpha: false });
         r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -129,8 +134,18 @@ export default function Store() {
         // set dressing: plants, pendant lamps, books, a till
         const pot = (x: number, z: number, s = 1) => { const g = new THREE.Group(); g.add(lathe([[0, 0], [0.2 * s, 0], [0.26 * s, 0.4 * s], [0.22 * s, 0.42 * s], [0, 0.38 * s]], mat(0x9a5a3a, 0.85))); for (let i = 0; i < 12; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry((0.16 + rnd(i + x) * 0.12) * s, 2), leaf); l.position.set((rnd(i + 2 + z) - 0.5) * 0.55 * s, (0.6 + rnd(i + 7) * 0.8) * s, (rnd(i + 4 + x) - 0.5) * 0.55 * s); l.scale.y = 1.15; l.material = mat([0x3d5a3a, 0x4a6b44, 0x32503a][i % 3], 0.9); l.castShadow = true; g.add(l); } g.position.set(x, 0, z); g.traverse((o) => { o.castShadow = true; }); sway.push(g); scene.add(g); };
         pot(-6.3, -4.4, 1.3); pot(6.3, -4.4, 1.3); pot(-6.2, 4.4, 1.5); pot(6.2, 4.6, 1.1); pot(-3.0, -4.5, 0.8); pot(3.0, -4.5, 0.8);
-        const lamp = (x: number, z: number, y = 2.5) => { const g = new THREE.Group(); const shm = mat(0x241C17, 0.6); shm.side = THREE.DoubleSide; const sh = lathe([[0.04, 0], [0.22, -0.28], [0.23, -0.3], [0.04, 0.02]], shm); const halo = new THREE.Mesh(new THREE.CircleGeometry(0.2, 24), glow); halo.rotation.x = Math.PI / 2; halo.position.y = -0.29; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), glow); bulb.position.y = -0.31; const lg = glowSprite(1.1, 0.55); lg.position.y = -0.4; g.add(lg, sh, halo, bulb, cyl(0.006, 0.006, 1.2, ink, 0.6, 6)); g.position.set(x, y, z); scene.add(g); };
-        for (const x of [-1.2, 0, 1.2]) lamp(x, -0.5); lamp(-4.6, -3.2); lamp(4.6, -3.2); lamp(-5.5, 2.6, 2.3);
+        const lamp = (x: number, z: number, y = 2.5, amber = false) => {
+          const g = new THREE.Group();
+          // paper or amber-glass lantern: a glowing ribbed shell around the bulb
+          const lm = new THREE.MeshStandardMaterial({ color: amber ? 0xd98a3a : 0xf1dfbc, emissive: amber ? 0xe2762d : 0xffc98a, emissiveIntensity: amber ? 0.9 : 0.75, roughness: 0.7 }); lm.side = THREE.DoubleSide;
+          const sh = lathe([[0.02, 0.2], [0.11, 0.18], [0.19, 0.08], [0.21, -0.04], [0.17, -0.16], [0.09, -0.24], [0.02, -0.26]], lm); sh.position.y = -0.32;
+          for (let i = 0; i < 3; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.205 - i * 0.012, 0.004, 6, 28), mat(0x3a2a20, 0.6)); rib.rotation.x = Math.PI / 2; rib.position.y = -0.32 + 0.1 - i * 0.1; g.add(rib); }
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), glow); bulb.position.y = -0.32;
+          const lg = glowSprite(1.2, 0.5); lg.position.y = -0.34;
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 6), ink); cord.position.y = 0.6 - 0.1;
+          g.add(lg, sh, bulb, cord); g.position.set(x, y, z); scene.add(g);
+        };
+        for (const x of [-1.2, 0, 1.2]) lamp(x, -0.5); lamp(-4.6, -3.2, 2.5, true); lamp(4.6, -3.2, 2.5, true); lamp(-5.5, 2.6, 2.3, true);
         const bk = (x: number, y: number, z: number, n: number, c0: number) => { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.04 + rnd(i + c0) * 0.02, 0.2 + rnd(i + c0 + 3) * 0.06, 0.16), mat([0x2f4a45, 0x9a3b2a, 0xd9c9a6, 0x241C17, 0xE2762D][(i + c0) % 5], 0.8)); m.position.set(x + i * 0.065, y + 0.12, z); m.rotation.z = i === n - 1 ? -0.28 : (rnd(i + c0 + 9) - 0.5) * 0.05; if (i === n - 1) m.position.x += 0.05; m.castShadow = true; scene.add(m); } };
         bk(-5.5, 0.525, -4.4, 6, 0); bk(-4.2, 1.525, -4.4, 5, 2); bk(-5.6, 2.025, -4.4, 4, 1); bk(3.9, 0.525, -4.4, 6, 3); bk(4.9, 2.025, -4.4, 5, 4);
         for (const [x, z] of [[-2.2, 3.4], [2.2, 3.4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.4), mat(0x9c8b72, 0.95)); m.position.set(x, 0.43, z); m.castShadow = true; scene.add(m); }
@@ -144,12 +159,11 @@ export default function Store() {
         for (const p of LIGHTS) {
           const sp = new THREE.SpotLight(0xffd29a, 55, 10, 0.42, 0.85, 1.6); sp.position.set(p[0], 3.1, p[1] + 1.4); sp.target.position.set(p[0], 0.9, p[1]); scene.add(sp, sp.target); spots.push(sp);
         }
-        const setDay = (dy: boolean) => {
-          scene.background = new THREE.Color(dy ? 0xd9cdb8 : 0x1a130f); scene.fog = new THREE.Fog(dy ? 0xd9cdb8 : 0x1a130f, 18, 42); r.toneMappingExposure = dy ? 1.1 : 1.0;
-          amb.intensity = dy ? 0.9 : 0.06; key.intensity = dy ? 2.4 : 0.05; scene.environmentIntensity = dy ? 1 : 0.12; spots.forEach((s) => (s.intensity = dy ? 9 : 55));
-          wall.color.set(dy ? 0xcbbba2 : 0x6f5d4e); wood.color.set(dy ? 0xd8c4a8 : 0xa8968a);
-        };
-        // realism: contact shadows, price cards, glows, flames, window light, sign, door, dust
+        // night look: low ambient, accent pools carry the scene
+        scene.background = new THREE.Color(0x1a130f); scene.fog = new THREE.Fog(0x1a130f, 18, 42); r.toneMappingExposure = 1.0;
+        amb.intensity = 0.06; key.intensity = 0.05; scene.environmentIntensity = 0.12;
+        wall.color.set(0x6f5d4e); wood.color.set(0xa8968a);
+        // realism: contact shadows, price cards, glows, flames, window light, sign, door
         const blobM = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
         const blobG = new THREE.PlaneGeometry(1, 1);
         const blob = (x: number, y: number, z: number, sx: number, sz: number, o = 1) => { const m = new THREE.Mesh(blobG, o === 1 ? blobM : Object.assign(blobM.clone(), { opacity: o })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.set(sx, sz, 1); m.renderOrder = 1; scene.add(m); };
@@ -202,9 +216,33 @@ export default function Store() {
         for (const s of SPOTS) { if (s.shape !== "tin") continue; const fl = (objs[s.id].children[0] as THREE.Group).children[3]; const g = glowSprite(0.22, 0.9); g.position.set(s.pos[0], s.pos[1] + 0.095, s.pos[2]); scene.add(g); flames.push({ m: fl, g, k: flames.length * 2.1 }); }
         // no windows: a luxury store controls its own light; the glass door is the only opening
         const frameM = mat(0x1d1612, 0.6), skyTex = tex(64, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#8fb0dc"); g.addColorStop(0.6, "#cfe0f5"); g.addColorStop(1, "#f3efe2"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); x.fillStyle = "rgba(60,70,60,.55)"; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(8 + i * 11, 122, 14 + rnd(i) * 8, 0, 7); x.fill(); } }), paneM = new THREE.MeshBasicMaterial({ map: skyTex, fog: false });
-        const winLights: THREE.SpotLight[] = [];
         // sign on the back wall and a glass door on the front wall
         const signTex = tex(1024, 180, (x) => { x.fillStyle = "#F3E9D6"; x.font = "600 120px Redmarsh, Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("22° North", 512, 96); });
+        // more light sources: hidden shelf strips, brass wall sconces, a backlit stone panel behind the counter
+        const fadeTex = tex(8, 64, (x) => { const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, "rgba(255,200,120,.9)"); g.addColorStop(1, "rgba(255,170,70,0)"); x.fillStyle = g; x.fillRect(0, 0, 8, 64); });
+        const addM = (o: number) => new THREE.MeshBasicMaterial({ map: fadeTex, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+        const poolTex = tex(64, 64, (x) => { x.save(); x.translate(32, 0); x.scale(0.6, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, 62); g.addColorStop(0, "rgba(255,196,110,.95)"); g.addColorStop(0.5, "rgba(255,170,80,.35)"); g.addColorStop(1, "rgba(255,150,60,0)"); x.fillStyle = g; x.fillRect(-60, 0, 120, 64); x.restore(); });
+        const poolM = (o: number) => new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+        const stripM = new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }), stripWash = addM(0.45);
+        for (const sx of [-4.6, 4.6]) for (const sy of [0.5, 1.0, 1.5, 2.0]) {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.012, 0.02), stripM); st.position.set(sx, sy - 0.034, -4.4 + 0.15); scene.add(st);
+          const wash = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.42), stripWash); wash.position.set(sx, sy - 0.25, -4.4 + 0.151); scene.add(wash);
+        }
+        const brassM = mat(0xb08a4a, 0.35, 0.8), shadeM = new THREE.MeshBasicMaterial({ color: 0xffe0aa, fog: false, side: THREE.DoubleSide });
+        for (const sxx of [-2.1, 2.1]) {
+          const sg = new THREE.Group();
+          const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 20), brassM); plate.rotation.x = Math.PI / 2; plate.position.z = 0.01;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.07), brassM); arm.position.z = 0.05;
+          const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.26, 18, 1, true, -Math.PI / 2, Math.PI), shadeM); shade.position.set(0, 0, 0.1); shade.rotation.y = Math.PI / 2 * 0 + Math.PI / 2; shade.rotation.y = 0;
+          const up = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), poolM(0.6)); up.rotation.z = Math.PI; up.position.set(0, 0.47, 0.012);
+          const dn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), poolM(0.6)); dn.position.set(0, -0.47, 0.012);
+          const sgl = glowSprite(0.55, 0.35); sgl.position.set(0, 0, 0.14);
+          sg.add(plate, arm, shade, up, dn, sgl); sg.position.set(sxx, 2.15, -d / 2 + 0.07); shell.add(sg);
+        }
+        const veins = tex(512, 256, (x) => { const g = x.createRadialGradient(256, 128, 20, 256, 128, 300); g.addColorStop(0, "#ffd9a2"); g.addColorStop(1, "#d98a3c"); x.fillStyle = g; x.fillRect(0, 0, 512, 256); x.strokeStyle = "rgba(150,70,20,.28)"; x.lineWidth = 2; for (let i = 0; i < 14; i++) { x.beginPath(); let px = rnd(i) * 512, py = 0; x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += (rnd(i * 9 + k) - 0.5) * 90; py += 34; x.lineTo(px, py); } x.stroke(); } });
+        const pm2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshBasicMaterial({ map: veins, fog: false })); pm2.rotation.y = -Math.PI / 2; pm2.position.set(w / 2 - 0.065, 1.85, 2.6); shell.add(pm2);
+        for (const [fx, fy, fw, fh] of [[0, 0.76, 2.46, 0.04], [0, -0.76, 2.46, 0.04], [1.23, 0, 0.04, 1.56], [-1.23, 0, 0.04, 1.56]] as const) { const fr = new THREE.Mesh(new THREE.BoxGeometry(0.03, fh, fw), brassM); fr.position.set(w / 2 - 0.075, 1.85 + fy, 2.6 + fx); shell.add(fr); }
+        const pg = glowSprite(4.2, 0.28); pg.position.set(w / 2 - 0.3, 1.85, 2.6); shell.add(pg);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.46), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, fog: false })); sign.position.set(0, 3.05, -d / 2 + 0.07); shell.add(sign);
         const door = new THREE.Group(); door.position.set(0, 0, d / 2 - 0.07);
         const dpane = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), paneM); dpane.rotation.y = Math.PI; dpane.position.y = 1.15; door.add(dpane);
@@ -218,17 +256,12 @@ export default function Store() {
           const cv = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.05), coveM); cv.position.set(px, h - 0.03, pz); cv.rotation.y = ry; shell.add(wsh, cv);
         }
         for (const [sx, sz, px, pz] of [[w, 0.04, 0, -d / 2 + 0.08], [w, 0.04, 0, d / 2 - 0.08], [0.04, d, -w / 2 + 0.08, 0], [0.04, d, w / 2 - 0.08, 0]] as const) { const sk = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.16, sz), mat(0xa89a82, 0.6)); sk.position.set(px, 0.08, pz); sk.receiveShadow = true; shell.add(sk); }
-        // drifting dust in the light
-        const NP = 160, dpos = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { dpos[i * 3] = (rnd(i) - 0.5) * (w - 1); dpos[i * 3 + 1] = 0.3 + rnd(i + 50) * 2.8; dpos[i * 3 + 2] = (rnd(i + 99) - 0.5) * (d - 1); }
-        const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute("position", new THREE.BufferAttribute(dpos, 3));
-        const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ map: glowTex, size: 0.05, color: 0xffe2b0, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); dust.visible = false; scene.add(dust);
         let lastStep = 0;
         const animate = (now: number, free: boolean, moving: boolean) => {
           const tt = now / 1000;
           if (!reduce) {
             for (const f of flames) { const fl = 1 + Math.sin(tt * 11 + f.k) * 0.12 + Math.sin(tt * 23 + f.k * 2) * 0.08; f.m.scale.set(1, 2 * fl, 1); f.g.material.opacity = 0.7 + (fl - 1) * 1.2; }
             sway.forEach((o, i) => { o.rotation.z = Math.sin(tt * 0.7 + i) * 0.012; o.rotation.x = Math.sin(tt * 0.5 + i * 2) * 0.01; });
-            if (dust.visible) { for (let i = 0; i < NP; i++) { dpos[i * 3 + 1] += 0.0015 + rnd(i) * 0.002; dpos[i * 3] += Math.sin(tt * 0.3 + i) * 0.0008; if (dpos[i * 3 + 1] > 3.1) dpos[i * 3 + 1] = 0.3; } dgeo.attributes.position.needsUpdate = true; }
           }
           if (free) {
             const by = 1.6 + (moving && !reduce ? Math.sin(now / 105) * 0.018 : 0); cam.position.y += (by - cam.position.y) * 0.2;
@@ -246,7 +279,7 @@ export default function Store() {
         const pu = () => { drag = null; };
         addEventListener("keydown", down); addEventListener("keyup", up); r.domElement.addEventListener("pointerdown", pd); addEventListener("pointermove", pmv); addEventListener("pointerup", pu);
         const setMode = (m: "orbit" | "walk") => {
-          walk = m === "walk"; shell.visible = walk; dust.visible = walk; winLights.forEach((l) => (l.intensity = walk ? 60 : 0)); ctl.enabled = !walk; tw = null; held.clear();
+          walk = m === "walk"; shell.visible = walk; ctl.enabled = !walk; tw = null; held.clear();
           if (walk) { cam.position.set(...WALK_START); yaw = 0; pitch = -0.05; aim(); }
           else { cam.position.set(...ZONES[0].cam); ctl.target.set(...ZONES[0].look); ctl.update(); }
         };
@@ -259,7 +292,7 @@ export default function Store() {
           const ahead = new THREE.Vector3(); cam.getWorldDirection(ahead);
           tw = { t0: performance.now(), from: [cam.position.clone(), walk ? cam.position.clone().add(ahead.multiplyScalar(3)) : ctl.target.clone()], to };
         };
-        const v = new THREE.Vector3();
+        const v = new THREE.Vector3(), tmpV = new THREE.Vector3();
         const project = () => {
           const rc = el.getBoundingClientRect();
           for (const s of SPOTS) {
@@ -282,7 +315,7 @@ export default function Store() {
           const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now;
           if (tw) {
             const k = Math.min((now - tw.t0) / (reduce ? 1 : 1300), 1), e = 1 - Math.pow(1 - k, 4); cam.position.lerpVectors(tw.from[0], tw.to[0], e);
-            const tg = new THREE.Vector3().lerpVectors(tw.from[1], tw.to[1], e);
+            const tg = tmpV.lerpVectors(tw.from[1], tw.to[1], e);
             if (walk) { cam.lookAt(tg); if (k >= 1) { const eu = new THREE.Euler().setFromQuaternion(cam.quaternion, "YXZ"); yaw = eu.y; pitch = eu.x; } } else ctl.target.copy(tg);
             if (k >= 1) tw = null;
           }
@@ -298,7 +331,29 @@ export default function Store() {
           animate(now, walk && !tw, moving);
           if (!walk) ctl.update(); if (lite) r.render(scene, cam); else comp.render(); project();
         };
-        api.current = { fly, setDay, project, setMode, hold: (k, on) => { if (on) held.add(k); else held.delete(k); } }; setDay(false); tick(); setReady(true);
+        // Static meshes that share a material become one draw call. Anything that moves, sways or is picked stays separate.
+        const keep = new Set<THREE.Object3D>([...Object.values(objs), ...sway, ...flames.map((f) => f.m)]);
+        scene.updateMatrixWorld(true);
+        const groups = new Map<string, THREE.Mesh[]>();
+        scene.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || Array.isArray(m.material) || (m.material as THREE.Material).transparent || !m.geometry.attributes.uv) return;
+          for (let a: THREE.Object3D | null = m; a; a = a.parent) if (keep.has(a)) return;
+          const inShell = (() => { for (let a: THREE.Object3D | null = m; a; a = a.parent) if (a === shell) return 1; return 0; })();
+          const k = [m.material.uuid, m.castShadow, m.receiveShadow, inShell].join("|");
+          (groups.get(k) ?? groups.set(k, []).get(k)!).push(m);
+        });
+        for (const [k, list] of groups) {
+          if (list.length < 3) continue;
+          try {
+            const geos = list.map((m) => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); for (const n of Object.keys(g.attributes)) if (n !== "position" && n !== "normal" && n !== "uv") g.deleteAttribute(n); return g; });
+            const merged = mergeGeometries(geos, false); if (!merged) continue;
+            const mm = new THREE.Mesh(merged, list[0].material); mm.castShadow = list[0].castShadow; mm.receiveShadow = list[0].receiveShadow; mm.matrixAutoUpdate = false;
+            (k.endsWith("|1") ? shell : scene).add(mm);
+            list.forEach((m) => m.removeFromParent());
+          } catch { /* leave this group as separate meshes */ }
+        }
+        api.current = { fly, project, setMode, hold: (k, on) => { if (on) held.add(k); else held.delete(k); } }; tick(); setReady(true);
         cleanup = () => { removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("pointermove", pmv); removeEventListener("pointerup", pu); cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); r.dispose(); pm.dispose(); r.domElement.remove(); scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); }); };
       } catch { setFail(true); }
     })();
@@ -306,18 +361,18 @@ export default function Store() {
   }, []);
 
 
-  const switchMode = (m: "orbit" | "walk") => { setMode(m); setZone("all"); setPick(null); api.current?.setMode(m); };
-  const go = (id: string) => { setZone(id); setPick(null); api.current?.fly(id); };
-  const open = (s: Spot) => { setPick(s.id); setZone(s.zone); api.current?.fly(s.zone); };
+  const switchMode = (m: "orbit" | "walk") => { sfx.slide(m === "walk"); setMode(m); setZone("all"); setPick(null); api.current?.setMode(m); };
+  const go = (id: string) => { sfx.tick(ZONES.findIndex((z) => z.id === id)); setZone(id); setPick(null); api.current?.fly(id); };
+  const open = (s: Spot) => { sfx.wood(); setPick(s.id); setZone(s.zone); api.current?.fly(s.zone); };
   const nm = (c: { slug: string; name: string }) => LABELS[c.slug] ?? c.name;
   const info = (s: Spot) => { const c = catalog.find((x) => x.slug === s.slug); return { c, name: s.soon?.name ?? (c ? nm(c) : s.id), type: s.soon?.type ?? c?.type ?? "", scent: s.scent != null ? shop.fragrances[s.scent]?.name : undefined }; };
   const spot = SPOTS.find((s) => s.id === pick), item = spot ? info(spot) : null;
-  const addBag = (s: Spot) => { const c = catalog.find((x) => x.slug === s.slug); if (!c) return; const sc = s.scent ?? c.scents[0] ?? 0; window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${c.id}-${sc}-0`, name: c.name, type: c.type, option: (c.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + c.size, price: priceFor(c, sc), img: c.cartImg, contain: c.cartContain } })); };
+  const addBag = (s: Spot) => { sfx.tap(); const c = catalog.find((x) => x.slug === s.slug); if (!c) return; const sc = s.scent ?? c.scents[0] ?? 0; window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${c.id}-${sc}-0`, name: c.name, type: c.type, option: (c.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + c.size, price: priceFor(c, sc), img: c.cartImg, contain: c.cartContain } })); };
   const visit = (c: { name: string; slug: string }) => (nav ? nav.go(c.name, `/products/${c.slug}`) : void (window.location.href = `/products/${c.slug}`));
 
   if (fail) return <section className="st st-fail"><h1>The store</h1><p>3D is not available on this device.</p><Button href="/collections">Browse the collection</Button></section>;
   return (
-    <section className="st" aria-label="3D store">
+    <section className="st" aria-label="3D store" onPointerDown={() => hint && setHint(false)}>
       <div className="st-view" ref={host} />
       {!ready && <p className="st-load">Opening the store</p>}
       <div className="st-dots">
@@ -326,6 +381,7 @@ export default function Store() {
       <div className="st-nav cx cx-night" style={NIGHT_PAGE}><Navbar style={{ width: "100%" }} active="store" cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} /></div>
       <div className="st-fx" aria-hidden="true" />
       <h1 className="st-sr">The store</h1>
+      {hint && ready && mode === "orbit" && !pick && <p className="st-hint" role="status">Tap a pin to see a product. Drag to look around.</p>}
       <div className="st-modes">
         <div className="st-seg" role="group" aria-label="View"><button className={mode === "orbit" ? "on" : ""} aria-pressed={mode === "orbit"} onClick={() => switchMode("orbit")}>Overview</button><button className={mode === "walk" ? "on" : ""} aria-pressed={mode === "walk"} onClick={() => switchMode("walk")}>Walk</button></div>
       </div>
