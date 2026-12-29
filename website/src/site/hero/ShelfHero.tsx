@@ -53,8 +53,6 @@ export default function ShelfHero({ line1 = "We make your home", line2 = "smell 
     <section className={"sh" + (act ? " sh-has-on" : "") + (gl ? " sh-3d" : "")} aria-label="22° North">
       <div className="sh-left">
         <h1><span><i>{line1}</i></span><span><i className="sh-mute">{line2}</i></span></h1>
-        <p className="sh-sub">Candles, incense, cones and home decor, made by hand.</p>
-        <div className="sh-foot"><Link to="/collections" label="Collections">Shop all <b>→</b></Link></div>
         <ul className="sh-list">
           {GROUPS.map((g) => (
             <li key={g.key} className={act === g.key ? "is-on" : ""} {...on(g.key)}>

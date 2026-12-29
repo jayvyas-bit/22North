@@ -5,27 +5,22 @@
 .cx-night .sh { --wood: #5B4130; --wood2: #3F2C20; --tin: #C9921A; --tin2: #8A610F; --card: #CDBFA5; --card2: #C2601F; --glow: rgba(252,180,20,.16); }
 .sh::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 70% at 68% 60%, var(--glow), transparent 70%); pointer-events: none; }
 .sh-left { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
-.sh-sub { margin: clamp(14px, 2.4vh, 26px) 0 0; max-width: 26ch; font-family: var(--font-body); font-size: clamp(15px, 1.2vw, 20px); line-height: 1.45; opacity: .72; }
 .sh h1 { margin: 0; max-width: 9.4em; font-size: clamp(30px, min(4.6vw, 8.4vh), 88px); line-height: .96; letter-spacing: -.03em; text-transform: uppercase; }
 .sh h1 span { text-wrap: balance; display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
 .sh h1 i { display: block; font-style: normal; transform: translateY(110%); animation: sh-rise 1.1s cubic-bezier(.16, 1, .3, 1) .15s forwards; }
 .sh h1 span:nth-child(2) i { animation-delay: .3s; }
 .sh-mute { opacity: .5; }
-.sh-list { list-style: none; margin: clamp(28px, 6vh, 64px) 0 0; padding: 0; max-width: 34rem; }
+.sh-list { list-style: none; margin: clamp(64px, 15vh, 160px) 0 0; padding: 0; max-width: 34rem; }
 .sh-list li { border-top: 1px solid color-mix(in srgb, var(--navy) 22%, transparent); transition: opacity .6s cubic-bezier(.22, 1, .36, 1); }
 .sh-list li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--navy) 22%, transparent); }
 .sh-list a { display: flex; align-items: baseline; justify-content: space-between; padding: clamp(6px, 1.1vh, 14px) 0; color: inherit; text-decoration: none; font-family: var(--font-body); font-size: clamp(22px, 2.3vw, 40px); line-height: 1.1; letter-spacing: -.02em; transition: transform .7s cubic-bezier(.22, 1, .36, 1), color .6s cubic-bezier(.22, 1, .36, 1); }
 .sh-list em { font-style: normal; font-size: clamp(13px, 1vw, 17px); letter-spacing: .08em; opacity: .6; min-width: 2ch; text-align: right; }
 .sh-list li.is-on a { transform: translateX(10px); color: var(--tin); }
 .sh-has-on .sh-list li:not(.is-on) { opacity: .45; }
-.sh-foot { margin-top: clamp(18px, 3vh, 32px); font-size: clamp(12px, .9vw, 15px); letter-spacing: .18em; text-transform: uppercase; }
-.sh-foot a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 3px; }
-.sh-foot b, .sh-tag b { font-weight: 400; display: inline-block; transition: transform .3s; }
-.sh-foot a:hover b { transform: translateX(4px); }
 
 /* Shelf: bleeds off the right edge and sits on the bottom. The 3D canvas fills the frame; products are placed on the ledges from shelf-geometry. */
 .sh-stage { position: relative; z-index: 2; }
-.sh-shelf { position: absolute; right: calc(-1 * clamp(24px, 5vw, 80px) - 17vw); bottom: calc(clamp(28px, 5vh, 56px) * -1 + 2vh); width: min(80vw, 160vh); aspect-ratio: 1.2 / .86; container-type: inline-size; --c: .76cqw; }
+.sh-shelf { position: absolute; right: calc(-1 * clamp(24px, 5vw, 80px) - 17vw); bottom: calc(clamp(28px, 5vh, 56px) * -1 - 3vh); width: min(80vw, 160vh); aspect-ratio: 1.2 / .86; container-type: inline-size; --c: .76cqw; }
 .sh-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .6s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
 .sh-3d .sh-canvas { pointer-events: auto; }
 /* The lit wall must never show a hard edge: the wall plane fades out by itself at the sides (see ShelfCanvas), and the canvas dissolves top and bottom. */
@@ -90,16 +85,14 @@
   .sh-stage { order: 2; margin: 6vw -24px 0; height: 76vw; }
   .sh-shelf { right: auto; left: 50%; transform: translateX(-50%); bottom: 0; width: min(110vw, 860px); }
   .sh-list { order: 3; margin-top: 8vw; max-width: none; }
-  .sh-foot { order: 4; }
-  .sh-item .sh-tag { display: none; }
+      .sh-item .sh-tag { display: none; }
   .sh-item.sh-first .sh-tag { display: block; opacity: 1; transform: translate(-50%, 0); font-size: calc(2.4 * var(--c)); }
   .sh-has-on .sh-item:not(.is-on) { opacity: 1 !important; filter: none; }
 }
 
-/* Desktop: "Shop all" becomes the main button, directly under the headline and subtitle. */
+/* Desktop: the headline's top lines up with the top of the shelf and the list's bottom with the shelf's bottom (shelf box height = min(57.3vw, 114.7vh); its visible top is ~12% down the box) */
 @media (min-width: 901px) and (orientation: landscape) {
-  .sh-foot { align-self: flex-start; }
-  .sh-foot a { display: inline-flex; align-items: center; gap: .9em; border: 0; padding: 1.05em 1.9em; border-radius: 999px; background: var(--tin); color: #241C17; font-weight: 600; letter-spacing: .16em; transition: transform .5s cubic-bezier(.22, 1, .36, 1), background-color .5s cubic-bezier(.22, 1, .36, 1), box-shadow .5s cubic-bezier(.22, 1, .36, 1); }
-  .sh-foot a:hover, .sh-foot a:focus-visible { transform: translateY(-2px); background: #FCB414; }
-  .sh-foot a:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+  .sh-left { justify-content: flex-start; padding-top: max(0px, calc(100svh - 72px + 3vh - clamp(48px, 9vh, 104px) - .8774 * min(57.3vw, 114.7vh))); padding-bottom: max(0px, calc(.1478 * min(57.3vw, 114.7vh) - 3vh - clamp(28px, 5vh, 56px))); }
+  .sh h1 { margin-bottom: clamp(32px, 6vh, 64px); }
+  .sh-list { margin-top: auto; }
 }
