@@ -1,6 +1,6 @@
 "use client";
 import DeliveryCheck from "./DeliveryCheck";
-import Reviews from "./Reviews";
+import Reviews, { RatingLink, useReviews } from "./Reviews";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,6 +12,8 @@ import { Button } from "../ui";
 import { sfx } from "./sound";
 import { usePersistedLines } from "./cart";
 import { useAuth, openAuth } from "./auth";
+import ShotVideo from "./ShotVideo";
+import WishHeart from "./WishHeart";
 import { flyToCart } from "./fly";
 import { noteFor, priceFor } from "./product-data";
 import { useCatalog, useDetail, useShop } from "./catalog-context";
@@ -19,21 +21,10 @@ const candle = "/assets/candle-22n.webp";
 const cone = "/assets/cone-holder-22n.webp";
 const incenseLit = "/assets/incense-lit.webp";
 const terracotta = "/assets/terracotta.webp";
-const clayWhite = "/assets/clay-white.webp";
 const potter = "/assets/potter.webp";
 const shelves = "/assets/clay-shelves.webp";
 const flowers = "/assets/flowers-ritual.webp";
 
-type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: (to?: "bag" | "pay") => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
-
-// The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
-const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
-  0: { panel: "#5E4328", glow: ["#F6DDB8", "#DDB27A", "#B98B5A"] },
-  1: { panel: "#283268", glow: ["#E4E8F6", "#AEB8DE", "#7B88BF"] },
-  2: { panel: "#3B2A20", glow: ["#D9C2A3", "#9A7A58", "#5A4636"] },
-  3: { panel: "#5B2F26", glow: ["#F6E4C9", "#E8935A", "#B9552F"] },
-  4: { panel: "#3F4A38", glow: ["#DCE2CB", "#AAB58F", "#7C8466"] },
-};
 // Line icon of what each fragrance is made from (24px, same stroke family as the rest of the site).
 const petals = (n: number) => Array.from({ length: n }, (_, k) => <path key={k} transform={`rotate(${(360 / n) * k} 12 12)`} d="M12 11C10.5 9 10.5 5.8 12 3.4c1.5 2.4 1.5 5.6 0 7.6z" />);
 function ScentIcon({ id }: { id: number }) {
@@ -48,6 +39,17 @@ function ScentIcon({ id }: { id: number }) {
   })();
   return <svg className="pp-sc" viewBox="0 0 24 24" aria-hidden="true">{g}</svg>;
 }
+
+type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultAdded?: number; persist?: boolean; onHome?: () => void; onCheckout?: (to?: "bag" | "pay") => void; slug?: string; onOpenProduct?: (slug: string) => void; stockLeft?: number };
+
+// The page takes its colour from the chosen scent: a deep panel and a soft glow behind the candle.
+const TONES: Record<number, { panel: string; glow: [string, string, string] }> = {
+  0: { panel: "#5E4328", glow: ["#F6DDB8", "#DDB27A", "#B98B5A"] },
+  1: { panel: "#283268", glow: ["#E4E8F6", "#AEB8DE", "#7B88BF"] },
+  2: { panel: "#3B2A20", glow: ["#D9C2A3", "#9A7A58", "#5A4636"] },
+  3: { panel: "#5B2F26", glow: ["#F6E4C9", "#E8935A", "#B9552F"] },
+  4: { panel: "#3F4A38", glow: ["#DCE2CB", "#AAB58F", "#7C8466"] },
+};
 
 
 // Product details, after Palmer: one pinned-height horizontal track (hero split, editorial photo, product grid).
@@ -73,6 +75,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const SCENTS = shop.fragrances;
   const P = useDetail(slug);
   const auth = useAuth();
+  const rev = useReviews(slug);
   const SCENT_IDS = P.scents.length ? P.scents : [0];
   const GALLERY = P.gallery;
   const opt = (i: number) => P.scents.length ? `${SCENTS[i].name}, ${P.size}` : P.size;
@@ -109,7 +112,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
-  // Editorial photo: image drifts sideways as its panel crosses the viewport (--ep 0 = entering, 1 = left).
+  // Editorial photo: pinned full width, the info panel slides over half of it; --ep 0 = entering, 1 = settled.
   useEffect(() => {
     const el = track.current;
     const fig = el?.querySelector<HTMLElement>(".pp-edit");
@@ -119,8 +122,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     const update = () => {
       raf = 0;
       if (reduce) { fig.style.setProperty("--ep", "1"); return; }
-      const tr = el.getBoundingClientRect(), fr = fig.getBoundingClientRect();
-      const p = (tr.right - fr.left) / (tr.width + fr.width);
+      // 0 = the photo panel starts to enter, 0.67 = it fills the screen, 1 = the info panel has slid over half of it
+      const tr = el.getBoundingClientRect(), pr = fig.parentElement!.getBoundingClientRect();
+      const p = (tr.right - pr.left) / pr.width;
       fig.style.setProperty("--ep", String(Math.max(0, Math.min(1, p))));
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -137,6 +141,9 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     return () => io.disconnect();
   }, []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
+  // The bag plus this item, so the delivery price shown here is the one checkout will charge.
+  const thisKey = `${P.id}-${scent}-0`;
+  const shipItems = (lines.some((l) => l.key === thisKey) ? lines : [...lines, { key: thisKey, qty: 1 }]).map((l) => `${l.key}:${l.qty}`).join(",");
 
   const add = () => {
     sfx.tap();
@@ -155,7 +162,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
     const el = heroL.current; if (!el) return;
     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const side = x > r.width / 2 ? 1 : -1;
-    const over = (e.target as HTMLElement).closest(".pp-gal");
+    const over = (e.target as HTMLElement).closest(".pp-gal, .wh");
     if (curSide.current !== side) { curSide.current = side; el.querySelector(".pp-cur")!.textContent = side > 0 ? "Next" : "Prev"; }
     el.style.setProperty("--cx", x + "px"); el.style.setProperty("--cy", y + "px");
     if (over) el.removeAttribute("data-cur"); else el.setAttribute("data-cur", "1");
@@ -163,19 +170,22 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
   const step = (d: number) => { sfx.tick(d > 0 ? 2 : 1); setShot((i) => (i + d + GALLERY.length) % GALLERY.length); };
 
   return (
-    <div className="pp" ref={page} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
+    <div className={lights ? "pp" : "pp pp-night"} ref={page} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
       <div className="pp-navwrap">
         <Navbar style={{ ...style, width }} onHome={onHome} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
         <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, k === `${P.id}-${scent}-0` ? cap : 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} />
+        <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={(k, q) => setLines((ls) => q < 1 ? ls.filter((x) => x.key !== k) : ls.map((x) => x.key === k ? { ...x, qty: Math.min(q, k === `${P.id}-${scent}-0` ? cap : 20) } : x))} onRemove={(k) => setLines((ls) => ls.filter((x) => x.key !== k))} onRestore={(l, i) => setLines((ls) => ls.some((x) => x.key === l.key) ? ls : [...ls.slice(0, Math.max(0, i)), l, ...ls.slice(Math.max(0, i))])} />
       </div>
 
       <div className="pp-zone" style={{ "--sc": TONES[scent].panel, "--g1": TONES[scent].glow[0], "--g2": TONES[scent].glow[1], "--g3": TONES[scent].glow[2] } as React.CSSProperties}>
         <div className="pp-track" ref={track} tabIndex={0} role="region" aria-label={`${P.name}. Scroll sideways for more`}>
           {/* 1 · hero split */}
           <section className="pp-hero" aria-label={P.name}>
-            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal")) step(curSide.current); }}>
-              <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+            <div className="pp-hero-l" ref={heroL} onMouseMove={moveCur} onMouseLeave={() => heroL.current?.removeAttribute("data-cur")} onClick={(e) => { if (!(e.target as HTMLElement).closest(".pp-gal, .wh")) step(curSide.current); }}>
+              {GALLERY[shot].video
+                ? <ShotVideo key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].video!} poster={GALLERY[shot].src} alt={GALLERY[shot].alt} />
+                : <img key={shot} className={`pp-shot${GALLERY[shot].contain ? " pp-contain" : ""}`} src={GALLERY[shot].src} alt={GALLERY[shot].alt} />}
+              <WishHeart slug={P.slug} name={P.name} className="wh--img" />
               <span className="pp-cur" aria-hidden="true">{curSide.current > 0 ? "Next" : "Prev"}</span>
               <div className="pp-gal" role="group" aria-label="Product photos">
                 {GALLERY.map((g, i) => (
@@ -186,9 +196,13 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
               </div>
             </div>
             <div className="pp-hero-r">
-              <h1 className="pp-name">{P.name}</h1>
-              <p className="pp-tag">{P.tagline}</p>
+              <div className="pp-top">
+                <h1 className="pp-name">{P.name}</h1>
+                <RatingLink data={rev} />
+                <p className="pp-tag">{P.tagline}</p>
+              </div>
 
+              <div className="pp-bottom">
               <div className="pp-buy" ref={buyRef}>
                 <p className="pp-price">{inr(PRICE)}<span> inclusive of taxes</span></p>
                 {P.scents.length > 0 && <p className="pp-lbl" aria-hidden="true">Fragrance</p>}
@@ -199,6 +213,7 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                     </button>
                   ))}
                 </div>}
+                {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note pp-low">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
                 {here > 0 ? (
                   <div className="pp-bag" key="bag">
                     <div className="pp-qty" role="group" aria-label={`Quantity of ${P.name}`}>
@@ -213,26 +228,23 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
                 ) : (
                   <Button block className="pp-add cx-btn--resp" key="add" onClick={add}>Add to cart</Button>
                 )}
-                {left !== undefined && left > 0 && left <= 5 && <p role="status" className="pp-note">{here >= cap ? `That is all we have of this one (${left}).` : `Only ${left} left.`}</p>}
-                {!soldOut && <DeliveryCheck />}
+                {!soldOut && <DeliveryCheck items={shipItems} />}
+                <p className="pp-ret">{shop.codEnabled ? "Pay online or on delivery. " : ""}Arrives damaged? We replace or refund it. <a href="/returns">Tell us within 7 days</a>. Burned or opened items cannot be returned.</p>
                 {soldOut && here === 0 && <NotifyMe lineKey={`${P.id}-${scent}-0`} />}
                 {soldOut && here > 0 && <p role="status" className="pp-note">This one has just sold out. Remove it from your bag to continue.</p>}
               </div>
 
-              <div className="pp-specs">
-                <h2 className="pp-h3">Specifications</h2>
-                <dl>
-                {P.specs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                {P.scents.length > 0 && <div><dt>Fragrance</dt><dd>{SCENTS[scent].name}</dd></div>}
-                </dl>
+              <ul className="pp-facts" aria-label="At a glance">
+                {P.specs.slice(0, 3).map(([k, v]) => <li key={k}><b>{v}</b><span>{k}</span></li>)}
+              </ul>
               </div>
 
-              <div className="pp-detail"><img src={clayWhite} alt="Hand-thrown clay vessel in white glaze" loading="lazy" decoding="async" /></div>
             </div>
           </section>
 
           {/* 2 · story and details */}
           <section className="pp-story" aria-labelledby="pp-st">
+            <figure className="pp-detail"><img src="/assets/clay-white.webp" alt="Hand-thrown clay vessel in white glaze" loading="lazy" decoding="async" /></figure>
             <div className="pp-story-main">
               <h2 id="pp-st" className="pp-story-h">Made slowly, in small batches.</h2>
               <p className="pp-story-p">{P.story[0]}</p>
@@ -240,31 +252,37 @@ export default function ProductPage({ style, width = 1440, footer, defaultAdded 
             </div>
             <dl className="pp-story-d">
               <div><svg className="pp-ico ico-notes" viewBox="0 0 72 72" aria-hidden="true"><defs><radialGradient id="pp-ig"><stop offset="0" stopColor="#f08a3c" stopOpacity=".5"/><stop offset=".55" stopColor="#f08a3c" stopOpacity=".14"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></radialGradient><linearGradient id="pp-iw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f08a3c" stopOpacity=".28"/><stop offset="1" stopColor="#f08a3c" stopOpacity="0"/></linearGradient></defs><path d="M30 24H42M30 24V30M42 24V30"/><path d="M33 24 24 6M36 24 35 3M39 24 48 7"/><path d="M30 30C14 36 14 50 17 58 18 62 19 63 19 64M42 30C58 36 58 50 55 58 54 62 53 63 53 64"/><path d="M16 46H56M19 58H53"/><circle className="tip ember" cx="24" cy="6" r="1.6"/><circle className="tip ember t2" cx="35" cy="3" r="1.6"/><circle className="tip ember t3" cx="48" cy="7" r="1.6"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.notesLabel}</dt><dd>{noteFor(P, scent)}</dd></div>
-              <div><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="30" width="24" height="34" fill="url(#pp-iw)" stroke="none"/><rect x="24" y="30" width="24" height="34" rx="1"/><path d="M24 40Q30 48 34 36"/><path d="M36 30V24"/><ellipse className="glow" cx="36" cy="64" rx="24" ry="3.5" fill="url(#pp-ig)" stroke="none"/><circle className="glow" cx="36" cy="16" r="16" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 24C32 19 38 15 36 8 41 15 40 20 36 24Z"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.burn[0]}</dt><dd>{P.burn[1]}</dd></div>
-              <div><svg className="pp-ico ico-care" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="5" r="3"/><path d="M36 8V13"/><path d="M23 24 36 13 49 24Z"/><rect x="21" y="24" width="30" height="4"/><rect x="24" y="28" width="24" height="30"/><rect x="31" y="46" width="10" height="12" fill="url(#pp-iw)"/><path d="M36 46V43"/><rect x="21" y="58" width="30" height="4"/><path d="M24 62 25 64M48 62 47 64"/><circle className="glow" cx="36" cy="38" r="13" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 43C33 40 38 38 36 32 40 38 39 40 36 43Z"/><ellipse className="glow" cx="36" cy="64" rx="22" ry="3" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.care[0]}</dt><dd>{P.care[1]}</dd></div>
-              <div><svg className="pp-ico ico-ship" viewBox="0 0 72 72" aria-hidden="true"><rect x="14" y="32" width="44" height="32"/><rect x="11" y="24" width="50" height="8"/><path className="ember" fill="rgba(226,118,45,.2)" d="M32 24H40V64H32Z"/><path className="ember bow" d="M36 24C30 14 22 18 28 24M36 24C42 14 50 18 44 24"/><ellipse className="glow" cx="36" cy="64" rx="28" ry="3.5" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>Shipping</dt><dd>Dispatched in 2 to 3 working days. From {inr(Math.min(...Object.values(shop.zoneRupees)))}, free above {inr(shop.freeShippingRupees)}.</dd></div>
-            
+              <div className={P.type === "Candles" ? undefined : "pp-rule"}><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><rect x="24" y="30" width="24" height="34" fill="url(#pp-iw)" stroke="none"/><rect x="24" y="30" width="24" height="34" rx="1"/><path d="M24 40Q30 48 34 36"/><path d="M36 30V24"/><ellipse className="glow" cx="36" cy="64" rx="24" ry="3.5" fill="url(#pp-ig)" stroke="none"/><circle className="glow" cx="36" cy="16" r="16" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 24C32 19 38 15 36 8 41 15 40 20 36 24Z"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.burn[0]}</dt><dd>{P.burn[1]}</dd></div>
+              {/* candles only: the refill and reuse ritual stacks into this same panel to save a slide of scrolling */}
+              {P.type === "Candles" && (
+                <>
+                  <div className="pp-rule"><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M36 34V28"/><path className="ember flame" d="M36 28C32 23 38 19 36 12 41 19 40 24 36 28Z"/><path className="shelf" d="M0 64H72"/></svg><dt>Finish</dt><dd>Enjoy the candle down to the last of the wax.</dd></div>
+                  <div><svg className="pp-ico ico-reuse" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M30 34 26 16M36 34V8M42 34 47 18"/><circle className="tip ember" cx="26" cy="15" r="2.2"/><circle className="tip ember t2" cx="36" cy="7" r="2.2"/><circle className="tip ember t3" cx="47" cy="17" r="2.2"/><path className="shelf" d="M0 64H72"/></svg><dt>Keep</dt><dd>Keep the vessel for incense, flowers and small things on a shelf.</dd></div>
+                </>
+              )}
             </dl>
           </section>
 
-          {/* 3 · full-bleed editorial photo */}
-          <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
 
-          {/* 4 · refill and reuse ritual, candles only */}
-          {P.type === "Candles" && (
-            <section className="pp-rit" aria-labelledby="pp-rt">
-              <h2 id="pp-rt" className="pp-story-h">Burn it. Refill it. Keep it.</h2>
-              <ol className="pp-rit-l">
-                <li><svg className="pp-ico ico-burn" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M36 34V28"/><path className="ember flame" d="M36 28C32 23 38 19 36 12 41 19 40 24 36 28Z"/><path className="shelf" d="M0 64H72"/></svg><div><b>Burn</b><span>Enjoy the candle down to the last of the wax.</span></div></li>
-                <li><svg className="pp-ico ico-refill" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><rect x="30" y="8" width="12" height="14" rx="1"/><path className="ember" d="M33 8H39"/><path className="ember" d="M36 26V32M33 29.5 36 32.5 39 29.5"/><path className="shelf" d="M0 64H72"/></svg><div><b>Refill</b><span>Drop a fresh candle pod into the same stone vessel.</span></div></li>
-                <li><svg className="pp-ico ico-reuse" viewBox="0 0 72 72" aria-hidden="true"><path d="M20 34H52V62Q52 64 50 64H22Q20 64 20 62Z"/><path d="M20 44H52M26 54H46" opacity=".5"/><path d="M30 34 26 16M36 34V8M42 34 47 18"/><circle className="tip ember" cx="26" cy="15" r="2.2"/><circle className="tip ember t2" cx="36" cy="7" r="2.2"/><circle className="tip ember t3" cx="47" cy="17" r="2.2"/><path className="shelf" d="M0 64H72"/></svg><div><b>Reuse</b><span>Or keep the vessel for incense, flowers and small things on a shelf.</span></div></li>
-              </ol>
+          {/* 6 · the end of the track: half photo, half detail */}
+          <div className="pp-fin">
+            <figure className="pp-edit"><img src={P.editorial} alt={P.editorialAlt} loading="lazy" decoding="async" /></figure>
+            <section className="pp-ref" aria-labelledby="pp-rf">
+              <h2 id="pp-rf" className="pp-story-h">In detail.</h2>
+              {/* the first three specs already sit in the hero facts row, so only the rest are listed here */}
+              {P.specs.length > 3 && <dl className="pp-ref-spec" aria-label="More specifications">
+                  {[...P.specs.slice(3), ["Made in", "India"]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>}
+
+              <dl className="pp-story-d">
+                <div><svg className="pp-ico ico-care" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="5" r="3"/><path d="M36 8V13"/><path d="M23 24 36 13 49 24Z"/><rect x="21" y="24" width="30" height="4"/><rect x="24" y="28" width="24" height="30"/><rect x="31" y="46" width="10" height="12" fill="url(#pp-iw)"/><path d="M36 46V43"/><rect x="21" y="58" width="30" height="4"/><path d="M24 62 25 64M48 62 47 64"/><circle className="glow" cx="36" cy="38" r="13" fill="url(#pp-ig)" stroke="none"/><path className="ember flame" d="M36 43C33 40 38 38 36 32 40 38 39 40 36 43Z"/><ellipse className="glow" cx="36" cy="64" rx="22" ry="3" fill="url(#pp-ig)" stroke="none"/><path className="shelf" d="M0 64H72"/></svg><dt>{P.care[0]}</dt><dd>{P.care[1]}</dd></div>
+              </dl>
             </section>
-          )}
+          </div>
         </div>
       </div>
 
-      <Reviews slug={P.slug} />
+      <Reviews data={rev} />
 
       {/* products from the range, on cream below the sideways story */}
       <section className="pp-prods" aria-labelledby="pp-mt">

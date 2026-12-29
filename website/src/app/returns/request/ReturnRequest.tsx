@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "../../../site/auth";
 import PageChrome from "../../../site/PageChrome";
 import Link from "../../../site/Link";
 import { Button, TextField } from "../../../ui";
@@ -8,7 +9,7 @@ const REASONS: [string, string][] = [["damaged", "It arrived damaged or broken"]
 const KINDS: [string, string][] = [["replacement", "Send me a replacement"], ["refund", "Refund me"]];
 const ERR: Record<string, string> = {
   not_found: "We could not find that order with that email. Check both and try again.",
-  not_delivered: "That order has not shipped yet. If you want to cancel it, write to us from the contact page.",
+  not_delivered: "That order has not shipped yet. If you want to cancel it, do that from your account, or write to us from the contact page.",
   too_old: "That order is too old for an online request. Please write to us from the contact page.",
   already_open: "You already have a request open for that order. We will reply within 2 working days.",
   unavailable: "We cannot take requests here right now. Please write to us from the contact page.",
@@ -17,6 +18,10 @@ const ERR: Record<string, string> = {
 export default function ReturnRequest() {
   const [orderId, setOrderId] = useState(""), [email, setEmail] = useState(""), [kind, setKind] = useState("replacement"), [reason, setReason] = useState("damaged"), [details, setDetails] = useState(""), [hp, setHp] = useState("");
   const [state, setState] = useState<"" | "sending" | "sent" | "failed">(""), [ref, setRef] = useState(""), [msg, setMsg] = useState("");
+  const { user } = useAuth();
+  // Coming from the account page: the order number and the signed-in email are already known.
+  useEffect(() => { const id = new URLSearchParams(location.search).get("id"); if (id) setOrderId(id.toUpperCase().slice(0, 13)); }, []);
+  useEffect(() => { if (user?.email) setEmail((v) => v || user.email!); }, [user]);
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (state === "sending") return;
     // A mistyped order number is the commonest slip: say so here instead of sending it and getting a vague failure back.

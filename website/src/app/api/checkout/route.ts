@@ -1,3 +1,4 @@
+import { attributeOrder } from "../../../server/email-metrics";
 import { CheckoutBody } from "../../../server/checkout-schema";
 import { priceCart } from "../../../server/pricing";
 import { findCoupon } from "../../../server/coupons";
@@ -12,7 +13,7 @@ import { sendOrderConfirmation, sendOwnerAlert } from "../../../server/email";
 import { addressKey } from "../../../server/address-key";
 import { alertLowStock } from "../../../server/lowstock";
 import { report } from "../../../server/errors";
-import { createPaymentLink, existingPaymentLinkUrl, razorpayConfigured } from "../../../server/razorpay";
+import { createRazorpayOrder, existingPaymentLinkUrl, existingRazorpayOrder, razorpayConfigured, razorpayKeyId, PAY_WINDOW_SEC } from "../../../server/razorpay";
 
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   try { raw = JSON.parse(text); } catch { return json({ error: "bad_json" }, 400); }
   const parsed = CheckoutBody.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) }, 422);
-  const { items, idempotencyKey, coupon: couponIn, otp, stars, ...rest } = parsed.data;
+  const { items, idempotencyKey, coupon: couponIn, otp, stars, src: srcIn, ...rest } = parsed.data;
   let priced = await priceCart(items, rest.method, rest.pincode, undefined, { prepaid: true }); // the online-payment saving applies here only
   if ("error" in priced) return json({ error: priced.error }, 422);
   let couponKind = "";
@@ -81,6 +82,7 @@ export async function POST(req: Request) {
   if ("error" in created) return created.error === "out_of_stock" ? json({ error: "out_of_stock", lineKey: created.lineKey }, 409) : json({ error: "coupon_invalid" }, 422);
   if (starsUsed > 0) await attachStars(idempotencyKey, created.id).catch(() => {});
   after(async () => { await clearCart(rest.email).catch(() => {}); });
+  if (!created.replay && srcIn) { const src = srcIn; after(async () => { await attributeOrder(created.id, src); }); }
   // A repeated request (double click, retry) returns the order as it was first priced, never the new request's numbers.
   const total = created.totalPaise;
   const body = { orderId: created.id, totalPaise: total, shippingPaise: priced.shippingPaise, codFeePaise: priced.codFeePaise, subtotalPaise: priced.subtotalPaise, discountPaise: priced.discountPaise, lines: priced.lines.map((l) => ({ name: l.name, qty: l.qty, linePaise: l.linePaise })) };
@@ -88,17 +90,19 @@ export async function POST(req: Request) {
   if (rest.method === "online") {
     if (created.replay && created.status !== "awaiting_payment") return json({ ...body, replay: true }, 200); // already paid or closed: nothing to pay
     try {
+      const pay = (id: string) => ({ razorpay: { keyId: razorpayKeyId(), orderId: id, amountPaise: total, timeoutSec: PAY_WINDOW_SEC } });
       if (created.replay) {
         const ref = await orders.paymentRef(created.id);
-        const url = ref ? await existingPaymentLinkUrl(ref) : null;
+        if (ref?.startsWith("order_") && (await existingRazorpayOrder(ref, total))) return json({ ...body, ...pay(ref) }, 200);
+        const url = ref?.startsWith("plink_") ? await existingPaymentLinkUrl(ref) : null; // an order made before the popup checkout
         if (url) return json({ ...body, redirectUrl: url }, 200);
       }
-      const link = await createPaymentLink({ orderId: created.id, amountPaise: total, name: rest.name, email: rest.email, phone: rest.phone });
-      await orders.setPaymentRef(created.id, link.id);
-      return json({ ...body, redirectUrl: link.url }, 201);
+      const rzp = await createRazorpayOrder({ orderId: created.id, amountPaise: total });
+      await orders.setPaymentRef(created.id, rzp.id);
+      return json({ ...body, ...pay(rzp.id) }, 201);
     } catch (err) {
-      console.error("payment link failed:", err instanceof Error ? err.message : err);
-      await report(err, { where: "checkout.payment_link", extra: { order: created.id } });
+      console.error("payment order failed:", err instanceof Error ? err.message : err);
+      await report(err, { where: "checkout.payment_order", extra: { order: created.id } });
       if (!created.replay) await orders.cancel(created.id).catch(() => false); // give the stock back
       return json({ error: "payment_unavailable" }, 502);
     }

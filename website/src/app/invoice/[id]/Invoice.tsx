@@ -6,8 +6,15 @@ import { inrPaise } from "../../../lib/money";
 export default function Invoice({ id }: { id: string }) {
   const [d, setD] = useState<any>(null), [err, setErr] = useState("");
   useEffect(() => {
-    const email = new URLSearchParams(location.search).get("email") ?? "";
-    fetch(`/api/orders/${id}/invoice?email=${encodeURIComponent(email)}`).then(async (r) => r.ok ? setD(await r.json()) : setErr(r.status === 409 ? "This order has no invoice yet because it is not paid." : "We could not find that invoice. Check the link in your email.")).catch(() => setErr("Something went wrong."));
+    // An old link carries ?email=. Move it out of the address bar at once so it stays out of history and later Referer headers, and send it in a header.
+    let email = new URLSearchParams(location.search).get("email") ?? "";
+    // Links inside the site hand the email over through a one-minute note instead of the address bar.
+    try { const h = JSON.parse(localStorage.getItem("22n-inv") ?? "null"); localStorage.removeItem("22n-inv"); if (!email && h?.id === id && Date.now() - h.t < 60_000) email = String(h.email ?? ""); } catch { /* none */ }
+    if (email) history.replaceState(null, "", location.pathname);
+    const headers: Record<string, string> = {};
+    if (email) headers["x-order-email"] = email;
+    else { try { const k = Object.keys(localStorage).find((x) => x.startsWith("sb-") && x.endsWith("-auth-token")); const t = k && JSON.parse(localStorage.getItem(k) ?? "null")?.access_token; if (t) headers.authorization = `Bearer ${t}`; } catch { /* guests have no session */ } }
+    fetch(`/api/orders/${id}/invoice`, { headers }).then(async (r) => r.ok ? setD(await r.json()) : setErr(r.status === 409 ? "This order has no invoice yet because it is not paid." : "We could not find that invoice. Check the link in your email.")).catch(() => setErr("Something went wrong."));
   }, [id]);
   const S: React.CSSProperties = { fontFamily: "system-ui, sans-serif", color: "#1c1a17", maxWidth: 760, margin: "0 auto", padding: "32px 24px", background: "#fff", minHeight: "100vh", width: "100%" };
   if (err) return <main style={S}><p>{err}</p></main>;
@@ -31,7 +38,7 @@ export default function Invoice({ id }: { id: string }) {
       <div style={{ marginLeft: "auto", maxWidth: 320, marginTop: 16, fontSize: 14 }}>
         <Row l="Taxable value" v={inrPaise(d.taxablePaise)} />
         {d.within ? <><Row l={`CGST ${d.rate / 2}%`} v={inrPaise(Math.floor(d.taxPaise / 2))} /><Row l={`SGST ${d.rate / 2}%`} v={inrPaise(d.taxPaise - Math.floor(d.taxPaise / 2))} /></> : <Row l={`IGST ${d.rate}%`} v={inrPaise(d.taxPaise)} />}
-        <Row l={d.method === "cod" ? "Total (pay on delivery)" : "Total paid"} v={inrPaise(d.totalPaise)} bold />
+        <Row l={d.method === "cod" ? "Total (cash on delivery)" : "Total paid"} v={inrPaise(d.totalPaise)} bold />
       </div>
       <p style={{ marginTop: 28, fontSize: 12, color: "#666" }}>Prices include GST. Payment: {d.method === "cod" ? "cash on delivery" : "online"}. This is a computer-generated document.</p>
     </main>

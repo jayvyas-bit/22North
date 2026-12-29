@@ -9,6 +9,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   // The email travels in a header, not the URL, so it stays out of logs and browser history. The query form is still read for old links.
   const email = (req.headers.get("x-order-email") ?? new URL(req.url).searchParams.get("email") ?? "").trim().toLowerCase();
+  if (!(await allow(req, "order-id", 10, 600, id))) return tooMany(); // guessing one order's email is limited per order, whoever asks
   const o = /^22N-[0-9A-F]{8}$/.test(id) ? await orders.get(id) : null;
   if (!o || !email || o.email.toLowerCase() !== email) return Response.json({ error: "not_found" }, { status: 404, headers: { "cache-control": "no-store" } });
   const { email: _e, note: _n, ...safe } = o; // the shop's private note is never shown to customers

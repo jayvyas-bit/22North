@@ -9,7 +9,7 @@ export type Status = "awaiting_payment" | "placed" | "paid" | "packed" | "shippe
 export type NewOrder = { status: "placed" | "awaiting_payment"; input: Omit<CheckoutInput, "items" | "idempotencyKey">; priced: Priced; couponKind?: string };
 export type Created = { id: string; status: Status; replay: boolean; totalPaise: number } | { error: "out_of_stock"; lineKey: string } | { error: "coupon_invalid" };
 export type PaidResult = "paid" | "duplicate" | "unknown_order" | "already_paid" | "late_paid" | "late_refund";
-export type OrderView = { name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
+export type OrderView = { phone?: string; name?: string; city?: string; pincode?: string; id: string; status: Status; method: "online" | "cod"; email: string; totalPaise: number; subtotalPaise: number; discountPaise?: number; couponCode?: string; shippingPaise: number; codFeePaise: number; trackingRef: string | null; courier?: "delhivery" | "shadowfax" | null; note?: string; codConfirmed?: boolean; addressRequested?: boolean; deliveryIssue?: "ndr" | "rto_initiated" | "rto_delivered"; ndrAttempts?: number; createdAt: string; lines: { productId?: string; name: string; option: string; qty: number; unitPaise: number }[] };
 
 // Storage seam. Supabase when configured; otherwise an in-memory store so local dev works (not durable).
 export type OrderQuery = { status?: string; q?: string; offset: number; limit: number };
@@ -46,6 +46,8 @@ export interface OrderStore {
   courierSaved(): Promise<boolean>;
   /** Replace the delivery address (admin, before the parcel ships). */
   setAddress(id: string, a: { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string }): Promise<boolean>;
+  /** Marks (or clears) "the shop asked the customer for a better address". False if migration 0035 has not been run. */
+  setAddressRequested(id: string, on: boolean): Promise<boolean>;
   /** Total refunded so far, in paise. */
   refunded(id: string): Promise<number>;
   /** Atomically adds to the refunded total (negative releases). Returns the new total, or null if it would exceed what was paid. */
@@ -58,13 +60,21 @@ export interface OrderStore {
   whatsappOptIn(id: string): Promise<boolean>;
   /** Delivery address, for creating a courier shipment. Never sent to the browser. */
   address(id: string): Promise<{ name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string } | null>;
+  /** Orders that are safe to erase for good: unpaid or cancelled, older than an hour, with no payment, refund, shipment or invoice behind them. */
+  purgeable(): Promise<string[]>;
+  /** Erases those orders (and their lines). Re-checks the same rules, so an order that changed meanwhile is kept. Returns how many went. */
+  purge(ids: string[]): Promise<number>;
 }
 
 const view = (r: any): OrderView => ({
   id: r.id, status: r.status, method: r.method, email: r.email, totalPaise: r.total_paise, subtotalPaise: r.subtotal_paise, shippingPaise: r.shipping_paise,
-  name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, createdAt: r.created_at,
+  phone: r.phone ?? undefined, name: r.ship_name ?? undefined, city: r.ship_city ?? undefined, pincode: r.ship_pincode ?? undefined, codFeePaise: r.cod_fee_paise, discountPaise: r.discount_paise ?? 0, couponCode: r.coupon_code ?? undefined, trackingRef: r.tracking_ref, courier: r.courier === "shadowfax" ? "shadowfax" : r.courier === "delhivery" ? "delhivery" : null, deliveryIssue: r.delivery_issue ?? undefined, ndrAttempts: r.ndr_attempts ?? undefined, note: r.admin_note ?? "", codConfirmed: !!r.cod_confirmed_at, addressRequested: !!r.address_requested_at, createdAt: r.created_at,
   lines: (r.order_lines ?? []).map((l: any) => ({ productId: l.product_id, name: l.name, option: l.option, qty: l.qty, unitPaise: l.unit_paise })),
 });
+
+// The one rule for what may be erased. Used to list candidates and again in the delete itself.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const purgeRules = (qb: any, cutoff: string) => qb.in("status", ["awaiting_payment", "cancelled"]).is("invoice_no", null).eq("refunded_paise", 0).lt("created_at", cutoff).or("tracking_ref.is.null,tracking_ref.eq.").or("payment_ref.is.null,payment_ref.not.like.pay_%");
 
 const supa = {
   async create(key, o) {
@@ -106,6 +116,22 @@ const supa = {
     const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
     const { data } = await supabase().from("orders").select("id").eq("status", "awaiting_payment").lt("created_at", cutoff).limit(100);
     return (data ?? []).map((r: any) => r.id);
+  },
+  async purgeable() {
+    const cutoff = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { data, error } = await purgeRules(supabase().from("orders").select("id"), cutoff).limit(1000);
+    if (error) throw new Error("purgeable failed: " + error.message);
+    return (data ?? []).map((r: any) => r.id);
+  },
+  async purge(ids) {
+    const cutoff = new Date(Date.now() - 60 * 60_000).toISOString();
+    let n = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await purgeRules(supabase().from("orders").delete(), cutoff).in("id", ids.slice(i, i + 100)).select("id");
+      if (error) throw new Error("purge failed: " + error.message);
+      n += data?.length ?? 0;
+    }
+    return n;
   },
 } as OrderStore;
 
@@ -208,7 +234,12 @@ supa.invoiceNo = async (id) => {
 supa.setAddress = async (id, a) => {
   const { data, error } = await supabase().from("orders").update({ ship_name: a.name, phone: a.phone, ship_line1: a.line1, ship_line2: a.line2, ship_city: a.city, ship_state: a.state, ship_pincode: a.pincode, updated_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) throw new Error(error.message);
+  if ((data ?? []).length) await supabase().from("orders").update({ address_requested_at: null }).eq("id", id); // the customer answered; ignored if migration 0035 is not run yet
   return (data ?? []).length > 0;
+};
+supa.setAddressRequested = async (id, on) => {
+  const { error } = await supabase().from("orders").update({ address_requested_at: on ? new Date().toISOString() : null }).eq("id", id);
+  return !error;
 };
 supa.refunded = async (id) => { const { data } = await supabase().from("orders").select("refunded_paise").eq("id", id).maybeSingle(); return data?.refunded_paise ?? 0; };
 supa.addRefunded = async (id, paise) => {
@@ -280,12 +311,15 @@ const memory: OrderStore = {
   async extras(ids) { return new Map(ids.map((id) => [id, { refundedPaise: memRef.get(id) ?? 0, state: memAddr.get(id)?.state ?? "" }])); },
   async courierSaved() { return true; },
   async address(id) { return memAddr.get(id) ?? null; },
-  async setAddress(id, a) { if (!mem.has(id)) return false; memAddr.set(id, a); return true; },
+  async setAddress(id, a) { const o = mem.get(id); if (!o) return false; memAddr.set(id, a); o.addressRequested = false; return true; },
+  async setAddressRequested(id, on) { const o = mem.get(id); if (!o) return false; o.addressRequested = on; return true; },
   async refunded(id) { return memRef.get(id) ?? 0; },
   async addRefunded(id, p) { const o = mem.get(id); const n = (memRef.get(id) ?? 0) + p; if (!o || n < 0 || n > o.totalPaise) return null; memRef.set(id, n); return n; },
   async invoiceNo(id) { if (!mem.has(id)) return null; if (!memInv.has(id)) memInv.set(id, `22N/${fyNow()}/${String(memInv.size + 1).padStart(4, "0")}`); return memInv.get(id)!; },
   async claimShipment(id) { const o = mem.get(id); if (!o || !["paid", "placed", "packed"].includes(o.status) || hasAwb(o.trackingRef) || (o.trackingRef && isClaim(o.trackingRef) && !claimStale(o.trackingRef))) return null; o.trackingRef = makeClaim(); return o.trackingRef; },
   async releaseClaim(id, claim) { const o = mem.get(id); if (o && o.trackingRef === claim) o.trackingRef = null; },
+  async purgeable() { return [...mem.values()].filter((o) => ["awaiting_payment", "cancelled"].includes(o.status) && !o.trackingRef && Date.now() - Date.parse(o.createdAt) > 3_600_000).map((o) => o.id); },
+  async purge(ids) { let n = 0; for (const id of ids) { const o = mem.get(id); if (o && ["awaiting_payment", "cancelled"].includes(o.status) && !o.trackingRef && mem.delete(id)) n++; } return n; },
   async update(id, p) { const o = mem.get(id); if (!o) return false; if (p.from && !(Array.isArray(p.from) ? p.from : [p.from]).includes(o.status) && p.status !== "cancelled") return false; if (p.expectTracking !== undefined && (o.trackingRef ?? "") !== p.expectTracking) return false; if (p.status === "cancelled") await memory.cancel(id); if (p.status) o.status = p.status; if (p.trackingRef !== undefined) o.trackingRef = p.trackingRef; if (p.courier !== undefined) o.courier = p.courier; if (p.note !== undefined) o.note = p.note; if (p.codConfirmed !== undefined) o.codConfirmed = p.codConfirmed; return true; },
 };
 

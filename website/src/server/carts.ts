@@ -18,6 +18,14 @@ export function bagValid(email: string, token: string) {
   const a = Buffer.from(bagToken(email)), b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);
 }
+/** Signed per order, so a "refill" email can open that order's items in the bag with no sign-in, and only for the person who got the email. */
+export const againToken = (orderId: string) => createHmac("sha256", secret()).update("again:" + orderId).digest("hex").slice(0, 32);
+export function againValid(orderId: string, token: string) {
+  if (!secret() || token.length !== 32) return false;
+  const a = Buffer.from(againToken(orderId)), b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export const againUrl = (site: string, orderId: string) => secret() ? `${site}/checkout?again=${encodeURIComponent(orderId)}.${againToken(orderId)}` : null;
 export async function savedCart(email: string): Promise<CartItem[] | null> {
   if (!supabaseConfigured()) return null;
   const { data } = await supabase().from("abandoned_carts").select("items").eq("email", email.toLowerCase()).maybeSingle();

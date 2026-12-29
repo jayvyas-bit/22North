@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src --max-warnings=299",
     "emails:export": "node --conditions=react-server --import tsx scripts/export-auth-emails.ts",
     "lint:tokens": "node scripts/check-tokens.mjs",
-    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\""
+    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\"",
+    "models:optimize": "gltf-transform optimize --compress meshopt --texture-compress webp --texture-size 2048"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -19,6 +21,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
+    "lenis": "1.3.28",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
     "next-themes": "^0.4.6",
@@ -28,13 +31,21 @@
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
+    "three": "^0.170.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@chromatic-com/playwright": "^1.1.3",
+    "@gltf-transform/cli": "^4.5.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.170.0",
+    "chromatic": "^19.0.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",

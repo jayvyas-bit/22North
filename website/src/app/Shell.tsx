@@ -6,12 +6,16 @@ import { usePageShutter } from "../site/PageShutter";
 import { useLights, useLightsReveal, NIGHT_FOOTER } from "../site/lights";
 import { setSound, useSound } from "../site/sound";
 import { NavCtx } from "../site/navctx";
+import "../site/grain.css";
+import SmoothScroll from "../site/SmoothScroll";
 
 const footerCss = `
 .fm .nf-info a { text-decoration-color: color-mix(in srgb, var(--navy) 40%, transparent); }
 .fm .nf-art path[fill="#ffffff"] { fill: var(--cream); }
 .fm linearGradient stop, .fm radialGradient stop { stop-color: #f5b020; }
 `;
+// Pages where people read small print, fill in forms or pay stay crisp: no film grain.
+const CLEAN = /^\/(checkout|account|order|invoice|returns|review|track|contact)(\/|$)/;
 const light = { "--cream": "#F9F4E8", "--navy": "#241C17", "--ember": "#E0A010" } as React.CSSProperties;
 
 function useWidth() {
@@ -23,13 +27,6 @@ function useWidth() {
     return () => window.removeEventListener("resize", on);
   }, []);
   return w;
-}
-
-function startSoundOnFirstTouch() {
-  try { if (localStorage.getItem("22n-sound") === "0") return; } catch { /* storage blocked */ }
-  const go = () => { setSound(true); off(); };
-  const off = () => ["pointerdown", "keydown", "touchstart"].forEach((e) => window.removeEventListener(e, go));
-  ["pointerdown", "keydown", "touchstart"].forEach((e) => window.addEventListener(e, go, { once: true }));
 }
 
 type Ctx = { width: number; footer: ReactNode; go: (label: string, to: string) => void };
@@ -46,8 +43,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   // The admin is a workspace, not the shop: no sound there. Never start it on /admin, and switch it off if it was already on when the owner clicked through.
   const inAdmin = pathname.startsWith("/admin");
   const [soundOn] = useSound();
-  useEffect(() => { if (!inAdmin) startSoundOnFirstTouch(); }, [inAdmin]);
-  useEffect(() => { if (inAdmin && soundOn) setSound(false); }, [inAdmin, soundOn]);
+  useEffect(() => { if (inAdmin && soundOn) setSound(false, false); }, [inAdmin, soundOn]);
   // Warm the destination as soon as a link is hovered or touched, so the route is ready by the time the shutter has covered the page.
   useEffect(() => {
     const warm = (e: Event) => {
@@ -80,13 +76,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   ), [width, lit]);
   const goRef = useRef<(label: string, to: string) => void>(() => {});
   goRef.current = (label: string, to: string) => { if (to.split(/[?#]/)[0] === pathname) { router.push(to); return; } try { router.prefetch(to); } catch { /* ignore */ } shutter.go(label, () => router.push(to)); };
-  const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = useMemo(() => ({ width, footer, go: (l: string, t: string) => goRef.current(l, t) }), [width, footer]);   
+  const nav = useMemo(() => ({ go: (l: string, t: string) => goRef.current(l, t) }), []);   
   return (
     <C.Provider value={ctx}>
       <NavCtx.Provider value={nav}>
       <main id="main" tabIndex={-1} style={{ display: "flex", justifyContent: "center", outline: "none" }}>{children}</main>
       {shutter.node}
+      {!inAdmin && !CLEAN.test(pathname) && <div className="grain" aria-hidden="true" />}
+      {!inAdmin && <SmoothScroll />}
       </NavCtx.Provider>
     </C.Provider>
   );

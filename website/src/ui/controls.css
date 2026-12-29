@@ -1,6 +1,6 @@
 /* The one button and the one text field. Every surface (info pages, product, cart, checkout, admin) uses these recipes.
    Sizes: sm 44 (touch minimum), md 52 (default), lg 60 (thumb-first, phones). Colours come from --navy/--bg, so night mode and per-scent themes just work. */
-.cx-btn { --_h: var(--button-h, 52px); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3, 12px); box-sizing: border-box; min-height: var(--_h); padding: 0 var(--space-5, 24px); border: 1.5px solid var(--navy); border-radius: var(--radius-sm, 4px); background: var(--navy); color: var(--bg); font: inherit; font-size: var(--text-lg, 18px); line-height: 1; letter-spacing: 0; text-transform: none; text-decoration: none; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color var(--dur-base, 240ms), color var(--dur-base, 240ms), transform .2s; }
+.cx-btn { --_h: var(--button-h, 52px); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3, 12px); box-sizing: border-box; min-height: var(--_h); padding: 0 var(--space-5, 24px); border: 1.5px solid var(--navy); border-radius: var(--radius-sm, 4px); background: var(--navy); color: var(--bg); font: inherit; font-size: var(--text-lg, 18px); line-height: 1; letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color var(--dur-base, 240ms), color var(--dur-base, 240ms), transform .2s; }
 .cx-btn--sm { --_h: var(--touch-min, 44px); font-size: var(--text-md, 16px); padding: 0 var(--space-4, 16px); }
 .cx-btn--lg { --_h: 60px; font-size: var(--text-xl, 20px); }
 .cx-btn--block { display: flex; width: 100%; }
@@ -36,3 +36,6 @@
 .cx-choice input:checked::before { transform: scale(1); }
 .cx-choice input:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 .cx-choice:hover input:not(:checked) { background: color-mix(in srgb, var(--navy) 8%, var(--white)); }
+
+/* hang the opening quote mark into the margin so the text edge stays aligned */
+.cx-hq { margin-left: -.42em; }

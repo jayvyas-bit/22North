@@ -29,7 +29,7 @@ export default function About() {
 
       <section className="cx-sec">
         <h2>A line of latitude, and the sun above it.</h2>
-        <p className="cx-lede">22° North crosses western India, a little south of the Tropic of Cancer. Twice a year the midday sun stands almost directly overhead. It is the light we think of when we make things.</p>
+        <p className="cx-lede">22° North crosses India, a little south of the Tropic of Cancer. Twice a year the midday sun stands almost directly overhead. It is the light we think of when we make things.</p>
       </section>
 
       <section className="cx-sec">

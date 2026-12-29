@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const d = await find(slug);
   if (!d) return {};
-  const description = `${d.name} by 22° North. ${d.tagline} Free shipping above ₹${(await getSettings()).freeShippingRupees}.`;
+  const description = `${d.name} by 22° North. ${d.tagline} Free shipping at ₹${(await getSettings()).freeShippingRupees} or more.`;
   const image = d.cartImg.startsWith("http") ? d.cartImg : SITE + d.cartImg;
   return { title: d.name, description, alternates: { canonical: `/products/${d.slug}` }, openGraph: { type: "website", siteName: "22° North", locale: "en_IN", title: d.name, description, url: `/products/${d.slug}`, images: [image] }, twitter: { card: "summary_large_image", title: d.name, description, images: [image] } };
 }

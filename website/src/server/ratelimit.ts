@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { supabase, supabaseConfigured } from "./supabase";
 
 const mem = new Map<string, number[]>();
+let lastWarn = 0;
+// The shared limiter is down and this instance is counting alone (weaker). Say so in the logs, at most once every 5 minutes, so a log alert on "RATE_LIMIT_FALLBACK" can page the owner.
+const warnFallback = (why: string) => { const n = Date.now(); if (n - lastWarn > 300_000) { lastWarn = n; console.error("RATE_LIMIT_FALLBACK: shared limiter unavailable, using per-instance memory:", why); } };
 const who = (req: Request) => {
   // Vercel sets x-real-ip itself; Cloudflare sets cf-connecting-ip. Both are written by the platform, not the visitor.
   const xff = (req.headers.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -14,7 +17,7 @@ const who = (req: Request) => {
 export async function allow(req: Request, name: string, max: number, secs: number, extra = ""): Promise<boolean> {
   const key = extra ? `${name}:v:${createHash("sha256").update(extra.toLowerCase()).digest("hex").slice(0, 24)}` : `${name}:${who(req)}`;
   if (supabaseConfigured()) {
-    try { const { data, error } = await supabase().rpc("rate_hit", { p_key: key, p_max: max, p_secs: secs }); if (!error) return data === true; } catch { /* fall through to memory */ }
+    try { const { data, error } = await supabase().rpc("rate_hit", { p_key: key, p_max: max, p_secs: secs }); if (!error) return data === true; warnFallback(error.message); } catch (e) { warnFallback(e instanceof Error ? e.message : "error"); }
   }
   const now = Date.now(), hits = (mem.get(key) ?? []).filter((t) => now - t < secs * 1000);
   if (hits.length >= max) { mem.set(key, hits); return false; }

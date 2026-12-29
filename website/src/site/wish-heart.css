@@ -1,0 +1,16 @@
+.wh{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:44px;height:44px;color:#241C17}
+.wh svg{width:22px;height:22px;fill:#C74025;fill-opacity:0;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;transition:fill-opacity .25s cubic-bezier(.22,1,.36,1) .12s,stroke .2s}
+.wh[aria-pressed=true] svg{fill-opacity:1;stroke:#C74025}
+.wh--pop svg path{stroke-dasharray:1;animation:whDraw .45s cubic-bezier(.22,1,.36,1)}
+@keyframes whDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.wh svg{transition:none}.wh--pop svg path{animation:none}}
+.wh:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.wh--label{width:auto;padding:0 4px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.wh--tile{position:absolute;top:6px;right:6px;z-index:3;background:#F9F4E8;border:1px solid rgba(36,28,23,.22);border-radius:50%}
+
+.wh--img{position:absolute;top:clamp(16px,2cqw,28px);right:clamp(16px,2cqw,28px);z-index:4;width:48px;height:48px;border-radius:50%;background:#F9F4E8;border:1px solid rgba(36,28,23,.22);transition:background-color .2s}
+.wh--img:hover{background:#EFE6D2}
+@media(max-width:900px){.wh--img{top:14px;right:14px}}
+
+/* Lights off: the heart inherited cream and vanished on its cream disc */
+.wh.wh--tile,.wh.wh--img{color:#241C17}

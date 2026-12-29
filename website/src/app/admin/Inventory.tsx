@@ -29,15 +29,18 @@ export default function Inventory({ api, say }: { api: Api; say: Say }) {
   const [items, setItems] = useState<Item[] | null>(null), [q, setQ] = useState(""), [only, setOnly] = useState("all"), [col, setCol] = useState("all");
   const [failed, setFailed] = useState(false), [lowAt, setLowAt] = useState(5), [saving, setSaving] = useState<string | null>(null);
   const [reason, setReason] = useState(REASONS[0]), [hist, setHist] = useState<{ key: string; rows: { who: string; detail: string; at: string }[] | null } | null>(null);
-  const load = () => api("/api/admin/inventory").then((r) => (r.ok ? (setItems(r.data.items), setLowAt(r.data.lowAt || 5), setFailed(false)) : setFailed(true)));
+  const load = () => api("/api/admin/inventory", { cache: "no-store" }).then((r) => (r.ok ? (setItems(r.data.items), setLowAt(r.data.lowAt || 5), setFailed(false)) : setFailed(true)));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function showHist(key: string) { setHist({ key, rows: null }); const r = await api(`/api/admin/inventory?history=${key}`, { cache: "no-store" }); setHist({ key, rows: r.ok ? r.data.history : [] }); }
   async function save(key: string, onHand: number | null, was: number | null) {
     if (saving) return;
     setSaving(key);
-    const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand, reason, expectedOnHand: was }) });
-    say(r.ok ? (onHand === 0 ? "Stock saved. It now shows as sold out." : was === 0 && onHand ? "Stock saved. It is back on sale, and anyone waiting is being told." : "Stock saved.") : plainError(r, "Could not save stock. Reload and try again."), !r.ok);
-    await load(); setSaving(null);
+    try {
+      const r = await api("/api/admin/inventory", { method: "PATCH", body: JSON.stringify({ key, onHand, reason, expectedOnHand: was }) });
+      say(r.ok ? (onHand === 0 ? "Stock saved. It now shows as sold out." : was === 0 && onHand ? "Stock saved. It is back on sale, and anyone waiting is being told." : "Stock saved.") : plainError(r, "Could not save stock. Reload and try again."), !r.ok);
+      await load();
+    } catch { say("Could not reach the server. Check your connection and try again.", true); }
+    finally { setSaving(null); }
   }
   const s = useMemo(() => {
     const it = items ?? [], low = (i: Item) => i.onHand !== null && i.onHand > 0 && i.onHand <= lowAt;

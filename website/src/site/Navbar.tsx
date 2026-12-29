@@ -40,7 +40,7 @@ const Roll = ({ text }: { text: string }) => (
 // and a white field pill grows out of it, joined by a small bridge.
 export default function Navbar({ className, style, defaultSearching = false, defaultMenuOpen = false, cartCount = 0, onCart, onHome, active = "collections" }: Props) {
   const nav = useNav();
-  const { sb: authSb, signedIn } = useAuth();
+  const { signedIn } = useAuth();
   const [sq, setSq] = useState("");
   const sugg = suggest(useCatalog(), sq);
   const goTo = (e: React.MouseEvent, label: string, to: string) => {
@@ -51,6 +51,11 @@ export default function Navbar({ className, style, defaultSearching = false, def
   };
   const [open, setOpenState] = useState(defaultMenuOpen);
   const [leaving, setLeaving] = useState(false); // keeps the pills mounted while they slide out
+  useEffect(() => { // the full-screen menu on phones holds the page still behind it
+    if (!open || !window.matchMedia("(max-width: 560px)").matches) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => {
     const v = typeof next === "function" ? next(open) : next;
     if (v) { sfx.slide(true); setLeaving(false); setOpenState(true); return; }
@@ -113,7 +118,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               className="nb-field"
               type="search"
               autoFocus
-              placeholder="What are you looking for?"
+              placeholder={typeof window !== "undefined" && window.matchMedia("(max-width: 560px)").matches ? "Search the shop" : "What are you looking for?"}
               aria-label="Search the shop"
               value={sq}
               onChange={(e) => setSq(e.target.value)}
@@ -159,7 +164,7 @@ export default function Navbar({ className, style, defaultSearching = false, def
               <button type="button" className="nb-link nb-tog nb-icon" aria-pressed={lights} title={`Lights ${lights ? "on" : "off"}`} onClick={(e) => { sfx.tick(lights ? 0 : 3); if (hasLightsWave()) runLightsWave(!lights, e.currentTarget); else setLights(!lights); }}>
                 <Icon n={lights ? "lightsOn" : "lightsOff"} /><span className="nb-lbl">lights {lights ? "on" : "off"}</span>
               </button>
-              <a href="/account" className="nb-link nb-icon" title="Account" aria-current={active === "account" ? "page" : undefined} onClick={(e) => { if (authSb && !signedIn) { e.preventDefault(); setOpen(false); openAuth("in", "/account"); return; } goTo(e, "account", "/account"); }}>
+              <a href="/account" className="nb-link nb-icon" title="Account" aria-current={active === "account" ? "page" : undefined} onClick={(e) => { if (!signedIn) { e.preventDefault(); setOpen(false); openAuth("in", "/account"); return; } goTo(e, "account", "/account"); }}>
                 <Icon n="account" /><span className="nb-lbl">{signedIn ? "my account" : "sign in"}</span>
               </a>
             </div>

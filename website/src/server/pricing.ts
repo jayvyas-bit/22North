@@ -1,6 +1,7 @@
 import "server-only";
 import { getCatalog } from "./catalog";
 import { shippingRatePaise } from "./zones";
+import { liveShippingPaise } from "./live-shipping";
 import { getSettings } from "./settings";
 import { DEFAULT_SETTINGS } from "../site/shop-settings";
 import { discountPaise, eligibleBase, type Coupon } from "./coupons";
@@ -48,7 +49,8 @@ export async function priceCart(items: { key: string; qty: number; bundle?: bool
   const discount = baseDiscount + prepaid;
   // A free-shipping code works when the minimum is met and (if it is limited to products) one of them is in the bag.
   // Free shipping is judged on the basket before the discount, so a code never makes delivery cost more.
-  const baseShipping = subtotalPaise >= cfg.freeShippingRupees * 100 ? 0 : shippingRatePaise(pincode, cfg.zoneRupees);
+  // Otherwise the cheapest courier's live price for this parcel and pincode; the zone price is the fallback when no courier answers.
+  const baseShipping = subtotalPaise >= cfg.freeShippingRupees * 100 ? 0 : ((await liveShippingPaise(lines, pincode)) ?? shippingRatePaise(pincode, cfg.zoneRupees));
   const freeShip = coupon?.kind === "shipping" && subtotalPaise >= coupon.minSubtotalPaise && eligible > 0 && baseShipping > 0; // nothing to waive otherwise, so no use is spent
   const shippingPaise = freeShip ? 0 : baseShipping;
   if (method === "cod" && (!cfg.codEnabled || (cfg.codMaxRupees > 0 && subtotalPaise - discount > cfg.codMaxRupees * 100))) return { error: "cod_unavailable" };

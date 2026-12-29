@@ -9,9 +9,11 @@ const H = { "cache-control": "no-store" };
 export async function GET(req: Request) {
   if (!(await requireAdmin(req, "messages.manage"))) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   if (!supabaseConfigured()) return Response.json({ messages: [] }, { headers: H });
-  const { data, error } = await supabase().from("contact_messages").select("id,name,email,message,handled,created_at").order("created_at", { ascending: false }).limit(200);
+  const list = (cols: string) => supabase().from("contact_messages").select(cols).order("created_at", { ascending: false }).limit(200);
+  let { data, error } = await list("id,name,email,message,handled,created_at,topic");
+  if (error) ({ data, error } = await list("id,name,email,message,handled,created_at")); // before migration 0034
   if (error) return Response.json({ error: "failed" }, { status: 500, headers: H });
-  return Response.json({ messages: (data ?? []).map((m) => ({ id: m.id, name: m.name, email: m.email, message: m.message, handled: m.handled, createdAt: m.created_at })) }, { headers: H });
+  return Response.json({ messages: ((data ?? []) as unknown as Record<string, any>[]).map((m) => ({ id: m.id, topic: m.topic ?? null, name: m.name, email: m.email, message: m.message, handled: m.handled, createdAt: m.created_at })) }, { headers: H });
 }
 export async function PATCH(req: Request) {
   const who = await requireAdmin(req, "messages.manage");

@@ -1,5 +1,6 @@
+import { reasonLine, type Reason } from "./cancel-reasons";
 import { STAR_DAYS, starsEarnedPaise } from "../site/stars-rule";
-import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, type Site, type OrderLike, type Bag } from "./email-layout";
+import { C, esc, p, lede, small, items, bagNotes, bagText, button, facts, steps, slip, meta, panel, shopStrip, receipt, receiptText, layout, inr, helpEmail, type Site, type OrderLike, type Bag } from "./email-layout";
 
 export type Msg = { subject: string; html: string; text: string };
 export type TOrder = OrderLike & { email: string; trackingRef: string | null; refundedPaise?: number; ship?: { phone?: string; line1?: string; line2?: string; city?: string; state?: string; pincode?: string } | null; createdAt?: string; name?: string; city?: string; pincode?: string };
@@ -32,7 +33,7 @@ export const orderShipped = (s: Site, o: TOrder): Msg => ({
     preheader: `Order ${o.id} has left our studio.`, hero: { file: "hero-bamboo", alt: "Hand-rolled incense on bamboo" }, theme: "brown", eyebrow: `Order ${o.id}`, title: "Your order is out the door.",
     body: lede(`${who(o)}${first(o) ? "i" : "I"}t has left our studio and is headed to you.`)
       + steps(2) + meta([["Delivering to", to(o) ? esc(to(o)) : "Your address"], ["Tracking", o.trackingRef ? `<a href="${esc(track(s, o))}" style="color:${C.ink}">${esc(o.trackingRef)}</a>` : "On the way"]]) + button("Track your order", track(s, o))
-      + small("Delivery usually takes 3 to 7 working days. Candles are handmade and a little delicate: if anything arrives broken, send us a photo within 48 hours by replying here, and we will make it right."),
+      + small("Delivery usually takes 3 to 7 working days. Candles are handmade and a little delicate: if anything arrives broken, send us a photo within 7 days by replying here, and we will make it right."),
   }),
   text: `Order ${o.id} has shipped.${o.trackingRef ? `\nTracking reference: ${o.trackingRef}` : ""}\nDelivering to: ${to(o) || "your address"}\n\nTrack it: ${track(s, o)}`,
 });
@@ -52,35 +53,56 @@ export const orderDelivered = (s: Site, o: TOrder, reviewUrl?: string | null): M
   };
 };
 
-// Bad news gets no photograph: a plain, quiet page. Warm and human, but the first lines still say plainly what happened and what happens to the money.
-export const orderCancelled = (s: Site, o: TOrder): Msg => {
-  const paid = paidOnline(o), one = o.lines[0]?.name ?? "", nm = names(o).slice(0, 3).map(esc).join(", ") + (o.lines.length > 3 ? " and more" : "");
-  const money = paid ? `Your ${inr(refund(o))} is coming back to you, the same way you paid.` : "You have not been charged a rupee, and there is nothing to pay at the door. You are all clear.";
+// Bad news gets no photograph: a plain, quiet page. One apology, the money stated exactly, one way forward.
+export const orderCancelled = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
+  const why = reasonLine(reason), paid = paidOnline(o), sorry = `${first(o) ? `${first(o)}, w` : "W"}e are sorry to let you down.`;
+  const money = paid ? `Your ${inr(refund(o))} returns to you the way you paid.` : "You have not been charged.";
   return {
     subject: `Your 22° North order ${o.id} was cancelled`,
     html: layout(s, {
-      preheader: paid ? `We cancelled order ${o.id}. Your ${inr(refund(o))} is coming back to you.` : `We cancelled order ${o.id}. Nothing was charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "We are sorry about this one.",
-      body: lede(`${first(o) ? `Hi ${esc(first(o))}, w` : "W"}e have cancelled your order, so nothing will be shipped. ${money}`)
+      preheader: paid ? `Order ${o.id} is cancelled. Your ${inr(refund(o))} is returning to you.` : `Order ${o.id} is cancelled. You have not been charged.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "Your order has been cancelled.",
+      body: lede(`${esc(sorry)} Nothing will be shipped, and ${paid ? money.charAt(0).toLowerCase() + money.slice(1) : "you have not been charged."}`)
+        + (why ? p(why) : "")
         + meta(paid ? [["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]] : [["Charged", "Nothing"], ["To pay at delivery", "Nothing"]])
-        + (nm ? small(`What was in it: ${nm}.`) : "")
-        + p("We make every candle and dhoop by hand, in small batches, so we never like letting an order go. If this was not what you wanted, or you would like us to make it work, just reply to this email. It reaches a real person on our small team, and we will sort it out with you.")
-        + (one ? p(`Still thinking about the ${esc(one)}? We would be glad to pack it for you.`) : "")
-        + button("Order again", `${s.url}/collections`)
-        + p("Thank you for trying us. We hope to light your evening soon.") + shopStrip(s, "Fresh from the studio", names(o)),
+        + p("If you would like us to make this right, simply reply to this email. We read every message.")
+        + button("Return to the collection", `${s.url}/collections`)
+        + small("With care,<br>the 22° North studio"),
     }),
-    text: `${first(o) ? `Hi ${first(o)}, w` : "W"}e have cancelled your order ${o.id}, so nothing will be shipped.\n\n${paid ? `Your ${inr(refund(o))} is coming back to you, the same way you paid. Banks take 5 to 7 working days to show it.` : "You have not been charged a rupee, and there is nothing to pay at the door. You are all clear."}\n\nWe make every candle and dhoop by hand, so we never like letting an order go. If this was not what you wanted, reply to this email and a real person will sort it out with you.\n\nOrder again: ${s.url}/collections\nQuestions: hello@22north.in\n\nThank you for trying us. We hope to light your evening soon.`,
+    text: `${sorry} Nothing will be shipped, and ${paid ? `your ${inr(refund(o))} returns to you the way you paid. Banks take 5 to 7 working days to show it.` : "you have not been charged."}${why ? `\n\n${why}` : ""}\n\nOrder ${o.id}\n\nIf you would like us to make this right, simply reply to this email. We read every message.\n\nReturn to the collection: ${s.url}/collections\nQuestions: ${helpEmail(s)}\n\nWith care,\nthe 22° North studio`,
   };
 };
 
-export const orderRefunded = (s: Site, o: TOrder): Msg => ({
-  subject: `Your refund for order ${o.id}`,
-  html: layout(s, {
-    preheader: `${inr(refund(o))} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
-    body: lede("We have sent your money back the way you paid. Your bank can take 5 to 7 working days to show it.")
-      + meta([["Refund", inr(refund(o))], ["Arrives", "5 to 7 working days"]]) + p("Sorry this one did not work out. We hope to see you again.") + button("Back to the shop", `${s.url}/collections`),
-  }),
-  text: `Order ${o.id}: ${inr(refund(o))} has been refunded to your original payment method. Banks take 5 to 7 working days.`,
-});
+export const addressRequest = (s: Site, o: TOrder): Msg => {
+  const hi = first(o) ? `${first(o)}, t` : "T", link = `${s.url}/account`;
+  return {
+    subject: `Your 22° North order ${o.id}: please complete your address`,
+    html: layout(s, {
+      preheader: `One quick thing before we can ship order ${o.id}.`, theme: "clay", eyebrow: `Order ${o.id}`, title: "We need a little more on your address.",
+      body: lede(`${hi}hank you for your order. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.`)
+        + p("Sign in to your account, open this order, and update the address. It takes a minute, and we will pack your order as soon as it is done.")
+        + button("Update my address", link)
+        + small("With care,<br>the 22° North studio"),
+    }),
+    text: `${hi}hank you for your order ${o.id}. Before we can send it, we need your full delivery address: house or flat number, street, area, and a nearby landmark.\n\nSign in to your account, open this order, and update the address: ${link}\n\nQuestions: ${helpEmail(s)}\n\nWith care,\nthe 22° North studio`,
+  };
+};
+
+export const orderRefunded = (s: Site, o: TOrder, reason?: Reason | null): Msg => {
+  const why = reasonLine(reason), amt = inr(refund(o));
+  return {
+    subject: `Your refund for order ${o.id}`,
+    html: layout(s, {
+      preheader: `${amt} is on its way back to you.`, theme: "umber", eyebrow: `Order ${o.id}`, title: "Your refund has been sent.",
+      body: lede(`${who(o)}${first(o) ? "w" : "W"}e have sent your ${amt} back the way you paid. Your bank can take 5 to 7 working days to show it.`)
+        + (why ? p(why) : "")
+        + meta([["Refund", amt], ["Arrives", "5 to 7 working days"]])
+        + p("If it has not arrived after that, simply reply to this email with your order number. We read every message.")
+        + button("Return to the collection", `${s.url}/collections`)
+        + small("With care,<br>the 22° North studio"),
+    }),
+    text: `${first(o) ? first(o) + ", w" : "W"}e have sent your ${amt} back the way you paid for order ${o.id}. Banks take 5 to 7 working days to show it.${why ? `\n\n${why}` : ""}\n\nIf it has not arrived after that, reply to this email with your order number.\n\nReturn to the collection: ${s.url}/collections\n\nWith care,\nthe 22° North studio`,
+  };
+};
 
 export const backInStock = (s: Site, product: { name: string; slug: string; tagline?: string }): Msg => ({
   subject: `${product.name} is back at 22° North`,
@@ -97,12 +119,12 @@ export const cartReminder = (s: Site, bag: Bag, unsubUrl: string): Msg => {
   return {
     subject: "You left something at 22° North",
     html: layout(s, {
-      preheader: "Hand-poured in small batches. Your bag is saved.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Hand-poured, and waiting.",
+      preheader: "Made by hand in small batches. Your bag is saved.", hero: { file: "hero-shelf", alt: "Clay pieces on a shelf" }, theme: "brown", eyebrow: "Your bag", title: "Made by hand, and waiting.",
       body: lede("Everything here is made by hand in small batches. Your bag is saved, on this phone or any other device.") + slip(items(s, bag.lines)) + bagNotes(bag)
         + button("Back to checkout", back) + small("We pour in small batches, so they do sell out.")
         + small(`You are getting this one reminder because you started a checkout. <a href="${esc(unsubUrl)}" style="color:${C.mute}">Do not remind me again</a>.`),
     }),
-    text: `Hand-poured in small batches, and your bag is saved:\n${bagText(bag.lines)}\n\nReturn to checkout: ${back}\n\nNo more reminders: ${unsubUrl}`,
+    text: `Made by hand in small batches, and your bag is saved:\n${bagText(bag.lines)}\n\nReturn to checkout: ${back}\n\nNo more reminders: ${unsubUrl}`,
   };
 };
 
@@ -121,10 +143,10 @@ export const ritualsExpiring = (s: Site, paise: number, expiresAt: string, unsub
 
 // For the owner: plain and quick to scan. No photograph, no shop row.
 export const ownerAlert = (s: Site, o: TOrder): Msg => ({
-  subject: `New order ${o.id}: ${inr(o.totalPaise)} (${paidOnline(o) ? "paid" : "pay on delivery"})`,
+  subject: `New order ${o.id}: ${inr(o.totalPaise)} (${paidOnline(o) ? "paid" : "cash on delivery"})`,
   html: layout(s, {
     preheader: `${o.email} ordered ${inr(o.totalPaise)}.`, theme: "night", eyebrow: `Order ${o.id}`, title: "A new order to pack.",
-    body: meta([["Customer", esc(o.name || o.email)], ["Payment", paidOnline(o) ? "Paid online" : "Pay on delivery"]])
+    body: meta([["Customer", esc(o.name || o.email)], ["Payment", paidOnline(o) ? "Paid online" : "Cash on delivery"]])
       + small(`${esc(o.email)}${o.ship?.phone ? " · " + esc(o.ship.phone) : ""}`) + (addr(o) ? `<p style="margin:0 0 22px;text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:${C.ink}"><b>Ship to</b><br>${addr(o)}</p>` : "") + slip(receipt(o, s)) + button("Open orders", `${s.url}/admin`),
   }),
   text: `New order ${o.id} from ${o.name ? o.name + " " : ""}${o.email}${o.ship?.phone ? " " + o.ship.phone : ""}\n${o.ship ? "Ship to: " + [o.name, o.ship.line1, o.ship.line2, o.ship.city, o.ship.state, o.ship.pincode].filter(Boolean).join(", ") + "\n" : ""}\n${receiptText(o)}\n\n${s.url}/admin`,
@@ -157,14 +179,20 @@ export const orderOutForDelivery = (s: Site, o: TOrder): Msg => ({
   text: `Order ${o.id} is out for delivery and should reach you today. Keep your phone close.${paidOnline(o) ? "" : ` Pay at the door: ${inr(o.totalPaise)}.`}\n\nTrack it: ${track(s, o)}`,
 });
 
-// The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps.
-export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => ({
-  subject: `We could not deliver your 22° North order ${o.id}`,
-  html: layout(s, {
-    preheader: "The courier could not reach you. A quick reply gets it moving.", theme: "clay", eyebrow: `Order ${o.id}`, title: "The courier could not reach you.",
-    body: lede(`${who(o)}${first(o) ? "t" : "T"}he courier tried to deliver your order but could not hand it over${reason ? ` (${esc(reason.slice(0, 120))})` : ""}. They will usually try again the next working day.`)
-      + p("To make the next try work: keep your phone on, and if your address or landmark is unclear, reply to this email with a better one. If you will be away, tell us and we will arrange another day.")
-      + button("Track your order", track(s, o)) + small("After a few failed tries the parcel is sent back to us, and a returned order cannot be re-sent without a new booking."),
-  }),
-  text: `The courier could not deliver order ${o.id}${reason ? ` (${reason.slice(0, 120)})` : ""}. They usually try again the next working day. Keep your phone on, and reply to this email with a clearer address or landmark if needed.\n\nTrack it: ${track(s, o)}`,
-});
+// The courier could not hand it over. Plain, no photograph, and tells the customer exactly what helps. The action is a reply, because that is what gets the parcel moving.
+export const deliveryProblem = (s: Site, o: TOrder, reason?: string): Msg => {
+  const help = `mailto:${helpEmail(s)}?subject=${encodeURIComponent(`Delivery for order ${o.id}`)}`;
+  return {
+    subject: `We could not deliver your 22° North order ${o.id}`,
+    html: layout(s, {
+      preheader: "The courier could not reach you. A quick reply gets it moving.", theme: "clay", eyebrow: `Order ${o.id}`, title: "The courier could not reach you.",
+      body: lede(`${who(o)}${first(o) ? "t" : "T"}he courier tried to deliver your order but could not hand it over${reason ? ` (${esc(reason.slice(0, 120))})` : ""}. They will usually try again the next working day.`)
+        + p("To make the next try work, keep your phone on. If your address or landmark is unclear, reply with a better one, or tell us a day that suits you and we will arrange it.")
+        + (paidOnline(o) ? "" : p(`Pay at the door: ${inr(o.totalPaise)}. Cash or UPI is fine.`))
+        + button("Reply to us", help)
+        + small(`Or follow it here: <a href="${esc(track(s, o))}" style="color:${C.ink}">track your order</a>. After a few tries the courier returns a parcel to us, and we would much rather get it to you.`)
+        + small("With care,<br>the 22° North studio"),
+    }),
+    text: `The courier could not deliver order ${o.id}${reason ? ` (${reason.slice(0, 120)})` : ""}. They usually try again the next working day.\n\nKeep your phone on, and reply to this email with a clearer address or landmark, or a day that suits you.${paidOnline(o) ? "" : `\n\nPay at the door: ${inr(o.totalPaise)}.`}\n\nTrack it: ${track(s, o)}\n\nWith care,\nthe 22° North studio`,
+  };
+};

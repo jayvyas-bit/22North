@@ -31,6 +31,7 @@ function load() {
   }
   if (GA && !window.gtag) {
     window.dataLayer = window.dataLayer || [];
+    // eslint-disable-next-line prefer-rest-params -- Google's gtag snippet must push the real `arguments` object
     window.gtag = function () { window.dataLayer!.push(arguments); };
     const s = document.createElement("script"); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA}`; document.head.appendChild(s);
     window.gtag("js", new Date()); window.gtag("config", GA, { send_page_view: false });

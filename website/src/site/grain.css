@@ -1,0 +1,17 @@
+/* Film grain over the storefront: fine noise that shifts in small jumps, about 10 times a second, like film stock. The layer is a tile's width larger than the screen on every side and only ever moves by transform, so the browser slides one cached layer rather than repainting it. Sits above page content and the cart, below the intro loader and the modal scrims. Still for visitors who ask for reduced motion. */
+.grain { position: fixed; inset: -160px; z-index: 250; pointer-events: none; background: url(/assets/grain.png) 0 0 / 160px 160px repeat; opacity: .14; will-change: transform; animation: grain-shift 1s steps(1, end) infinite; }
+@keyframes grain-shift {
+  0%   { transform: translate3d(0, 0, 0); }
+  10%  { transform: translate3d(-47px, 62px, 0); }
+  20%  { transform: translate3d(71px, -38px, 0); }
+  30%  { transform: translate3d(-93px, -81px, 0); }
+  40%  { transform: translate3d(34px, 109px, 0); }
+  50%  { transform: translate3d(-122px, 17px, 0); }
+  60%  { transform: translate3d(88px, 94px, 0); }
+  70%  { transform: translate3d(-29px, -127px, 0); }
+  80%  { transform: translate3d(116px, -56px, 0); }
+  90%  { transform: translate3d(-68px, 41px, 0); }
+}
+@media (max-width: 700px) { .grain { opacity: .11; } }
+@media (prefers-reduced-motion: reduce) { .grain { animation: none; will-change: auto; } }
+@media print { .grain { display: none; } }

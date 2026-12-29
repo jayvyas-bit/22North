@@ -78,7 +78,7 @@ export async function POST(req: Request) {
   const claim = await db.from("abandoned_carts").update({ reminded_at: new Date().toISOString() }).eq("email", e).is("reminded_at", null).select("email");
   if (claim.error || !claim.data?.length) return Response.json({ error: "already_reminded" }, { status: 409, headers: H });
   const s = site(), unsub = `${s.url}/api/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubToken(e)}`;
-  const ok = await sendEmail({ to: e, ...cartReminder(s, await bagOf(priced, e, s.url), unsub), unsubscribeUrl: unsub });
+  const ok = await sendEmail({ to: e, ...cartReminder(s, await bagOf(priced, e, s.url), unsub), unsubscribeUrl: unsub, campaign: "cart-reminder" });
   if (!ok) { await db.from("abandoned_carts").update({ reminded_at: null }).eq("email", e); return Response.json({ error: "send_failed" }, { status: 502, headers: H }); }
   await markReminded(e).catch(() => {});
   await logAdmin(who.email, "cart reminder", e, "sent by hand");

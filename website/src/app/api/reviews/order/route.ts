@@ -10,7 +10,7 @@ const H = { "cache-control": "no-store" };
 export async function GET(req: Request) {
   if (!(await allow(req, "review-order", 30, 3600))) return tooMany();
   const u = new URL(req.url), id = u.searchParams.get("o") ?? "", t = u.searchParams.get("t") ?? "";
-  if (!/^22N-[A-Z0-9]{8}$/.test(id) || !reviewTokenValid(id, t)) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!/^22N-[0-9A-F]{8}$/.test(id) || !reviewTokenValid(id, t)) return Response.json({ error: "forbidden" }, { status: 403, headers: H });
   const o = await orders.get(id);
   if (!o) return Response.json({ error: "not_found" }, { status: 404, headers: H });
   const cat = await getCatalog(), done = await reviewedSlugs(id);

@@ -1,10 +1,11 @@
 "use client";
 import { ENV } from "./env";
 import { useEffect, useRef } from "react";
+import { useAuth } from "./auth";
 import "./footer.css";
 
-const smallA = ["Our Story", "Care & Safety", "Track an order", "Questions", "Contact", "Sign in"];
-const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", Questions: "/faq", Contact: "/contact", "Sign in": "/account", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
+const smallA = ["Our Story", "Care & Safety", "Track an order", "Contact", "Sign in"];
+const HREF: Record<string, string> = { "Our Story": "/about", "Care & Safety": "/care-and-safety", "Track an order": "/track", Contact: "/contact", "Sign in": "/account", "Shipping & Delivery": "/shipping-and-returns", Returns: "/returns", "Cancellation & Refunds": "/refunds", Grievance: "/grievance", "Privacy Policy": "/privacy-policy", Terms: "/terms", Cookies: "/cookies" };
 const smallB = ["Shipping & Delivery", "Returns", "Cancellation & Refunds", "Privacy Policy", "Terms", "Cookies", "Grievance"];
 const iconProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 // Real profile URLs, set once the accounts exist. Until then the icons are hidden rather than linking nowhere.
@@ -33,6 +34,7 @@ const social = [
 
 export default function Footer({ className, style }: { className?: string; style?: React.CSSProperties }) {
   const ref = useRef<HTMLElement>(null);
+  const { signedIn } = useAuth();
   // pause the endless animation while the footer is offscreen
   useEffect(() => {
     const el = ref.current;
@@ -130,7 +132,7 @@ export default function Footer({ className, style }: { className?: string; style
           <div className="nf-band c">
             <div className="nf-small">
               <nav aria-label="Company">
-                <ul>{smallA.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>
+                <ul>{smallA.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s === "Sign in" && signedIn ? "Your account" : s}</a></li>)}</ul>
               </nav>
               <nav aria-label="Customer care and legal">
                 <ul>{smallB.map((s) => <li key={s}><a href={HREF[s] ?? "#"}>{s}</a></li>)}</ul>

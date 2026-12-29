@@ -722,6 +722,13 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
 .adm .adx-cc-main{display:grid;gap:2px;min-width:0}
 .adm .adx-cc-name{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:15px}
 .adm .adx-cc-meta,.adm .adx-cc-note{font-size:13px;color:var(--muted-foreground);line-height:1.4}
+.adm .adx-cc-bd{margin-top:var(--sp-2);font-size:13px;color:var(--muted-foreground)}
+.adm .adx-cc-bd summary{cursor:pointer;padding:var(--sp-2) 0}
+.adm .adx-cc-bd dl{margin:0;display:grid;gap:4px}
+.adm .adx-cc-bd dl div{display:flex;justify-content:space-between;gap:var(--sp-3)}
+.adm .adx-cc-bd dt,.adm .adx-cc-bd dd{margin:0}
+.adm .adx-cc-bd dd{font-variant-numeric:tabular-nums}
+.adm .adx-cc-bd .tot{color:var(--foreground);font-weight:600;border-top:1px solid var(--border);padding-top:4px}
 .adm .adx-cc-price{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Profit by product */
@@ -755,3 +762,21 @@ body:has(.adm){--radius-pill:calc(var(--radius) * 40);--sp-1:4px;--sp-2:8px;--sp
   .adm .au-head{flex-direction:column;gap:var(--sp-2)}
   .adm .au-acts>*{flex:1 1 100%}
 }
+
+.adm .adp-review-ph{display:flex;flex-wrap:wrap;gap:var(--sp-2)}.adm .adp-review-ph img{width:96px;height:96px;object-fit:cover;border-radius:var(--radius-md,6px)}
+.adm .adp-vid{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-1) 0}.adm .adp-vid small{flex-basis:100%;font-size:12.5px;color:var(--muted-foreground)}
+.adm .adp-vidbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 var(--sp-3);border:1px solid var(--input);border-radius:var(--radius-md);font-size:14px;cursor:pointer}.adm .adp-vidbtn:hover{background:var(--accent)}.adm .adp-vidbtn.off{opacity:.55;pointer-events:none}
+.adm .adp-vid [data-slot=button]{min-height:40px}
+.adm .adp-vidtag{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--background);color:var(--foreground);font-size:12px;border:1px solid var(--border)}
+
+/* Email results (admin > Automations) */
+.adm .er-days{width:auto;min-width:150px;flex:none}
+.adm .er-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-3);margin:0}
+.adm .er-tiles div{padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0}
+.adm .er-tiles dt{font-size:12px;color:var(--muted-foreground)}
+.adm .er-tiles dd{margin:2px 0 0;font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.adm .er-tiles small{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground);line-height:1.4}
+.adm .er-scroll{overflow-x:auto;min-width:0}
+.adm .er-scroll td,.adm .er-scroll th{white-space:nowrap}
+.adm .er small{color:var(--muted-foreground);font-weight:400;margin-left:4px}
+.adm .er-scroll th[scope=row]{text-align:left}

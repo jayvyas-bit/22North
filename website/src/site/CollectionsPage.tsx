@@ -1,4 +1,5 @@
 "use client";
+import WishHeart from "./WishHeart";
 import { Button } from "../ui";
 import { inr } from "../lib/money";
 import { useLights, NIGHT_PAGE } from "./lights";
@@ -23,14 +24,14 @@ const shelves = "/assets/clay-shelves.webp";
 
 type Props = { style?: React.CSSProperties; width?: number; footer?: ReactNode; defaultRitual?: string; defaultAdded?: number; persist?: boolean; onCheckout?: (to?: "bag" | "pay") => void; onOpenProduct?: (id: string) => void };
 
-type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
+export type Product = { id: string; slug?: string; type: string; name: string; note: string; price: number; scentPrices?: Record<number, number>; burn: string; sizes: string[]; img: string; alt: string; contain?: boolean; tag?: string; rituals: string[]; scents: number[]; colour?: string };
 // One tile per catalogue product, so the collection, the product page and the server price list always agree.
-const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
+export const toTile = (d: Detail): Product => ({ id: d.id, slug: d.slug, type: d.type, name: d.name, note: d.note, price: d.price, scentPrices: d.scentPrices, burn: d.burnLabel, sizes: [d.size], img: d.cartImg, alt: d.gallery[1]?.src ?? d.gallery[0].src, contain: d.cartContain, tag: d.tag, rituals: d.rituals, scents: d.scents, colour: d.colour });
 const RITUALS = ["All", "Morning", "Evening", "Gifting"];
 
 
 
-function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p: Product; stock?: Record<string, number>; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
+export function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p: Product; stock?: Record<string, number>; onOpen?: (id: string) => void; inCart?: number; qtyOf?: (key: string) => number; onAdd: (line: Omit<CartLine, "qty">, from: DOMRect) => void }) {
   const SCENTS = useShop().fragrances;
   const [scent, setScent] = useState(p.scents[0] ?? 0);
   const [size, setSize] = useState(0);
@@ -62,13 +63,14 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
   };
   const summary = (p.scents.length > 0 ? `${["", "One", "Two", "Three", "Four", "Five"][p.scents.length] ?? p.scents.length} ${p.scents.length === 1 ? "fragrance" : "fragrances"}` : p.colour) + ", " + p.sizes.join(" / ");
   return (
-    <article className="cp-tile" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+    <article className="cp-tile" data-out={allOut || undefined} data-open={open} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <div className="cp-stage" ref={stage}>
-        <a className="cp-media" href={p.slug ? `/products/${p.slug}` : `#/product/${p.id}`} aria-label={p.name} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
+        <WishHeart slug={p.slug} name={p.name} className="wh--tile" />
+        <a className="cp-media" href={p.slug ? `/products/${p.slug}` : `#/product/${p.id}`} aria-label={[p.name, allOut ? "Sold out" : p.tag, inCart > 0 ? `${inCart} in cart` : ""].filter(Boolean).join(", ")} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); onOpen?.(p.id); }} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", String((e.clientX - r.left) / r.width - 0.5)); e.currentTarget.style.setProperty("--my", String((e.clientY - r.top) / r.height - 0.5)); }} onMouseEnter={hoverOn} onMouseLeave={(e) => { e.currentTarget.style.setProperty("--mx", "0"); e.currentTarget.style.setProperty("--my", "0"); hoverOff(); }} onFocus={hoverOn} onBlur={hoverOff}>
           <img className="cp-img cp-alt" src={p.alt} alt="" loading="lazy" decoding="async" />
           <img className={`cp-img cp-prod${p.contain ? " cp-contain" : ""}`} src={p.img} alt="" />
           {allOut ? <span className="cp-tag cp-soldout">Sold out</span> : p.tag && <span className="cp-tag">{p.tag}</span>}
-          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart} in cart</span>}
+          {inCart > 0 && <span className="cp-incart" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{inCart}<span className="cp-incart-t"> in cart</span></span>}
           <i className="cp-line" aria-hidden="true" />
         </a>
         {!allOut && <button type="button" className="cp-quick" aria-expanded={open} aria-controls={`panel-${p.id}`} aria-label={`Quick add ${p.name}`} onClick={() => { sfx.tap(); setOpen((v) => !v); }}>
@@ -120,7 +122,9 @@ function Tile({ p, onAdd, onOpen, inCart = 0, qtyOf = () => 0, stock = {} }: { p
         </div>
         <div className="cp-namerow"><h2 className="cp-name">{p.name}</h2><span className="cp-price">{inr(price)}</span></div>
         <p className="cp-note">{p.note}</p>
-        <p className="cp-sum">{allOut ? "Sold out for now" : summary}</p>
+        {allOut
+          ? <a className="cp-sum cp-notify" href={p.slug ? `/products/${p.slug}` : `#/product/${p.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); onOpen?.(p.id); }}>Sold out — email me when it’s back</a>
+          : <p className="cp-sum">{summary}</p>}
       </div>
     </article>
   );
@@ -134,7 +138,14 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const [ritual, setRitual] = useState(defaultRitual);
   const [lines, setLines] = usePersistedLines(persist, defaultAdded > 0 ? [{ key: "demo", name: "Stone Candle", type: "Candles", option: "Rose, 150 g", price: 650, qty: defaultAdded, img: candle, contain: true }] : []);
   const [stock, setStock] = useState<Record<string, number>>({});
-  useEffect(() => { fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then(setStock).catch(() => {}); }, []);
+  // The grid waits for stock (or 2.5s) before it shows, so sold-out pieces are never seen at the top and then jump to the end. The last answer is kept for the tab, so later visits are instant.
+  const [stockReady, setStockReady] = useState(false);
+  useEffect(() => {
+    try { const c = sessionStorage.getItem("22n-stock"); if (c) { setStock(JSON.parse(c)); setStockReady(true); } } catch { /* storage blocked */ }
+    const t = window.setTimeout(() => setStockReady(true), 2500);
+    fetch("/api/stock").then((r) => r.ok ? r.json() : {}).then((d) => { setStock(d); try { sessionStorage.setItem("22n-stock", JSON.stringify(d)); } catch { /* storage blocked */ } }).catch(() => {}).finally(() => { window.clearTimeout(t); setStockReady(true); });
+    return () => window.clearTimeout(t);
+  }, []);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState<AddedNote>(null);
   const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -155,13 +166,15 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
   const typesPicked = picked.filter((x) => PRODUCTS.some((p) => p.type === x));
   const scentsPicked = SCENTS.map((sc, i) => (picked.includes(sc.name) ? i : -1)).filter((i) => i >= 0);
   const shown = PRODUCTS.filter((p) => (ritual === "All" || p.rituals.includes(ritual)) && (typesPicked.length === 0 || typesPicked.includes(p.type)) && (scentsPicked.length === 0 || scentsPicked.some((i) => p.scents.includes(i))));
+  const isOut = (p: Product) => (p.scents.length ? p.scents : [0]).every((sc) => p.sizes.every((_, sz) => stock[`${p.id}-${sc}-${sz}`] === 0));
+  const ordered = [...shown.filter((p) => !isOut(p)), ...shown.filter(isOut)]; // sold out goes last, same order otherwise
   const left = FREE_SHIPPING - total;
   return (
     <div className="cp" ref={root} style={{ ...style, ...(lights ? {} : NIGHT_PAGE), width }}>
       <div className="cp-navwrap">
       <Navbar style={{ ...style, width }} cartCount={count} onCart={() => { sfx.slide(!cartOpen); setCartOpen((o) => !o); }} />
       <AddedToast note={note} onDone={() => setNote(null)} onView={() => { setNote(null); sfx.slide(true); setCartOpen(true); }} />
-      <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} />
+      <CartDrawer onCheckout={onCheckout} open={cartOpen} lines={lines} onClose={() => { sfx.slide(false); setCartOpen(false); }} onQty={setQty} onRemove={removeLine} onRestore={(l, i) => setLines((ls) => ls.some((x) => x.key === l.key) ? ls : [...ls.slice(0, Math.max(0, i)), l, ...ls.slice(Math.max(0, i))])} />
       </div>
       <header className="cp-head">
         <div className="cp-head-l">
@@ -176,11 +189,11 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
           <span>{shown.length === PRODUCTS.length ? `${PRODUCTS.length} pieces` : `Showing ${shown.length} of ${PRODUCTS.length}`}</span>
         </div>
         <span className="cp-ship">
-          {count === 0 ? "Free shipping above " + inr(FREE_SHIPPING) : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
+          {count === 0 ? "Free shipping at " + inr(FREE_SHIPPING) + " or more" : left > 0 ? `Add ${inr(left)} more for free shipping` : "Free shipping unlocked"}
         </span>
       </div>
 
-      <section className="cp-grid" aria-label="Products">
+      <section className="cp-grid" aria-label="Products" data-pending={stockReady ? undefined : true}>
         {shown.length === 0 && (
           <div className="cp-empty" role="status">
             <p className="cp-empty-t">Nothing matches that yet.</p>
@@ -188,8 +201,8 @@ export default function CollectionsPage({ style, width = 1440, footer, defaultRi
             <button type="button" className="cp-empty-b" onClick={() => { setPicked([]); setRitual("All"); }}>Clear filters</button>
           </div>
         )}
-        {shown.map((p) => (
-          <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`)).reduce((n, l) => n + l.qty, 0)} />
+        {ordered.map((p) => (
+          <Tile key={p.id} p={p} stock={stock} onAdd={addLine} onOpen={onOpenProduct} qtyOf={(k) => lines.find((l) => l.key === k)?.qty ?? 0} inCart={lines.filter((l) => l.key.startsWith(`${p.id}-`) && stock[l.key] !== 0).reduce((n, l) => n + l.qty, 0)} />
         ))}
       </section>
 

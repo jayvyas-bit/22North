@@ -9,7 +9,8 @@ export const courierName = (c: string | null | undefined): string => COURIER_NAM
 export const isCourier = (v: unknown): v is Courier => v === "delhivery" || v === "shadowfax";
 
 /** One courier's answer for one order. Prices are integer paise. A failed lookup is ok:false, never an exception. */
-export type Quote = { courier: Courier; ok: boolean; serviceable: boolean; costPaise?: number; etaDays?: number; note?: string; cheapest?: boolean };
+export type Quote = { courier: Courier; ok: boolean; serviceable: boolean; costPaise?: number; etaDays?: number; note?: string; cheapest?: boolean; lines?: { label: string; paise: number }[] };
+/** What a courier charges, line by line (integer paise), when it tells us. The lines add up to costPaise. */
 
 /** Flags the cheapest courier that can deliver and has a price. Ties go to the first in the list (Delhivery). Unserviceable and failed quotes are never cheapest. */
 export function rankQuotes(quotes: Quote[]): Quote[] {

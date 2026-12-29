@@ -184,3 +184,265 @@ a.cx-card:hover { border-top-color: var(--navy); }
 .cx-note a, .cx-jn-awb { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cx-note a:hover, .cx-jn-awb:hover { text-decoration-thickness: 2px; }
 .cx-aside { border-left: 0; padding-left: 0; opacity: .7; }
+
+/* Order tracking: the lit wick-line burns down to the current stage on load. */
+@media (prefers-reduced-motion: no-preference) {
+  .cx-jny li[data-state="done"]::before, .cx-jny li[data-state="now"]:not(:last-child)::before, .cx-jny li[data-state="now"]::before { transform-origin: top; animation: cxJnLine .7s cubic-bezier(.22,1,.36,1) backwards; }
+  .cx-jny li:nth-child(2)::before { animation-delay: .15s; }
+  .cx-jny li:nth-child(3)::before { animation-delay: .3s; }
+  .cx-jny li:nth-child(4)::before { animation-delay: .45s; }
+}
+@keyframes cxJnLine { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* FAQ and info pages: each question's hairline draws across, then its text rises, as it scrolls into view. Without scroll timelines or with reduced motion, the plain border stays. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cx-prose section { position: relative; border-top: 0; }
+    .cx-prose section::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); transform-origin: left; animation: cxRule linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .cx-prose section > * { animation: cxRise linear both; animation-timeline: view(); animation-range: entry 5% entry 65%; }
+  }
+}
+@keyframes cxRule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes cxRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Lights off: the Search button is cream, so its label must be dark */
+.cx-night .cx-sform button { color: var(--bg); }
+
+/* Contact: heading on top, photo (40%) beside the form (60%), ways to reach us, then the questions. */
+.ct-head { padding-top: clamp(0px, 1vw, 8px); margin-bottom: clamp(24px, 3vw, 40px); }
+.ct-head h1 { margin: 0 0 12px; font-size: clamp(40px, 6vw, 80px); overflow-wrap: anywhere; }
+.ct-head { text-align: center; }
+.ct-head .cx-lede { margin: 0 auto; max-width: 52ch; }
+.ct-main { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: stretch; }
+.ct-pic { position: relative; min-height: 380px; border-radius: var(--radius-sm, 4px); overflow: hidden; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ct-form .cx-form, .ct-form form { max-width: none; display: grid; gap: 20px; }
+.ct-details { list-style: none; margin: clamp(40px, 5vw, 64px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 32px clamp(24px, 3vw, 48px); }
+.ct-details li { display: flex; align-items: flex-start; gap: 16px; }
+.ct-details svg { flex: none; width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.ct-details span { display: block; font-size: 14px; opacity: .65; margin-bottom: 4px; }
+.ct-details b { display: block; font-weight: 400; font-family: "Redmarsh", serif; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ct-details a { color: inherit; text-decoration: none; }
+.ct-details a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 760px) { .ct-main { grid-template-columns: 1fr; } .ct-pic { order: 2; min-height: 0; aspect-ratio: 4 / 3; } }
+@container cx (max-width: 760px) { .ct-main { grid-template-columns: 1fr; } .ct-pic { order: 2; min-height: 0; aspect-ratio: 4 / 3; } }
+
+/* Contact: the questions. Plain rows with room between them, no rules; the arrow turns when a row opens. */
+.cx-faq { margin-top: clamp(56px, 7vw, 96px); margin-bottom: clamp(32px, 4vw, 56px); }
+.cx-faq h2 { margin: 0 0 16px; font-size: clamp(32px, 4vw, 52px); }
+.cx-faq .cx-lede { margin: 0; }
+.cx-faq-head { margin-bottom: clamp(28px, 4vw, 44px); }
+.cx-faq-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px clamp(32px, 4vw, 64px); align-items: start; }
+.cx-faq-grp h3 { margin: 0 0 8px; font-family: "Redmarsh", serif; font-weight: 400; font-size: 24px; }
+.cx-faq-q summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-size: 17px; cursor: pointer; list-style: none; }
+.cx-faq-q summary::-webkit-details-marker { display: none; }
+.cx-faq-q summary svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .25s cubic-bezier(.22,1,.36,1); }
+.cx-faq-q[open] summary svg { transform: rotate(180deg); }
+.cx-faq-q summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.cx-faq-q p { margin: 0 0 16px; max-width: 60ch; font-size: 15px; line-height: 1.6; opacity: .8; }
+.cx-faq-q p a { color: inherit; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cx-faq-q summary svg { transition: none; } }
+
+/* Contact form: topic chips, name and email side by side, a message box that grows, a button that leads. */
+.ct-topics { display: grid; gap: 8px; }
+.ct-topics-l { font-size: var(--text-sm, 14px); }
+.ct-topics-l i { font-style: normal; opacity: .6; margin-left: 6px; }
+.ct-topics > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ct-form .cx-f textarea { resize: none; min-height: 140px; overflow: hidden; }
+.cx-night .ct-form .cx-f input, .cx-night .ct-form .cx-f textarea { background: color-mix(in srgb, var(--navy) 9%, var(--bg)); color: var(--navy); border-color: color-mix(in srgb, var(--navy) 38%, transparent); }
+.cx-night .ct-form .cx-f input::placeholder { color: color-mix(in srgb, var(--navy) 45%, transparent); }
+.ct-form .cx-btn { --_h: 56px; width: 100%; }
+@media (max-width: 760px) { .ct-two { grid-template-columns: 1fr; } }
+@container cx (max-width: 760px) { .ct-two { grid-template-columns: 1fr; } }
+
+.cx-faq-head { text-align: center; }
+.cx-faq-head .cx-lede { margin-left: auto; margin-right: auto; max-width: 52ch; }
+
+/* Hints reserve their line so changing the topic never moves the form. */
+.ct-form .cx-hint { display: block; min-height: 1.4em; }
+@media (max-width: 760px) { .ct-form .cx-hint { min-height: 2.8em; } }
+@container cx (max-width: 760px) { .ct-form .cx-hint { min-height: 2.8em; } }
+
+/* The contact illustration is a cutout: it sits on a quiet panel and is never cropped. */
+.ct-pic { background: color-mix(in srgb, var(--navy) 8%, var(--bg)); }
+.ct-pic img { object-fit: contain; object-position: center bottom; padding: clamp(12px, 2vw, 28px); box-sizing: border-box; }
+
+/* Contact illustration: no panel, full column width. The form grows its message box to match the picture's height. */
+.ct-pic { background: none; min-height: 0; overflow: visible; border-radius: 0; position: static; aspect-ratio: auto; }
+.ct-pic img { position: static; width: 100%; height: auto; padding: 0; object-fit: contain; }
+.ct-form { display: flex; flex-direction: column; }
+.ct-form .cx-form, .ct-form form { flex: 1; }
+.ct-form .cx-f:has(textarea) { flex: 1; }
+.ct-form .cx-f textarea { flex: 1; }
+.ct-form .cx-form, .ct-form form { display: flex; flex-direction: column; gap: 20px; }
+.ct-form .ct-topics, .ct-form .ct-two, .ct-form .cx-btn, .ct-form .cx-msg { flex: none; }
+/* contact: one axis. heading + picture left, form right */
+.ct-main { grid-template-columns: 40% minmax(0, 1fr); grid-template-areas: "head form" "pic form"; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+.ct-head { grid-area: head; text-align: left; margin: 0 0 clamp(20px, 2.5vw, 32px); padding: 0; }
+.ct-head h1 { font-size: clamp(40px, 5.2vw, 76px); margin: 0 0 12px; }
+.ct-head .cx-lede { margin: 0; max-width: 34ch; }
+.ct-pic { grid-area: pic; position: relative; min-height: 280px; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.ct-form { grid-area: form; padding-top: clamp(0px, 1vw, 8px); }
+.ct-topics > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ct-topics .cx-chip { padding: 0 8px; width: 100%; }
+.ct-topics-l i { opacity: .75; }
+.ct-form .cx-hint { opacity: .85; margin-top: 2px; }
+.ct-form .cx-f textarea { min-height: 220px; }
+@media (max-width: 760px) {
+  .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; }
+  .ct-head { margin-bottom: 20px; }
+  .ct-pic { order: 0; position: static; aspect-ratio: auto; min-height: 0; margin-top: 8px; }
+  .ct-pic img { position: static; height: auto; max-width: 420px; }
+  .ct-topics > div { grid-template-columns: 1fr 1fr; }
+}
+@container cx (max-width: 760px) {
+  .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; }
+  .ct-pic { order: 0; position: static; aspect-ratio: auto; min-height: 0; margin-top: 8px; }
+  .ct-pic img { position: static; height: auto; max-width: 420px; }
+  .ct-topics > div { grid-template-columns: 1fr 1fr; }
+}
+/* contact v3: picture runs the full height on the left; heading sits above the form on the right */
+.ct-main { grid-template-columns: 40% minmax(0, 1fr); grid-template-areas: "pic head" "pic form"; grid-template-rows: auto 1fr; }
+.ct-head { margin: 0 0 clamp(20px, 2.5vw, 32px); }
+.ct-head h1 { font-size: clamp(40px, 4.6vw, 68px); }
+.ct-head .cx-lede { max-width: none; }
+.ct-pic { position: relative; min-height: 0; align-self: stretch; }
+.ct-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.ct-form { padding-top: 0; }
+.ct-form .cx-f textarea { min-height: 200px; }
+@media (max-width: 760px) { .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; } .ct-pic { position: static; align-self: auto; } .ct-pic img { position: static; height: auto; } }
+@container cx (max-width: 760px) { .ct-main { grid-template-columns: 1fr; grid-template-areas: "head" "form" "pic"; grid-template-rows: none; } .ct-pic { position: static; align-self: auto; } .ct-pic img { position: static; height: auto; } }
+.ct-main { row-gap: 0; }
+/* contact: tighter spacing */
+.ct-head { margin-bottom: clamp(14px, 1.6vw, 20px); }
+.ct-head h1 { margin-bottom: 8px; }
+.ct-form .cx-form, .ct-form form { gap: 14px; }
+.ct-topics { gap: 6px; }
+.ct-main { align-items: start; }
+.ct-pic { align-self: stretch; }
+.ct-head { margin-bottom: clamp(18px, 2.2vw, 28px); }
+/* contact: picture fills its column edge to edge, top to bottom */
+.ct-pic img { object-fit: cover; object-position: 30% 0; }
+@media (max-width: 760px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+@container cx (max-width: 760px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+/* cover only where the column shape is close to the picture's; below that, show the whole picture */
+@media (max-width: 1199px) { .ct-pic img { object-fit: contain; object-position: left bottom; } }
+.ct-form .cx-f textarea { min-height: 96px; }
+@media (min-width: 1500px) { .ct-main { grid-template-columns: minmax(0, 480px) minmax(0, 760px); justify-content: center; column-gap: clamp(64px, 6vw, 104px); } .ct-pic img { object-fit: contain; object-position: left bottom; } }
+/* Contact: on desktop the picture, form and details row together fill the first screen (100vh). Extra height is split above and below the heading and form so they stay centred beside the picture. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .ct-main { min-height: calc(100svh - 158px - 46px - clamp(40px, 5vw, 64px) - 40px); grid-template-areas: "pic ." "pic head" "pic form" "pic ."; grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); }
+  .ct-pic img { object-fit: contain; object-position: left bottom; }
+}
+/* Contact details row: first tile starts at the picture's left edge, last tile ends at the form's right edge, and from 1500px up the row is as wide as the picture and form pair above it. */
+@media (min-width: 900px) {
+  .ct-details { display: flex; justify-content: space-between; gap: 32px; }
+}
+@media (min-width: 1500px) {
+  .ct-details { width: calc(1240px + clamp(64px, 6vw, 104px)); max-width: 100%; margin-inline: auto; }
+}
+/* Contact, desktop: picture and form scale with the screen height. Less padding above and below, so the block runs from just under the nav to the details row at the bottom of the screen. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .cx-body:has(.ct-main) { --ctH: calc(100svh - 72px - 24px - 46px - 40px - 32px); padding-top: 24px; padding-bottom: 32px; }
+  .ct-main { min-height: var(--ctH); }
+  .ct-details { margin-top: 40px; }
+}
+@media (min-width: 1500px) {
+  .cx-body:has(.ct-main) { --ctp: calc(var(--ctH) * .85); --ctf: min(calc(var(--ctH) * 1.45), 900px); }
+  .ct-main { grid-template-columns: minmax(0, max(480px, var(--ctp))) minmax(0, max(760px, var(--ctf))); }
+  .ct-details { width: calc(max(480px, var(--ctp)) + max(760px, var(--ctf)) + clamp(64px, 6vw, 104px)); }
+}
+/* Contact FAQ: on desktop it is its own full-screen section. Content is centred in the space below the nav, and the section grows if questions are opened. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .cx-body:has(.ct-main) { padding-bottom: 0; }
+  .cx-faq { box-sizing: border-box; min-height: 100svh; margin: 0; padding: 88px 0; display: flex; flex-direction: column; justify-content: center; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .cx-faq h2 { font-size: clamp(40px, 7vh, 72px); }
+  .cx-faq-head { margin-bottom: clamp(36px, 7vh, 72px); }
+  .cx-faq-grp h3 { font-size: clamp(24px, 3vh, 30px); margin-bottom: 12px; }
+  .cx-faq-q summary { min-height: clamp(52px, 7vh, 68px); font-size: clamp(17px, 2.1vh, 20px); }
+  .cx-faq-list { row-gap: clamp(40px, 6vh, 64px); }
+}
+/* Contact form: a little more air between groups on desktop, scaled with the screen height so short screens stay compact. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .ct-form .cx-form, .ct-form form { gap: clamp(16px, 2.6vh, 28px); }
+  .ct-topics { gap: 10px; }
+  .ct-form .ct-two { gap: clamp(16px, 2.6vh, 28px) 16px; }
+  .ct-head { margin-bottom: clamp(22px, 3.2vh, 36px); }
+}
+
+/* ===== Contact FAQ: topic tabs, question list, answer panel ===== */
+.fq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 88px); align-items: stretch; }
+.fq-side { min-width: 0; }
+.fq-tabs { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); border: 1px solid var(--navy); border-radius: var(--radius-sm); margin-bottom: 20px; }
+.fq-ind { position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--n)); background: var(--navy); border-radius: 3px; transform: translateX(calc(var(--i) * 100%)); transition: transform .45s cubic-bezier(.22,1,.36,1); }
+.fq-tabs button { position: relative; z-index: 1; min-height: 52px; padding: 6px 10px; background: transparent; border: 0; color: var(--navy); font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer; transition: color .3s; }
+.fq-tabs button[aria-selected="true"] { color: var(--bg); }
+.fq-tabs button:focus-visible, .fq-item > button:focus-visible, .fq-next:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.fq-tabs button[aria-selected="true"]:focus-visible { outline-color: var(--bg); outline-offset: -5px; }
+.fq-list { list-style: none; margin: 0; padding: 0; }
+.fq-item { border-bottom: 1px solid var(--line); animation: fq-in .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--d) * 70ms); }
+.fq-item:first-child { border-top: 1px solid var(--line); }
+.fq-item > button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 8px; width: 100%; min-height: clamp(60px, 8vh, 78px); padding: 0 14px; background: transparent; border: 0; color: var(--navy); font: inherit; font-size: clamp(17px, 2.1vh, 20px); text-align: left; cursor: pointer; border-radius: var(--radius-sm); transition: background-color .25s, color .25s; }
+.fq-item > button:hover { background: color-mix(in srgb, var(--navy) 8%, transparent); }
+.fq-item.on > button { background: var(--navy); color: var(--bg); }
+.fq-no { font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
+.fq-item > button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .5; transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .25s; }
+.fq-item > button:hover svg { transform: translateX(3px); opacity: 1; }
+.fq-item.on > button svg { opacity: 1; transform: translateX(3px); }
+.fq-a { display: none; }
+.fq-panel { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-width: 0; padding: clamp(28px, 5vh, 64px); border: 1px solid var(--navy); border-radius: var(--radius-sm); animation: fq-panel .55s cubic-bezier(.22,1,.36,1) both; }
+.fq-panel h3 { margin: 0 0 clamp(16px, 3vh, 28px); font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(30px, 5vh, 52px); line-height: 1.1; text-wrap: balance; }
+.fq-panel p { margin: 0; max-width: 46ch; font-size: clamp(18px, 2.4vh, 23px); line-height: 1.55; opacity: .88; }
+.fq-panel p a, .fq-a p a { color: inherit; text-underline-offset: 4px; }
+.fq-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.fq-panel-foot .cx-btn { width: auto; }
+.fq-next { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; background: transparent; border: 0; color: var(--navy); font: inherit; font-size: 16px; cursor: pointer; border-radius: var(--radius-sm); }
+.fq-next svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.22,1,.36,1); }
+.fq-next:hover svg { transform: translateX(5px); }
+@keyframes fq-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fq-panel { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (max-width: 899px) {
+  .fq { grid-template-columns: 1fr; }
+  .fq-panel { display: none; }
+  .fq-tabs { grid-template-columns: 1fr; }
+  .fq-ind { display: none; }
+  .fq-tabs button { text-align: left; padding: 6px 16px; border-radius: 3px; transition: background-color .25s, color .25s; }
+  .fq-tabs button[aria-selected="true"] { background: var(--navy); }
+  .fq-item > button { padding: 0 10px; }
+  .fq-item > button svg { transform: rotate(0); }
+  .fq-item.on > button svg, .fq-item > button:hover svg { transform: rotate(90deg); }
+  .fq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s cubic-bezier(.22,1,.36,1); }
+  .fq-item.on .fq-a { grid-template-rows: 1fr; }
+  .fq-a > div { overflow: hidden; }
+  .fq-a p { margin: 0; padding: 14px 10px 20px 50px; font-size: 16px; line-height: 1.6; opacity: .88; }
+}
+@media (prefers-reduced-motion: reduce) { .fq-ind, .fq-item, .fq-panel, .fq-a, .fq-item > button svg, .fq-next svg, .fq-tabs button { animation: none; transition: none; } }
+
+.fq-item > button { min-height: clamp(48px, 6.2vh, 64px); }
+@media (min-width: 900px) { .fq { align-items: start; } .fq-panel { position: sticky; top: 96px; min-height: clamp(320px, 52vh, 520px); } }
+@media (min-width: 900px) and (min-height: 560px) { .cx-faq { padding: 84px 0 32px; } .cx-faq-head { margin-bottom: clamp(20px, 4vh, 44px); } .fq-item > button { min-height: clamp(40px, 5.2vh, 58px); } .fq-panel { min-height: 0; position: static; } .fq { align-items: stretch; } }
+/* FAQ: one list, answers open inline at every size */
+.fq { display: block; max-width: 920px; margin-inline: auto; }
+.fq-panel { display: none !important; }
+.fq-a { display: grid !important; grid-template-rows: 0fr; transition: grid-template-rows .4s cubic-bezier(.22,1,.36,1); }
+.fq-item.on .fq-a { grid-template-rows: 1fr; }
+.fq-a > div { overflow: hidden; }
+.fq-a p { margin: 0; padding: 12px 14px 22px 62px; max-width: 70ch; font-size: clamp(16px, 2.1vh, 19px); line-height: 1.6; opacity: .9; }
+.fq-item > button svg { transform: rotate(0); }
+.fq-item.on > button svg, .fq-item > button:hover svg { transform: rotate(90deg); }
+@media (min-width: 900px) and (min-height: 560px) { .fq-item > button { min-height: clamp(44px, 5.6vh, 60px); } }
+@media (prefers-reduced-motion: reduce) { .fq-a { transition: none; } }
+/* FAQ: tabs at every size */
+.fq-tabs { grid-template-columns: repeat(var(--n), 1fr) !important; margin-bottom: 24px; }
+.fq-ind { display: block !important; }
+.fq-tabs button { text-align: center !important; padding: 6px 8px !important; background: transparent !important; font-size: clamp(13px, 3.4vw, 16px); }
+.fq-tabs button[aria-selected="true"] { color: var(--bg); }
+@media (max-width: 899px) { .fq-a p { padding-left: 14px; padding-right: 14px; } }
+
+/* Touch + legibility floor (mobile audit) */
+.ct-details a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+.cx-res small { font-size: var(--text-sm, 14px); }

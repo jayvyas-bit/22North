@@ -16,7 +16,7 @@ const IST = 5.5 * 3600_000;
 export const istDate = (ts: string) => new Date(Date.parse(ts) + IST).toISOString().slice(0, 10);
 export const validDate = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null);
 export const gstRate = () => Math.min(40, Math.max(0, Number(process.env.GST_RATE_PERCENT ?? "18") || 0));
-export const sellerState = () => (process.env.SELLER_STATE ?? "Gujarat").trim();
+export const sellerState = () => (process.env.SELLER_STATE ?? "Maharashtra").trim();
 
 /** The one rule for "is this a sale for tax purposes". Online: once paid. Cash on delivery: once confirmed with the customer or dispatched. Cancelled, refunded and unpaid are never counted. */
 export function counts(o: Pick<FinOrder, "status" | "method" | "codConfirmed">): boolean {
@@ -81,7 +81,7 @@ export function components(o: FinOrder): Comp[] {
   g.forEach((c, i) => { const d = i === g.length - 1 ? left : Math.min(left, Math.round((o.discountPaise * c.grossPaise) / (gsum || 1))); c.grossPaise -= d; left -= d; });
   const out: Comp[] = [...g];
   if (o.shippingPaise) out.push({ hsn: SHIPPING_SAC, kind: "shipping", label: "Delivery charges", qty: 0, grossPaise: o.shippingPaise });
-  if (o.codFeePaise) out.push({ hsn: SHIPPING_SAC, kind: "cod", label: "Pay on delivery fee", qty: 0, grossPaise: o.codFeePaise });
+  if (o.codFeePaise) out.push({ hsn: SHIPPING_SAC, kind: "cod", label: "Cash on delivery fee", qty: 0, grossPaise: o.codFeePaise });
   const diff = o.totalPaise - out.reduce((n, c) => n + c.grossPaise, 0); // gift cards or rounding: keep the total honest
   if (diff && out.length) out[0].grossPaise += diff;
   return out;

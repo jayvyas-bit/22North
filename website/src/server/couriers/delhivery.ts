@@ -17,6 +17,19 @@ const get = async (path: string) => {
 };
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : undefined; };
 
+
+/** Delhivery's charge row -> freight, COD fee, other surcharges and GST, in paise. Null if the row has no usable numbers. */
+function breakdown(row: any, total: number): { label: string; paise: number }[] | null {
+  const dl = num(row?.charge_DL), cod = num(row?.charge_COD) ?? 0, gross = num(row?.gross_amount);
+  if (dl === undefined || gross === undefined) return null;
+  const p = (r: number) => Math.round(r * 100);
+  const out = [{ label: "Freight", paise: p(dl) }, ...(cod ? [{ label: "Cash on delivery fee", paise: p(cod) }] : [])];
+  const other = p(gross) - p(dl) - p(cod), tax = p(total) - p(gross);
+  if (other > 0) out.push({ label: "Fuel and other surcharges", paise: other });
+  if (tax > 0) out.push({ label: "GST", paise: tax });
+  return out;
+}
+
 export async function quote(o: OrderView, a: Address): Promise<Quote> {
   const base: Quote = { courier: "delhivery", ok: false, serviceable: false };
   try {
@@ -34,7 +47,8 @@ export async function quote(o: OrderView, a: Address): Promise<Quote> {
     const rupees = num(row?.total_amount) ?? num(row?.gross_amount);
     const days = num(tat?.data?.tat);
     if (rupees === undefined) return { ...base, serviceable: true, ok: false, note: "Delhivery did not give a price" };
-    return { courier: "delhivery", ok: true, serviceable: true, costPaise: Math.round(rupees * 100), ...(days ? { etaDays: days } : {}) };
+    const lines = breakdown(row, rupees);
+    return { courier: "delhivery", ok: true, serviceable: true, costPaise: Math.round(rupees * 100), ...(days ? { etaDays: days } : {}), ...(lines ? { lines } : {}) };
   } catch (e) { return { ...base, note: e instanceof ExternalError ? e.message : "Delhivery did not answer" }; }
 }
 

@@ -6,13 +6,14 @@ import type { Api } from "./AdminViews";
 import { EmptyState, Field, InlineStatus, SkeletonBar, StatusPill, useConfirm, type Tone } from "./ui";
 import { DEFAULT_AUTO, type AutoConfig, type JobKey, type JobResult } from "../../server/automations";
 import { zipFiles } from "../../server/zip";
+import EmailResults from "./EmailResults";
 
 type Data = { config: AutoConfig; runs: Partial<Record<JobKey, JobResult>>; coupons: string[]; canEdit: boolean; tableReady: boolean; emailReady: boolean; ownerSet: boolean; cronSecretSet: boolean };
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const RESULT: Record<JobResult["status"], { tone: Tone; word: string }> = { ok: { tone: "ok", word: "Worked" }, skipped: { tone: "neutral", word: "Nothing to do" }, error: { tone: "bad", word: "Problem" }, off: { tone: "neutral", word: "Off" } };
 const ERR: Record<string, string> = { switched_off: "Switch it on first.", forbidden: "Only the owner can do this.", invalid: "Could not do that. Try again." };
 
-// Four helpers that work in the background once a day. Each is off until you switch it on here.
+// Six helpers that work in the background once a day. Each is off until you switch it on here.
 export default function Automations({ api, say }: { api: Api; say: (t: string, bad?: boolean) => void }) {
   const ask = useConfirm();
   const [d, setD] = useState<Data | null>(null), [cfg, setCfg] = useState<AutoConfig>(DEFAULT_AUTO), [busy, setBusy] = useState(""), [failed, setFailed] = useState(false), [preview, setPreview] = useState<Partial<Record<JobKey, JobResult>>>({}), [dirty, setDirty] = useState(false);
@@ -65,7 +66,7 @@ export default function Automations({ api, say }: { api: Api; say: (t: string, b
   const num = (v: number, set: (n: number) => void, min: number, max: number) => <input className="ad-in" type="number" min={min} max={max} step={1} value={v} disabled={!d.canEdit} onChange={(e) => set(Number(e.target.value))} />;
 
   return <div className="au-stack">
-    <p className="p2c-lede">Four small helpers that run by themselves every morning (about 8am). They are all off until you switch them on. None of them ever emails the same person twice, anyone who unsubscribed is left out, and each sends at most 20 emails a run.</p>
+    <p className="p2c-lede">Six small helpers that run by themselves every morning (about 8am). They are all off until you switch them on. None of them ever emails the same person twice, anyone who unsubscribed is left out, and each sends at most 20 emails a run.</p>
     {!d.canEdit && <InlineStatus tone="warn" detail="Connect the database (see Setup checklist), then come back.">Automations cannot be saved yet</InlineStatus>}
     {d.canEdit && !d.tableReady && <InlineStatus tone="warn" detail="In Supabase, open the SQL editor and run 0029_automations. Until then nothing is sent.">One database update is missing</InlineStatus>}
     {!d.cronSecretSet && <InlineStatus tone="warn" detail="Add CRON_SECRET in Vercel (any long random text) and redeploy. Without it the morning run cannot start and email links cannot be signed.">The morning run is not set up</InlineStatus>}
@@ -94,5 +95,17 @@ export default function Automations({ api, say }: { api: Api; say: (t: string, b
         <Field label="Wait this many days after delivery" hint="Between 3 and 30. Default 7. Only orders delivered in the last 30 days after that are asked, so switching it on never emails old customers.">{num(cfg.review.afterDays, (n) => edit("review", { afterDays: n }), 3, 30)}</Field>
         {dirty && <div className="au-save"><Button disabled={busy === "save" || !d.canEdit} onClick={() => save(cfg, "Saved.")}>{busy === "save" ? "Saving..." : "Save changes"}</Button></div>}
       </>, "Needs CRON_SECRET and the Resend key. The date is when the order was marked delivered.")}
+    {card("refill", "Refill reminders", "Candles and incense run out. A few weeks after one is delivered, emails the customer once, with a button to buy it again. Never if they have ordered since, or unsubscribed. Home decor is left out.",
+      <>
+        <Field label="Candles: remind after this many days" hint="Between 7 and 90. Default 25. A Stone Candle burns about 30 hours.">{num(cfg.refill.candleDays, (n) => edit("refill", { candleDays: n }), 7, 90)}</Field>
+        <Field label="Incense and dhoop: remind after this many days" hint="Between 7 and 90. Default 20. If an order has both, the sooner one counts. Only orders that reach this point in the last 30 days are asked, so switching it on never emails old customers.">{num(cfg.refill.incenseDays, (n) => edit("refill", { incenseDays: n }), 7, 90)}</Field>
+        {dirty && <div className="au-save"><Button disabled={busy === "save" || !d.canEdit} onClick={() => save(cfg, "Saved.")}>{busy === "save" ? "Saving..." : "Save changes"}</Button></div>}
+      </>, "Needs CRON_SECRET and the Resend key. The date is when the order was marked delivered.")}
+    {card("winback", "Win-back note", "One gentle email to someone whose last order was a couple of months ago and who has not ordered since. No discount, just a way back to Buy again. Once per order, never if they unsubscribed.",
+      <>
+        <Field label="Wait this many days after delivery" hint="Between 30 and 180. Default 60. Only orders that reach this point in the last 30 days are asked, so switching it on never emails old customers.">{num(cfg.winback.afterDays, (n) => edit("winback", { afterDays: n }), 30, 180)}</Field>
+        {dirty && <div className="au-save"><Button disabled={busy === "save" || !d.canEdit} onClick={() => save(cfg, "Saved.")}>{busy === "save" ? "Saving..." : "Save changes"}</Button></div>}
+      </>, "Needs CRON_SECRET and the Resend key. The date is when the order was marked delivered.")}
+    <EmailResults api={api} />
   </div>;
 }

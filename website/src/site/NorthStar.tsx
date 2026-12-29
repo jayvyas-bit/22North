@@ -18,7 +18,7 @@ export function StarSky({ level = 0, className }: { level?: 0 | 1 | 2 | 3; class
       <path d="M40 120H170" opacity=".25" />
       {rays.map((r) => r.on && <path key={r.deg} d="M105 28V14" transform={`rotate(${r.deg} 105 88)`} opacity=".6" />)}
       <g transform="translate(75 58) scale(.78)" fill="currentColor" stroke="none"><path d={ARC} transform="translate(0 -14)" /><path d={BOWL} transform="translate(0 -14)" /></g>
-      <text x="105" y="127" textAnchor="middle" fontSize="7" letterSpacing="2.5" fill="currentColor" stroke="none" opacity=".6">22° NORTH</text>
+      <text x="105" y="127" textAnchor="middle" fontSize="10" letterSpacing="2.5" fill="currentColor" stroke="none" opacity=".75">22° NORTH</text>
     </svg>
   );
 }

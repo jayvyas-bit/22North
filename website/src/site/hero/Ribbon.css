@@ -1,0 +1,5 @@
+/* Curved band under the hero: draws in on scroll, words glide along it. */
+.rb { position: relative; z-index: 4; margin: clamp(48px, 8vw, 96px) calc(-1 * var(--gutter)) -7vw; overflow: hidden; }
+.rb svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rb-band { stroke: #FF5400; }
+.rb-text { fill: #FFFFFF; font-family: "Redmarsh", serif; text-transform: uppercase; letter-spacing: .01em; font-weight: 800; user-select: none; }

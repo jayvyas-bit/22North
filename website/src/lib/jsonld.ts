@@ -40,3 +40,7 @@ export function offerLd(url: string, range: { from: number; to?: number; varies:
   if (range.varies) return { "@type": "AggregateOffer", url, ...common, lowPrice: range.from, highPrice: range.to ?? range.from, shippingDetails: shippingLd(range.from, s) };
   return { "@type": "Offer", url, ...common, price: range.from, shippingDetails: shippingLd(range.from, s) };
 }
+
+/** Question-and-answer markup. AI assistants and search engines quote these answers directly. */
+export const faqLd = (faq: { q: string; a: string }[]) => ({ "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });

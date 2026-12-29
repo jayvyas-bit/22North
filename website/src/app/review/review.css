@@ -5,3 +5,13 @@
 .rv-stars button.on { opacity: 1; }
 .rv-lab { font-size: .875rem; }
 .rv-ta { width: 100%; padding: 12px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: var(--radius-sm, 8px); }
+
+.rv-ph { display: grid; gap: 8px; }
+.rv-ph-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.rv-ph-t { position: relative; width: 88px; height: 88px; }
+.rv-ph-t img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-md); }
+.rv-ph-t button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--ink-900); color: var(--paper-50); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.rv-ph-add { display: grid; place-items: center; width: 88px; height: 88px; border: 1px dashed currentColor; border-radius: var(--radius-md); font-size: .8125rem; cursor: pointer; text-align: center; }
+.rv-ph-add input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rv-ph-add:focus-within { outline: 2px solid var(--ember-600); outline-offset: 2px; }
+.rv-ph-add.busy { opacity: .5; }

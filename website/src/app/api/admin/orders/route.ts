@@ -3,7 +3,7 @@ import { requireAdmin, adminStatus, managerRefundLimit } from "../../../../serve
 import { can, mayRefund } from "../../../../server/permissions";
 import { logAdmin } from "../../../../server/audit";
 import { after } from "next/server";
-import { sendShipped, sendDelivered, sendCancelled, sendRefunded } from "../../../../server/email";
+import { sendShipped, sendDelivered, sendCancelled, sendRefunded, sendAddressRequest } from "../../../../server/email";
 import { report } from "../../../../server/errors";
 import { orders } from "../../../../server/orders";
 import { supabase, supabaseConfigured } from "../../../../server/supabase";
@@ -11,15 +11,16 @@ import { chooseCourier, configuredCouriers, courierAdapter, courierName, courier
 import { refundOrder } from "../../../../server/refunds";
 import { lowStockAt, canMove, hasAwb, isClaim } from "../../../../server/order-flow";
 import { isUnknown } from "../../../../server/http";
+import { REASON_CODES } from "../../../../server/cancel-reasons";
 import { readJson } from "../../../../server/admin-input";
 import { allow, tooMany } from "../../../../server/ratelimit";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
-const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund"]), courier: z.enum(["delhivery", "shadowfax"]).optional() }).strict();
+const Act = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), action: z.enum(["ship", "cancel_shipment", "refund", "request_address"]), courier: z.enum(["delhivery", "shadowfax"]).optional(), reason: z.enum(REASON_CODES).optional() }).strict();
 const Q = z.object({ status: z.string().max(30).regex(/^[a-z_]*$/).optional(), q: z.string().max(200).optional() });
 const fail = (status: number, error: string, message: string, extra: Record<string, unknown> = {}) => Response.json({ error, message, ...extra }, { status, headers: H });
-const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional() }).strict();
+const Patch = z.object({ id: z.string().regex(/^22N-[0-9A-F]{8}$/), status: z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled", "refunded"]).optional(), trackingRef: z.string().trim().max(80).refine((v) => !isClaim(v), "reserved").optional(), note: z.string().max(2000).optional(), codConfirmed: z.boolean().optional(), reason: z.enum(REASON_CODES).optional() }).strict();
 
 export async function GET(req: Request) {
   const st = await adminStatus(req);
@@ -30,6 +31,11 @@ export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("address");
   if (id && /^22N-[0-9A-F]{8}$/.test(id)) return !can(who.role, "orders.view") ? deny() :  Response.json({ address: await orders.address(id) }, { headers: H });
   const sp = new URL(req.url).searchParams, view = sp.get("view");
+  if (view === "purgeable") { // how many orders the Clean up button would erase
+    if (who.role !== "owner") return deny();
+    try { return Response.json({ count: (await orders.purgeable()).length }, { headers: H }); }
+    catch (e) { await report(e, { where: "admin.orders.purgeable" }); return fail(503, "db_failed", "Could not check. Try again in a minute."); }
+  }
   if (view === "couriers") return Response.json({ configured: configuredCouriers() }, { headers: H }); // which couriers are set up: the screens only show a comparison when there are two
   const qid = sp.get("quotes");
   if (qid && /^22N-[0-9A-F]{8}$/.test(qid)) { // both couriers' prices for one order. Asked live, kept a minute in memory, never saved.
@@ -83,16 +89,25 @@ export async function PATCH(req: Request) {
   const act = Act.safeParse(raw);
   const no = (error = "forbidden") => Response.json({ error }, { status: 403, headers: H });
   if (act.success) {
-    if (act.data.action === "refund" ? !can(who.role, "orders.refund") : !can(who.role, "orders.ship")) return no();
+    if (act.data.action === "refund" ? !can(who.role, "orders.refund") : act.data.action === "request_address" ? !can(who.role, "orders.manage") : !can(who.role, "orders.ship")) return no();
     let o;
     try { o = await orders.get(act.data.id); } catch (e) { await report(e, { where: "admin.orders.get" }); return fail(503, "db_failed", "Could not reach the database. Try again in a minute."); }
     if (!o) return fail(404, "not_found", "That order was not found.");
+    if (act.data.action === "request_address") {
+      if (o.trackingRef || !["placed", "paid"].includes(o.status)) return fail(409, "too_late", "This order is already packed or shipped, so the customer can no longer change the address. Edit it yourself instead.");
+      if (!(await orders.setAddressRequested(o.id, true).catch(() => false))) return fail(503, "needs_migration", "The database needs its small update (migration 0035_address_request) before this can be used. Ask your developer to run it.");
+      await logAdmin(who.email, "address requested", o.id, "customer asked to complete the address");
+      const sent = await sendAddressRequest(o).catch(() => false);
+      if (!sent) await logAdmin(who.email, "email not sent", o.id, "address request email failed or email is not set up");
+      return Response.json({ ok: true, emailed: sent }, { headers: H });
+    }
     if (act.data.action === "refund") {
       if (who.role !== "owner") return fail(403, "owner_only", "Only the owner can refund a whole order."); // money goes out only on an owner's say
       const left = o.totalPaise - (await orders.refunded(o.id));
       if (left > 0 && !mayRefund(who.role, left, await managerRefundLimit())) return no("over_refund_limit"); // managers can refund up to the limit set in Team
       const r = await refundOrder(o, left, who.email);
-      if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && !(await sendRefunded(f))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
+      if (r.status === 200 && act.data.reason) await logAdmin(who.email, "reason", o.id, act.data.reason);
+      if (r.status === 200) after(async () => { const f = await orders.get(o.id); if (f && !(await sendRefunded(f, act.data.reason))) await logAdmin(who.email, "email not sent", o.id, "refund email to the customer failed or email is not set up"); });
       return Response.json(r.body, { status: r.status, headers: H });
     }
     if (act.data.action === "cancel_shipment") {
@@ -112,6 +127,7 @@ export async function PATCH(req: Request) {
     if (asked && !list.includes(asked)) return fail(503, "courier_not_configured", `${courierName(asked)} is not set up on the server. Choose another courier, or add its keys in Vercel first.`);
     if (hasAwb(o.trackingRef)) return fail(409, "already_shipped", "This order already has a shipment.", { awb: o.trackingRef });
     if (!["paid", "placed", "packed"].includes(o.status)) return fail(409, "not_ready", `A ${o.status.replace("_", " ")} order cannot be shipped. Only paid or placed orders can.`, { status: o.status });
+    if ((await orders.refunded(o.id).catch(() => 0)) > 0) return fail(409, "refund_started", "This order has a refund in progress or already paid out. Check Razorpay and the activity log before shipping it.");
     const addr = await orders.address(o.id);
     if (!addr) return fail(409, "no_address", "This order has no delivery address.");
     let courier = (await chooseCourier(o, addr, asked)) ?? "delhivery";
@@ -146,7 +162,7 @@ export async function PATCH(req: Request) {
   }
   const p = Patch.safeParse(raw);
   if (!p.success) return Response.json({ error: "invalid" }, { status: 422, headers: H });
-  const { id, ...patch } = p.data;
+  const { id, reason, ...patch } = p.data;
   if (patch.status === "refunded" && !can(who.role, "orders.refund")) return no("owner_only");
   if (patch.status === "paid" && !can(who.role, "orders.markpaid")) return no("owner_only"); // only the owner and managers can say money arrived
   if (patch.status && patch.status !== "refunded" && patch.status !== "paid" && !can(who.role, ["packed", "shipped", "delivered"].includes(patch.status) ? "orders.ship" : "orders.manage")) return no();
@@ -162,10 +178,25 @@ export async function PATCH(req: Request) {
   catch (e) { await report(e, { where: "admin.orders.patch", extra: { order: id } }); return fail(503, "db_failed", "Could not save. Nothing was changed. Try again in a minute."); }
   if (!ok) return fail(409, "changed", "This order was changed by someone (or the courier) while you were looking. Reload and try again.");
   const changed = !patch.status || before.status !== patch.status;
-  if (changed) await logAdmin(who.email, patch.codConfirmed !== undefined ? (patch.codConfirmed ? "cod confirmed" : "cod unconfirmed") : patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ? `${before.status} to ${patch.status}` : patch.trackingRef ?? (patch.codConfirmed !== undefined ? "" : undefined) ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
+  if (changed) await logAdmin(who.email, patch.codConfirmed !== undefined ? (patch.codConfirmed ? "cod confirmed" : "cod unconfirmed") : patch.note !== undefined ? "note" : patch.status ? "status" : "tracking", id, patch.status ? `${before.status} to ${patch.status}${reason ? `, reason: ${reason}` : ""}` : patch.trackingRef ?? (patch.codConfirmed !== undefined ? "" : undefined) ?? (patch.note ? patch.note.slice(0, 120) : "cleared"));
   if (before && patch.status && before.status !== patch.status) {
-    const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? sendCancelled : null;
+    const send = patch.status === "shipped" ? sendShipped : patch.status === "delivered" ? sendDelivered : patch.status === "cancelled" && before.status !== "awaiting_payment" ? ((o: Parameters<typeof sendCancelled>[0]) => sendCancelled(o, reason)) : null;
     if (send) after(async () => { const o = await orders.get(id); if (o && !(await send(o))) await logAdmin(who.email, "email not sent", id, `${patch.status} email to the customer failed or email is not set up`); });
   }
   return Response.json({ ok }, { headers: H });
+}
+
+/** Erases every unpaid or cancelled order that has no money, shipment or invoice behind it. Owner only, and the owner must type DELETE. */
+export async function DELETE(req: Request) {
+  const who = await requireAdmin(req, "orders.view");
+  if (!who || who.role !== "owner") return Response.json({ error: "forbidden" }, { status: 403, headers: H });
+  if (!(await allow(req, "admin-orders-purge", 5, 60))) return tooMany();
+  const body = z.object({ confirm: z.literal("DELETE") }).strict().safeParse(await readJson(req, 500));
+  if (!body.success) return fail(422, "confirm", "Type DELETE to confirm.");
+  try {
+    const ids = await orders.purgeable();
+    const n = ids.length ? await orders.purge(ids) : 0;
+    await logAdmin(who.email, "orders cleaned up", `${n} orders`, ids.slice(0, 20).join(", ").slice(0, 280));
+    return Response.json({ ok: true, deleted: n }, { headers: H });
+  } catch (e) { await report(e, { where: "admin.orders.purge" }); return fail(503, "db_failed", "Could not clean up. Nothing more was deleted. Try again in a minute."); }
 }

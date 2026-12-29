@@ -4,7 +4,9 @@ import "./shutter.css";
 
 // Page-to-page transition, after the reference: six full-height pillars drop from the top and cover the page,
 // the destination's name runs across them as one line, the route changes underneath, then the pillars lift away.
-const N = 6, DOWN_MS = 300, STAGGER = 28, SWAP_AT = 450, UP_DELAY = 30;
+const N = 6, DOWN_MS = 220, STAGGER = 20, SWAP_AT = 320, UP_DELAY = 30;
+// Task pages (paying, orders, search) swap at once: nobody wants a curtain between them and the thing they came to do.
+const PLAIN = new Set(["checkout", "orders", "account", "track", "search"]);
 
 export function usePageShutter(bg: string, ink: string, path = "") {
   const [phase, setPhase] = useState<"idle" | "down" | "up">("idle");
@@ -15,7 +17,7 @@ export function usePageShutter(bg: string, ink: string, path = "") {
   // Call instead of setting the route: runs the shutter, then `change()` while the page is covered.
   const go = (label: string, change: () => void) => {
     if (busy.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { change(); window.scrollTo(0, 0); return; }
+    if (PLAIN.has(label.toLowerCase()) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { change(); window.scrollTo(0, 0); return; }
     busy.current = true;
     const from = now.current;
     setLabel(label.charAt(0).toUpperCase() + label.slice(1)); setPhase("down");

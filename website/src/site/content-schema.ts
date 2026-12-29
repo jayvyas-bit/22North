@@ -27,8 +27,8 @@ export const policyDefault = (i: Info): PolicyEntry => ({ intro: i.intro, sectio
 
 export const DEFAULT_FAQ: FaqEntry[] = [
   { q: "How long does delivery take?", a: "We pack every order within 2 to 3 working days. After it ships, delivery usually takes 3 to 7 working days depending on your pincode." },
-  { q: "Is shipping free?", a: "Orders of ₹599 or more ship free. Below that, the charge depends on your pincode and is shown at checkout before you pay." },
-  { q: "Do you offer cash on delivery?", a: "Yes, on most pincodes, for a small extra fee shown at checkout. Enter your pincode at checkout to check." },
+  { q: "Is shipping free?", a: "Orders of ₹599 or more ship free. Below that, we charge the courier's price for your pincode and parcel weight, shown at checkout before you pay." },
+  { q: "Do you offer cash on delivery?", a: "Yes, on most pincodes, for a small extra fee shown at checkout (on a first order, up to ₹1,000). Enter your pincode at checkout to check." },
   { q: "Can I return a candle or incense I do not like?", a: "Burnt or opened products cannot be returned for hygiene and safety. If something arrives damaged or wrong, write to us within 7 days and we will put it right." },
   { q: "How do I track my order?", a: "We email you a tracking number when your order ships. You can also use the Track page with your order number and email." },
   { q: "How do I look after my candle?", a: "Trim the wick to 5 mm before each burn, let the wax melt to the edge, and never leave a flame unattended." },

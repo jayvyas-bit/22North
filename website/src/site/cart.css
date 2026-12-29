@@ -103,7 +103,9 @@
 @keyframes cdToastDrop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes cdToast { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .cd-toast { animation: none; } }
-.cd-toast .cd-toast-b { color: var(--ink-900); font-family: inherit; }
+/* The toast is informational and auto-dismisses; if it ever overlaps the variant picker it must not swallow taps meant for the controls underneath. Its own button stays clickable. */
+.cd-toast { pointer-events: none; }
+.cd-toast .cd-toast-b { color: var(--ink-900); font-family: inherit; pointer-events: auto; }
 .cd-toast .cd-toast-t { color: var(--paper-50); }
 
 /* open/close: the card unfolds downward out of the cart button (clip reveal), contents settle in one after another */
@@ -136,3 +138,6 @@
 
 .cd .cd-cap { margin: 0 0 8px; font-size: var(--text-sm, 14px); text-align: center; opacity: .75; }
 .cd .cd-cap a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.cd .cd-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 24px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: var(--bg); }
+.cd .cd-undo button { background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: inherit; }

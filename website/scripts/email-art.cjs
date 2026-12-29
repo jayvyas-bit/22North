@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require(process.env.PW || "playwright-core");
 const root = path.join(__dirname, "..");
-const TITLES = ["A new order to pack.", "Confirm your new email.", "It has reached you.", "Reset your password.", "Thank you. Your order is in.", "Welcome to 22° North.", "You are invited.", "Your bag is still here.", "We are sorry about this one.", "Your order is out the door.", "Your refund has been sent.", "Your sign-in link.", "Welcome."];
+const TITLES = ["A new order to pack.", "Confirm your new email.", "It has reached you.", "Reset your password.", "Thank you. Your order is in.", "Welcome to 22° North.", "You are invited.", "Your bag is still here.", "Your order has been cancelled.", "Your order is out the door.", "Your refund has been sent.", "Your sign-in link.", "Welcome."];
 const INK = "#241C17", CARD = "#FFFDF7", BG = "#F9F4E8";
 const font = fs.readFileSync(path.join(root, "public/assets/redmarsh.otf")).toString("base64");
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

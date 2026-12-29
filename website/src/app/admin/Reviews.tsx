@@ -6,7 +6,7 @@ import type { Api } from "./AdminViews";
 import { ConfirmButton, EmptyState, FilterBar, InlineStatus, SkeletonRows, StatusPill, type Tone } from "./ui";
 
 type Say = (t: string, bad?: boolean) => void;
-type Rv = { id: number; product_slug: string; order_id: string; name: string; rating: number; body: string; status: "pending" | "approved" | "rejected"; created_at: string };
+type Rv = { id: number; product_slug: string; order_id: string; name: string; rating: number; body: string; status: "pending" | "approved" | "rejected"; created_at: string; photos?: string[] };
 const when = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const LAB: Record<Rv["status"], { tone: Tone; text: string }> = { pending: { tone: "warn", text: "Waiting for your OK" }, approved: { tone: "ok", text: "Showing on the site" }, rejected: { tone: "neutral", text: "Hidden" } };
 
@@ -32,6 +32,7 @@ export default function Reviews({ api, say }: { api: Api; say: Say }) {
           <div className="adp-review-top"><span className="adp-stars" role="img" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((s) => <Star key={s} size={16} className={s <= r.rating ? "on" : ""} aria-hidden="true" />)}</span>
             <b>{r.name}</b><StatusPill tone={LAB[r.status].tone}>{LAB[r.status].text}</StatusPill></div>
           <p className="adp-review-body">{r.body}</p>
+          {!!r.photos?.length && <div className="adp-review-ph">{r.photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Photo from the buyer" /></a>)}</div>}
           <small className="adx-note">{r.product_slug} · order {r.order_id} · {when(r.created_at)}</small>
           <div className="adp-acts">
             {r.status !== "approved" && <Button type="button" disabled={busy === r.id} onClick={() => set(r.id, "approved")}>Show on site</Button>}

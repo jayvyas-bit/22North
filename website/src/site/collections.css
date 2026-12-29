@@ -37,6 +37,8 @@
 .cp .cp-ship { color: color-mix(in srgb, var(--navy) 70%, transparent); }
 
 /* grid and tile */
+.cp .cp-grid[data-pending] { opacity: 0; }
+.cp .cp-grid { transition: opacity .25s; }
 .cp .cp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 16px; padding: 12px 24px 40px; }
 .cp .cp-tile { display: flex; flex-direction: column; gap: 16px; }
 .cp .cp-media { position: relative; display: block; aspect-ratio: 4 / 5; border: 1px solid var(--line); border-radius: var(--radius-md, 6px); overflow: hidden; background: var(--tint); }
@@ -140,6 +142,9 @@
 @media (hover: hover) { .cp .cp-tile:hover .cp-panel { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; } }
 .cp .cp-chips { min-height: 0; }
 .cp .cp-sum { margin: 0; font-size: var(--text-sm, 14px); color: color-mix(in srgb, var(--navy) 75%, transparent); }
+/* Sold-out tiles still offer a way in: a restock-notify link to the product page. */
+a.cp .cp-notify, .cp a.cp-notify { display: inline-block; color: var(--navy); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.cp a.cp-notify:hover { text-decoration-thickness: 2px; }
 
 /* legibility pass: larger, calmer small text; readable hero caption */
 .cp .cp-top { font-size: var(--text-sm, 14px); letter-spacing: 0; }
@@ -315,3 +320,10 @@
   .cp .cp-media { aspect-ratio: 1 / 1; }
   .cp .cp-bar-l { gap: 12px; }
 }
+.cp .cp-tile[data-out] .cp-img{filter:grayscale(1);opacity:.5}
+.cp .cp-tile[data-out] .cp-name,.cp .cp-tile[data-out] .cp-price,.cp .cp-tile[data-out] .cp-note{opacity:.6}
+.cp .cp-stage{position:relative}
+
+/* the wishlist heart owns the top right corner of the photo: the in-cart badge sits just left of it, centred on the same line */
+.cp .cp-incart { right: 58px; top: 13px; }
+@media (max-width: 640px) { .cp .cp-incart-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
