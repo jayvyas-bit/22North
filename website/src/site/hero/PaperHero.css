@@ -45,3 +45,9 @@
 @media (prefers-reduced-motion: reduce) { .cx-night .ph-vid { display: none; } .cx-night .ph-crew-img { display: block; } }
 @media (orientation: portrait) and (min-width: 701px) { .ph-vid { width: 108vw; height: auto; bottom: -6.5vw; } }
 @media (max-width: 700px) { .ph-vid { width: 118vw; height: auto; bottom: -6.6vw; } }
+
+/* Below the shelf hero the crew stands alone, without the headline. */
+.ph.ph-bare { --hf: 0px; margin-top: 0; height: calc(100svh - 72px - 6vh); }
+.ph-bare .ph-loop-l { top: 12vh; } .ph-bare .ph-loop-r { top: 8vh; }
+@media (orientation: portrait) and (min-width: 701px) { .ph.ph-bare { height: 68vw; } }
+@media (max-width: 700px) { .ph.ph-bare { height: 78vw; } }
