@@ -1,4 +1,4 @@
-.co { --navy: var(--ink-900); --bg: var(--paper-50); --line: rgba(36,28,23,.2); width: 100%; min-height: 100vh; box-sizing: border-box; background: var(--bg); color: var(--navy); font-family: "transat", "Helvetica Neue", sans-serif; padding: 0 var(--gutter) 80px; }
+.co { --navy: var(--ink-900); --bg: var(--paper-50); --line: rgba(36,28,23,.2); width: 100%; min-height: 100vh; min-height: 100svh; box-sizing: border-box; background: var(--bg); color: var(--navy); font-family: "transat", "Helvetica Neue", sans-serif; padding: 0 var(--gutter) 80px; }
 .co-top { display: flex; justify-content: center; align-items: center; height: 72px; }
 .co-logo { font-family: "Redmarsh", serif; font-size: 28px; color: inherit; text-decoration: none; }
 .co-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 64px; align-items: start; max-width: none; margin: 24px 0 0; }
@@ -193,7 +193,7 @@
 
 /* ---- Quieter, more luxurious: lighter headings, a slimmer button, clearer sections ---- */
 .co .co-paysum,.co .co-paybar,.co-stickybag button{min-height:52px;height:auto;border-radius:2px;font-size:12.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase}
-.co legend{font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:16px}
+.co legend{font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:16px}
 .co-bagstep .co-th i{display:none}
 .co-havecode{display:inline-block;margin:0 0 16px;font-size:13px;opacity:.8}
 .co-earn-lite{display:flex;align-items:flex-start;gap:9px;margin:0 0 16px;font-size:13px;line-height:1.45;opacity:.85}
@@ -565,7 +565,7 @@ fieldset .co-note{margin:16px 0 0}
   .co-recap { gap: 0; margin: 0 0 18px; border-top: 1px solid var(--line); }
   .co-rc, .co-night .co-rc { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
   .co-night .co-rc { border-bottom-color: rgba(255, 255, 255, .14); }
-  .co-rc small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .co-rc small { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
   .co-rc u { font-size: 13px; }
 
   /* Delivering-to note: a soft rounded tile, not a ruled quote */

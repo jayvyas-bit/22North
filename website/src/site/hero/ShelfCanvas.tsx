@@ -50,7 +50,7 @@ export default function ShelfCanvas(props: Props) {
         const lamp = new X.SpotLight(0xffddb0, 0, 5, 0.34, 1, 2); lamp.position.set(0.3, 1.1, 1.3);
         lamp.target.position.set(0.0, 0.36, LEDGE_Z);
         lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.003; lamp.shadow.camera.near = 0.5; lamp.shadow.camera.far = 3;
-        const rim = new X.DirectionalLight(0xffc98a, 0); rim.position.set(-1.2, 0.6, -0.4);
+        const rim = new X.DirectionalLight(0xffc98a, 0); rim.position.set(-1.3, 0.35, 0.7);
         // Hover: a soft warm light that blooms on the hovered group; nothing moves.
         const bloom = new X.PointLight(0xffc27a, 0, 0.7, 2); scene.add(bloom);
         scene.add(key, fill, glow, lamp, lamp.target, rim);
@@ -77,11 +77,12 @@ export default function ShelfCanvas(props: Props) {
         const flutes = stripes(256, 8, (c) => { const g = c.createLinearGradient(0, 0, 256, 0); for (let i = 0; i < 16; i++) { g.addColorStop(i / 16, "#222"); g.addColorStop((i + 0.5) / 16, "#eee"); } g.addColorStop(1, "#222"); c.fillStyle = g; c.fillRect(0, 0, 256, 8); });
         flutes.repeat.set(1, 1);
         const grain = stripes(512, 512, (c) => { for (let i = 0; i < 1400; i++) { const y = Math.random() * 512, v = Math.random() < 0.5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},${0.03 + Math.random() * 0.07})`; c.fillRect(Math.random() * 512, y, 40 + Math.random() * 300, 1); } });
+        const bpMats: T.MeshStandardMaterial[] = [], ledgeMats: T.MeshStandardMaterial[] = [];
         gltf.scene.traverse((o) => {
           const m = o as T.Mesh; if (!m.isMesh) return;
           const base = m.material as T.MeshStandardMaterial, mm = base.clone();
-          if (m.name.includes("backplate")) { mm.color.set(0xf2e6d2); mm.bumpMap = flutes; mm.bumpScale = 3; mm.roughness = 0.62; }
-          else { mm.bumpMap = grain; mm.bumpScale = 1.2; mm.roughness = 0.46; }
+          if (m.name.includes("backplate")) { mm.color.set(0xf2e6d2); mm.bumpMap = flutes; mm.bumpScale = 3; mm.roughness = 0.7; bpMats.push(mm); }
+          else { mm.bumpMap = grain; mm.bumpScale = 1.2; mm.roughness = 0.5; ledgeMats.push(mm); }
           m.material = mm;
         });
         scene.add(gltf.scene);
@@ -103,7 +104,7 @@ export default function ShelfCanvas(props: Props) {
           (ctx as unknown as { letterSpacing: string }).letterSpacing = spacing + "px"; ctx.fillText(s, x, y);
         };
         const mat = (color: number, rough = 0.5, metal = 0) => new X.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-        const GOLD = mat(0xd9a21c, 0.3, 0.85), CREAM = mat(0xf3e9d6, 0.7), ORANGE = mat(0xe2762d, 0.55), STONE = mat(0xd9cdb4, 0.8), STICK = mat(0xc99b55, 0.7);
+        const GOLD = mat(0xd9a21c, 0.3, 0.85), CREAM = mat(0xd2c2b4, 0.72), ORANGE = mat(0xcf7a40, 0.6), STONE = mat(0xd9cdb4, 0.8), STICK = mat(0xc99b55, 0.7);
         STONE.side = X.DoubleSide;
         const cyl = (rt: number, rb: number, h: number, m: T.Material, seg = 48) => new X.Mesh(new X.CylinderGeometry(rt, rb, h, seg), m);
         const bx = (w: number, h: number, d: number, m: T.Material) => new X.Mesh(new X.BoxGeometry(w, h, d), m);
@@ -124,6 +125,8 @@ export default function ShelfCanvas(props: Props) {
             const t = tiffin.clone(true); g.add(t); t.scale.setScalar(1.7); t.position.y = 0; // model base is at y = 0
             const wax = byPrefix(tiffinOpen, "05");
             if (wax) t.add(wax.clone(true));
+            // Brass, not cream: deeper gold, fully metallic, a touch glossier, and it picks up the environment so it reads as metal under the spot.
+            t.traverse((o) => { const m = o as T.Mesh; if (!m.isMesh) return; const mm = (m.material as T.MeshStandardMaterial).clone(); if (mm.metalness > 0.5) { mm.color.multiply(new X.Color(0xd9a45c)); mm.metalness = 1; mm.roughness = Math.min(mm.roughness, 0.36); mm.envMapIntensity = 1.8; } m.material = mm; });
             const lid = byPrefix(t, "02");
             const l0 = lid ? lid.position.clone() : new X.Vector3();
             lid?.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { const mm = (m.material as T.MeshStandardMaterial).clone(); mm.roughness = Math.max(mm.roughness, 0.5); mm.envMapIntensity = 0.5; m.material = mm; } }); // the open lid faces the lamp: keep its brass from mirroring it to white
@@ -136,11 +139,12 @@ export default function ShelfCanvas(props: Props) {
             }
             const sm = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * c * (c * (c * 6 - 15) + 10); };
             anim = (h) => {
-              const ec = sm(h / 0.4), el = sm((h - 0.25) / 0.75);
+              const ec = sm(h / 0.4), el = Math.min(1, Math.max(0, (h - 0.4) / 0.6)); // clasps clear first, then the lid moves
               for (const b of bails) { b.o.position.lerpVectors(b.p0, b.p1, ec); b.o.quaternion.slerpQuaternions(b.q0, b.q1, ec); }
               if (!lid) return;
               // The lid swings up on its back edge like a hinged tin and stands open, leaning slightly past vertical.
-              const a = -1.85 * (1 - Math.pow(1 - el, 2.4)), c = Math.cos(a), sn = Math.sin(a);
+              const bk = 1.2, u = el - 1, f = 1 + (bk + 1) * u * u * u + bk * u * u; // weighted swing: gathers speed, overshoots a touch, settles
+              const a = -1.85 * Math.max(0, f), c = Math.cos(a), sn = Math.sin(a);
               const py = 0.0267, pz = -0.0248, lift = 0.004 * Math.sin(Math.PI * Math.min(1, el * 1.6));
               lid.quaternion.setFromAxisAngle(new X.Vector3(1, 0, 0), a);
               lid.position.set(l0.x, l0.y + lift + py - (py * c - pz * sn), l0.z + pz - (py * sn + pz * c));
@@ -207,6 +211,19 @@ export default function ShelfCanvas(props: Props) {
           const sp = new X.SpotLight(0xffcf94, 0, 0.8, 1.15, 1, 1.6); sp.position.set(cx, sh.y - 0.012, LEDGE_Z + 0.07);
           sp.target.position.set(cx, nx.y + 0.05, 0.0); scene.add(sp, sp.target); leds.push(sp);
         });
+        // Top shelf has no shelf above it: a narrow soft wash from the upper front so it gets the same light-to-shade falloff.
+        { const sh = SHELVES[0], cx = sh.x0 + sh.w / 2; const sp = new X.SpotLight(0xffcf94, 0, 1.2, 0.5, 1, 1.6); sp.position.set(cx, sh.y + 0.3, 0.4); sp.target.position.set(cx, sh.y + 0.07, 0.02); scene.add(sp, sp.target); leds.push(sp); }
+        // Accent layer (the one that matters): a narrow, feathered, shadow-casting spot per shelf, aimed at its products from above and in front.
+        // The wood itself stays dark, so each product group is ~10x brighter than its surround (the hierarchy luxury stores light for).
+        const acc: T.SpotLight[] = [];
+        ([0, 1, 2] as const).forEach((si) => {
+          const sh = SHELVES[si], ps = PRODUCTS.filter((q) => q.s === si), mx = ps.reduce((a, q) => a + q.x, 0) / ps.length;
+          const spread = Math.max(...ps.map((q) => q.x)) - Math.min(...ps.map((q) => q.x));
+          const sp = new X.SpotLight(0xffe2bd, 0, 1.6, 0.36 + spread * 0.55, 1, 2); const hero = ps.find((q) => q.kind === "bundle" || q.kind === "tin") ?? ps[ps.length - 1], tx = (mx + hero.x) / 2; // brightest on the lead product, falling off toward its neighbours
+          sp.position.set(tx + 0.05, sh.y + 0.36, 0.5);
+          sp.target.position.set(tx, sh.y + 0.045, 0.03); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0004; sp.shadow.normalBias = 0.004; sp.shadow.radius = 5;
+          sp.shadow.camera.near = 0.3; sp.shadow.camera.far = 1.2; scene.add(sp, sp.target); acc.push(sp);
+        });
         const firstOf = (k: GroupKey) => items.find((it) => it.key === k);
 
         // ---- camera, pointer, loop ----
@@ -243,9 +260,10 @@ export default function ShelfCanvas(props: Props) {
         host.addEventListener("pointermove", onMove); host.addEventListener("pointerleave", onLeave); host.addEventListener("click", onClick);
 
         const setNight = (n: boolean) => {
-          key.color.set(n ? 0xffe2bc : 0xfff0d8); key.intensity = n ? 0.12 : 2.4;
-          fill.intensity = n ? 0.2 : 0.5; scene.environmentIntensity = n ? 0.24 : 0.7;
-          glow.intensity = n ? 0.3 : 0; lamp.intensity = n ? 5 : 0; rim.intensity = n ? 0.5 : 0; leds.forEach((l) => { l.intensity = n ? 0.9 : 0.15; }); ledMat.color.set(n ? 0xb8864a : 0x9c8a6c);
+          key.color.set(n ? 0xffe2bc : 0xfff0d8); key.intensity = n ? 0 : 2.4;
+          fill.intensity = n ? 0.14 : 0.5; scene.environmentIntensity = n ? 0.2 : 0.7;
+          glow.intensity = 0; lamp.intensity = 0; rim.intensity = n ? 0.3 : 0; leds.forEach((l) => { l.intensity = n ? 0.55 : 0.15; }); acc.forEach((a) => { a.intensity = n ? 2.4 : 0; });
+          bpMats.forEach((b) => b.color.set(n ? 0x6a5242 : 0xf2e6d2)); ledgeMats.forEach((b) => b.color.set(n ? 0xa88470 : 0xffffff)); ledMat.color.set(n ? 0xb8864a : 0x9c8a6c);
           renderer.toneMappingExposure = 1;
           wallMat.color.set(n ? 0x2c2019 : 0xe8dcc4); wallMat.opacity = n ? 1 : 0.85;
         };

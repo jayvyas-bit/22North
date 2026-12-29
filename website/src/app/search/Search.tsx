@@ -21,7 +21,7 @@ export default function Search() {
     <PageChrome>
       <div className="cx-search">
         <div className="cx-sq">
-          <h1>{q ? `“${q}”` : "Search"}</h1>
+          <h1>{q ? <><span className="cx-hq">“</span>{q}”</> : "Search"}</h1>
           {q && products.length + pages.length > 0 && <p className="cx-count">{products.length + pages.length} {products.length + pages.length === 1 ? "result" : "results"}</p>}
           <form className="cx-sform" role="search" action="/search" method="get">
             <label htmlFor="s-q">Search the shop</label>

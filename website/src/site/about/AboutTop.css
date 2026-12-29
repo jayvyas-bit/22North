@@ -61,7 +61,7 @@
 
 @media (max-width: 767px) {
   .at-head h1 { font-size: 15.5vw; line-height: .85; }
-  .at-tag { font-size: 11px; }
+  .at-tag { font-size: 12px; }
   .at-tag-1 { left: 56%; top: 31%; }
   .at-tag-2 { left: 2%; top: 94%; }
   .at-btm { grid-template-columns: minmax(0, 1fr); margin-left: 0; row-gap: 28px; margin-top: 56px; }

@@ -36,7 +36,7 @@
 
 /* 1 · hero split */
 .pp .pp-hero { width: 100cqw; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-.pp .pp-hero-l { position: relative; overflow: hidden; height: min(100vh, 960px); background: var(--g2, #F5A64E); }
+.pp .pp-hero-l { position: relative; overflow: hidden; height: min(100svh, 960px); background: var(--g2, #F5A64E); }
 .pp .pp-shot { width: 100%; height: 100%; object-fit: cover; display: block; animation: ppIn .5s ease both; }
 @keyframes ppIn { from { opacity: 0; } to { opacity: 1; } }
 .pp .pp-gal { position: absolute; right: 28px; bottom: 28px; display: flex; gap: 8px; }
@@ -56,7 +56,7 @@
 .pp .pp-add:active { transform: translateY(1px) scale(.97); transition-duration: .06s; }
 .pp .pp-add { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .pp .pp-specs { margin-top: auto; padding-top: 28px; max-width: 560px; padding-bottom: 24px; }
-.pp .pp-hero-r { min-height: min(100vh, 960px); }
+.pp .pp-hero-r { min-height: min(100svh, 960px); }
 .pp .pp-h3 { margin: 0 0 14px; font-family: "Redmarsh", serif; font-weight: 400; font-size: clamp(26px, 2.6cqw, 36px); line-height: 1.1; letter-spacing: -.01em; }
 .pp .pp-specs dl { margin: 0; }
 .pp .pp-specs dl div { display: grid; grid-template-columns: 1fr 1.4fr; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--text-md, 16px); }
@@ -168,7 +168,7 @@
 .pp .pp-gal button:first-of-type:hover svg { transform: translateX(-4px); }
 .pp .pp-gal button:last-of-type:hover svg { transform: translateX(4px); }
 .pp .pp-gal .pp-count { width: auto; height: auto; margin: 0 14px 0 0; padding: 0; display: grid; gap: 8px; background: none; box-shadow: none; outline: 0; backdrop-filter: none; color: var(--paper-50); }
-.pp .pp-num { font-size: var(--text-xs, 12px); font-weight: 300; letter-spacing: .22em; font-variant-numeric: tabular-nums; animation: pp-numin .25s ease both; }
+.pp .pp-num { font-size: var(--text-xs, 12px); font-weight: 400; letter-spacing: .22em; font-variant-numeric: tabular-nums; animation: pp-numin .25s ease both; }
 .pp .pp-bar { position: relative; display: block; height: 2px; background: rgba(249,244,232,.28); overflow: hidden; }
 .pp .pp-bar b { position: absolute; inset: 0 auto 0 0; background: var(--paper-50); transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 @keyframes pp-numin { from { opacity: 0; } to { opacity: 1; } }
