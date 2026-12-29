@@ -26,7 +26,7 @@
 /* Shelf: bleeds off the right edge and sits on the bottom. The 3D canvas fills the frame; products are placed on the ledges from shelf-geometry. */
 .sh-stage { position: relative; z-index: 2; }
 .sh-shelf { position: absolute; right: calc(-1 * clamp(24px, 5vw, 80px) - 17vw); bottom: calc(clamp(28px, 5vh, 56px) * -1 + 2vh); width: min(80vw, 160vh); aspect-ratio: 1.2 / .86; container-type: inline-size; --c: .76cqw; }
-.sh-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; pointer-events: none; }
+.sh-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .6s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
 .sh-3d .sh-canvas { pointer-events: auto; }
 /* The lit wall must never show a hard edge: the wall plane fades out by itself at the sides (see ShelfCanvas), and the canvas dissolves top and bottom. */
 .sh-canvas { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); }
@@ -43,7 +43,7 @@
 .sh-item:focus-visible { outline: 2px solid var(--tin); outline-offset: 4px; }
 .sh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .sh-item u { text-decoration: none; }
-.sh-tag { position: absolute; left: 50%; bottom: calc(100% + calc(1.4 * var(--c))); transform: translate(-50%, 6px); white-space: nowrap; font-family: var(--font-body); font-size: calc(1.7 * var(--c)); letter-spacing: .14em; text-transform: uppercase; padding: calc(.7 * var(--c)) calc(1.4 * var(--c)); border-radius: calc(.3 * var(--c)); background: var(--ink); color: #F9F4E8; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 5; }
+.sh-tag { position: absolute; left: 50%; bottom: calc(100% + calc(1.4 * var(--c))); transform: translate(-50%, 6px); white-space: nowrap; font-family: var(--font-body); font-size: calc(1.7 * var(--c)); letter-spacing: .14em; text-transform: uppercase; padding: calc(.7 * var(--c)) calc(1.4 * var(--c)); border-radius: calc(.3 * var(--c)); background: var(--ink); color: #F9F4E8; opacity: 0; pointer-events: none; transition: opacity .25s cubic-bezier(.22, 1, .36, 1), transform .25s cubic-bezier(.22, 1, .36, 1); z-index: 5; }
 .sh-item:hover .sh-tag, .sh-item:focus-visible .sh-tag { opacity: 1; transform: translate(-50%, 0); }
 
 /* Candle tins */
@@ -99,7 +99,7 @@
 /* Desktop: "Shop all" becomes the main button, directly under the headline and subtitle. */
 @media (min-width: 901px) and (orientation: landscape) {
   .sh-foot { align-self: flex-start; }
-  .sh-foot a { display: inline-flex; align-items: center; gap: .9em; border: 0; padding: 1.05em 1.9em; border-radius: 999px; background: var(--tin); color: #241C17; font-weight: 600; letter-spacing: .16em; transition: transform .5s cubic-bezier(.22, 1, .36, 1), background-color .5s cubic-bezier(.22, 1, .36, 1), box-shadow .5s cubic-bezier(.22, 1, .36, 1); box-shadow: 0 .6em 1.8em -.8em color-mix(in srgb, var(--tin) 70%, transparent); }
+  .sh-foot a { display: inline-flex; align-items: center; gap: .9em; border: 0; padding: 1.05em 1.9em; border-radius: 999px; background: var(--tin); color: #241C17; font-weight: 600; letter-spacing: .16em; transition: transform .5s cubic-bezier(.22, 1, .36, 1), background-color .5s cubic-bezier(.22, 1, .36, 1), box-shadow .5s cubic-bezier(.22, 1, .36, 1); }
   .sh-foot a:hover, .sh-foot a:focus-visible { transform: translateY(-2px); background: #FCB414; }
   .sh-foot a:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
 }
