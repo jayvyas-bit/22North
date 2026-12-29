@@ -40,14 +40,14 @@ export default function ShelfCanvas(props: Props) {
         const scene = new X.Scene();
         const pm = new X.PMREMGenerator(renderer);
         scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-        const cam = new X.PerspectiveCamera(24, 1, 0.05, 20);
+        const cam = new X.PerspectiveCamera(11, 1, 0.05, 20);
         const TARGET = new X.Vector3(0, 0.355, LEDGE_Z);
         const key = new X.DirectionalLight(0xfff0d8, 2.4); key.position.set(-0.7, 1.3, 1.3); key.castShadow = true;
         key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1, right: 1, top: 1, bottom: -0.4, near: 0.2, far: 5 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.004;
         const fill = new X.HemisphereLight(0xfff4e0, 0x6b4a2a, 0.5);
         const glow = new X.PointLight(0xffa24a, 0, 2.2, 2); glow.position.set(0.25, 0.5, 0.55);
         // Night: one warm lamp from the upper front that pools on the shelf and falls off into the dark.
-        const lamp = new X.SpotLight(0xffb866, 0, 5, 0.42, 1, 2); lamp.position.set(0.3, 1.1, 1.3);
+        const lamp = new X.SpotLight(0xffddb0, 0, 5, 0.34, 1, 2); lamp.position.set(0.3, 1.1, 1.3);
         lamp.target.position.set(0.0, 0.36, LEDGE_Z);
         lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.003; lamp.shadow.camera.near = 0.5; lamp.shadow.camera.far = 3;
         const rim = new X.DirectionalLight(0xffc98a, 0); rim.position.set(-1.2, 0.6, -0.4);
@@ -59,13 +59,31 @@ export default function ShelfCanvas(props: Props) {
         const fc = fade.getContext("2d")!, fg = fc.createRadialGradient(128, 128, 20, 128, 128, 128);
         fg.addColorStop(0, "#fff"); fg.addColorStop(0.4, "#d8d8d8"); fg.addColorStop(0.75, "#444"); fg.addColorStop(1, "#000"); fc.fillStyle = fg; fc.fillRect(0, 0, 256, 256);
         const fadeTex = new X.CanvasTexture(fade);
-        const wallMat = new X.MeshStandardMaterial({ color: 0x2c2019, roughness: 1, metalness: 0, transparent: true, alphaMap: fadeTex, depthWrite: false });
+        // Limewash plaster: soft cloudy relief so the lamp light rakes across a real surface instead of a flat gradient.
+        const pl = document.createElement("canvas"); pl.width = pl.height = 512;
+        const pc = pl.getContext("2d")!; pc.fillStyle = "#808080"; pc.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 900; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 14 + Math.random() * 60, g = pc.createRadialGradient(x, y, 0, x, y, r), v = Math.random() < 0.5 ? 255 : 0; g.addColorStop(0, `rgba(${v},${v},${v},.07)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); pc.fillStyle = g; pc.fillRect(x - r, y - r, r * 2, r * 2); }
+        for (let i = 0; i < 9000; i++) { const v = Math.random() < 0.5 ? 255 : 0; pc.fillStyle = `rgba(${v},${v},${v},.05)`; pc.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+        const plaster = new X.CanvasTexture(pl); plaster.wrapS = plaster.wrapT = X.RepeatWrapping; plaster.repeat.set(2, 1.6);
+        const wallMat = new X.MeshStandardMaterial({ color: 0x2c2019, roughness: 0.95, metalness: 0, bumpMap: plaster, bumpScale: 2.2, transparent: true, alphaMap: fadeTex, depthWrite: false });
         const wall = new X.Mesh(new X.PlaneGeometry(1.5, 1.2), wallMat); // narrow enough that its soft edge fades out inside the canvas, so no mask is needed on the shelf ends
         wall.position.set(0.12, 0.36, -0.014); wall.receiveShadow = true; wall.renderOrder = -1; scene.add(wall);
 
         const gltf = await new GLTFLoader().loadAsync("/models/22-north-oak-shelves.glb");
         if (dead) { renderer.dispose(); return; }
         gltf.scene.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; const mat = m.material as T.MeshStandardMaterial; if (mat.map) mat.map.anisotropy = 8; } });
+        // Shelf finish: the backplate becomes a fluted, slightly deeper oak panel; the ledge gets a fine open-pore grain relief and a satin sheen.
+        const stripes = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const cx = c.getContext("2d")!; cx.fillStyle = "#808080"; cx.fillRect(0, 0, w, h); draw(cx); const t = new X.CanvasTexture(c); t.wrapS = t.wrapT = X.RepeatWrapping; t.anisotropy = 8; return t; };
+        const flutes = stripes(256, 8, (c) => { const g = c.createLinearGradient(0, 0, 256, 0); for (let i = 0; i < 16; i++) { g.addColorStop(i / 16, "#222"); g.addColorStop((i + 0.5) / 16, "#eee"); } g.addColorStop(1, "#222"); c.fillStyle = g; c.fillRect(0, 0, 256, 8); });
+        flutes.repeat.set(1, 1);
+        const grain = stripes(512, 512, (c) => { for (let i = 0; i < 1400; i++) { const y = Math.random() * 512, v = Math.random() < 0.5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},${0.03 + Math.random() * 0.07})`; c.fillRect(Math.random() * 512, y, 40 + Math.random() * 300, 1); } });
+        gltf.scene.traverse((o) => {
+          const m = o as T.Mesh; if (!m.isMesh) return;
+          const base = m.material as T.MeshStandardMaterial, mm = base.clone();
+          if (m.name.includes("backplate")) { mm.color.set(0xf2e6d2); mm.bumpMap = flutes; mm.bumpScale = 3; mm.roughness = 0.62; }
+          else { mm.bumpMap = grain; mm.bumpScale = 1.2; mm.roughness = 0.46; }
+          m.material = mm;
+        });
         scene.add(gltf.scene);
         // Closed candle tiffin (real model). If it fails to load, the placeholder cylinder tin is used instead.
         let tiffin: T.Object3D | null = null, tiffinOpen: T.Object3D | null = null;
@@ -85,7 +103,7 @@ export default function ShelfCanvas(props: Props) {
           (ctx as unknown as { letterSpacing: string }).letterSpacing = spacing + "px"; ctx.fillText(s, x, y);
         };
         const mat = (color: number, rough = 0.5, metal = 0) => new X.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-        const GOLD = mat(0xe0a010, 0.38, 0.35), CREAM = mat(0xf3e9d6, 0.7), ORANGE = mat(0xe2762d, 0.55), STONE = mat(0xd9cdb4, 0.8), STICK = mat(0xc99b55, 0.7);
+        const GOLD = mat(0xd9a21c, 0.3, 0.85), CREAM = mat(0xf3e9d6, 0.7), ORANGE = mat(0xe2762d, 0.55), STONE = mat(0xd9cdb4, 0.8), STICK = mat(0xc99b55, 0.7);
         STONE.side = X.DoubleSide;
         const cyl = (rt: number, rb: number, h: number, m: T.Material, seg = 48) => new X.Mesh(new X.CylinderGeometry(rt, rb, h, seg), m);
         const bx = (w: number, h: number, d: number, m: T.Material) => new X.Mesh(new X.BoxGeometry(w, h, d), m);
@@ -93,6 +111,9 @@ export default function ShelfCanvas(props: Props) {
 
         // GLTFLoader rewrites node names (spaces become underscores), so find the parts by their numeric prefix.
         const byPrefix = (root: T.Object3D | null | undefined, pre: string) => { let f: T.Object3D | undefined; root?.traverse((o) => { if (!f && o.name.startsWith(pre)) f = o; }); return f; };
+        const cd = document.createElement("canvas"); cd.width = cd.height = 128;
+        const cx2 = cd.getContext("2d")!, cg = cx2.createRadialGradient(64, 64, 4, 64, 64, 62); cg.addColorStop(0, "rgba(0,0,0,.55)"); cg.addColorStop(0.55, "rgba(0,0,0,.22)"); cg.addColorStop(1, "rgba(0,0,0,0)"); cx2.fillStyle = cg; cx2.fillRect(0, 0, 128, 128);
+        const contactMat = new X.MeshBasicMaterial({ map: new X.CanvasTexture(cd), transparent: true, depthWrite: false, opacity: 0.8 });
         const items: Item[] = [];
         const picks: T.Object3D[] = [];
         const build = (kind: Kind): { g: T.Group; anim: (h: number) => void } => {
@@ -105,10 +126,24 @@ export default function ShelfCanvas(props: Props) {
             if (wax) t.add(wax.clone(true));
             const lid = byPrefix(t, "02");
             const l0 = lid ? lid.position.clone() : new X.Vector3();
+            lid?.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { const mm = (m.material as T.MeshStandardMaterial).clone(); mm.roughness = Math.max(mm.roughness, 0.5); mm.envMapIntensity = 0.5; m.material = mm; } }); // the open lid faces the lamp: keep its brass from mirroring it to white
+            // Clamp-open: the two wire bail clasps flip off (poses taken from the open model), then the lid lifts straight up and slides back.
+            const bails: { o: T.Object3D; p0: T.Vector3; q0: T.Quaternion; p1: T.Vector3; q1: T.Quaternion }[] = [];
+            const find = (root: T.Object3D | null | undefined, side: string) => { let f: T.Object3D | undefined; root?.traverse((o) => { if (!f && o.name.startsWith(side) && o.name.includes("bail")) f = o; }); return f; };
+            for (const side of ["Left", "Right"]) {
+              const o = find(t, side), src = find(tiffinOpen, side);
+              if (o && src) bails.push({ o, p0: o.position.clone(), q0: o.quaternion.clone(), p1: src.position.clone(), q1: src.quaternion.clone() });
+            }
+            const sm = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c * c * c * (c * (c * 6 - 15) + 10); };
             anim = (h) => {
+              const ec = sm(h / 0.4), el = sm((h - 0.25) / 0.75);
+              for (const b of bails) { b.o.position.lerpVectors(b.p0, b.p1, ec); b.o.quaternion.slerpQuaternions(b.q0, b.q1, ec); }
               if (!lid) return;
-              const e = h * h * h * (h * (h * 6 - 15) + 10); // smootherstep: gentle start, gentle landing
-              lid.position.set(l0.x, l0.y - 0.0267 * e + 0.035 * Math.sin(Math.PI * e), l0.z - 0.0575 * e);
+              // The lid swings up on its back edge like a hinged tin and stands open, leaning slightly past vertical.
+              const a = -1.85 * (1 - Math.pow(1 - el, 2.4)), c = Math.cos(a), sn = Math.sin(a);
+              const py = 0.0267, pz = -0.0248, lift = 0.004 * Math.sin(Math.PI * Math.min(1, el * 1.6));
+              lid.quaternion.setFromAxisAngle(new X.Vector3(1, 0, 0), a);
+              lid.position.set(l0.x, l0.y + lift + py - (py * c - pz * sn), l0.z + pz - (py * sn + pz * c));
             };
           } else if (kind === "tin" || kind === "tin-open") {
             const body = cyl(0.062, 0.062, 0.075, GOLD); body.position.y = 0.0375; g.add(body);
@@ -153,14 +188,25 @@ export default function ShelfCanvas(props: Props) {
         };
         PRODUCTS.forEach((pr, i) => {
           const { g, anim } = build(pr.kind);
+          const cs = new X.Mesh(new X.PlaneGeometry(0.2, 0.12), contactMat); cs.rotation.x = -Math.PI / 2; cs.position.y = 0.0008; cs.renderOrder = 1; g.add(cs); // soft grounding shadow under every product
           const baseY = SHELVES[pr.s].y + LEDGE_TOP;
           g.position.set(pr.x, baseY, LEDGE_Z);
           g.traverse((o) => { const m = o as T.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.userData.key = pr.g; m.userData.slug = pr.slug; m.userData.idx = i; picks.push(m); } });
-          const top = new X.Box3().setFromObject(g); const tp = new X.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.05, LEDGE_Z);
+          const top = new X.Box3().setFromObject(g); const tp = new X.Vector3((top.min.x + top.max.x) / 2, top.max.y + 0.05 + (pr.kind === "tin" ? 0.045 : 0), LEDGE_Z);
           scene.add(g);
           items.push({ g, key: pr.g, baseY, t0: 1.0 + i * 0.09, h: 0, anim, top: tp });
         });
         // The tag sits over the first product of the active group.
+        // Boutique lighting: a warm LED strip under the two upper shelves washes light down onto the shelf below.
+        const ledMat = new X.MeshBasicMaterial({ color: 0xffd9a0 }); const leds: T.SpotLight[] = [];
+        ([0, 1] as const).forEach((si) => {
+          const sh = SHELVES[si], strip = new X.Mesh(new X.BoxGeometry(sh.w - 0.12, 0.004, 0.006), ledMat);
+          strip.position.set(sh.x0 + sh.w / 2, sh.y - 0.003, LEDGE_Z + 0.05); scene.add(strip);
+          // Concealed under-shelf LED: a wide, feathered cone that washes the backplate and ledge of the shelf below and fades toward its front edge.
+          const cx = sh.x0 + sh.w / 2, nx = SHELVES[si + 1];
+          const sp = new X.SpotLight(0xffcf94, 0, 0.8, 1.15, 1, 1.6); sp.position.set(cx, sh.y - 0.012, LEDGE_Z + 0.07);
+          sp.target.position.set(cx, nx.y + 0.05, 0.0); scene.add(sp, sp.target); leds.push(sp);
+        });
         const firstOf = (k: GroupKey) => items.find((it) => it.key === k);
 
         // ---- camera, pointer, loop ----
@@ -172,7 +218,7 @@ export default function ShelfCanvas(props: Props) {
           renderer.setSize(r.width, r.height, false); size.w = r.width; size.h = r.height;
           cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
           const t = Math.tan((cam.fov * Math.PI) / 360);
-          size.rest = Math.max((FRAME_H / 2) / t, (FRAME_W / 2) / (t * cam.aspect)) * 1.12;
+          size.rest = Math.max((FRAME_H / 2) / t, (FRAME_W / 2) / (t * cam.aspect)) * 1.14;
         };
         const ro = new ResizeObserver(resize); ro.observe(host); resize();
         const ptr = { x: 0, y: 0, cx: 0, cy: 0 };
@@ -197,9 +243,9 @@ export default function ShelfCanvas(props: Props) {
         host.addEventListener("pointermove", onMove); host.addEventListener("pointerleave", onLeave); host.addEventListener("click", onClick);
 
         const setNight = (n: boolean) => {
-          key.color.set(n ? 0xffb35a : 0xfff0d8); key.intensity = n ? 0.25 : 2.4;
-          fill.intensity = n ? 0.06 : 0.5; scene.environmentIntensity = n ? 0.1 : 0.7;
-          glow.intensity = n ? 0.5 : 0; lamp.intensity = n ? 13 : 0; rim.intensity = n ? 0.5 : 0;
+          key.color.set(n ? 0xffe2bc : 0xfff0d8); key.intensity = n ? 0.12 : 2.4;
+          fill.intensity = n ? 0.2 : 0.5; scene.environmentIntensity = n ? 0.24 : 0.7;
+          glow.intensity = n ? 0.3 : 0; lamp.intensity = n ? 5 : 0; rim.intensity = n ? 0.5 : 0; leds.forEach((l) => { l.intensity = n ? 0.9 : 0.15; }); ledMat.color.set(n ? 0xb8864a : 0x9c8a6c);
           renderer.toneMappingExposure = 1;
           wallMat.color.set(n ? 0x2c2019 : 0xe8dcc4); wallMat.opacity = n ? 1 : 0.85;
         };
@@ -216,8 +262,9 @@ export default function ShelfCanvas(props: Props) {
           const k = reduce ? 1 : ease(clamp01(t / 2.8));
           const sm = 1 - Math.exp(-dt * 4);
           ptr.cx += (ptr.x - ptr.cx) * sm; ptr.cy += (ptr.y - ptr.cy) * sm;
-          const az = (1 - k) * 0.5;
-          const el = 0.42 + (1 - k) * 0.12;
+          const sw = reduce ? 0 : k; // after the entrance: a barely-there breathing drift plus a touch of pointer parallax
+          const az = (1 - k) * 0.5 + sw * (Math.sin(t * 0.31) * 0.005 + ptr.cx * 0.014);
+          const el = 0.06 + (1 - k) * 0.28 + sw * (Math.sin(t * 0.23 + 1) * 0.003 - ptr.cy * 0.007);
           const dist = size.rest * (0.38 + 0.62 * k);
           const tg = TARGET.clone(); tg.x += (1 - k) * 0.28; tg.y += (1 - k) * 0.12;
           cam.position.set(tg.x + dist * Math.sin(az) * Math.cos(el), tg.y + dist * Math.sin(el), tg.z + dist * Math.cos(az) * Math.cos(el));
