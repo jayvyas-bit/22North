@@ -57,7 +57,7 @@ export default function Store() {
         const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
         const { EffectComposer } = await import("three/examples/jsm/postprocessing/EffectComposer.js");
         const { RenderPass } = await import("three/examples/jsm/postprocessing/RenderPass.js");
-        const { UnrealBloomPass } = await import("three/examples/jsm/postprocessing/UnrealBloomPass.js");
+        const { UnrealBloomPass } = await import("three/examples/jsm/postprocessing/UnrealBloomPass.js"); const { GTAOPass } = await import("three/examples/jsm/postprocessing/GTAOPass.js");
         const { OutputPass } = await import("three/examples/jsm/postprocessing/OutputPass.js");
         const { mergeGeometries } = await import("three/examples/jsm/utils/BufferGeometryUtils.js");
         if (dead) return;
@@ -89,7 +89,7 @@ export default function Store() {
           for (let i = 0; i < 160; i++) { x.strokeStyle = `rgba(${rnd(i) > 0.5 ? "235,215,180" : "20,10,4"},${0.04 + rnd(i + 70) * 0.07})`; x.lineWidth = 1 + rnd(i + 3) * 2; const sx = rnd(i + 11) * 1024, sy = rnd(i + 21) * 1024; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + (rnd(i + 31) - 0.5) * 70, sy + (rnd(i + 41) - 0.5) * 22); x.stroke(); }
         }, 40);
         const blobTex = tex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(0,0,0,.6)"); g.addColorStop(0.5, "rgba(0,0,0,.25)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-        const glowTex = tex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,225,160,1)"); g.addColorStop(0.25, "rgba(255,190,100,.45)"); g.addColorStop(1, "rgba(255,170,60,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+        const glowTex = tex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [p, a, c] of [[0, 1, "255,228,170"], [0.08, 0.62, "255,208,130"], [0.2, 0.3, "255,190,100"], [0.4, 0.11, "255,176,80"], [0.65, 0.03, "255,165,65"], [1, 0, "255,160,60"]] as const) g.addColorStop(p, `rgba(${c},${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
         const glowSprite = (s: number, o: number) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); sp.scale.set(s, s, 1); return sp; };
         const sway: THREE.Object3D[] = [];
         const rugTex = tex(512, 512, (x) => {
@@ -123,7 +123,7 @@ export default function Store() {
         const grp = (...c: THREE.Object3D[]) => { const g = new THREE.Group(); c.forEach((o) => g.add(o)); return g; };
         const shapes: Record<string, () => THREE.Object3D> = {
           tin: () => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), glow); f.scale.set(1, 2, 1); f.position.y = 0.092; return grp(cyl(0.062, 0.058, 0.07, tin, 0.035), cyl(0.052, 0.052, 0.004, wax, 0.068), cyl(0.002, 0.002, 0.018, ink, 0.078), f); },
-          box: () => grp(cyl(0.001, 0.001, 0.001, paper, 0), (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.045), paper); m.position.y = 0.12; return m; })(), (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.03, 0.047), ember); m.position.y = 0.17; return m; })()),
+          box: () => grp(cyl(0.001, 0.001, 0.001, paper, 0), (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.045), paper); m.position.y = 0.12; return m; })(), (() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.03, 0.047), ember); m.position.y = 0.17; return m; })(), cyl(0.0025, 0.0025, 0.1, clay, 0.29, 6)),
           bundle: () => grp(...[-0.02, 0, 0.02, -0.01, 0.01].map((dx, i) => { const m = cyl(0.004, 0.004, 0.22, i % 2 ? clay : ember, 0.11, 8); m.position.x = dx; m.position.z = (i % 2) * 0.012; m.rotation.z = dx * 1.4; return m; })),
           cones: () => grp(...[[0, 0], [0.04, 0.02], [-0.03, 0.035]].map(([x, z]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 16), mat(0x3a2a20, 0.8)); m.position.set(x, 0.025, z); return m; })),
           tray: () => grp(lathe([[0, 0], [0.07, 0], [0.095, 0.07], [0.085, 0.14], [0.05, 0.17], [0.04, 0.19], [0.046, 0.2], [0, 0.2]], clay), cyl(0.01, 0.01, 0.025, ink, 0.215, 12)),
@@ -134,10 +134,11 @@ export default function Store() {
         // set dressing: plants, pendant lamps, books, a till
         const pot = (x: number, z: number, s = 1) => { const g = new THREE.Group(); g.add(lathe([[0, 0], [0.2 * s, 0], [0.26 * s, 0.4 * s], [0.22 * s, 0.42 * s], [0, 0.38 * s]], mat(0x9a5a3a, 0.85))); for (let i = 0; i < 12; i++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry((0.16 + rnd(i + x) * 0.12) * s, 2), leaf); l.position.set((rnd(i + 2 + z) - 0.5) * 0.55 * s, (0.6 + rnd(i + 7) * 0.8) * s, (rnd(i + 4 + x) - 0.5) * 0.55 * s); l.scale.y = 1.15; l.material = mat([0x3d5a3a, 0x4a6b44, 0x32503a][i % 3], 0.9); l.castShadow = true; g.add(l); } g.position.set(x, 0, z); g.traverse((o) => { o.castShadow = true; }); sway.push(g); scene.add(g); };
         pot(-6.3, -4.4, 1.3); pot(6.3, -4.4, 1.3); pot(-6.2, 4.4, 1.5); pot(6.2, 4.6, 1.1); pot(-3.0, -4.5, 0.8); pot(3.0, -4.5, 0.8);
+        const lanternTex = tex(64, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "rgb(150,150,150)"); g.addColorStop(0.5, "rgb(255,255,255)"); g.addColorStop(1, "rgb(120,120,120)"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(${rnd(i) > 0.5 ? "255,255,255" : "90,70,50"},${0.05 + rnd(i + 3) * 0.1})`; x.fillRect(rnd(i + 5) * 64, rnd(i + 9) * 128, 1 + rnd(i + 2) * 2, 4 + rnd(i + 7) * 14); } });
         const lamp = (x: number, z: number, y = 2.5, amber = false) => {
           const g = new THREE.Group();
           // paper or amber-glass lantern: a glowing ribbed shell around the bulb
-          const lm = new THREE.MeshStandardMaterial({ color: amber ? 0xd98a3a : 0xf1dfbc, emissive: amber ? 0xe2762d : 0xffc98a, emissiveIntensity: amber ? 0.9 : 0.75, roughness: 0.7 }); lm.side = THREE.DoubleSide;
+          const lm = new THREE.MeshStandardMaterial({ color: amber ? 0xd98a3a : 0xf1dfbc, emissive: amber ? 0xe2762d : 0xffc98a, emissiveIntensity: amber ? 1.1 : 0.95, roughness: 0.7, emissiveMap: lanternTex }); lm.side = THREE.DoubleSide;
           const sh = lathe([[0.02, 0.2], [0.11, 0.18], [0.19, 0.08], [0.21, -0.04], [0.17, -0.16], [0.09, -0.24], [0.02, -0.26]], lm); sh.position.y = -0.32;
           for (let i = 0; i < 3; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.205 - i * 0.012, 0.004, 6, 28), mat(0x3a2a20, 0.6)); rib.rotation.x = Math.PI / 2; rib.position.y = -0.32 + 0.1 - i * 0.1; g.add(rib); }
           const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), glow); bulb.position.y = -0.32;
@@ -152,7 +153,7 @@ export default function Store() {
         const till = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.28), ink); till.position.set(5.6, 1.1, 2.0); till.castShadow = true; scene.add(till);
         const bagM = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.12), paper); bagM.position.set(5.6, 1.19, 3.1); bagM.castShadow = true; scene.add(bagM);
         // lights: low ambient, one accent spot per display, one soft key from above the open room
-        const amb = new THREE.HemisphereLight(0xffe6c8, 0x2a1d14, 0.15); scene.add(amb);
+        const amb = new THREE.HemisphereLight(0xd8e2ff, 0x2a1d14, 0.15); scene.add(amb);
         const key = new THREE.DirectionalLight(0xfff0d8, 0); key.position.set(6, 13, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
         Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 }); scene.add(key);
         const spots: THREE.SpotLight[] = [];
@@ -214,6 +215,55 @@ export default function Store() {
         const tg = glowSprite(0.8, 0.18); tg.position.set(tx, 1.25, tz2); scene.add(tg);
         const flames: { m: THREE.Object3D; g: THREE.Sprite; k: number }[] = [];
         for (const s of SPOTS) { if (s.shape !== "tin") continue; const fl = (objs[s.id].children[0] as THREE.Group).children[3]; const g = glowSprite(0.22, 0.9); g.position.set(s.pos[0], s.pos[1] + 0.095, s.pos[2]); scene.add(g); flames.push({ m: fl, g, k: flames.length * 2.1 }); }
+        // incense and dhoop smoke: one Points draw per source, motion computed in the vertex shader.
+        // sticks give a thin thread that rises straight, then breaks into slow curls; dhoop gives a wider, softer plume.
+        const smokeMats: THREE.ShaderMaterial[] = [];
+        const smokeVS = `attribute float seed; uniform float uT, uK, uH, uSpread, uSize, uSpeed, uDiff, uPh; uniform vec3 uDrift; varying float vAge, vA, vRot, vSeed;
+          void main() {
+            float h1 = fract(seed * 91.7); float h2 = fract(seed * 37.3); float h3 = fract(seed * 53.1);
+            float age = fract(uT * uSpeed * (0.9 + 0.2 * h1) + seed * 7.31); float h = age * uH;
+            // a thin laminar thread near the ember, then a travelling sinuous wave that grows with height; every particle shares the same wave field so the thread stays one connected ribbon
+            float lam = smoothstep(0.14, 0.7, age); float A = uSpread * lam;
+            float wx = A * (sin(h * 11.0 - uT * 1.1 + uPh) + 0.5 * sin(h * 23.0 - uT * 1.9 + 1.3 + uPh * 0.7));
+            float wz = A * (cos(h * 9.0 - uT * 0.9 + uPh) + 0.5 * cos(h * 19.0 - uT * 1.6 + 2.1 + uPh));
+            float sw = sin(uT * 0.3 + uPh) * 0.6 + 0.5;
+            vec3 p = position; p.y += h;
+            p.x += wx + (h2 - 0.5) * uDiff * A * 2.0 + (uDrift.x * sw + 0.01) * age * age * uH * 1.4;
+            p.z += wz + (h3 - 0.5) * uDiff * A * 2.0 + (uDrift.z * sw) * age * age * uH * 1.4;
+            vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+            gl_PointSize = min(uSize * (0.5 + age * 1.5) * (0.75 + 0.5 * h2) * uK / -mv.z, 90.0);
+            vAge = age; vA = smoothstep(0.0, 0.06, age) * pow(1.0 - age, 1.6); vRot = seed * 6.283; vSeed = seed;
+          }`;
+        const smokeFS = `uniform float uAlpha, uLight; varying float vAge, vA, vRot, vSeed;
+          float hs(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+          float vn(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
+          void main() {
+            vec2 c = gl_PointCoord - 0.5; float cs = cos(vRot), sn = sin(vRot); c = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs);
+            float d = length(c) * 2.0; float soft = smoothstep(1.0, 0.0, d); soft *= soft;
+            float n = vn(c * 4.0 + vSeed * 17.0) * 0.6 + vn(c * 9.0 + vSeed * 5.0) * 0.4;
+            float a = soft * (0.3 + 1.0 * n);
+            vec3 col = mix(vec3(0.95, 0.68, 0.42), vec3(0.56, 0.58, 0.64), smoothstep(0.0, 0.35, vAge)) * uLight;
+            gl_FragColor = vec4(col, a * vA * uAlpha);
+          }`;
+        const smoke = (tips: THREE.Vector3[], o: { n: number; h: number; spread: number; size: number; speed: number; alpha: number; diff: number }) => {
+          const n = Math.round(o.n * (innerWidth < 700 ? 0.5 : 1)); const pos = new Float32Array(tips.length * n * 3), sd = new Float32Array(tips.length * n);
+          tips.forEach((t, j) => { for (let i = 0; i < n; i++) { const k = j * n + i; pos.set([t.x, t.y, t.z], k * 3); sd[k] = (i + Math.random() * 0.6) / n + j * 0.137; } });
+          const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("seed", new THREE.BufferAttribute(sd, 1));
+          const m = new THREE.ShaderMaterial({ vertexShader: smokeVS, fragmentShader: smokeFS, transparent: true, depthWrite: false, fog: false, uniforms: { uT: { value: 0 }, uK: { value: 600 }, uH: { value: o.h }, uSpread: { value: o.spread }, uSize: { value: o.size }, uSpeed: { value: o.speed }, uDiff: { value: o.diff }, uPh: { value: Math.random() * 6.28 }, uAlpha: { value: o.alpha }, uLight: { value: 0.55 }, uDrift: { value: new THREE.Vector3(0.05, 0, 0.04) } } });
+          const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts); smokeMats.push(m);
+        };
+        for (const s of SPOTS) {
+          if (s.soon) continue; const g = objs[s.id]; g.updateMatrixWorld(true);
+          const wp = (x: number, y: number, z: number) => g.localToWorld(new THREE.Vector3(x, y, z));
+          if (s.shape === "box" || s.shape === "bundle") {
+            const tip = wp(0, s.shape === "box" ? 0.345 : 0.225, 0); const eg = glowSprite(0.05, 0.9); eg.position.copy(tip); scene.add(eg);
+            smoke(s.shape === "box" ? [tip] : [wp(-0.012, 0.225, 0), wp(0.012, 0.225, 0.006)], { n: 140, h: 0.5, spread: 0.035, size: 0.009, speed: 0.1, alpha: 0.4, diff: 0.15 });
+          } else if (s.shape === "cones") {
+            const tips = [[0, 0], [0.04, 0.02], [-0.03, 0.035]].map(([x, z]) => wp(x, 0.052, z));
+            tips.forEach((t) => { const eg = glowSprite(0.045, 0.9); eg.position.copy(t); scene.add(eg); });
+            smoke(tips, { n: 36, h: 0.45, spread: 0.035, size: 0.022, speed: 0.08, alpha: 0.2, diff: 0.4 });
+          }
+        }
         // no windows: a luxury store controls its own light; the glass door is the only opening
         const frameM = mat(0x1d1612, 0.6), skyTex = tex(64, 128, (x) => { const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#8fb0dc"); g.addColorStop(0.6, "#cfe0f5"); g.addColorStop(1, "#f3efe2"); x.fillStyle = g; x.fillRect(0, 0, 64, 128); x.fillStyle = "rgba(60,70,60,.55)"; for (let i = 0; i < 6; i++) { x.beginPath(); x.arc(8 + i * 11, 122, 14 + rnd(i) * 8, 0, 7); x.fill(); } }), paneM = new THREE.MeshBasicMaterial({ map: skyTex, fog: false });
         // sign on the back wall and a glass door on the front wall
@@ -259,6 +309,8 @@ export default function Store() {
         let lastStep = 0;
         const animate = (now: number, free: boolean, moving: boolean) => {
           const tt = now / 1000;
+          const kPx = r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
+          for (const m of smokeMats) { m.uniforms.uT.value = reduce ? 4 : tt; m.uniforms.uK.value = kPx; }
           if (!reduce) {
             for (const f of flames) { const fl = 1 + Math.sin(tt * 11 + f.k) * 0.12 + Math.sin(tt * 23 + f.k * 2) * 0.08; f.m.scale.set(1, 2 * fl, 1); f.g.material.opacity = 0.7 + (fl - 1) * 1.2; }
             sway.forEach((o, i) => { o.rotation.z = Math.sin(tt * 0.7 + i) * 0.012; o.rotation.x = Math.sin(tt * 0.5 + i * 2) * 0.01; });
@@ -305,7 +357,12 @@ export default function Store() {
         const lite = innerWidth < 700;
         const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
         const comp = new EffectComposer(r, rt); const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.28, 0.6, 0.96);
-        comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
+        comp.addPass(new RenderPass(scene, cam));
+        // soft contact shadows: ambient occlusion computed from depth and normals. Glows, sprites and smoke are hidden for that pass so they do not count as solid geometry.
+        const hideForAO: THREE.Object3D[] = []; scene.traverse((o) => { const mm = (o as THREE.Mesh).material as THREE.Material | undefined; if ((o as THREE.Sprite).isSprite || (o as THREE.Points).isPoints || (mm && !Array.isArray(mm) && (mm.transparent || mm.blending === THREE.AdditiveBlending))) hideForAO.push(o); });
+        const ao = new GTAOPass(scene, cam, 512, 512); ao.blendIntensity = 0.9; ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 });
+        const aoRender = ao.render.bind(ao); ao.render = (...a: Parameters<typeof ao.render>) => { const vis = hideForAO.map((o) => o.visible); hideForAO.forEach((o) => { o.visible = false; }); aoRender(...a); hideForAO.forEach((o, i) => { o.visible = vis[i]; }); };
+        comp.addPass(ao); comp.addPass(bloom); comp.addPass(new OutputPass());
         const size = () => { const rc = el.getBoundingClientRect(); r.setSize(rc.width, rc.height); comp.setSize(rc.width, rc.height); cam.aspect = rc.width / rc.height; cam.zoom = Math.max(0.4, Math.min(1, cam.aspect / 1.75)); cam.updateProjectionMatrix(); };
         size(); const ro = new ResizeObserver(size); ro.observe(el);
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
