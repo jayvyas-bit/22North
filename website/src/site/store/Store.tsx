@@ -455,6 +455,8 @@ export default function Store() {
   const nm = (c: { slug: string; name: string }) => LABELS[c.slug] ?? c.name;
   const info = (s: Spot) => { const c = catalog.find((x) => x.slug === s.slug); return { c, name: s.soon?.name ?? (c ? nm(c) : s.id), type: s.soon?.type ?? c?.type ?? "", scent: s.scent != null ? shop.fragrances[s.scent]?.name : undefined }; };
   const spot = SPOTS.find((s) => s.id === pick), item = spot ? info(spot) : null;
+  const zoneSpots = spot ? SPOTS.filter((s) => s.zone === spot.zone) : [];
+  const nextSpot = spot && zoneSpots.length > 1 ? zoneSpots[(zoneSpots.findIndex((s) => s.id === spot.id) + 1) % zoneSpots.length] : null, nextInfo = nextSpot ? info(nextSpot) : null;
   const addBag = (s: Spot) => { sfx.tap(); const c = catalog.find((x) => x.slug === s.slug); if (!c) return; const sc = s.scent ?? c.scents[0] ?? 0; window.dispatchEvent(new CustomEvent("22n-bag-add", { detail: { key: `${c.id}-${sc}-0`, name: c.name, type: c.type, option: (c.scents.length ? (shop.fragrances[sc]?.name ?? "") + ", " : "") + c.size, price: priceFor(c, sc), img: c.cartImg, contain: c.cartContain } })); };
   const visit = (c: { name: string; slug: string }) => (nav ? nav.go(c.name, `/products/${c.slug}`) : void (window.location.href = `/products/${c.slug}`));
 
@@ -479,12 +481,23 @@ export default function Store() {
       {item && spot && (
         <aside className="st-card" aria-live="polite">
           <button className="st-x" onClick={() => setPick(null)} aria-label="Close">×</button>
-          <em>{item.type}</em><h2>{item.name}</h2>
-          {item.c && !spot.soon ? <>
-            <p>{item.scent ? `Fragrance: ${item.scent}. ` : ""}{item.c.tagline}</p>
-            <b>₹{priceFor(item.c, spot.scent ?? item.c.scents[0] ?? 0)}</b>
-            <div className="st-acts"><Button onClick={() => addBag(spot)}>Add to bag</Button><Button onClick={() => visit(item.c!)}>View product</Button></div>
-          </> : <p>Coming soon.</p>}
+          <div className="st-head">
+            <div className={`st-thumb${item.c && !spot.soon ? "" : " soon"}`}>{item.c && !spot.soon && <img src={item.c.cartImg} alt="" loading="lazy" style={{ objectFit: item.c.cartContain ? "contain" : "cover" }} />}</div>
+            <div className="st-txt">
+              <em>{item.type}</em><h2>{item.name}</h2>
+              <p>{item.c && !spot.soon ? item.c.tagline : "Coming soon."}</p>
+            </div>
+          </div>
+          {item.c && !spot.soon && <>
+            <ul className="st-chips">
+              {item.scent && <li>{item.scent}</li>}
+              {item.c.size && <li>{item.c.size}</li>}
+              {item.c.burnLabel && <li>{item.c.burnLabel}</li>}
+            </ul>
+            <button className="st-cta" onClick={() => addBag(spot)}>Add to bag<span>₹{priceFor(item.c, spot.scent ?? item.c.scents[0] ?? 0)}</span></button>
+            <button className="st-link" onClick={() => visit(item.c!)}>View product</button>
+          </>}
+          {nextSpot && nextInfo && <button className="st-next" onClick={() => open(nextSpot)}><span className="st-nt">{nextInfo.c && !nextSpot.soon && <img src={nextInfo.c.cartImg} alt="" loading="lazy" style={{ objectFit: nextInfo.c.cartContain ? "contain" : "cover" }} />}</span><span><small>Next stop</small><b>{nextInfo.name}{nextInfo.scent ? `, ${nextInfo.scent}` : ""}</b></span><i aria-hidden="true">›</i></button>}
         </aside>
       )}
       {mode === "walk" && <div className="st-pad" aria-label="Move"><p>Drag to look. W A S D or arrows to move.</p>{([["f", "▲"], ["tl", "◀"], ["b", "▼"], ["tr", "▶"]] as const).map(([k, t]) => <button key={k} className={`k-${k}`} aria-label={{ f: "Forward", b: "Back", tl: "Turn left", tr: "Turn right" }[k]} onPointerDown={() => api.current?.hold(k, true)} onPointerUp={() => api.current?.hold(k, false)} onPointerLeave={() => api.current?.hold(k, false)}>{t}</button>)}</div>}
